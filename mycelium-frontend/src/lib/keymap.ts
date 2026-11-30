@@ -232,11 +232,9 @@ export function formatChord(chord: string, mac: boolean): string {
   const parts = chord.split("+");
   parts.pop();
   const mods = parts.map(m => (m === "mod" ? (mac ? "⌘" : "Ctrl") : mac ? "⌥" : "Alt"));
-  // A plus between the keys on every platform, so a cap reads as two keys
-  // pressed together (⌘+↵) rather than one cramped glyph. Enter after a
-  // modifier is its symbol on a Mac, as the other modifiers are.
-  const key = mac && mods.length > 0 && chord.endsWith("+Enter") ? "↵" : chordKey(chord);
-  return [...mods, key].join("+");
+  // A plus between the keys on every platform, so a cap reads as keys pressed
+  // together (⌘+Enter) rather than one cramped word.
+  return [...mods, chordKey(chord)].join("+");
 }
 
 /** Actions whose keys can't be changed: a run of keys (⌥1–9) that only makes
