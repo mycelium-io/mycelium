@@ -916,7 +916,7 @@ class UploadRead(BaseModel):
     )
     key: str = Field(..., description="The memory key, `uploads/<name>`; link it as [[key]]")
     filename: str = Field(..., description="The name the file had when it was added, for download")
-    kind: Literal["image", "pdf", "text", "audio", "video"]
+    kind: Literal["image", "pdf", "text", "audio", "video", "archive", "document"]
     content_type: str = Field(..., description="The type the file is served as")
     size: int = Field(..., description="Size in bytes, after cleaning")
     sha256: str

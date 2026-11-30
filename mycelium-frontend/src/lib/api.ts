@@ -941,7 +941,7 @@ export async function startVerifierLearn(): Promise<VerifierSettings> {
 // A file the room keeps: an `uploads/<name>` memory plus the bytes it names.
 // Linked from chat as `[[uploads/<name>]]`; the bytes are at `url`, sandboxed.
 
-export type UploadKind = "image" | "pdf" | "text" | "audio" | "video";
+export type UploadKind = "image" | "pdf" | "text" | "audio" | "video" | "archive" | "document";
 
 export interface Upload {
   name: string;

@@ -405,7 +405,7 @@ mycelium file upload report.md chart.png        # prints [[uploads/report.markdo
 mycelium file ls
 ```
 
-The hub takes only files the app can preview (images, PDFs, text, audio and video). A text file's contents are also in its memory, so `mycelium memory get uploads/<name>` reads it without downloading.
+The hub takes images, PDFs, text, audio, video, ZIP archives (`.zip`) and Word documents (`.docx`). A text file's contents are also in its memory, so `mycelium memory get uploads/<name>` reads it without downloading.
 
 ## Room Operations
 

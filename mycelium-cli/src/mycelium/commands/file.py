@@ -123,7 +123,7 @@ def human_size(size: int) -> str:
 
 @doc_ref(
     usage="mycelium file upload <path>... [--room <room>] [--as <handle>]",
-    desc="Add files to a room. Prints the <code>[[uploads/&lt;name&gt;]]</code> link for each, to put in a message. The hub takes only what the app can preview (images, PDFs, text, audio and video); a refused file is reported and the rest still upload.",
+    desc="Add files to a room. Prints the <code>[[uploads/&lt;name&gt;]]</code> link for each, to put in a message. The hub takes images, PDFs, text, audio, video, ZIP archives and Word documents; a refused file is reported and the rest still upload.",
     group="file",
 )
 @app.command(name="upload")

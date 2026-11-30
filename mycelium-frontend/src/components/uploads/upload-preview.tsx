@@ -10,6 +10,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Download,
+  FileArchive,
   FileAudio,
   FileImage,
   FileText,
@@ -39,6 +40,8 @@ export const KIND_ICON: Record<UploadKind, LucideIcon> = {
   text: FileText,
   audio: FileAudio,
   video: FileVideo,
+  archive: FileArchive,
+  document: FileText,
 };
 
 /** Text past this is cut in the preview; the download has all of it. */
@@ -153,6 +156,9 @@ export function UploadPreview({
       {upload.kind === "audio" && <audio controls preload="metadata" src={mediaUrl(upload.url)} className="w-full" />}
       {upload.kind === "video" && (
         <video controls preload="metadata" src={mediaUrl(upload.url)} className="mx-auto block max-h-[70vh] max-w-full rounded-md" />
+      )}
+      {(upload.kind === "archive" || upload.kind === "document") && (
+        <p className="py-8 text-center text-ui text-muted-foreground">No preview. Download the file to open it.</p>
       )}
     </div>
   );

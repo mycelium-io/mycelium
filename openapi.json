@@ -11992,7 +11992,7 @@
           "uploads"
         ],
         "summary": "Create Upload",
-        "description": "Add a file to the room. Refused (415) unless the app can preview it.",
+        "description": "Add a file to the room. Refused (415) unless it's a type the room takes.",
         "operationId": "create_upload_api_rooms__room_name__uploads_post",
         "parameters": [
           {
@@ -26074,7 +26074,9 @@
               "pdf",
               "text",
               "audio",
-              "video"
+              "video",
+              "archive",
+              "document"
             ],
             "title": "Kind"
           },
