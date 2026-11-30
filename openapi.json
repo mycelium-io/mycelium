@@ -26069,16 +26069,8 @@
           },
           "kind": {
             "type": "string",
-            "enum": [
-              "image",
-              "pdf",
-              "text",
-              "audio",
-              "video",
-              "archive",
-              "document"
-            ],
-            "title": "Kind"
+            "title": "Kind",
+            "description": "What the file is: image, pdf, text, audio, video, archive or document. More may be added; show a kind you don't know as a plain file."
           },
           "content_type": {
             "type": "string",

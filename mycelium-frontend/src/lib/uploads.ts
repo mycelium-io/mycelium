@@ -140,8 +140,9 @@ export function parseDelimited(text: string, delimiter: string, maxRows = 500): 
   return rows;
 }
 
-export function kindLabel(kind: UploadKind): string {
-  return {
+/** What a file of `kind` is called; "File" for a kind this app doesn't know. */
+export function kindLabel(kind: string): string {
+  const labels: Record<UploadKind, string> = {
     image: "Image",
     pdf: "PDF",
     text: "Text",
@@ -149,7 +150,8 @@ export function kindLabel(kind: UploadKind): string {
     video: "Video",
     archive: "ZIP archive",
     document: "Word document",
-  }[kind];
+  };
+  return labels[kind as UploadKind] ?? "File";
 }
 
 export function downloadUrl(upload: Pick<Upload, "url">): string {

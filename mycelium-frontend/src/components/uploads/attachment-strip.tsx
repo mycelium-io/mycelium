@@ -9,7 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import type { Upload } from "@/lib/api";
 import { useRoomUploads } from "@/lib/room-data";
 import { formatBytes, kindLabel, mediaUrl } from "@/lib/uploads";
-import { KIND_ICON } from "@/components/uploads/upload-preview";
+import { kindIcon } from "@/components/uploads/upload-preview";
 
 /**
  * The files a message links, drawn under it: images as thumbnails, everything
@@ -60,7 +60,7 @@ export function AttachmentStrip({
         if (upload.kind === "image") {
           return <ImageThumb key={key} upload={upload} onOpen={onOpen} />;
         }
-        const Icon = KIND_ICON[upload.kind];
+        const Icon = kindIcon(upload.kind);
         return (
           <button
             key={key}

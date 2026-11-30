@@ -257,7 +257,7 @@ def file_ls(
     for u in items:
         when = u.created_at.strftime("%Y-%m-%d %H:%M")
         console.print(
-            f"[cyan]{u.name}[/cyan]  [dim]{u.kind.value}  {human_size(u.size)}  "
+            f"[cyan]{u.name}[/cyan]  [dim]{u.kind}  {human_size(u.size)}  "
             f"{u.created_by}  {when}[/dim]"
         )
 
@@ -282,7 +282,7 @@ def file_show(
         _echo_json(record.to_dict())
         return
     console.print(f"[cyan]{record.name}[/cyan]  [dim]{record.filename}[/dim]")
-    console.print(f"  {record.kind.value}, {record.content_type}, {human_size(record.size)}")
+    console.print(f"  {record.kind}, {record.content_type}, {human_size(record.size)}")
     console.print(f"  added by {record.created_by}, {record.created_at:%Y-%m-%d %H:%M}")
     console.print(f"  link: {escape(link_for(record.name))}")
     console.print(f"  [dim]sha256 {record.sha256}[/dim]")
