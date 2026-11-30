@@ -1480,7 +1480,7 @@ export function RoomChatBox({
                 </>
               ) : (
                 <>
-                  <Kbd size="xs" tone="muted">⇧↵</Kbd> newline
+                  <Kbd size="xs" tone="muted">⇧+↵</Kbd> newline
                 </>
               )}
               <KbdChord size="xs" tone="muted" action="palette.open" /> commands
