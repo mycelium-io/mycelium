@@ -41,8 +41,8 @@ LEGACY_CONTENT_ENVELOPE_KEY = "l9"
 FRAME_TYPE_PREFIX = "envelope_"
 
 #: What a message's header names its format and version as.
-PROTOCOL = "MYCP"
-VERSION = "1.0.0"
+PROTOCOL = "mycelium-message"
+VERSION = "1"
 SUBPROTOCOL_MYCELIUM = "mycelium"
 
 #: How an episode's URN starts: ``urn:mycelium:episode:{room}:{id}``.

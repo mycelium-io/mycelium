@@ -19,8 +19,8 @@ def test_episode_and_topic_urns():
 
 def test_build_minimal_envelope_defaults():
     env = message_format.build_envelope(kind=Kind.exchange, episode="urn:mycelium:episode:r:s")
-    assert env.header.protocol == "MYCP"
-    assert env.header.version == "1.0.0"
+    assert env.header.protocol == "mycelium-message"
+    assert env.header.version == "1"
     assert env.header.subprotocol == "mycelium"
     assert env.header.kind is Kind.exchange
     assert env.header.subkind is None

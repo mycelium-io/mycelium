@@ -26,9 +26,9 @@ import uuid
 from typing import Any
 
 # Mirror the backend envelope constants (``app.services.message_format``).
-PROTOCOL = "MYCP"
+PROTOCOL = "mycelium-message"
 SUBPROTOCOL = "mycelium"
-VERSION = "1.0.0"
+VERSION = "1"
 
 # How episode and topic URNs start, and the prefixes a hub from before 3.1
 # used, read as the current ones.
