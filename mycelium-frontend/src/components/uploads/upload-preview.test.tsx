@@ -107,6 +107,27 @@ describe("<UploadPreviewDialog /> in a set", () => {
     expect(screen.getByRole("dialog").className).toContain("max-h-[90vh]");
   });
 
+  it("offers a ZIP for download, with no preview", () => {
+    const bundle: Upload = {
+      ...image(5),
+      kind: "archive",
+      content_type: "application/zip",
+      filename: "bundle.zip",
+      key: "uploads/bundle.zip",
+    };
+    render(<Opened set={[bundle]} first={bundle} />);
+    expect(screen.getByText("No preview. Download the file to open it.")).toBeInTheDocument();
+    expect(screen.getByText(/ZIP archive/)).toBeInTheDocument();
+    expect(screen.getAllByRole("link", { name: /Download/ }).length).toBeGreaterThan(0);
+  });
+
+  it("offers a kind this app has never heard of as a plain file to download", () => {
+    const model: Upload = { ...image(6), kind: "model", content_type: "model/gltf-binary", filename: "chair.glb", key: "uploads/chair.glb" };
+    render(<Opened set={[model]} first={model} />);
+    expect(screen.getByText("No preview. Download the file to open it.")).toBeInTheDocument();
+    expect(screen.getByText(/^File ·/)).toBeInTheDocument();
+  });
+
   it("shows no arrows or strip for a single file", () => {
     render(<Opened set={[SET[0]]} first={SET[0]} />);
     expect(screen.queryByRole("button", { name: "Next file" })).toBeNull();

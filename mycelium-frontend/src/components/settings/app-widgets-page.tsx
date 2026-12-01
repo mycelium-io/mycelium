@@ -9,7 +9,7 @@ import { WidgetIcon } from "@/components/widget-icon";
 import { desktopMachine } from "@/lib/desktop";
 import { appCall } from "@/lib/desktop-app";
 import { cn } from "@/lib/utils";
-import { lookOf, notesOf, useWidgets } from "@/lib/widgets";
+import { groupsOf, lookOf, notesOf, useWidgets } from "@/lib/widgets";
 import { ActionError, useAppAction } from "./app-save";
 import { Note, Section, SettingsPage } from "./settings-ui";
 
@@ -42,44 +42,51 @@ export function AppWidgetsPage() {
         <div className="px-4 py-3 font-mono text-micro text-muted-foreground">{data?.config ?? "~/.mycelium/config.toml"}</div>
       </Section>
       {data?.error && <Note tone="error">{data.error}</Note>}
-      <Section title="Widgets">
-        {!data && <div className="px-4 py-3 text-label text-muted-foreground">Reading…</div>}
-        {data && widgets.length === 0 && (
-          <div className="px-4 py-3 text-label text-muted-foreground">
-            <p>No widgets yet, so there&apos;s no card. Add one to your config file under{" "}
-              <code className="font-mono text-text">[statusline]</code>:
-            </p>
-            <pre className="mt-2 rounded-md bg-bg p-2 font-mono text-micro text-text">{EXAMPLE}</pre>
-          </div>
-        )}
-        {widgets.map((w, i) => {
-          const look = lookOf(w);
-          const notes = notesOf(w);
-          return (
-            <div key={`${i}-${w.label}`} className="flex gap-3 px-4 py-3">
-              <WidgetIcon
-                name={look.icon}
-                className={cn("mt-0.5", look.color ? WIDGET_COLOR[look.color] : "text-faint")}
-              />
-              <div className="min-w-0 flex-1 text-label">
-                <div className="flex items-center gap-2">
-                  <span className="font-medium text-text">{w.label}</span>
-                  <WidgetValue widget={w} />
-                </div>
-                <div className="mt-0.5 text-micro text-muted-foreground">
-                  <RunDetail widget={w} />
-                </div>
-                {/* A field the app left out: said here, quietly, and nowhere else. */}
-                {notes.map((note, n) => (
-                  <div key={n} className="mt-0.5 text-micro text-faint">
-                    {note}
-                  </div>
-                ))}
-              </div>
+      {(!data || widgets.length === 0) && (
+        <Section title="Widgets">
+          {!data && <div className="px-4 py-3 text-label text-muted-foreground">Reading…</div>}
+          {data && (
+            <div className="px-4 py-3 text-label text-muted-foreground">
+              <p>No widgets yet, so there&apos;s no card. Add one to your config file under{" "}
+                <code className="font-mono text-text">[statusline]</code>:
+              </p>
+              <pre className="mt-2 rounded-md bg-bg p-2 font-mono text-micro text-text">{EXAMPLE}</pre>
             </div>
-          );
-        })}
-      </Section>
+          )}
+        </Section>
+      )}
+      {/* One section a group, in the card's order. */}
+      {groupsOf(widgets).map((g) => (
+        <Section key={g.name ?? ""} title={g.name ?? "Widgets"}>
+          {g.widgets.map(({ widget: w, n }) => {
+            const look = lookOf(w);
+            const notes = notesOf(w);
+            return (
+              <div key={`${n}-${w.label}`} className="flex gap-3 px-4 py-3">
+                <WidgetIcon
+                  name={look.icon}
+                  className={cn("mt-0.5", look.color ? WIDGET_COLOR[look.color] : "text-faint")}
+                />
+                <div className="min-w-0 flex-1 text-label">
+                  <div className="flex items-center gap-2">
+                    <span className="font-medium text-text">{w.label}</span>
+                    <WidgetValue widget={w} />
+                  </div>
+                  <div className="mt-0.5 text-micro text-muted-foreground">
+                    <RunDetail widget={w} />
+                  </div>
+                  {/* A field the app left out: said here, quietly, and nowhere else. */}
+                  {notes.map((note, i) => (
+                    <div key={i} className="mt-0.5 text-micro text-faint">
+                      {note}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
+        </Section>
+      ))}
       <ActionError error={error} />
     </SettingsPage>
   );

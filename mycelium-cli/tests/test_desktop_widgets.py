@@ -36,6 +36,17 @@ def test_a_widget_is_a_command_on_an_interval_or_fixed_text():
             StatusWidget.model_validate(bad)
 
 
+def test_a_widget_can_name_its_group_and_the_app_is_sent_it(tmp_path: Path):
+    assert StatusWidget(label="CPU", text="84%").group is None
+    path = _config(
+        tmp_path / "config.toml",
+        '[[statusline.widget]]\nlabel = "CPU"\ngroup = "OVH box"\ntext = "84%"\n',
+    )
+    widgets = w.Widgets(path, kept_path=tmp_path / "kept.json")
+    widgets.tick()
+    assert widgets.snapshot()["widgets"][0]["group"] == "OVH box"
+
+
 def test_a_widget_sets_its_look_and_a_bad_field_is_only_noted():
     good = StatusWidget(
         label="RAM",
