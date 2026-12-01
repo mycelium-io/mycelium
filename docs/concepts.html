@@ -540,6 +540,15 @@ PATCH /api/rooms/{name}/messages/{id}  {<span class="str">&quot;status&quot;</sp
         <div class="callout-bar"></div>
         <div class="callout-body"><strong>If you run the hub.</strong> The memory files are ordinary files, so you can inspect them, back them up or edit them in bulk. The hub picks up changes while it runs. If search ever looks out of date, <code>mycelium memory reindex</code> rebuilds it.</div>
       </div>
+      <h3 id="memory-every-version-is-retained">Every version is retained</h3>
+      <p>The hub retains the version each write replaces, and a deleted memory&#x27;s last version, so nothing written to a room is lost to a bad edit:</p>
+      <pre><code><span class="bin">mycelium</span> <span class="cmd">memory</span> <span class="cmd">history</span> decisions/storage            # every version: who, when, size
+<span class="bin">mycelium</span> <span class="cmd">memory</span> <span class="cmd">get</span> decisions/storage <span class="flag">--version</span> 3    # read one
+<span class="bin">mycelium</span> <span class="cmd">memory</span> <span class="cmd">restore</span> decisions/storage 3          # write it back as the newest</code></pre>
+      <p>A restore is a new version; the history itself is never rewritten. On the hub, a room&#x27;s history is one file beside its search index, <code>.history.jsonl</code>.</p>
+      <p>To edit a memory from a script or an agent, read it with <code>--body</code>, which prints only the text <code>memory set</code> takes, and write the edited file back:</p>
+      <pre><code><span class="bin">mycelium</span> <span class="cmd">memory</span> <span class="cmd">get</span> decisions/storage <span class="flag">--body</span> &gt; storage.md
+<span class="bin">mycelium</span> <span class="cmd">memory</span> <span class="cmd">set</span> decisions/storage <span class="flag">--file</span> storage.md</code></pre>
       <h3 id="memory-your-own-fields">Your own fields</h3>
       <p>Mycelium manages a few frontmatter fields: <code>key</code>, who wrote it, <code>version</code>, the timestamps, <code>tags</code> and <code>value</code>. Any other field is yours. Add them with <code>--meta</code> (<code>-m</code>, repeatable). They&#x27;re kept when the memory is later updated without them:</p>
       <pre><code><span class="bin">mycelium</span> <span class="cmd">memory</span> <span class="cmd">set</span> work/api-server <span class="str">&quot;Blocked behind the custody change&quot;</span> \

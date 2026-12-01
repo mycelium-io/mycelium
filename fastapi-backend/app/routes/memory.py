@@ -51,6 +51,7 @@ from app.services import (
     in_memory_store,
     knowledge,
     links,
+    memory_history,
     memory_kinds,
     principals,
     room_settings,
@@ -462,7 +463,9 @@ async def upsert_memories(
             created_by = existing_meta.get("created_by", item.created_by)
             created_at = parse_timestamp(existing_meta.get("created_at")) or now
         else:
-            new_version = 1
+            # A key that was deleted carries on from its last version, so
+            # each version number names one text in its history.
+            new_version = memory_history.last_version(room_dir, item.key) + 1
             created_by = item.created_by
             created_at = now
 
@@ -809,22 +812,29 @@ async def get_memory(room_name: str, key: str):
 
 
 @router.delete("/{key:path}", status_code=204, responses=refusals(400, 403, 404, 409, 422))
-async def delete_memory(room_name: str, key: str, request: Request):
+async def delete_memory(
+    room_name: str,
+    key: str,
+    request: Request,
+    by: str | None = Query(None, description="Who is deleting it, for the memory's history"),
+):
     """Delete a memory by key. Removes the file and its search-index entry.
 
-    An ``uploads/`` record takes its file's bytes with it once no other upload
-    in the room names them. An agent's manifest is its owner's to remove.
+    Its last version is retained in the room's history, so ``POST
+    /rooms/{room}/memory-history/restore`` can bring it back. An ``uploads/`` record
+    takes its file's bytes with it once no other upload in the room names
+    them. An agent's manifest is its owner's to remove.
     """
     _guard_manifest(request, room_name, key, None, deleting=True)
-    await remove_memory(room_name, key)
+    await remove_memory(room_name, key, by=actor.bind_optional_actor(request, by, field="by"))
 
 
-async def remove_memory(room_name: str, key: str) -> None:
+async def remove_memory(room_name: str, key: str, *, by: str | None = None) -> None:
     """The delete itself, for the route and for the hub's own removals (an
     agent leaving, a rename), which are authorized where they start."""
     room_dir = get_room_dir(room_name)
     found = read_memory_file(room_dir, key)
-    file_deleted = delete_memory_file(room_dir, key)
+    file_deleted = delete_memory_file(room_dir, key, by=by)
     index_deleted = search_index.remove(room_name, key)
     links.remove(room_name, key)
     if not file_deleted and not index_deleted:

@@ -647,6 +647,44 @@ class MemoryRead(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class MemoryVersionRead(BaseModel):
+    """One version of a memory, as its history lists it, without its text."""
+
+    version: int
+    by: str | None = Field(None, description="Who wrote this version")
+    at: datetime | None = Field(None, description="When this version was written")
+    # A plain string, not a Literal: the generated client would make a closed
+    # type of it, and an installed CLI would fail on a state added later.
+    state: str = Field(
+        ...,
+        description=(
+            "``current`` for the memory as it is now; ``replaced`` for a version a "
+            "later write replaced; ``deleted`` for the last version before it was "
+            "removed. A client shows a state it doesn't know as it is."
+        ),
+    )
+    ended_by: str | None = Field(None, description="Who replaced or deleted it")
+    ended_at: datetime | None = Field(None, description="When it was replaced or deleted")
+    bytes: int = Field(..., description="The size of its body")
+    lines: int = Field(..., description="How many lines its body has")
+
+
+class MemoryHistoryRead(BaseModel):
+    """Every version of a memory the room retained, oldest first."""
+
+    key: str
+    current_version: int | None = Field(None, description="Null when the memory is deleted")
+    versions: list[MemoryVersionRead]
+
+
+class MemoryRestore(BaseModel):
+    """Write an earlier version of a memory back as its newest one."""
+
+    key: str = Field(..., min_length=1, max_length=512)
+    version: int = Field(..., ge=1, description="The version whose text to write back")
+    created_by: str = Field(..., description="Who is restoring it")
+
+
 class ThreadRepliesRead(BaseModel):
     """What a thread started from a message has had said in it, for the line under
     that message. Worked out on read, never stored."""
