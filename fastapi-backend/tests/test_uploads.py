@@ -4,6 +4,7 @@
 """Uploads: files a room keeps, each an ``uploads/`` memory and a blob."""
 
 import io
+import zipfile
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -11,8 +12,8 @@ from PIL import Image
 
 from app.config import settings
 from app.services import message_format, persister, tasks, uploads
+from app.services.message_format import serialize_content
 from app.services.message_models import Kind
-from app.services.message_slim import serialize_content
 
 
 @pytest.fixture(autouse=True)
@@ -151,7 +152,9 @@ async def test_the_same_file_twice_is_one_upload_and_a_new_file_gets_a_new_name(
     ("filename", "data", "status"),
     [
         ("tool.exe", b"MZ\x90\x00", 415),
-        ("archive.zip", b"PK\x03\x04", 415),
+        ("archive.rar", b"Rar!\x1a\x07\x00", 415),
+        ("renamed.zip", b"MZ\x90\x00", 415),
+        ("renamed.docx", b"%PDF-1.7", 415),
         ("README", b"no extension", 415),
         ("fake.pdf", b"<html><script>alert(1)</script>", 415),
         ("fake.png", b"%PDF-1.7 not an image", 415),
@@ -160,7 +163,7 @@ async def test_the_same_file_twice_is_one_upload_and_a_new_file_gets_a_new_name(
         ("empty.txt", b"", 422),
     ],
 )
-async def test_files_the_app_cannot_preview_are_refused(client, filename, data, status):
+async def test_files_the_room_does_not_take_are_refused(client, filename, data, status):
     await _make_room(client)
     resp = await _upload(client, filename, data)
     assert resp.status_code == status, resp.text
@@ -209,6 +212,29 @@ async def test_media_is_checked_by_signature(client):
 
 
 @pytest.mark.asyncio
+async def test_a_zip_and_a_word_document_are_kept_and_only_ever_downloaded(client):
+    await _make_room(client)
+    archive = io.BytesIO()
+    with zipfile.ZipFile(archive, "w") as z:
+        z.writestr("notes.txt", "hello")
+    kept = {}
+    for filename in ("bundle.zip", "Report.docx"):
+        resp = await _upload(client, filename, archive.getvalue())
+        assert resp.status_code == 201, resp.text
+        kept[filename] = resp.json()
+    assert kept["bundle.zip"]["kind"] == "archive"
+    assert kept["Report.docx"]["kind"] == "document"
+    for up in kept.values():
+        assert up["thumb_url"] is None
+        raw = await client.get(up["url"])
+        assert raw.content == archive.getvalue()
+        # Opened from a message, it's saved, never shown in the app.
+        assert raw.headers["content-disposition"].startswith("attachment")
+    raw = await client.get(kept["bundle.zip"]["url"])
+    assert raw.headers["content-type"] == "application/zip"
+
+
+@pytest.mark.asyncio
 async def test_deleting_removes_the_bytes_once_nothing_names_them(client):
     await _make_room(client)
     up = (await _upload(client, "a.txt", b"same bytes")).json()
@@ -239,7 +265,7 @@ def _say(room: str, message_id: str, *, sender: str, text: str, at, episode: str
         episode=episode or message_format.live_episode_urn(room),
         sender=sender,
         recipients=[message_format.SYSTEM_ACTOR_ID],
-        topic=f"urn:concept:mycelium:{room}",
+        topic=f"urn:mycelium:topic:{room}",
         message_id=message_id,
         payload_type="reply",
     )
