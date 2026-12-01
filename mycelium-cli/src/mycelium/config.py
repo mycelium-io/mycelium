@@ -853,6 +853,14 @@ class StatusWidget(BaseModel):
     """
 
     label: str = Field(..., min_length=1, max_length=64, description="What the row is called.")
+    group: str | None = Field(
+        default=None,
+        max_length=64,
+        description=(
+            "The group it's shown in, under this name. Widgets with no group "
+            "come first, then each group in the order it first appears."
+        ),
+    )
     command: str | None = Field(
         default=None, description="A shell command the desktop app runs on this computer."
     )
