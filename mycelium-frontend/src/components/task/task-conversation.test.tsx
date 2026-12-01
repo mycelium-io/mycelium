@@ -41,6 +41,7 @@ const messages: RoomMessage[] = [
 ];
 
 vi.mock("@/lib/room-data", () => ({
+  useRoomMembers: () => ({ members: [] }),
   useThreadMessages: () => ({
     messages,
     loading: false,
@@ -51,7 +52,9 @@ vi.mock("@/lib/room-data", () => ({
   }),
   useRoomAgents: () => ({ agents: [{ handle: "builder", adapter: "claude_code" }] }),
   useRoomVerifierFlags: () => ({ byMessage: new Map([["m2", [flag]]]), refresh: vi.fn() }),
+  useRoomSubagents: () => new Map(),
   useRoomThreads: () => new Map(),
+  useMessageThreads: () => new Map(),
   useRoomRowNames: () => new Map(),
 }));
 vi.mock("@/components/message-actions", () => ({ MessageActions: () => null }));

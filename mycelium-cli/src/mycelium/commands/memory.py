@@ -11,7 +11,6 @@ Reads and writes resolve against the hub over HTTP; the hub owns the one store
 import json
 from collections.abc import Iterator
 from contextlib import contextmanager
-from datetime import UTC, datetime
 from typing import Any
 
 import httpx
@@ -20,10 +19,10 @@ from rich.console import Console
 from rich.markup import escape
 from rich.table import Table
 
-from mycelium import identity
-from mycelium.board.model import LIVE_NAMESPACES
+from mycelium import identity, rooms
+from mycelium import memory as room_memory
 from mycelium.cli_options import acts_as, confirms, emits_json, in_room, paged, room_or_exit
-from mycelium.client import answered, hub_error_detail, typed_client
+from mycelium.client import hub_error_detail, typed_client
 from mycelium.config import MyceliumConfig
 from mycelium.doc_ref import doc_ref
 from mycelium.filesystem import (
@@ -31,7 +30,6 @@ from mycelium.filesystem import (
     serialize_memory,
     write_hub_memories,
 )
-from mycelium.protocol import MEMORY_CATEGORIES
 from mycelium.text_input import takes_text
 from mycelium_backend_client.errors import UnexpectedStatus
 from mycelium_backend_client.models import (
@@ -172,6 +170,25 @@ def memory_set(
         "-m",
         help="Extra frontmatter as key=value (repeatable), e.g. -m supersedes=decisions/db-v1",
     ),
+    kind: str | None = typer.Option(
+        None,
+        "--kind",
+        "-k",
+        help="What you learned: fact, finding or dead-end. It shows in the room's memory graph.",
+    ),
+    task: str | None = typer.Option(
+        None,
+        "--task",
+        help="The task it was learned in (default: the task of what it came from)",
+    ),
+    derived_from: str | None = typer.Option(
+        None,
+        "--derived-from",
+        help="Comma-separated keys of the memories it came from",
+    ),
+    still_open: bool = typer.Option(
+        False, "--open", help="Still being worked on; settle it with `mycelium memory settle`"
+    ),
 ) -> None:
     """Write a memory to a room's persistent namespace (upsert).
 
@@ -192,94 +209,134 @@ def memory_set(
         mycelium memory set work/api-server "Built 12 endpoints with auth"
         mycelium memory set reference/spec --file spec.md
         cat notes.md | mycelium memory set context/notes -f -
-        mycelium memory set glossary/slim "SLIM is the messaging fabric." --expandable
+        mycelium memory set glossary/thread "A thread is a task's conversation." --expandable
         mycelium memory set decisions/db "Postgres" -m supersedes=decisions/db-v1
+        mycelium memory set payments/retries-reuse-key "Retries reuse the key" \\
+            --kind finding --derived-from payments/stripe-dedupes --task work/apple-pay
     """
-    from mycelium_backend_client.api.memory import (
-        create_memories_api_rooms_room_name_memory_post as create_api,
-    )
-    from mycelium_backend_client.models import MemoryBatchCreate, MemoryCreate
-
-    if not key.strip() or "\\" in key or key.endswith("/"):
-        console.print(
-            f"[red]Error:[/red] {key!r} isn't a memory key. Use `/` between its parts, like context/goal."
-        )
-        raise typer.Exit(1)
+    try:
+        room_memory.check_key(key)
+    except ValueError as e:
+        console.print(f"[red]Error:[/red] {escape(str(e))}")
+        raise typer.Exit(1) from e
 
     room_name = _get_active_room(room)
     handle = identity.resolve_actor(MyceliumConfig.load(), override=handle)
-
-    # The hub's path safety is the one rule on a key, and a key is stored as
-    # typed. The exception: every key under a board namespace is a row, so a
-    # nested one there would file a row nobody asked for.
-    category, _, name = key.partition("/")
-    if category in LIVE_NAMESPACES and "/" in name:
-        joined = "-".join(p for p in name.split("/") if p)
-        console.print(
-            f"[red]Error:[/red] {escape(key)} can't have folders: every {category}/ key is a "
-            f"row on the board, so it takes one name. Try {category}/{escape(joined)}."
-            + (
-                " For a part of a task, use `mycelium board new <title> --parent <row>`."
-                if category == "work"
-                else ""
-            )
-        )
-        raise typer.Exit(1)
-
-    tag_list = [t.strip() for t in tags.split(",")] if tags else None
-
-    if name and category in MEMORY_CATEGORIES:
-        # Structured category key: auto-timestamp and structured value
-        from mycelium_backend_client.models import MemoryCreateValueType0
-
-        timestamp = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
-        structured_value = MemoryCreateValueType0()
-        structured_value["text"] = value
-        structured_value["logged_at"] = timestamp
-        structured_value["category"] = category
-        item = MemoryCreate(
-            key=key,
-            value=structured_value,
-            created_by=handle,
-            embed=not no_embed,
-            content_text=f"[{timestamp}] {value}",
-            tags=tag_list,
-        )
-    else:
-        # Freeform key: pass value through as-is
-        try:
-            parsed_value = json.loads(value)
-        except json.JSONDecodeError:
-            parsed_value = value
-
-        item = MemoryCreate(
-            key=key,
-            value=parsed_value,
-            created_by=handle,
-            embed=not no_embed,
-            tags=tag_list,
-        )
 
     # Extra frontmatter rides as an additional property; the generated client
     # passes unknown fields through, so no client regen is needed.
     frontmatter = _parse_meta_pairs(meta)
     if expandable:
         frontmatter["expandable"] = True
-    if frontmatter:
-        item["meta"] = frontmatter
-
-    batch = MemoryBatchCreate(items=[item])
+    # What the team learned (the hub checks these, and refuses a bad one).
+    derived = [k.strip() for k in derived_from.split(",") if k.strip()] if derived_from else None
+    frontmatter |= room_memory.learned(kind, task, derived, still_open=still_open)
+    item = room_memory.memory_item(
+        key,
+        value,
+        handle=handle,
+        embed=not no_embed,
+        tags=[t.strip() for t in tags.split(",")] if tags else None,
+        meta=frontmatter,
+    )
 
     # Write to hub (single store; spoke has no local copy)
     with _hub_session() as client:
-        resp = create_api.sync_detailed(room_name=room_name, client=client, body=batch)
-        # A validation refusal is said here; any other refusal is the session's to report.
-        saved: list[MemoryRead] = [] if resp.status_code == 422 else answered(resp, list)  # noqa: PLR2004
-        if not saved:
-            said = resp.parsed if resp.status_code == 422 else saved  # noqa: PLR2004
+        try:
+            saved = room_memory.save_memory(client, room_name, item)
+        except UnexpectedStatus as e:
+            # A validation refusal, or nothing saved, is said here; any other
+            # refusal is the session's to report.
+            if e.status_code != 422 and e.status_code >= 400:  # noqa: PLR2004
+                raise
+            said = hub_error_detail(e.content) or "it gave no reason"
             console.print(f"[red]Error:[/red] the hub didn't save {room_name}/{key}: {said}")
-            raise typer.Exit(1)
-        console.print(f"[green]Memory set:[/green] {room_name}/{key} (v{saved[0].version})")
+            raise typer.Exit(1) from e
+        console.print(f"[green]Memory set:[/green] {room_name}/{key} (v{saved.version})")
+    if kind:
+        _say_learned(room_name, key)
+
+
+def _knowledge(room_name: str, task: str | None = None) -> dict[str, Any]:
+    """The room's knowledge graph from the hub, or one task's lens on it."""
+    with _hub_session() as client:
+        return room_memory.knowledge(client, room_name, task).to_dict()
+
+
+def _say_learned(room_name: str, key: str) -> None:
+    """One line on where a memory landed in the graph: its kind and task, and
+    what it came from."""
+    graph = _knowledge(room_name)
+    nodes = {m["key"]: m for m in graph["memories"]}
+    node = nodes.get(key)
+    if not node:
+        return
+    titles = {t["key"]: t["title"] for t in graph["tasks"]}
+    kind = node["kind"].replace("-", " ")
+    where = f" in {escape(titles.get(node['task'], node['task']))}" if node.get("task") else ""
+    state = " It's open." if node.get("open") else ""
+    # Every kind (fact, finding, dead end, decision) takes "A".
+    console.print(f"  [dim]A {kind}{where}.{state}[/dim]")
+    sources = [nodes[k] for k in node.get("derived_from") or [] if k in nodes]
+    if sources:
+        came = ", ".join(f"{escape(s['title'])} ({escape(s['by'])})" for s in sources)
+        console.print(f"  [dim]It came from {came}[/dim]")
+
+
+@doc_ref(
+    usage="mycelium memory graph [--task <task>]",
+    desc=(
+        "What the team learned: facts, findings, dead ends and decisions, each under "
+        "what it came from, with who wrote it and whether it's still open. With "
+        "<code>--task</code>, one task's lens: what it produced, and what those came "
+        "from or fed elsewhere. Read it before you start on a task."
+    ),
+    group="memory",
+)
+@app.command(name="graph")
+@in_room("room")
+@emits_json("as_json")
+def memory_graph(
+    room: str | None = None,
+    task: str | None = typer.Option(None, "--task", help="A task's key, to see it through"),
+    as_json: bool = False,
+) -> None:
+    """What the team learned, each under what it came from."""
+    from mycelium.knowledge_view import lines
+
+    room_name = _get_active_room(room)
+    graph = _knowledge(room_name, task)
+    if as_json:
+        _echo_json(graph)
+        return
+    for line in lines(graph, task):
+        # What agents wrote is shown as written: no guessing at numbers or quotes.
+        console.print(line, soft_wrap=True, highlight=False)
+
+
+@doc_ref(
+    usage="mycelium memory settle <key>",
+    desc="Mark a fact or finding as holding, so it's no longer open.",
+    group="memory",
+)
+@app.command(name="settle")
+@in_room("room")
+@acts_as("handle")
+@emits_json("as_json")
+def memory_settle(
+    key: str = typer.Argument(..., help="The memory's key"),
+    room: str | None = None,
+    handle: str | None = None,
+    as_json: bool = False,
+) -> None:
+    """Mark a memory as holding: it's no longer open."""
+    room_name = _get_active_room(room)
+    with _hub_session() as client:
+        settled = room_memory.settle(client, room_name, key, handle)
+    if as_json:
+        _echo_json(settled.to_dict())
+        return
+    console.print(f"[green]✓[/green] Settled {escape(key)}")
 
 
 @doc_ref(
@@ -300,10 +357,6 @@ def memory_get(
     as_json: bool = False,
 ) -> None:
     """Read a memory by key (from the hub)."""
-    from mycelium_backend_client.api.memory import (
-        get_memory_api_rooms_room_name_memory_key_get as get_api,
-    )
-
     room_name = _get_active_room(room)
 
     if expand:
@@ -315,9 +368,7 @@ def memory_get(
 
     with _hub_session() as client:
         try:
-            mem = answered(
-                get_api.sync_detailed(room_name=room_name, key=key, client=client), MemoryRead
-            )
+            mem = room_memory.read_memory(client, room_name, key)
         except UnexpectedStatus as exc:
             if exc.status_code == 404:
                 console.print(f"[red]Not found:[/red] {key}")
@@ -367,18 +418,9 @@ def _fetch_memories(room_name: str, prefix: str | None, limit: int) -> list[Memo
 
     Exits with a clear message when the room is unknown.
     """
-    from mycelium_backend_client.api.memory import (
-        list_memories_api_rooms_room_name_memory_get as list_api,
-    )
-
     with _hub_session() as client:
         try:
-            return answered(
-                list_api.sync_detailed(
-                    room_name=room_name, client=client, prefix=prefix, limit=limit
-                ),
-                list,
-            )
+            return room_memory.list_memories(client, room_name, prefix, limit)
         except UnexpectedStatus as exc:
             if exc.status_code == 404:
                 console.print(
@@ -449,31 +491,20 @@ def memory_search(
     as_json: bool = False,
 ) -> None:
     """Semantic search over memories (via the backend API)."""
-    from mycelium_backend_client.api.memory import (
-        search_memories_api_rooms_room_name_memory_search_post as search_api,
-    )
-    from mycelium_backend_client.models import MemorySearchRequest
-
     room_name = _get_active_room(room)
 
     with _hub_session() as client:
-        body = MemorySearchRequest(query=query, limit=limit)
-        from mycelium_backend_client.models import MemorySearchResponse
-
-        result = answered(
-            search_api.sync_detailed(room_name=room_name, client=client, body=body),
-            MemorySearchResponse,
-        )
+        results = room_memory.search_memories(client, room_name, query, limit)
 
         if as_json:
-            _echo_json([r.to_dict() for r in result.results])
+            _echo_json([r.to_dict() for r in results])
             return
 
-        if not result.results:
+        if not results:
             console.print("[dim]No matching memories found[/dim]")
             return
 
-        for r in result.results:
+        for r in results:
             mem = r.memory
             sim = r.similarity
             console.print(
@@ -529,32 +560,18 @@ def _links_session(room_name: str) -> Iterator[Any]:
 
 
 def _expanded(room_name: str, key: str) -> ExpandedMemoryRead:
-    from mycelium_backend_client.api.links import (
-        get_expanded_api_rooms_room_name_links_expand_get as expand_api,
-    )
-
     with _links_session(room_name) as client:
-        return answered(
-            expand_api.sync_detailed(room_name, client=client, key=key), ExpandedMemoryRead
-        )
+        return room_memory.expanded(client, room_name, key)
 
 
 def _integrity(room_name: str) -> LinkIntegrityRead:
-    from mycelium_backend_client.api.links import (
-        get_integrity_api_rooms_room_name_links_integrity_get as integrity_api,
-    )
-
     with _links_session(room_name) as client:
-        return answered(integrity_api.sync_detailed(room_name, client=client), LinkIntegrityRead)
+        return room_memory.integrity(client, room_name)
 
 
 def _links(room_name: str, key: str) -> MemoryLinksRead:
-    from mycelium_backend_client.api.links import (
-        get_links_api_rooms_room_name_links_get as links_api,
-    )
-
     with _links_session(room_name) as client:
-        return answered(links_api.sync_detailed(room_name, client=client, key=key), MemoryLinksRead)
+        return room_memory.links(client, room_name, key)
 
 
 def _print_expanded(room_name: str, key: str) -> None:
@@ -710,10 +727,6 @@ def memory_rm(
     force: bool = False,
 ) -> None:
     """Delete a memory (removes both the file and search index)."""
-    from mycelium_backend_client.api.memory import (
-        delete_memory_api_rooms_room_name_memory_key_delete as delete_api,
-    )
-
     room_name = _get_active_room(room)
 
     if not force:
@@ -723,9 +736,7 @@ def memory_rm(
 
     # Delete on the hub, which owns the store (file + index). No local copy exists.
     with _hub_session() as client:
-        resp = delete_api.sync_detailed(room_name=room_name, key=key, client=client)
-        if resp.status_code >= 400:  # noqa: PLR2004
-            raise UnexpectedStatus(resp.status_code, resp.content)
+        room_memory.delete_memory(client, room_name, key)
         console.print(f"[green]Deleted:[/green] {key}")
 
 
@@ -759,14 +770,8 @@ def memory_reindex(
 def _reindex(cfg: MyceliumConfig, room_name: str) -> RoomReindexRead | None:
     """Have the hub rebuild the room's search index: what it did, or ``None``
     when it refused."""
-    from mycelium_backend_client.api.rooms import (
-        reindex_room_api_rooms_room_name_reindex_post as reindex_api,
-    )
-
     with typed_client(cfg, timeout=120) as client:
-        resp = reindex_api.sync_detailed(room_name, client=client)
-    # A validation refusal is the ``None`` above; any other refusal raises.
-    return None if resp.status_code == 422 else answered(resp, RoomReindexRead)  # noqa: PLR2004
+        return rooms.reindex(client, room_name)
 
 
 @doc_ref(
@@ -783,19 +788,11 @@ def memory_subscribe(
     handle: str | None = None,
 ) -> None:
     """Subscribe to memory change notifications."""
-    from mycelium_backend_client.api.memory import (
-        subscribe_api_rooms_room_name_memory_subscribe_post as sub_api,
-    )
-    from mycelium_backend_client.models import SubscriptionCreate, SubscriptionRead
-
     room_name = _get_active_room(room)
     handle = identity.resolve_actor(MyceliumConfig.load(), override=handle)
 
     with _get_client() as client:
-        body = SubscriptionCreate(key_pattern=pattern, subscriber=handle)
-        result = answered(
-            sub_api.sync_detailed(room_name=room_name, client=client, body=body), SubscriptionRead
-        )
+        result = room_memory.subscribe(client, room_name, pattern, handle)
         console.print(f"[green]Subscribed:[/green] {pattern} (id: {str(result.id)[:8]}...)")
 
 
@@ -846,7 +843,7 @@ def memory_status(room: str | None = None, limit: int = 20, as_json: bool = Fals
 
 @doc_ref(
     usage="mycelium memory work",
-    desc="Show what's been built: filters to <code>work/*</code> memories as a table.",
+    desc="Show the room's tasks: filters to <code>work/*</code> memories, one per task, as a table.",
     group="memory",
 )
 @app.command(name="work")
@@ -854,7 +851,7 @@ def memory_status(room: str | None = None, limit: int = 20, as_json: bool = Fals
 @paged("limit")
 @emits_json("as_json")
 def memory_work(room: str | None = None, limit: int = 20, as_json: bool = False) -> None:
-    """Show what's been built (filters to work/* memories)."""
+    """Show the room's tasks (filters to work/* memories, one per task)."""
     _list_by_category("work", room, limit, as_json=as_json)
 
 
@@ -917,7 +914,6 @@ def memory_sync(
     """Sync room files from the backend API, fetching all memories and writing local copies.
 
     Use this to pull the latest room state from a remote backend instance.
-    Hooks call this on session start/end to keep local files current.
 
     Examples:
         mycelium sync           # fetch all memories + reindex
@@ -929,32 +925,24 @@ def memory_sync(
     from mycelium.filesystem import get_mycelium_dir
 
     etag_file = get_mycelium_dir() / "rooms" / room_name / ".sync-etag"
-    headers = {}
-    if etag_file.exists():
-        headers["If-None-Match"] = etag_file.read_text().strip()
+    seen = etag_file.read_text().strip() if etag_file.exists() else None
 
     console.print(f"[dim]Syncing {room_name} from {cfg.server.api_url}...[/dim]")
 
-    from mycelium_backend_client.api.memory import (
-        list_memories_api_rooms_room_name_memory_get as list_api,
-    )
-
-    with typed_client(cfg, timeout=60, raise_on_unexpected_status=False) as client:
-        resp = list_api.sync_detailed(room_name, client=client.with_headers(headers), limit=1000)
-
-    if resp.status_code == 304:  # noqa: PLR2004
-        console.print("[dim]Already up to date[/dim]")
-        return
-
     try:
-        memories = answered(resp, list)
-    except UnexpectedStatus:
-        detail = hub_error_detail(resp.content) or f"HTTP {resp.status_code}"
+        with typed_client(cfg, timeout=60, raise_on_unexpected_status=False) as client:
+            memories, etag = room_memory.changed_since(client, room_name, seen)
+    except UnexpectedStatus as e:
+        detail = hub_error_detail(e.content) or f"HTTP {e.status_code}"
         console.print(f"[red]Error:[/red] {detail}")
         raise typer.Exit(1) from None
 
+    if memories is None:
+        console.print("[dim]Already up to date[/dim]")
+        return
+
     # Persist ETag for next sync
-    if etag := resp.headers.get("etag"):
+    if etag:
         etag_file.parent.mkdir(parents=True, exist_ok=True)
         etag_file.write_text(etag)
 

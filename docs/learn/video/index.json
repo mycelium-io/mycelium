@@ -1,10 +1,4 @@
 {
-  "agree-accord": {
-    "seconds": 73.9
-  },
-  "agree-concord": {
-    "seconds": 76.5
-  },
   "github": {
     "seconds": 38.8
   },
@@ -17,25 +11,10 @@
   "pair-setup": {
     "seconds": 87.4
   },
-  "pairing-disagree": {
-    "seconds": 49.9
-  },
   "pairing-work": {
     "seconds": 42.2
   },
-  "relay": {
-    "seconds": 80.6
-  },
   "side-quest": {
     "seconds": 51.3
-  },
-  "swarm-run": {
-    "seconds": 35.9
-  },
-  "swarm-steer": {
-    "seconds": 54.1
-  },
-  "swarm-task": {
-    "seconds": 46
   }
 }

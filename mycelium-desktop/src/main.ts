@@ -210,7 +210,6 @@ const PREVIEW_OTHER_HUB: Status | null =
         mode: "hub",
         components: {
           herdr: { state: "running" },
-          slim: { state: "running" },
           hub: { state: "running", detail: "another hub on port 8000" },
           ui: { state: "starting" },
           runner: { state: "starting" },
@@ -279,7 +278,7 @@ const PREVIEW_HUB: HubSettings = {
   share_usage: false,
 };
 const PREVIEW_CHECKS: Check[] = [
-  { section: `This ${MACHINE}`, name: "Hub", status: "ok", message: "answering at http://127.0.0.1:8000", details: [] },
+  { section: `This ${MACHINE}`, name: "Hub", status: "ok", message: "answering at http://127.0.0.1:3718", details: [] },
   { section: "Agents", name: "herdr", status: "ok", message: "running (0.9.1)", details: [] },
   {
     section: "Models",
@@ -397,7 +396,7 @@ async function startWith(c: Choices, model: Record<string, string> | null): Prom
 /** Where rooms live: on this Mac, or on a team's hub at an address.
  *  ``onModeChange`` fires when the choice changes, not on every keystroke of
  *  the address, so a redraw it causes never takes the cursor out of the field. */
-function placePiece(c: Choices, onModeChange: () => void): { el: HTMLElement; problem: () => string | null } {
+function placePiece(c: Choices, onModeChange: () => void): { el: HTMLElement; problem: () => Promise<string | null> } {
   const hubField = el("input", {
     class: "field mono",
     placeholder: "https://hub.example.com",
@@ -437,7 +436,14 @@ function placePiece(c: Choices, onModeChange: () => void): { el: HTMLElement; pr
   render();
   return {
     el: el("div", { class: "piece" }, el("div", { class: "choices column", role: "radiogroup", "aria-label": "Where rooms live" }, here, team), hubRow),
-    problem: () => (c.mode === "client" && !c.hubUrl.trim() ? "Enter the hub's address." : null),
+    // Something answers at most addresses; only a hub that says it's
+    // Mycelium is one to join, said here rather than on the first screen
+    // after it.
+    problem: async () => {
+      if (c.mode !== "client") return null;
+      if (!c.hubUrl.trim()) return "Enter the hub's address.";
+      return inApp ? invoke<string | null>("check_hub", { url: c.hubUrl.trim() }) : null;
+    },
   };
 }
 
@@ -956,7 +962,7 @@ function setsUpPiece(c: Choices): HTMLElement {
       : ["mycelium and herdr on your PATH", "Links in ~/.local/bin, so agents can run them. A file you already have there is left alone."],
     [ON_WINDOWS ? "%USERPROFILE%\\.mycelium" : "~/.mycelium", `Your settings, and these choices. Rooms on this ${MACHINE} keep their notes here too.`],
     c.mode === "hub"
-      ? [`Rooms on this ${MACHINE}, while Mycelium is open`, `SLIM, the hub and its UI, reachable only from this ${MACHINE} (127.0.0.1).`]
+      ? [`Rooms on this ${MACHINE}, while Mycelium is open`, `The hub and its UI, reachable only from this ${MACHINE} (127.0.0.1).`]
       : ["The runner, while Mycelium is open", `It tells the hub which agents this ${MACHINE} can start, and starts them in herdr.`],
     ...(c.restore
       ? ([["herdr's integrations", "A hook in each agent program's own settings, so herdr can reopen its agents after a restart."]] as [string, string][])
@@ -1112,7 +1118,9 @@ async function wizard() {
     const next = el("button", { class: "button", type: "button" }, last ? (c.mode === "hub" ? "Start Mycelium" : "Connect") : "Continue");
     next.addEventListener("click", async () => {
       if (at === "place") {
-        const problem = place.problem();
+        next.disabled = true;
+        const problem = await place.problem().catch((e) => String(e));
+        next.disabled = false;
         if (problem) return fail(problem);
       }
       if (at === "model") skippedModel = false;
@@ -1365,7 +1373,7 @@ async function settingsWindow(open: Section = "mac") {
         el("div", { class: "share" }, autostart, el("p", { class: "hint" }, "Changes right away.")),
       );
       save = async () => {
-        const problem = place.problem();
+        const problem = await place.problem();
         if (problem) throw new Error(problem);
         await startWith(c, null);
       };
@@ -1476,7 +1484,6 @@ async function settingsWindow(open: Section = "mac") {
 
 const LABELS: Record<string, string> = {
   herdr: "herdr",
-  slim: "SLIM node",
   hub: "Hub",
   ui: "Room UI",
   runner: "Runner",
@@ -1569,7 +1576,7 @@ function otherHubNotice(h: OtherHub, home: string): HTMLElement {
 async function loading(setup: PathSetup | null = null) {
   const snap = await snapshot();
   const mode = snap.settings?.mode ?? "hub";
-  const names = mode === "hub" ? ["herdr", "slim", "hub", "ui", "runner"] : ["herdr", "runner"];
+  const names = mode === "hub" ? ["herdr", "hub", "ui", "runner"] : ["herdr", "runner"];
   const rows = new Map<string, { dot: HTMLElement; state: HTMLElement; detail: HTMLElement }>();
   const list = el("ul", { class: "status-list" });
   for (const name of names) {

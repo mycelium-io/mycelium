@@ -12,6 +12,7 @@ const said = (id: string, content: string, at: string) =>
   ({ id, sender_handle: "builder", message_type: "broadcast", content, created_at: at }) as RoomMessage;
 
 vi.mock("@/lib/room-data", () => ({
+  useRoomMembers: () => ({ members: [] }),
   useThreadMessages: () => ({
     messages,
     loading: false,
@@ -22,7 +23,9 @@ vi.mock("@/lib/room-data", () => ({
   }),
   useRoomAgents: () => ({ agents: [{ handle: "builder", adapter: "claude_code" }] }),
   useRoomVerifierFlags: () => ({ byMessage: new Map(), refresh: vi.fn() }),
+  useRoomSubagents: () => new Map(),
   useRoomThreads: () => new Map(),
+  useMessageThreads: () => new Map(),
   useRoomRowNames: () => new Map(),
 }));
 vi.mock("@/components/message-actions", () => ({ MessageActions: () => null }));

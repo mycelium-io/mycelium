@@ -10,8 +10,7 @@ it talks to the hub over HTTP.
 │  Hub  (one machine, Docker)                 │
 │                                             │
 │  ├─ backend (API)    :8000                  │
-│  ├─ app (web UI)     :3000                  │
-│  └─ SLIM node        :46357  (hub only)     │
+│  └─ app (web UI)     :3000                  │
 │       rooms, memory, engines                │
 └──────────────────┬──────────────────────────┘
                    │
@@ -40,11 +39,11 @@ The hub is the Docker stack. The desktop app's hub only answers its own
 computer, so it can't be a team's hub. On the hub machine:
 
 ```bash
-curl -fsSL https://mycelium-io.github.io/mycelium/install.sh | bash   # on a Mac: bash -s -- --docker
+curl -fsSL https://mycelium-io.github.io/mycelium/install.sh | bash   # on an Apple silicon Mac: bash -s -- --docker
 mycelium install
 ```
 
-This starts the backend, the app and the SLIM node. Check it with:
+This starts the backend and the app. Check it with:
 
 ```bash
 mycelium doctor
@@ -59,8 +58,7 @@ mycelium config apply
 mycelium up
 ```
 
-Spokes need port **8000** for the API and port **3000** for the app. Port 46357
-(SLIM) stays on the hub.
+Spokes need port **8000** for the API and port **3000** for the app.
 
 ### Behind an HTTPS proxy
 
@@ -138,7 +136,8 @@ the hub itself.
 ### `doctor` says "spoke mode" on the hub
 
 `doctor` decides whether this machine is the hub from `server.api_url`. If it
-points to a backend on this machine, this machine is the hub. If the backend runs here at a different address, set `server.api_url` to
+points to a backend on this machine, this machine is the hub. If the backend
+runs here at a different address, set `server.api_url` to
 `http://localhost:8000` or run `mycelium doctor --mode hub`.
 
 See [Troubleshooting](#troubleshooting) for more.

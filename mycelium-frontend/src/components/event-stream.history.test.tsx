@@ -16,11 +16,12 @@ import type { MessageSearchResponse } from "@/lib/message-search";
 const searchMessages = vi.fn();
 
 vi.mock("@/lib/api", () => ({
+  fetchRoomMembers: vi.fn().mockResolvedValue({ members: [], floors: [] }),
   fetchMessages: vi.fn().mockResolvedValue({ messages: [] }),
   fetchUsers: vi.fn().mockResolvedValue([]),
   fetchWireHistory: vi.fn().mockResolvedValue([]),
   fetchVerifierFlags: vi.fn().mockResolvedValue([]),
-  fetchMemories: vi.fn().mockResolvedValue([]),
+  fetchMemorySummaries: vi.fn().mockResolvedValue([]),
   fetchRoomAgents: vi.fn().mockResolvedValue([]),
   fetchRoomSettings: vi.fn().mockResolvedValue([]),
   searchMessages: (...args: unknown[]) => searchMessages(...args),
@@ -30,7 +31,7 @@ vi.mock("@/lib/api", () => ({
 import { EventStream } from "@/components/event-stream";
 
 const CREATED = "2026-08-04T10:00:00.000000+00:00";
-const THREAD = "urn:ioc:mycelium:episode:sprint:abc123";
+const THREAD = "urn:mycelium:episode:sprint:abc123";
 
 function said(id: string, text: string, sender = "alice") {
   return { id, message_type: "broadcast", sender_handle: sender, created_at: CREATED, content: text };

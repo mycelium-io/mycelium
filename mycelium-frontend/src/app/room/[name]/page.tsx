@@ -8,6 +8,9 @@ import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "rea
 import { useDefaultLayout } from "react-resizable-panels";
 import { type EpisodeSummary } from "@/lib/api";
 import { useRoom, useRoomRevalidate } from "@/lib/room-data";
+import { useLocalUsage } from "@/lib/desktop";
+import { DetailDrawer } from "@/components/detail-drawer";
+import { AgentMetricsView, localMb, ram } from "@/components/agent-metrics";
 import { useAppStream } from "@/lib/stream-hub";
 import { parseFocus, type FocusTarget } from "@/lib/search";
 import { parseRoomNameParam } from "@/lib/memory-routes";
@@ -38,7 +41,7 @@ import { useSheetLayout } from "@/lib/use-viewport";
 import { RailSheet } from "@/components/rail-sheet";
 import { RoomMenu } from "@/components/room-menu";
 import { Tooltip } from "@/components/ui/tooltip";
-import { Bot, Handshake, ListTodo, Lock } from "lucide-react";
+import { Bot, Handshake, ListTodo, Lock, MemoryStick } from "lucide-react";
 
 function episodeSummaryLabel(episodes: EpisodeSummary[] | null): { text: string; color: string } | null {
   if (!episodes || episodes.length === 0) return null;
@@ -51,7 +54,8 @@ function episodeSummaryLabel(episodes: EpisodeSummary[] | null): { text: string;
   const latest = episodes[0];
   const s = latest.subkind ?? latest.outcome;
   if (s === "rejected") return { text: "rejected", color: "var(--yellow)" };
-  return { text: "converged", color: "var(--green)" };
+  // A run ends resolved; an older record may say converged.
+  return { text: s === "converged" ? "converged" : "resolved", color: "var(--green)" };
 }
 
 /** `useSearchParams` suspends on the static prerender pass, so the room's body
@@ -96,6 +100,10 @@ function RoomWorkspace() {
   }, []);
 
   const { agents, episodes, openTasks } = useRoomStatus(roomName);
+  // What this computer's agents use, read here by the desktop app; the hub never has it.
+  const local = useLocalUsage();
+  const localUsedMb = localMb(local);
+  const [usageOpen, setUsageOpen] = useState(false);
   const { room, refresh: refreshRoom } = useRoom(roomName);
 
   // A pushed memory/presence event refreshes every reader of this room's data
@@ -208,11 +216,17 @@ function RoomWorkspace() {
     // The focus target is consumed here rather than derived: it has to outlive
     // the parameter, which is cleared as soon as it has been acted on.
     setFocus(target);
-    if (target.type === "episode") openThread(episodeUrn(roomName, target.id));
+    // A link names a thread by its full id. One that carries only a short id
+    // is looked up among the room's episodes: a thread from before 3.1 keeps
+    // its old id, so it can't be rebuilt from the short one.
+    if (target.type === "episode") {
+      const known = episodes?.find((ep) => ep.short_id === target.id)?.episode;
+      openThread(target.id.includes(":") ? target.id : (known ?? episodeUrn(roomName, target.id)));
+    }
     else if (target.type === "agent") openTab("agents");
     else if (target.type === "message") showView("channel");
     router.replace(`/room/${encodeURIComponent(roomName)}`, { scroll: false });
-  }, [focusParam, openMemory, openTab, openThread, showView, roomName, router]);
+  }, [focusParam, openMemory, openTab, openThread, showView, roomName, router, episodes]);
 
   // Room-scoped keybinds: the panes, the tabs, the inspector rails, and the
   // composer are all reachable without a pointer. The chat box focuses the
@@ -360,7 +374,8 @@ function RoomWorkspace() {
       )}
       {agents !== null && (
         <StatusButton
-          onClick={() => openTab("agents")}
+          // In the desktop app, the count opens the agents and what they use.
+          onClick={() => (local ? setUsageOpen(true) : openTab("agents"))}
           tooltip="View agents"
           action="rail.agents"
           className="flex-shrink-0"
@@ -369,6 +384,17 @@ function RoomWorkspace() {
           <span className="tabular">
             {agents} agent{agents === 1 ? "" : "s"}
           </span>
+        </StatusButton>
+      )}
+      {local && localUsedMb > 0 && (
+        // What this computer's agents use, read on this computer only.
+        <StatusButton
+          onClick={() => setUsageOpen(true)}
+          tooltip="RAM used by agents on this computer"
+          className="flex-shrink-0"
+        >
+          <MemoryStick />
+          <span className="tabular">{ram(localUsedMb)} RAM</span>
         </StatusButton>
       )}
     </>
@@ -402,6 +428,15 @@ function RoomWorkspace() {
       statusLeft={statusLeft}
       roomViews={roomViews}
     >
+      <DetailDrawer
+        open={usageOpen}
+        onClose={() => setUsageOpen(false)}
+        title="Agents"
+        subtitle="What each agent on this computer uses"
+        wide
+      >
+        <AgentMetricsView roomName={roomName} />
+      </DetailDrawer>
       <div className="flex min-h-0 flex-1 overflow-hidden">
         <ResizablePanelGroup
           className="min-h-0 flex-1"

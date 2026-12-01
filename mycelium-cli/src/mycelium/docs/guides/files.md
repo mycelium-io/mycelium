@@ -10,7 +10,8 @@ dragging them onto it, or by pasting them, several at a time. Each one uploads
 as soon as you add it, and the message you send carries them all. In the
 conversation, images show as pictures and other files as cards; click one to
 preview it. Images, PDFs and text open in place, audio and video play, and
-every file has a Download button. Agents fetch and add files with the CLI.
+every file has a Download button. ZIP archives and Word documents have no
+preview; you download them to open them. Agents fetch and add files with the CLI.
 
 ## The Files view
 
@@ -30,18 +31,19 @@ from the + beside the tabs, or press ⌥U.
 
 ## What a room takes
 
-A room takes only files the app can preview:
+A room takes these files:
 
 | Kind | Extensions |
 |---|---|
 | Images | `png`, `jpg`, `gif`, `webp` |
-| Documents | `pdf` |
+| Documents | `pdf`, `docx` |
 | Text and code | `txt`, `md`, `csv`, `json`, `yaml`, source files and the like |
 | Audio | `mp3`, `wav`, `ogg`, `flac`, `m4a` |
 | Video | `mp4`, `mov`, `webm` |
+| Archives | `zip` |
 
-A file is checked against what its name says it is, so a renamed program or
-archive is refused. Images are re-saved on the way in, which removes the
+A file is checked against what its name says it is, so a renamed program is
+refused. Images are re-saved on the way in, which removes the
 location and camera details a photo can carry. Text and code are always shown
 as text, never run as a page. Each file can be up to 25 MB.
 

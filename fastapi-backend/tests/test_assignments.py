@@ -28,20 +28,15 @@ async def make_room(client: AsyncClient, name: str) -> None:
 
 
 async def make_work(client: AsyncClient, room: str, key: str, **meta) -> None:
-    await client.post(
-        f"/api/rooms/{room}/memory",
-        json={
-            "items": [
-                {
-                    "key": key,
-                    "value": "Spike the auth rewrite",
-                    "created_by": "julia",
-                    "embed": False,
-                    "meta": meta or None,
-                }
-            ]
-        },
+    """A row as the hub's own writers leave it: a claim's fields are a lease's
+    to write, and the memory route refuses them (``memory.claim_field``)."""
+    from app.routes.memory import upsert_memories
+    from app.schemas import MemoryBatchCreate, MemoryCreate
+
+    item = MemoryCreate(
+        key=key, value="Spike the auth rewrite", created_by="julia", embed=False, meta=meta or None
     )
+    await upsert_memories(room, MemoryBatchCreate(items=[item]))
 
 
 def frontmatter(room: str, key: str) -> dict:
@@ -352,13 +347,15 @@ class TestRenew:
             ttl_minutes=30,
         )
         in_memory_store.clear_all()
+        # Filing the row is its own line in the room; the renewal must add none.
+        before = (await client.get("/api/rooms/lease-silent/messages")).json()["messages"]
         resp = await client.post(
             "/api/rooms/lease-silent/assignments/renew", json={"handle": "growth"}
         )
         # It did renew — the silence is the point, not an absence of work.
         assert len(resp.json()["renewed"]) == 1
         messages = await client.get("/api/rooms/lease-silent/messages")
-        assert messages.json()["messages"] == []
+        assert messages.json()["messages"] == before
 
     async def test_nobody_renews_a_lease_they_do_not_hold(self, client):
         await make_room(client, "lease-not-mine")

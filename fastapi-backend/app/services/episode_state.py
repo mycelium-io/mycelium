@@ -62,7 +62,7 @@ class EpisodeState:
     # The thread this episode was opened from, when it was opened inside a
     # task: the link back to the row a nested episode belongs to.
     within: str | None = None
-    # The memory a run saved its result to (a shared summary, a decision).
+    # The memory a run saved its result to, when it saved one.
     memory: str | None = None
 
 
@@ -70,7 +70,6 @@ def write_episode_record(
     ep: EpisodeState,
     *,
     outcome: str,
-    metrics: dict[str, Any] | None,
 ) -> None:
     """Persist the episode to ``log/episodes/{short_id}.md`` in the parent
     room's memory. Best-effort: never raises into the commit path."""
@@ -82,12 +81,6 @@ def write_episode_record(
             f"- outcome: **{outcome}**",
             f"- participants: {', '.join(ep.agents)}",
         ]
-        if metrics and metrics.get("min_satisfaction") is not None:
-            per_agent = metrics.get("satisfaction", {})
-            lines.append(
-                f"- satisfaction: min {metrics['min_satisfaction']:.2f} "
-                f"(least-happy of {len(per_agent)} members)"
-            )
         if ep.within:
             lines.append(f"- within: `{ep.within}`")
         if ep.memory:
@@ -138,18 +131,22 @@ def _append_messages(lines: list[str], ep: EpisodeState) -> None:
 
 
 def _write_record(ep: EpisodeState, lines: list[str]) -> None:
-    from app.services.filesystem import get_room_dir, write_memory_file
+    from app.services.filesystem import get_room_dir, read_memory_file, write_memory_file
     from app.services.tasks import carry_thread
 
     base = get_room_dir(ep.parent_room)
     base.mkdir(parents=True, exist_ok=True)
     key = f"log/episodes/{ep.short_id}"
+    # Each step is a new version of the record, so a reader can tell it moved.
+    existing = read_memory_file(base, key)
+    before = existing[0].get("version", 0) if existing else 0
     write_memory_file(
         base,
         key,
         "\n".join(lines),
         created_by=message_format.SYSTEM_ACTOR_ID,
         updated_by=message_format.SYSTEM_ACTOR_ID,
+        version=(before if isinstance(before, int) else 0) + 1,
         # This write skips the upsert that mints an episode binding; the
         # episode record is part of the conversation thread.
         extra_meta=carry_thread(ep.parent_room, key),

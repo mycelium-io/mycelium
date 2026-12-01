@@ -72,7 +72,7 @@ vi.mock("@/components/current-user", () => ({
 
 vi.mock("@/lib/api", () => ({
   logFetchError: () => () => undefined,
-  fetchMemories: vi.fn().mockResolvedValue([]),
+  fetchMemorySummaries: vi.fn().mockResolvedValue([]),
   fetchMemory: vi.fn(),
   fetchMemoryExpanded: vi.fn(),
 }));
@@ -88,7 +88,7 @@ const MEMORY = {
   created_by: "alice",
   updated_at: "2026-01-01T00:00:00Z",
 };
-const TASK = { ...MEMORY, episode: "urn:ioc:mycelium:episode:demo:t9f0" };
+const TASK = { ...MEMORY, episode: "urn:mycelium:episode:demo:t9f0" };
 
 describe("<MemoryView />", () => {
   beforeEach(() => {
@@ -140,6 +140,14 @@ describe("<MemoryView />", () => {
     expect(screen.getByRole("button", { name: "Jump to latest, 1 new" })).toBeInTheDocument();
   });
 
+  it("offers no editor for an upload, and says why in its place", async () => {
+    const upload = { ...MEMORY, key: "uploads/plan.md" };
+    vi.mocked(fetchMemory).mockResolvedValue(upload);
+    renderWithSWR(<MemoryView roomName="demo" memoryKey={upload.key} onOpenMemory={vi.fn()} />);
+    expect(await screen.findByLabelText(/Upload the file again/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Edit" })).not.toBeInTheDocument();
+  });
+
   it("gives the body more room full page, where someone came to read it", async () => {
     vi.mocked(fetchMemory).mockResolvedValue(TASK);
     renderWithSWR(
@@ -163,7 +171,7 @@ describe("<MemoryView />", () => {
     // Reading that as a thread would empty the room's history into the view.
     vi.mocked(fetchMemory).mockResolvedValue({
       ...MEMORY,
-      episode: "urn:ioc:mycelium:episode:demo:live",
+      episode: "urn:mycelium:episode:demo:live",
     });
     renderWithSWR(<MemoryView roomName="demo" memoryKey={MEMORY.key} onOpenMemory={vi.fn()} />);
     expect(await screen.findByTestId("memory-detail")).toHaveAttribute("data-collapse-body-at", "");

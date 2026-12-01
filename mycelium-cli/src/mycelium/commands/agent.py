@@ -22,31 +22,29 @@ These commands are typing comfort on top of ``memory`` and ``room send``.
 from __future__ import annotations
 
 import json as json_module
-import logging
 import sys
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 import typer
-import yaml
 from pydantic import ValidationError
 from rich.console import Console
 from rich.table import Table
 
-from mycelium import identity
+from mycelium import agents, chat, identity, rooms
 from mycelium.cli_options import acts_as, confirms, emits_json, in_room, room_or_exit
-from mycelium.client import answered
 from mycelium.client import typed_client as _typed_client
 from mycelium.config import MyceliumConfig
 from mycelium.doc_ref import doc_ref
 from mycelium.error_handler import print_error
+from mycelium.exceptions import HubError
 from mycelium.filesystem import get_room_dir, read_memory
 from mycelium.integrations import AddOptions, Integration, get_adapter
 from mycelium.protocol import AGENT_ADAPTERS, AgentManifest
 from mycelium.text_input import takes_text
 
 if TYPE_CHECKING:
-    from mycelium_backend_client.models import AgentControlRead, MemoryRead
+    from mycelium_backend_client.models import AgentControlRead
 
 app = typer.Typer(
     help=(
@@ -130,41 +128,19 @@ def _resolve_room(config: MyceliumConfig, room: str | None) -> str:
     return room_or_exit(config, room)
 
 
-_log = logging.getLogger(__name__)
-
-
-def _manifest_from_yaml(handle: str, body: str, source: str) -> AgentManifest | None:
-    """Parse a manifest body into an :class:`AgentManifest`, or ``None``.
-
-    ``None`` covers both "empty body" and "body present but unreadable"
-    (callers can't tell the difference from the return value), but every
-    unreadable case is logged at WARNING so it never fails silently. Without
-    this, bad YAML or a schema mismatch looks identical to "agent not
-    registered" and the user re-runs ``agent create`` over their own broken
-    manifest. *source* names where the body came from (a file path, or the
-    memory key on the hub) so the warning points at something actionable.
-    """
+def _detail(content: bytes) -> str | None:
+    """What a refusal's body says: its ``detail``, or the body itself."""
     try:
-        data = yaml.safe_load(body) or {}
-    except yaml.YAMLError as exc:
-        _log.warning("manifest %s: invalid YAML: %s", source, exc)
-        return None
-    if not isinstance(data, dict):
-        _log.warning("manifest %s: expected a YAML mapping, got %s", source, type(data).__name__)
-        return None
-    data.setdefault("handle", handle)
-    try:
-        return AgentManifest(**data)
-    except ValidationError as exc:
-        _log.warning("manifest %s: schema validation failed: %s", source, exc)
-        return None
+        return json_module.loads(content).get("detail")
+    except (ValueError, AttributeError):
+        return content.decode(errors="replace")
 
 
 def _load_manifest(room_name: str, handle: str) -> AgentManifest | None:
     """Read the manifest off the local filesystem and rehydrate the model.
 
     The hub is the store, so the agent commands resolve manifests through
-    :func:`_load_manifest_remote`; this reads the local mirror, for callers
+    :func:`mycelium.agents.load_manifest`; this reads the local mirror, for callers
     deliberately inspecting *this machine's* files (``mycelium doctor``) rather
     than the room.
     """
@@ -174,65 +150,7 @@ def _load_manifest(room_name: str, handle: str) -> AgentManifest | None:
     if result is None:
         return None
     _, content = result
-    return _manifest_from_yaml(handle, content, str(path))
-
-
-def _memory_body(record: MemoryRead) -> str | None:
-    """The stored text of a memory, wherever the backend put it.
-
-    The text lands in one of three places depending on how the backend
-    serialized the memory: prefer the already-flattened ``content_text``, then a
-    plain-string ``value``, then the ``text`` inside a structured ``value``.
-    """
-    content_text = record.content_text
-    if isinstance(content_text, str) and content_text:
-        return content_text
-
-    value = record.value
-    if isinstance(value, str):
-        return value or None
-    text = value.additional_properties.get("text")
-    if isinstance(text, str) and text:
-        return text
-    return None
-
-
-def _remote_memory_text(client: Any, room_name: str, key: str) -> str | None:
-    """Fetch one memory's stored text from the hub, or ``None`` if it has none.
-
-    A missing memory is ``None``; a hub that is unreachable raises, so no caller
-    can mistake "couldn't look" for "not there".
-    """
-    from mycelium_backend_client.api.memory import (
-        get_memory_api_rooms_room_name_memory_key_get as get_api,
-    )
-    from mycelium_backend_client.errors import UnexpectedStatus
-    from mycelium_backend_client.models import MemoryRead
-
-    try:
-        result = answered(
-            get_api.sync_detailed(room_name=room_name, key=key, client=client), MemoryRead
-        )
-    except UnexpectedStatus as exc:
-        # A 404 is "not there".
-        if exc.status_code == 404:
-            return None
-        raise
-    return _memory_body(result)
-
-
-def _load_manifest_remote(client: Any, room_name: str, handle: str) -> AgentManifest | None:
-    """Fetch a manifest from the hub memory API and rehydrate the model.
-
-    ``None`` means the hub has no readable manifest for *handle*. Transport and
-    HTTP failures propagate, so the caller reports an unreachable hub rather
-    than printing "no agent named …" for a room it never managed to read.
-    """
-    key = f"agents/{handle}"
-    body = _remote_memory_text(client, room_name, key)
-    if not body:
-        return None
-    return _manifest_from_yaml(handle, body, key)
+    return agents.manifest_from_yaml(handle, content, str(path))
 
 
 def _delete_manifest(
@@ -251,101 +169,13 @@ def _delete_manifest(
     (e.g. the herdr sync bridge retiring a member whose pane closed) reuse the
     exact same teardown instead of re-implementing the backend delete + unlink.
     """
-    from mycelium_backend_client.api.memory import (
-        delete_memory_api_rooms_room_name_memory_key_delete as delete_api,
-    )
-    from mycelium_backend_client.errors import UnexpectedStatus
-
     with _typed_client(config, timeout=timeout) as client:
-        resp = delete_api.sync_detailed(room_name=room_name, key=manifest.memory_key, client=client)
-    # Already gone from the hub (the local mirror outlived it): the delete's
-    # goal is reached, so the mirror still goes below.
-    if resp.status_code >= 400 and resp.status_code != 404:  # noqa: PLR2004
-        raise UnexpectedStatus(resp.status_code, resp.content)
+        # Already gone from the hub (the local mirror outlived it) counts as
+        # deleted, so the mirror still goes below.
+        agents.delete_manifest(client, room_name, manifest.memory_key)
     local = get_room_dir(room_name) / f"{manifest.memory_key}.md"
     if local.exists():
         local.unlink()
-
-
-def _is_resident(config: MyceliumConfig, room_name: str, handle: str) -> bool:
-    """True if a runtime is currently present in the room for ``handle``.
-
-    Best-effort: queries the backend's live presence set (SLIM sockets + server-
-    held ``await`` leases). A network/parse failure returns ``False`` so the
-    caller falls back to the honest "not resident, queued" message rather than
-    claiming liveness it can't confirm.
-    """
-    from mycelium_backend_client.api.sessions import (
-        list_members_api_rooms_room_name_sessions_members_get as members_api,
-    )
-    from mycelium_backend_client.models import RoomPresenceRead
-
-    try:
-        with _typed_client(config, timeout=5.0, raise_on_unexpected_status=False) as client:
-            resp = members_api.sync_detailed(room_name, client=client)
-        if not isinstance(resp.parsed, RoomPresenceRead):
-            return False
-        members = resp.parsed.members
-    except Exception:
-        return False
-    norm = handle.lstrip("@").lower()
-    return any(m.handle.lstrip("@").lower() == norm for m in members)
-
-
-def _room_manifests(room_name: str, *, client: Any = None) -> list[AgentManifest]:
-    """Every agent manifest registered in a room (skips notes + log children).
-
-    Resolved against the hub's memory API, the one store: a spoke keeps no local
-    ``.mycelium/`` replica, so the filesystem is not the room. An unreachable hub
-    raises rather than returning an empty list — an empty answer means "no
-    agents", never "couldn't look".
-
-    Pass *client* to share one hub session across rooms.
-    """
-    if client is None:
-        with _typed_client(MyceliumConfig.load()) as own_client:
-            return _room_manifests(room_name, client=own_client)
-
-    from mycelium_backend_client.api.memory import (
-        list_memories_api_rooms_room_name_memory_get as list_api,
-    )
-
-    records = answered(
-        list_api.sync_detailed(room_name=room_name, client=client, prefix="agents/", limit=500),
-        list,
-    )
-
-    out: list[AgentManifest] = []
-    for record in records:
-        key = record.key
-        handle = key.removeprefix("agents/")
-        if not handle or "/" in handle:
-            continue
-        body = _memory_body(record)
-        if not body:
-            continue
-        m = _manifest_from_yaml(handle, body, key)
-        if m is not None:
-            out.append(m)
-    return out
-
-
-def load_owned_agents(*, owner: str) -> list[tuple[str, AgentManifest]]:
-    """Agents owned by ``owner``, across every room on the hub."""
-    from mycelium_backend_client.api.rooms import list_rooms_api_rooms_get as list_rooms_api
-
-    owner = owner.strip().lstrip("@").lower()
-    owned: list[tuple[str, AgentManifest]] = []
-    with _typed_client(MyceliumConfig.load()) as client:
-        rooms = answered(list_rooms_api.sync_detailed(client=client), list)
-        for room in rooms:
-            room_name = room.name
-            if not room_name:
-                continue
-            for m in _room_manifests(room_name, client=client):
-                if m.owner == owner:
-                    owned.append((room_name, m))
-    return owned
 
 
 def _default_owner(owner: str | None, handle_flag: str) -> str | None:
@@ -406,39 +236,20 @@ def _write_manifest(
     copies of API-written memories.
     """
     from mycelium.filesystem import write_memory
-    from mycelium_backend_client.api.memory import (
-        create_memories_api_rooms_room_name_memory_post as create_api,
-    )
-    from mycelium_backend_client.models import MemoryBatchCreate, MemoryCreate
 
-    body = manifest.model_dump(exclude={"handle"})
-    yaml_body = yaml.safe_dump(body, sort_keys=False, default_flow_style=False).strip()
-    # embed=False: a manifest is a registry/config entry, not room knowledge.
-    # Embedding it pollutes `memory search` (and synthesis) with roster noise.
-    item = MemoryCreate(
-        key=manifest.memory_key,
-        value=yaml_body,
-        created_by=created_by,
-        embed=False,
-        tags=["agent-manifest"],
-    )
-    batch = MemoryBatchCreate(items=[item])
     with _typed_client(config, timeout=timeout) as client:
-        result = answered(
-            create_api.sync_detailed(room_name=room_name, client=client, body=batch), list
-        )
+        version = agents.save_manifest(client, room_name, manifest, created_by)
 
     # Mirror locally: the hub operator's files stay a faithful copy of the room.
     room_dir = get_room_dir(room_name)
-    version = (result[0].version or 1) if result else 1
     try:
         write_memory(
             room_dir,
             manifest.memory_key,
-            yaml_body,
+            agents.manifest_yaml(manifest),
             created_by=created_by,
             version=version,
-            tags=["agent-manifest"],
+            tags=[agents.MANIFEST_TAG],
         )
     except PermissionError:
         # Pre-check missed it (e.g., correct dir ownership but a stale
@@ -479,74 +290,7 @@ def _persist_and_describe(
     )
     for line in impl.describe(manifest, room=room_name):
         console.print(line)
-    _provision_channel_identity(manifest, config.slim.identity)
     _prompt_for_credential(config, manifest)
-
-
-def _provision_channel_identity(manifest: AgentManifest, mode: str) -> None:
-    """Provision the agent's SLIM channel identity for the active mode (#589).
-
-    Registration is where ``@handle`` becomes a usable channel identity: under
-    ``signerjwt`` this mints+registers the local keypair (``kid = @handle``). Under
-    the ``psk`` default it is a silent no-op (off by default, #567); the try-it
-    path never sees identity machinery. A provisioning failure is a warning, not a
-    hard error: the manifest is already written and the agent still works on the PSK.
-
-    *mode* is the effective tier from ``config.slim.identity``. The runtime resolves
-    the mode from ``MYCELIUM_SLIM_IDENTITY`` (env-only), but a fresh CLI process
-    doesn't inherit that env, so registration must read the config the user actually
-    set, not just the environment.
-    """
-    from mycelium.slim import identity as slim_identity
-
-    try:
-        result = slim_identity.provision_channel_identity(manifest.handle, mode=mode)
-    except slim_identity.SlimIdentityError as exc:
-        console.print(f"[yellow]Could not provision channel identity: {exc}[/yellow]")
-        return
-
-    result_mode = result.get("mode")
-    if result_mode == slim_identity.MODE_SIGNERJWT:
-        console.print(
-            f"[green]SLIM channel identity ready[/green] "
-            f"[dim](signerjwt · kid {result['kid']})[/dim]"
-        )
-        console.print(f"[dim]Public JWK on the roster: {result['roster_path']}.[/dim]")
-    # psk: no per-agent identity, stay silent (off by default, #567).
-
-
-def _revoke_channel_identity(handle: str, mode: str) -> None:
-    """Revoke ``@handle``'s SLIM channel identity on ``agent rm`` (#590).
-
-    The deprovisioning inverse of :func:`_provision_channel_identity`: it removes the
-    per-agent credential so a removed member can't rejoin, *without re-keying the
-    room* (the payoff per-member identity has over the shared-secret PSK: @alice and
-    the rest keep working, no rotation). Dispatches by the effective tier
-    (``config.slim.identity``), best-effort: a failure warns rather than aborting,
-    since the manifest is already gone.
-
-    * ``signerjwt``: drop the member's JWK from the roster + delete its local key.
-    * ``psk``: no per-agent credential exists; note that rotating the shared secret
-      is the only (blunt, room-wide) lever this tier has.
-    """
-    from mycelium.slim import identity as slim_identity
-
-    try:
-        result = slim_identity.revoke_channel_identity(handle, mode=mode)
-    except OSError as exc:
-        console.print(f"[yellow]Could not revoke channel identity: {exc}[/yellow]")
-        return
-
-    if result["mode"] == slim_identity.MODE_SIGNERJWT and result["revoked"]:
-        console.print(
-            f"[dim]Revoked SLIM channel identity (signerjwt · dropped @{handle} from "
-            "the roster). Peers now reject its tokens (no room re-key).[/dim]"
-        )
-    elif result["mode"] == slim_identity.MODE_PSK:
-        console.print(
-            "[dim]psk has no per-agent revocation; to fully exclude a removed member "
-            "you must rotate MYCELIUM_SLIM_MASTER_SECRET (a room-wide re-key).[/dim]"
-        )
 
 
 def _prompt_for_credential(config: MyceliumConfig, manifest: AgentManifest) -> None:
@@ -717,28 +461,16 @@ def _create_a2a_agent(
         "created_by": handle_flag,
     }
 
-    from mycelium_backend_client.api.a2a import (
-        create_a2a_agent_api_rooms_room_name_a2a_agents_post as create_a2a_api,
-    )
-    from mycelium_backend_client.models import A2AAgentCreate, AgentRead
-
-    with _typed_client(config, timeout=30, raise_on_unexpected_status=False) as client:
-        resp = create_a2a_api.sync_detailed(
-            room_name, client=client, body=A2AAgentCreate.from_dict(body)
-        )
-
-    if resp.status_code != 201:  # noqa: PLR2004
-        detail = ""
-        try:
-            detail = json_module.loads(resp.content).get("detail", "")
-        except ValueError:
-            detail = resp.content.decode(errors="replace")
+    try:
+        with _typed_client(config, timeout=30, raise_on_unexpected_status=False) as client:
+            read = agents.create_a2a(client, room_name, body)
+    except HubError as e:
         typer.secho(
-            f"Could not register @{handle}: {detail or resp.status_code}", fg=typer.colors.RED
+            f"Could not register @{handle}: {_detail(e.content) or e.status_code}",
+            fg=typer.colors.RED,
         )
-        raise typer.Exit(1)
+        raise typer.Exit(1) from None
 
-    read = answered(resp, AgentRead)
     skills = ", ".join(read.a2a_skills or []) or "(none advertised)"
     console.print(f"[green]Created a2a agent[/green] @{read.handle} in {room_name}")
     console.print(f"  endpoint: {read.a2a_endpoint or read.a2a_card or None}")
@@ -919,18 +651,10 @@ def _pick_room(config: MyceliumConfig) -> str | None:
     """
     import questionary
 
-    from mycelium_backend_client.api.rooms import (
-        create_room_api_rooms_post as create_api,
-    )
-    from mycelium_backend_client.api.rooms import (
-        list_rooms_api_rooms_get as list_api,
-    )
-    from mycelium_backend_client.models import RoomCreate, RoomRead
-
-    rooms: list[str] = []
+    names: list[str] = []
     try:
         with _typed_client(config) as client:
-            result = answered(list_api.sync_detailed(client=client, limit=200), list)
+            result = rooms.list_rooms(client, limit=200)
         # Backend returns rooms created_at DESC (newest first); preserve
         # that rather than re-sorting alphabetically (matches the
         # dashboard's CREATED ordering). Dedupe, keep order.
@@ -938,21 +662,21 @@ def _pick_room(config: MyceliumConfig) -> str | None:
         for r in result:
             if r.name and r.name not in seen:
                 seen.add(r.name)
-                rooms.append(r.name)
+                names.append(r.name)
     except Exception as exc:  # noqa: BLE001 (backend optional/unreachable)
         console.print(f"[yellow]Could not list rooms ({exc}).[/yellow]")
 
     active = getattr(config.rooms, "active", None)
-    if active and active in rooms:  # most likely target → pin to top
-        rooms = [active, *[r for r in rooms if r != active]]
+    if active and active in names:  # most likely target → pin to top
+        names = [active, *[r for r in names if r != active]]
     new_sentinel = "\x00new"
 
-    if not rooms:
+    if not names:
         name = questionary.text("No rooms yet; name a new room to create:", default="default").ask()
     else:
         room_choices: list = [
             questionary.Choice(title=rn + ("  (active)" if rn == active else ""), value=rn)
-            for rn in rooms
+            for rn in names
         ]
         room_choices.append(questionary.Separator())
         room_choices.append(questionary.Choice(title="＋ create a new room…", value=new_sentinel))
@@ -960,7 +684,7 @@ def _pick_room(config: MyceliumConfig) -> str | None:
         picked = questionary.select(
             "Add agents to which room?",
             choices=room_choices,
-            default=active if active in rooms else None,
+            default=active if active in names else None,
             instruction="",
         ).ask()
         if picked is None:
@@ -973,7 +697,7 @@ def _pick_room(config: MyceliumConfig) -> str | None:
         return None
     try:
         with _typed_client(config) as client:
-            answered(create_api.sync_detailed(client=client, body=RoomCreate(name=name)), RoomRead)
+            rooms.create_room(client, name)
         console.print(f"[green]created room[/green] [bold]{name}[/bold]")
     except Exception as exc:  # noqa: BLE001
         console.print(f"[red]Could not create room '{name}': {exc}[/red]")
@@ -1054,27 +778,15 @@ def agent_invite(
     body: dict[str, object] = {"handle": handle.lstrip("@"), "ttl_minutes": minutes}
     if inviter:
         body["created_by"] = inviter
-    from mycelium_backend_client.api.joins import (
-        create_invite_api_rooms_room_name_invites_post as invite_api,
-    )
-    from mycelium_backend_client.models import InviteCreate, JoinRead
-
     try:
         with _typed_client(config, timeout=15, raise_on_unexpected_status=False) as client:
-            resp = invite_api.sync_detailed(
-                room_name, client=client, body=InviteCreate.from_dict(body)
-            )
+            invite = agents.invite(client, room_name, body)
+    except HubError as e:
+        console.print(f"[red]✗[/red] No code for @{handle.lstrip('@')}: {_detail(e.content)}")
+        raise typer.Exit(1) from None
     except Exception as e:  # noqa: BLE001 - said plainly, not as a traceback
         print_error(e, verbose=bool(ctx.obj and ctx.obj.get("verbose")))
         return
-    if resp.status_code >= 400:  # noqa: PLR2004
-        try:
-            detail = json_module.loads(resp.content).get("detail")
-        except ValueError:
-            detail = resp.content.decode(errors="replace")
-        console.print(f"[red]✗[/red] No code for @{handle.lstrip('@')}: {detail}")
-        raise typer.Exit(1)
-    invite = answered(resp, JoinRead)
     hub_url = config.server.api_url.rstrip("/")
     # With its zone: the session reading it is often on a machine in another.
     expires = invite.expires_at.astimezone()
@@ -1125,7 +837,7 @@ def agent_ls(
         config = MyceliumConfig.load()
         room_name = _resolve_room(config, room)
 
-        manifests = _room_manifests(room_name)
+        manifests = agents.room_manifests(room_name)
         if owner:
             wanted = owner.strip().lstrip("@").lower()
             manifests = [m for m in manifests if m.owner == wanted]
@@ -1192,13 +904,13 @@ def agent_show(
         room_name = _resolve_room(config, room)
 
         with _typed_client(config) as client:
-            manifest = _load_manifest_remote(client, room_name, handle)
+            manifest = agents.load_manifest(client, room_name, handle)
             if manifest is None:
                 console.print(
                     f"[red]Not found:[/red] no agent named '{handle}' in room '{room_name}'."
                 )
                 raise typer.Exit(1)
-            notes_content = _remote_memory_text(client, room_name, manifest.notes_key)
+            notes_content = agents.memory_text(client, room_name, manifest.notes_key)
 
         if ctx.obj and ctx.obj.get("json"):
             typer.echo(
@@ -1272,17 +984,8 @@ def agent_invoke(
         config = MyceliumConfig.load()
         room_name = _resolve_room(config, room)
 
-        from mycelium_backend_client.api.messages import (
-            send_message_api_rooms_room_name_messages_post as send_api,
-        )
-        from mycelium_backend_client.models import (
-            MessageCreate,
-            MessageCreateMessageType,
-            MessageRead,
-        )
-
         with _typed_client(config) as client:
-            manifest = _load_manifest_remote(client, room_name, handle)
+            manifest = agents.load_manifest(client, room_name, handle)
             if manifest is None:
                 console.print(
                     f"[red]Not found:[/red] no agent named '{handle}' in room '{room_name}'.\n"
@@ -1291,16 +994,7 @@ def agent_invoke(
                 raise typer.Exit(1)
 
             sender_handle = handle_flag or config.get_current_identity()
-            content = f"@{manifest.handle} {prompt}"
-
-            body = MessageCreate(
-                sender_handle=sender_handle,
-                message_type=MessageCreateMessageType.BROADCAST,
-                content=content,
-            )
-            answered(
-                send_api.sync_detailed(room_name=room_name, client=client, body=body), MessageRead
-            )
+            chat.send(client, room_name, sender_handle, f"@{manifest.handle} {prompt}")
 
         console.print(
             f"[green]Sent[/green] [dim]({sender_handle} → [/dim]"
@@ -1362,7 +1056,7 @@ def _resolve_presence(
     herdr = _herdr_presence(config, room_name, handle)
     if herdr is not None:
         return herdr
-    if _is_resident(config, room_name, handle):
+    if agents.is_resident(config, room_name, handle):
         return ("resident", "it'll pick this up on its next await")
     return ("queued", None)
 
@@ -1444,7 +1138,7 @@ def agent_rm(
         room_name = _resolve_room(config, room)
 
         with _typed_client(config) as client:
-            manifest = _load_manifest_remote(client, room_name, handle)
+            manifest = agents.load_manifest(client, room_name, handle)
         if manifest is None:
             console.print(f"[red]Not found:[/red] no agent named '{handle}' in room '{room_name}'.")
             raise typer.Exit(1)
@@ -1471,14 +1165,6 @@ def agent_rm(
 
         # 2. Delete the manifest (backend + local mirror).
         _delete_manifest(config, room_name, manifest)
-
-        # 3. Revoke the agent's per-agent channel credential for the active tier
-        # (#590): signerjwt drops its JWK from the roster + deletes its local key;
-        # psk notes the room-wide-rotation limitation.
-        # The key property: the removed member can't rejoin, and the others keep
-        # working with no re-key. Best-effort: a failure is a warning, not a hard
-        # error (the manifest is already gone).
-        _revoke_channel_identity(handle, config.slim.identity)
 
         action = "Destroyed" if will_destroy else "Unregistered"
         console.print(f"[green]{action}:[/green] @{handle} from {room_name}")
@@ -1523,25 +1209,15 @@ def agent_rename(
     """
     import httpx
 
-    from mycelium_backend_client.api.agents import (
-        rename_agent_api_rooms_room_name_agents_handle_rename_post as rename_api,
-    )
-    from mycelium_backend_client.models import AgentRename, AgentRenameRead
-
     old, new = handle.lstrip("@"), new_handle.lstrip("@")
     try:
         config = MyceliumConfig.load()
-        body = AgentRename.from_dict({"to": new, "by": by})
-        with _typed_client(config, timeout=30, raise_on_unexpected_status=False) as client:
-            resp = rename_api.sync_detailed(str(room), old, client=client, body=body)
-        if resp.status_code >= 400:  # noqa: PLR2004
-            try:
-                detail = json_module.loads(resp.content).get("detail")
-            except ValueError:
-                detail = resp.content.decode(errors="replace")
-            console.print(f"[red]Couldn't rename @{old}:[/red] {detail}")
-            raise typer.Exit(1)
-        moved = answered(resp, AgentRenameRead)
+        try:
+            with _typed_client(config, timeout=30, raise_on_unexpected_status=False) as client:
+                moved = agents.rename(client, str(room), old, new, by)
+        except HubError as e:
+            console.print(f"[red]Couldn't rename @{old}:[/red] {_detail(e.content)}")
+            raise typer.Exit(1) from None
         if ctx.obj and ctx.obj.get("json"):
             print(json_module.dumps(moved.to_dict()))
             return
@@ -1572,9 +1248,9 @@ def agent_rename(
         raise typer.Exit(1) from None
 
 
-# ── pause, resume, stop ──────────────────────────────────────────────────────
+# ── pause, resume, stop, start, keep ─────────────────────────────────────────
 
-_CONTROL_DONE = {"pause": "Paused", "resume": "Resumed", "stop": "Stopped"}
+_CONTROL_DONE = {"pause": "Paused", "resume": "Resumed", "stop": "Stopped", "start": "Starting"}
 _NOT_RUNNING = "no machine is running it; its wakes are held"
 #: How long to wait for the machines' pause jobs to say what they did: the
 #: runner gives a working agent 20 seconds to stop before giving up.
@@ -1589,10 +1265,7 @@ def _pause_outcomes(config: MyceliumConfig, done: list[AgentControlRead]) -> dic
     """
     import time
 
-    from mycelium_backend_client.api.runners import (
-        get_job_api_runners_runner_id_jobs_job_id_get as job_api,
-    )
-    from mycelium_backend_client.models import RunnerJobRead
+    from mycelium import runners
 
     pending = {f"{a.handle}@{a.room}": (a.runner, a.job) for a in done if a.runner and a.job}
     said: dict[str, str] = {}
@@ -1600,8 +1273,9 @@ def _pause_outcomes(config: MyceliumConfig, done: list[AgentControlRead]) -> dic
     with _typed_client(config, timeout=30, raise_on_unexpected_status=False) as client:
         while pending and time.monotonic() < deadline:
             for key, (runner, job) in list(pending.items()):
-                read = job_api.sync_detailed(str(runner), str(job), client=client).parsed
-                if not isinstance(read, RunnerJobRead):
+                try:
+                    read = runners.job(client, str(runner), str(job))
+                except HubError:
                     continue
                 if read.status not in ("done", "failed"):
                     continue
@@ -1633,8 +1307,10 @@ def _control(
     by: str | None,
     *,
     every: bool,
+    close: bool = False,
 ) -> None:
-    """Pause, resume or stop one agent, or (``every``) every agent ``by`` owns.
+    """Pause, resume, stop or start one agent, or (``every``) pause or resume
+    every agent ``by`` owns. A stop with ``close`` closes the agent's pane too.
 
     Always through the hub, which records it and asks the machine running the
     agent, so what the hub says and what the agent was told can't disagree.
@@ -1647,51 +1323,23 @@ def _control(
     if not handle and not every:
         console.print(f"[red]Name an agent to {verb}, or pass --all for every agent you own.[/red]")
         raise typer.Exit(2)
-    from mycelium_backend_client.api.agents import (
-        pause_agent_api_rooms_room_name_agents_handle_pause_post as pause_api,
-    )
-    from mycelium_backend_client.api.agents import (
-        pause_mine_api_agents_pause_post as pause_mine_api,
-    )
-    from mycelium_backend_client.api.agents import (
-        resume_agent_api_rooms_room_name_agents_handle_resume_post as resume_api,
-    )
-    from mycelium_backend_client.api.agents import (
-        resume_mine_api_agents_resume_post as resume_mine_api,
-    )
-    from mycelium_backend_client.api.agents import (
-        stop_agent_api_rooms_room_name_agents_handle_stop_post as stop_api,
-    )
-    from mycelium_backend_client.models import (
-        AgentControl,
-        AgentControlRead,
-        AgentsControl,
-        AgentsControlRead,
-    )
+    from mycelium_backend_client.models import AgentsControlRead
 
     try:
         config = MyceliumConfig.load()
-        with _typed_client(config, timeout=30, raise_on_unexpected_status=False) as client:
-            if every:
-                mine_api = {"pause": pause_mine_api, "resume": resume_mine_api}[verb]
-                resp = mine_api.sync_detailed(
-                    client=client, body=AgentsControl.from_dict({"by": by, "room": room})
-                )
-            else:
-                name = (handle or "").lstrip("@")
-                where = _resolve_room(config, room)
-                one_api = {"pause": pause_api, "resume": resume_api, "stop": stop_api}[verb]
-                resp = one_api.sync_detailed(
-                    where, name, client=client, body=AgentControl.from_dict({"by": by})
-                )
-        if resp.status_code >= 400:  # noqa: PLR2004
-            try:
-                detail = json_module.loads(resp.content).get("detail")
-            except ValueError:
-                detail = resp.content.decode(errors="replace")
-            console.print(f"[red]Couldn't {verb} {handle or 'your agents'}:[/red] {detail}")
-            raise typer.Exit(1)
-        body = answered(resp, AgentsControlRead if every else AgentControlRead)
+        try:
+            with _typed_client(config, timeout=30, raise_on_unexpected_status=False) as client:
+                body: AgentControlRead | AgentsControlRead
+                if every:
+                    body = agents.control_mine(client, verb, by=by, room=room)
+                else:
+                    name = (handle or "").lstrip("@")
+                    where = _resolve_room(config, room)
+                    body = agents.control(client, where, name, verb, by=by, close=close)
+        except HubError as e:
+            said = _detail(e.content)
+            console.print(f"[red]Couldn't {verb} {handle or 'your agents'}:[/red] {said}")
+            raise typer.Exit(1) from None
         if ctx.obj and ctx.obj.get("json"):
             print(json_module.dumps(body.to_dict()))
             return
@@ -1704,7 +1352,23 @@ def _control(
             line = f"[green]{_CONTROL_DONE[verb]}[/green] @{agent.handle} in {agent.room}"
             if verb == "pause":
                 line += f" ({outcomes.get(agent.handle + '@' + agent.room, _NOT_RUNNING)})"
+            elif verb == "stop":
+                line += (
+                    " (its pane is closed)"
+                    if close
+                    else " (its process ends to free its memory; its pane stays for a start)"
+                )
+            elif verb == "start":
+                line += (
+                    " in its pane, in its own conversation if its CLI can resume one. Its "
+                    "machine asks first unless it trusts this hub: say yes there, or run "
+                    f"`mycelium runner approve {agent.job}` on it."
+                )
             console.print(line)
+        if verb == "stop" and not close:
+            console.print(
+                f"Start it again with `mycelium agent start {handle} --room {done[0].room}`."
+            )
         if verb == "pause":
             again = "--all" if every else f"{handle} --room {done[0].room}"
             console.print(f"Resume with `mycelium agent resume {again}`.")
@@ -1777,33 +1441,201 @@ def agent_resume(
 
 
 @doc_ref(
-    usage="mycelium agent stop <handle> [--room <room>] [--as <you>] [--yes]",
+    usage=(
+        "mycelium agent stop [<handle>] [--idle] [--close] [--room <room>] [--as <you>] [--yes]"
+    ),
     desc=(
-        "Stop an agent you own: the machine running it interrupts it and closes its "
-        "pane. It stays a member, and can be restarted."
+        "Stop an agent you own to free its memory: its machine ends its process and "
+        "keeps its pane, so <code>agent start</code> brings it back there. "
+        "<code>--idle</code> stops every agent you own that's idle or paused, except "
+        "kept ones. <code>--close</code> closes the pane too."
     ),
     group="agent",
 )
 @app.command("stop")
-@in_room(resolve=False, help="The agent's room")
+@in_room(resolve=False, help="The agent's room, or with --idle only that room's agents")
 @acts_as("by", fallback=None)
 @confirms()
 @emits_json()
 def agent_stop(
     ctx: typer.Context,
-    handle: str = typer.Argument(..., help="The agent to stop"),
+    handle: str | None = typer.Argument(None, help="The agent to stop"),
+    idle: bool = typer.Option(
+        False, "--idle", help="Every agent you own that's idle or paused, except kept ones"
+    ),
+    close: bool = typer.Option(False, "--close", help="Close its pane too, as the stop for good"),
     room: str | None = None,
     by: str | None = None,
     yes: bool = False,
 ) -> None:
-    """Stop an agent you own and close its pane on the machine running it.
+    """Stop an agent you own, to free the memory it holds.
 
-    The hard stop: unlike a pause, its session ends. It stays a member of the
-    room, and its machine can start it again.
+    Its machine ends its process and keeps its pane, so ``mycelium agent
+    start`` brings it back there: in its own conversation when its CLI can
+    resume one, like Claude Code, else in a new one that catches up from the
+    room. Unlike a pause, it holds no memory while stopped. ``--close`` also closes
+    its pane, as the stop for good. ``--idle`` stops every agent you own that's
+    idle or paused, leaving out kept ones (``mycelium agent keep``).
     """
-    if not yes and not typer.confirm(f"Stop @{handle.lstrip('@')} and close its pane?"):
+    if bool(handle) == idle:
+        console.print("[red]Name one agent to stop, or pass --idle, not both.[/red]")
+        raise typer.Exit(2)
+    if idle:
+        _stop_idle(ctx, room, str(by), yes=yes, close=close)
+        return
+    name = str(handle).lstrip("@")
+    what = "and close its pane" if close else "to free its memory (its pane stays for a start)"
+    if not yes and not typer.confirm(f"Stop @{name} {what}?"):
         raise typer.Exit(0)
-    _control(ctx, "stop", handle, room, by, every=False)
+    _control(ctx, "stop", handle, room, by, every=False, close=close)
+
+
+def _mb(mb: object) -> str:
+    """Memory as a person reads it; ``?`` when the machine didn't say."""
+    if not isinstance(mb, int):
+        return "?"
+    return f"{mb / 1024:.1f} GB" if mb >= 1000 else f"{mb} MB"  # noqa: PLR2004
+
+
+#: What ``--idle`` stops: an agent not working, and not waiting on a person.
+_IDLE_STATES = ("idle", "paused")
+
+
+def _local_usage() -> dict[tuple[str, str], dict[str, Any]]:
+    """What each agent on this machine uses, as the runner here last wrote it
+    (``runner/usage.py``), by ``(room, handle)``. Read from this machine's own
+    file: the hub never has it, so an agent elsewhere has no numbers."""
+    from mycelium.runner.daemon import USAGE_FILE, runner_dir
+    from mycelium.runner.usage import read_local
+
+    rows = read_local(runner_dir() / USAGE_FILE).get("agents") or []
+    return {(r.get("room"), r.get("handle")): r for r in rows if isinstance(r, dict)}
+
+
+def _stop_idle(ctx: typer.Context, room: str | None, by: str, *, yes: bool, close: bool) -> None:
+    """Stop every agent ``by`` owns that's idle or paused, leaving out kept
+    ones: listed, with what each holds when it runs on this machine, and asked
+    about once."""
+    import httpx
+
+    try:
+        config = MyceliumConfig.load()
+        with _typed_client(config, timeout=30, raise_on_unexpected_status=False) as client:
+            running = agents.running(client, by)
+    except httpx.HTTPError as e:
+        console.print(f"[red]Couldn't reach the hub:[/red] {e}")
+        raise typer.Exit(1) from None
+    owned = running.agents or []
+    picked = [
+        a
+        for a in owned
+        if a.state in _IDLE_STATES and not a.keep and (room is None or a.room == room)
+    ]
+    kept = [a for a in owned if a.keep and a.state not in ("stopped", "gone")]
+    if not picked:
+        if ctx.obj and ctx.obj.get("json"):
+            print(json_module.dumps({"stopped": []}))
+            return
+        console.print("Nothing to stop: none of your agents that isn't kept running is idle.")
+        if kept:
+            console.print(f"[dim]Kept running: {', '.join('@' + a.handle for a in kept)}[/dim]")
+        return
+    if not (ctx.obj and ctx.obj.get("json")):
+        here = _local_usage()
+        console.print("Idle or paused:")
+        for a in picked:
+            used = here.get((a.room, a.handle), {}).get("ram_mb")
+            console.print(
+                f"  @{a.handle} in {a.room} on {a.machine}"
+                + (f"  {_mb(used)}" if isinstance(used, int) else "")
+            )
+        freed = sum(
+            m
+            for a in picked
+            if isinstance(m := here.get((a.room, a.handle), {}).get("ram_mb"), int)
+        )
+        if freed:
+            console.print(f"Stopping them frees about {_mb(freed)} on this computer.")
+        if kept:
+            console.print(f"[dim]Kept running: {', '.join('@' + a.handle for a in kept)}[/dim]")
+    if not yes and not typer.confirm(f"Stop these {len(picked)}?"):
+        raise typer.Exit(0)
+    for a in picked:
+        _control(ctx, "stop", a.handle, a.room, by, every=False, close=close)
+
+
+@doc_ref(
+    usage="mycelium agent start <handle> [--room <room>] [--as <you>]",
+    desc=(
+        "Start an agent you stopped, in its pane: in its own conversation when its CLI "
+        "can resume one, like Claude Code. Its machine asks first unless it trusts the hub."
+    ),
+    group="agent",
+)
+@app.command("start")
+@in_room(resolve=False, help="The agent's room")
+@acts_as("by", fallback=None)
+@emits_json()
+def agent_start(
+    ctx: typer.Context,
+    handle: str = typer.Argument(..., help="The agent to start"),
+    room: str | None = None,
+    by: str | None = None,
+) -> None:
+    """Start an agent you own that was stopped, in its pane on its machine: in
+    its own conversation when its CLI can resume one, like Claude Code, else in
+    a new one that catches up from the room. Like any restart, the machine asks
+    the person there first, unless it trusts the hub."""
+    _control(ctx, "start", handle, room, by, every=False)
+
+
+@doc_ref(
+    usage="mycelium agent keep <handle> [--off] [--room <room>] [--as <you>]",
+    desc=(
+        "Keep an agent you own running when agents are stopped in bulk "
+        "(<code>agent stop --idle</code>, the app's quick picks). <code>--off</code> "
+        "stops keeping it."
+    ),
+    group="agent",
+)
+@app.command("keep")
+@in_room(resolve=False, help="The agent's room")
+@acts_as("by", fallback=None)
+@emits_json()
+def agent_keep(
+    ctx: typer.Context,
+    handle: str = typer.Argument(..., help="The agent to keep running"),
+    off: bool = typer.Option(False, "--off", help="Stop keeping it"),
+    room: str | None = None,
+    by: str | None = None,
+) -> None:
+    """Keep an agent you own running when agents are stopped in bulk. Stopping
+    it by name still stops it."""
+    import httpx
+
+    name = handle.lstrip("@")
+    try:
+        config = MyceliumConfig.load()
+        where = _resolve_room(config, room)
+        with _typed_client(config, timeout=30, raise_on_unexpected_status=False) as client:
+            body = agents.keep(client, where, name, by=by, on=not off)
+    except HubError as e:
+        console.print(f"[red]Couldn't change @{name}:[/red] {_detail(e.content)}")
+        raise typer.Exit(1) from None
+    except typer.Exit:
+        raise
+    except httpx.HTTPError as e:
+        console.print(f"[red]Couldn't reach the hub:[/red] {e}")
+        raise typer.Exit(1) from None
+    if ctx.obj and ctx.obj.get("json"):
+        print(json_module.dumps(body.to_dict()))
+        return
+    if body.keep:
+        console.print(
+            f"[green]Keeping[/green] @{name} running. Stopping agents in bulk leaves it out."
+        )
+    else:
+        console.print(f"@{name} is no longer kept running.")
 
 
 # ── credential ───────────────────────────────────────────────────────────────
@@ -2044,79 +1876,10 @@ def credential_rm(
         raise typer.Exit(1) from None
 
 
-@doc_ref(
-    usage="mycelium agent credential slim-key <handle>",
-    desc=(
-        "Mint an agent's SignerJwt SLIM channel identity: a local ES256 keypair "
-        "(0600) whose public JWK is registered on the room roster. The floor for "
-        "<code>slim.identity = signerjwt</code> (#476); the PSK default needs none."
-    ),
-    group="agent",
-)
-@credential_app.command("slim-key")
-@emits_json()
-def credential_slim_key(
-    ctx: typer.Context,
-    handle: str = typer.Argument(..., help="Agent handle the signing key belongs to"),
-) -> None:
-    """Generate + register the agent's SignerJwt-floor SLIM channel identity.
-
-    The SignerJwt analogue of ``credential set``: the private ES256 key stays
-    local (0600), and only the **public** JWK is registered (keyed by
-    ``kid = @handle``) into the roster the moderator assembles so peers can
-    verify this agent's self-signed tokens. Idempotent: an existing key is reused.
-    Only meaningful when the channel identity tier is ``signerjwt``; the PSK
-    default (off by default, #567) uses no per-agent key. Revoke by dropping the
-    roster JWK (per-agent, no room-wide rotation).
-    """
-    from mycelium.slim import identity as slim_identity
-
-    try:
-        json_output = ctx.obj.get("json", False) if ctx.obj else False
-        key_path, jwk = slim_identity.ensure_agent_keypair(handle)
-        roster_path = slim_identity.public_jwk_path(handle)
-        mode = slim_identity.resolve_identity_mode()
-
-        if json_output:
-            typer.echo(
-                json_module.dumps(
-                    {
-                        "handle": handle,
-                        "key": str(key_path),
-                        "jwk": str(roster_path),
-                        "kid": jwk["kid"],
-                    },
-                    indent=2,
-                )
-            )
-            return
-
-        console.print(
-            f"[green]SLIM signing key ready[/green] for [cyan]@{handle}[/cyan] "
-            f"[dim](kid: {jwk['kid']})[/dim]"
-        )
-        console.print(f"[dim]Private key: {key_path} (mode 0600).[/dim]")
-        console.print(f"[dim]Public JWK registered on the roster: {roster_path}.[/dim]")
-        if mode != slim_identity.MODE_SIGNERJWT:
-            console.print(
-                "\n[yellow]Channel identity is still 'psk'[/yellow]; this key is unused "
-                "until you set [cyan]slim.identity = signerjwt[/cyan] "
-                "(or MYCELIUM_SLIM_IDENTITY=signerjwt)."
-            )
-    except typer.Exit:
-        raise
-    except Exception as e:
-        verbose = ctx.obj.get("verbose", False) if ctx.obj else False
-        print_error(e, verbose=verbose)
-        raise typer.Exit(1) from None
-
-
 # Re-export for completeness; doctor and other commands reuse these.
 __all__ = [
     "_delete_manifest",
     "_load_manifest",
-    "_load_manifest_remote",
-    "_room_manifests",
     "_write_manifest",
     "app",
 ]

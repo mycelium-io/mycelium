@@ -5,7 +5,7 @@
 
 Run it once and leave it running. It looks for the agent CLIs installed here,
 tells the hub what it found, and starts agents in herdr when someone asks for
-one from the app (a single agent, or a whole swarm). It only ever dials out to
+one from the app. It only ever dials out to
 the hub, so it works the same against a hub on this laptop or one elsewhere.
 
 The app can only start what the scan found, in folders you allowed with
@@ -124,7 +124,7 @@ def runner(
 ) -> None:
     """Connect this machine to the hub so the app can start agents on it.
 
-    Each agent or team the app asks for waits until you say yes here, with
+    Each agent the app asks for waits until you say yes here, with
     `mycelium runner approve <id>`, since anyone who can reach the hub can ask.
     A device paired with `mycelium runner pair` skips the question, within
     what the pairing allows.
@@ -209,6 +209,39 @@ def runner(
         console.print("\n[dim]Disconnected. Agents already started keep running in herdr.[/dim]")
 
 
+def _say_hub_refused(e: Exception, state: dict, local: dict | None, *, as_json: bool) -> None:
+    """Say what the hub answered when asked about this runner, instead of a reading."""
+    status = getattr(e, "status_code", None)
+    if status == 404:  # noqa: PLR2004
+        # The hub answers 404 for a runner it never heard from, and for one
+        # the caller doesn't own (it shows a runner only to its owner).
+        said = "The hub has no runner by that id that this terminal's credential can see."
+        if local is None:
+            said = "The hub hasn't heard from it."
+        if as_json:
+            state["hub_note"] = said
+            typer.echo(json.dumps(state, indent=2, default=str))
+            return
+        console.print(f"[dim]{escape(said)}[/dim]")
+        return
+    # What the hub answered, not a reading of it: a refusal or a proxy's
+    # error page says nothing about whether the runner is connected.
+    # Asked from an agent's pane, a 401 is the pane's credential, not the
+    # runner's, so it points at whoami rather than at signing in.
+    said = f"The hub answered {status}, so this can't say whether the runner is connected."
+    if status == 401:  # noqa: PLR2004
+        said += (
+            " It refused the credential this terminal uses."
+            " Run `mycelium whoami --sources` to see which credential that is."
+        )
+    if as_json:
+        state["hub_error"] = said
+        typer.echo(json.dumps(state, indent=2, default=str))
+    else:
+        console.print(f"[yellow]{escape(said)}[/yellow]")
+    raise typer.Exit(1)
+
+
 @doc_ref(
     usage="mycelium runner status [--hub]",
     desc="Show whether this machine's runner is running and connected to the hub.",
@@ -229,10 +262,10 @@ def runner_status(
     """
     import httpx
 
+    from mycelium import runners
     from mycelium.client import typed_client
+    from mycelium.exceptions import HubError
     from mycelium.runner.daemon import read_sync, runner_id
-    from mycelium_backend_client.api.runners import get_runner_api_runners_runner_id_get
-    from mycelium_backend_client.models import RunnerRead
 
     pid = running_pid()
     rid = runner_id()
@@ -258,7 +291,10 @@ def runner_status(
         with typed_client(
             MyceliumConfig.load(), timeout=5, raise_on_unexpected_status=False
         ) as client:
-            resp = get_runner_api_runners_runner_id_get.sync_detailed(rid, client=client)
+            seen = runners.read(client, rid)
+    except HubError as e:
+        _say_hub_refused(e, state, local, as_json=as_json)
+        return
     except (httpx.HTTPError, ValueError, KeyError, TypeError) as e:
         # Not reached, or reached something that didn't answer as the hub does
         # (a proxy's page on a status the route declares).
@@ -270,36 +306,6 @@ def runner_status(
         else:
             console.print(f"[yellow]{escape(said)}[/yellow]")
         raise typer.Exit(1) from None
-    if resp.status_code == 404:  # noqa: PLR2004
-        # The hub answers 404 for a runner it never heard from, and for one
-        # the caller doesn't own (it shows a runner only to its owner).
-        said = "The hub has no runner by that id that this terminal's credential can see."
-        if local is None:
-            said = "The hub hasn't heard from it."
-        if as_json:
-            state["hub_note"] = said
-            typer.echo(json.dumps(state, indent=2, default=str))
-            return
-        console.print(f"[dim]{escape(said)}[/dim]")
-        return
-    seen = resp.parsed
-    if not isinstance(seen, RunnerRead):
-        # What the hub answered, not a reading of it: a refusal or a proxy's
-        # error page says nothing about whether the runner is connected.
-        # Asked from an agent's pane, a 401 is the pane's credential, not the
-        # runner's, so it points at whoami rather than at signing in.
-        said = f"The hub answered {resp.status_code}, so this can't say whether the runner is connected."
-        if resp.status_code == 401:
-            said += (
-                " It refused the credential this terminal uses."
-                " Run `mycelium whoami --sources` to see which credential that is."
-            )
-        if as_json:
-            state["hub_error"] = said
-            typer.echo(json.dumps(state, indent=2, default=str))
-        else:
-            console.print(f"[yellow]{escape(said)}[/yellow]")
-        raise typer.Exit(1)
     if as_json:
         state["hub"] = seen.to_dict()
         typer.echo(json.dumps(state, indent=2, default=str))
@@ -367,7 +373,7 @@ def _local_lines(local: dict | None) -> list[str]:
 )
 @app.command("requests")
 def runner_requests() -> None:
-    """What is waiting for your yes: agents and teams the hub asked this machine to start."""
+    """What is waiting for your yes: agents the hub asked this machine to start."""
     from mycelium.runner import approvals
 
     waiting = approvals.pending()
@@ -394,28 +400,28 @@ def _answer(job_id: str, *, yes: bool) -> None:
 
 @doc_ref(
     usage="mycelium runner approve <id>",
-    desc="Say yes to an agent or team the hub asked this machine to start.",
+    desc="Say yes to an agent the hub asked this machine to start.",
     group="agent",
 )
 @app.command("approve")
 def runner_approve(job_id: str = typer.Argument(..., help="The request's id")) -> None:
-    """Start an agent or team the hub asked for (see `mycelium runner requests`)."""
+    """Start an agent the hub asked for (see `mycelium runner requests`)."""
     _answer(job_id, yes=True)
 
 
 @doc_ref(
     usage="mycelium runner decline <id>",
-    desc="Say no to an agent or team the hub asked this machine to start.",
+    desc="Say no to an agent the hub asked this machine to start.",
     group="agent",
 )
 @app.command("decline")
 def runner_decline(job_id: str = typer.Argument(..., help="The request's id")) -> None:
-    """Refuse an agent or team the hub asked for; the app is told it was declined."""
+    """Refuse an agent the hub asked for; the app is told it was declined."""
     _answer(job_id, yes=False)
 
 
 @doc_ref(
-    usage="mycelium runner pair [--folder <folder>]... [--cli <id>]... [--swarms] [--days <n>]",
+    usage="mycelium runner pair [--folder <folder>]... [--cli <id>]... [--days <n>]",
     desc="Pair another computer with this machine so its requests start without approval.",
     group="agent",
 )
@@ -429,7 +435,6 @@ def runner_pair(
     cli: list[str] = typer.Option(
         None, "--cli", help="An agent CLI it can start, by id (repeatable; default: any)"
     ),
-    swarms: bool = typer.Option(False, "--swarms", help="Allow swarms"),
     days: int = typer.Option(
         90, "--days", min=0, help="Days until the pairing expires (0: no expiry)"
     ),
@@ -437,7 +442,7 @@ def runner_pair(
     """Print a code to pair another computer, so its requests start here without approval.
 
     Use this on a machine where no one is around to approve requests.
-    Launches, swarms and restarts signed by the paired computer start
+    Launches and restarts signed by the paired computer start
     without approval, within the folders, agent CLIs and duration you set
     here. Everything else still needs approval. Run it on this machine,
     with the runner running.
@@ -456,7 +461,7 @@ def runner_pair(
             "start it with `mycelium runner --detach`, then try again."
         )
         raise typer.Exit(1)
-    limits = pairing.Limits.make(folders=folder, clis=cli, swarms=swarms, days=days)
+    limits = pairing.Limits.make(folders=folder, clis=cli, days=days)
     code = pairing.offer(limits)
     covers = ", ".join(limits.folders) or "all runner folders"
     clis = ", ".join(limits.clis) or "any agent CLI"
@@ -465,7 +470,7 @@ def runner_pair(
         f"\nPairing code: [bold cyan]{pairing.show_code(code)}[/bold cyan]\n\n"
         "On your computer, open the Machines page, click Add machine → Pair, "
         "and enter this code.\n"
-        f"[dim]Limits: {covers}; {clis}; {'swarms allowed' if swarms else 'no swarms'}; {ends}. "
+        f"[dim]Limits: {covers}; {clis}; {ends}. "
         f"The code can be used once and expires in "
         f"{int(pairing.OFFER_TTL.total_seconds() // 60)} minutes.[/dim]\n"
     )
@@ -514,7 +519,7 @@ def runner_pairings(as_json: bool = False) -> None:
         console.print("[dim]No paired computers. Pair one with: mycelium runner pair[/dim]")
         return
     table = Table(show_header=True, header_style="bold", box=None, pad_edge=False)
-    for col in ("Computer", "Key", "Folders", "Agent CLIs", "Swarms", "Expires"):
+    for col in ("Computer", "Key", "Folders", "Agent CLIs", "Expires"):
         table.add_column(col)
     for p in found:
         ends = p.limits.expires_at[:10] if p.limits.expires_at else "never"
@@ -523,7 +528,6 @@ def runner_pairings(as_json: bool = False) -> None:
             pairing.fingerprint(p.key),
             "\n".join(p.limits.folders) or "[dim]all runner folders[/dim]",
             ", ".join(p.limits.clis) or "[dim]any[/dim]",
-            "yes" if p.limits.swarms else "no",
             f"[red]ended {ends}[/red]" if p.expired() else ends,
         )
     console.print(table)

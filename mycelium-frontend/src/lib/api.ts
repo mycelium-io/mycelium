@@ -9,10 +9,11 @@
 import type { SearchResponse } from "@/lib/search";
 import type { MessageSearchResponse } from "@/lib/message-search";
 import { encodeMemoryKeyPath } from "@/lib/memory-routes";
+import { memorySummaryOf } from "@/lib/memory-preview";
 import { uiTokenHeaders } from "@/lib/ui-token";
 import type { RoomStatus } from "@/lib/board/upstream";
 import type { RoomFolders } from "@/lib/room-folders";
-import type { LockRecord, TallyRecord } from "@/lib/conductor-line";
+import { fromWire, type KnowledgeGraph, type KnowledgeTask, type KnowledgeWire } from "@/lib/knowledge";
 
 /**
  * Attach to a fetch `.catch` to surface network failures in the browser console.
@@ -309,6 +310,40 @@ export async function deleteRoom(roomName: string): Promise<void> {
   await apiFetch<void>(roomApiPath(roomName), { method: "DELETE" });
 }
 
+/**
+ * Start a thread from a message in the room's channel: a `threads/` memory
+ * naming the message, named by the hub after its first line, with a thread of
+ * its own like a task's, but on no board. A message that has one answers with
+ * it. Throws `ApiError`.
+ */
+export async function createThread(
+  roomName: string,
+  data: { from: string; handle: string },
+): Promise<Memory & { episode: string }> {
+  return apiFetch<Memory & { episode: string }>(`${roomApiPath(roomName)}/threads`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  });
+}
+
+/** File a task from a thread, pointing back at it (`relates-to`); a thread
+ *  that has one answers with it. Throws `ApiError`. */
+export async function createThreadTask(
+  roomName: string,
+  key: string,
+  handle: string,
+): Promise<Memory & { episode: string }> {
+  return apiFetch<Memory & { episode: string }>(
+    `${roomApiPath(roomName)}/threads/${encodeMemoryKeyPath(key)}/task`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ handle }),
+    },
+  );
+}
+
 /** Put a task on a room's board, with its thread minted (the app's `board new`). */
 export async function createTask(
   roomName: string,
@@ -323,46 +358,6 @@ export async function createTask(
   },
 ): Promise<Memory> {
   return apiFetch<Memory>(`${roomApiPath(roomName)}/tasks`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(data),
-  });
-}
-
-/** Where a swarm is running: its room, its task's key, and the task's thread. */
-export interface Swarm {
-  room: string;
-  key: string;
-  episode: string;
-  members: string[];
-  /** The runner job starting the members, when they run on a machine. */
-  job?: string | null;
-}
-
-/** Put a team of agents on a task in a room: a conductor, the members, the
- *  task and the kickoff, in one write. The members are workers on the hub, or
- *  with `runner` set, agent CLIs on that machine in a herdr workspace. */
-export async function startSwarm(
-  room: string,
-  data: {
-    task: string;
-    size?: number;
-    /** A repository for the hub to clone; each agent works on its own branch of it. */
-    repo?: string;
-    created_by?: string;
-    /** The machine whose agent CLIs are the members (`mycelium runner`). */
-    runner?: string;
-    /** Which of that machine's frameworks to start. */
-    framework?: string;
-    /** The folder on that machine the members work in. */
-    cwd?: string;
-    /** Give each member its own git worktree of `cwd`. */
-    worktree?: boolean;
-    /** With runner: from a device paired with it, starts without asking there. */
-    signature?: DeviceSignature;
-  },
-): Promise<Swarm> {
-  return apiFetch<Swarm>(`${roomApiPath(room)}/swarms`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(data),
@@ -507,18 +502,80 @@ export const MEMORIES_PAGE_LIMIT = 1000;
  *  have more, so a caller showing a count says "the newest" rather than "all". */
 export const MEMORIES_MAX = 5000;
 
-/** Every memory in a room (or under `prefix`), newest first, up to `MEMORIES_MAX`. */
+/** Every memory in a room (or under `prefix`), newest first, up to `MEMORIES_MAX`,
+ *  each with its whole text. A list wants {@link fetchMemorySummaries}. */
 export async function fetchMemories(roomName: string, prefix?: string): Promise<Memory[]> {
+  return pagedMemories<Memory>(`${roomApiPath(roomName)}/memory`, prefix);
+}
+
+/** A memory as a list shows it: what it's called and its frontmatter, without
+ *  its text. Read one memory ({@link fetchMemory}) for its value. */
+export interface MemorySummary {
+  key: string;
+  /** What it's called, worked out on the hub the way `memoryTitle` does. */
+  title: string;
+  /** Its value is structured data with no `text`, not prose. */
+  structured?: boolean;
+  version: number;
+  created_by: string;
+  updated_by?: string | null;
+  created_at?: string;
+  updated_at: string;
+  tags?: string[] | null;
+  expandable?: boolean;
+  meta?: Record<string, unknown> | null;
+  episode?: string | null;
+  /** On a thread started from a message: what's been said in it, worked out
+   *  by the hub when the list is read. */
+  thread?: ThreadReplies | null;
+}
+
+/** What a thread started from a message has had said in it. */
+export interface ThreadReplies {
+  replies: number;
+  last_reply_at?: string | null;
+  /** The newest few, newest first. */
+  repliers: string[];
+  /** The newest reply's first line. */
+  last_reply?: string | null;
+}
+
+/** Every memory in a room (or under `prefix`) as a list shows it, newest
+ *  first, up to `MEMORIES_MAX`: titles and frontmatter, no text.
+ *
+ *  A hub from before the light list answers it with a 404 (it reads
+ *  `summaries` as a memory's key), so on a 404 the full list is read and each
+ *  memory named here, as the app did before. Asked every time rather than
+ *  remembered: a room that isn't there is a 404 too, and a hub can update. */
+export async function fetchMemorySummaries(roomName: string, prefix?: string): Promise<MemorySummary[]> {
+  const path = `${roomApiPath(roomName)}/memory/summaries`;
+  try {
+    return await pagedMemories<MemorySummary>(path, prefix, { strict: true });
+  } catch (err) {
+    if (!(err instanceof ApiError && err.status === 404)) {
+      logFetchError(path)(err);
+      return [];
+    }
+  }
+  return (await fetchMemories(roomName, prefix)).map(memorySummaryOf);
+}
+
+async function pagedMemories<T extends { key: string }>(
+  path: string,
+  prefix?: string,
+  { strict = false }: { strict?: boolean } = {},
+): Promise<T[]> {
   // Pages are offsets into a newest-first list, so a write between two calls
   // shifts the next page by one: keyed, a memory read twice is kept once.
-  const byKey = new Map<string, Memory>();
+  const byKey = new Map<string, T>();
   for (let offset = 0; offset < MEMORIES_MAX; offset += MEMORIES_PAGE_LIMIT) {
     const params = new URLSearchParams({ limit: String(MEMORIES_PAGE_LIMIT), offset: String(offset) });
     if (prefix) params.set("prefix", prefix);
-    const page = await apiFetch<Memory[]>(`${roomApiPath(roomName)}/memory?${params}`, {
+    // Strict, a failed page throws, so the caller can tell a 404 from the rest.
+    const page = await apiFetch<T[]>(`${path}?${params}`, {
       cache: "no-store",
-      fallback: [],
-      guard: isArray as (d: unknown) => d is Memory[],
+      ...(strict ? {} : { fallback: [] }),
+      guard: isArray as (d: unknown) => d is T[],
     });
     for (const memory of page) if (!byKey.has(memory.key)) byKey.set(memory.key, memory);
     if (page.length < MEMORIES_PAGE_LIMIT) break;
@@ -883,14 +940,16 @@ export async function startVerifierLearn(): Promise<VerifierSettings> {
 // A file the room keeps: an `uploads/<name>` memory plus the bytes it names.
 // Linked from chat as `[[uploads/<name>]]`; the bytes are at `url`, sandboxed.
 
-export type UploadKind = "image" | "pdf" | "text" | "audio" | "video";
+/** The kinds this app knows how to show. The hub may send others. */
+export type UploadKind = "image" | "pdf" | "text" | "audio" | "video" | "archive" | "document";
 
 export interface Upload {
   name: string;
   key: string;
   /** The name the file had when it was added; what a download saves it as. */
   filename: string;
-  kind: UploadKind;
+  /** Usually an `UploadKind`; a kind this app doesn't know shows as a plain file. */
+  kind: string;
   content_type: string;
   size: number;
   sha256: string;
@@ -925,6 +984,44 @@ export interface UploadList {
   /** Extensions this hub takes, lowercase, no dot. */
   accepted: string[];
   max_bytes: number;
+}
+
+/**
+ * The sender turns a plain `@handle` in their message into an interrupt: only
+ * a member that message mentioned, only while it's working and hasn't been
+ * handed the message yet, once. Throws `ApiError` saying why when it can't.
+ */
+export async function interruptMention(
+  room: string,
+  messageId: string,
+  handle: string,
+  by: string,
+): Promise<{ by: string; handle: string; at: string }> {
+  return apiFetch(`${roomApiPath(room)}/messages/${encodeURIComponent(messageId)}/interrupt`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ handle, by }),
+  });
+}
+
+/** One emoji on a message and who put it on, oldest first. */
+export interface MessageReactions {
+  emoji: string;
+  by: string[];
+}
+
+/** Put an emoji on a message (`on`), or take yours off. Answers with the
+ *  message as the room now reads it, its reactions folded in. */
+export async function reactToMessage(
+  room: string,
+  messageId: string,
+  body: { emoji: string; on: boolean; sender_handle: string },
+): Promise<RoomMessage & { reactions: MessageReactions[] }> {
+  return apiFetch(`${roomApiPath(room)}/messages/${encodeURIComponent(messageId)}/reactions`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
 }
 
 /** One member a group mention reaches, as the hub resolves it for delivery. */
@@ -1285,6 +1382,8 @@ export interface MessageQuery {
   before?: string | null;
   /** Only messages created at or after this stamp: what a view missed. */
   since?: string | null;
+  /** One message, by its id (or the start of it). */
+  id?: string | null;
 }
 
 export async function fetchMessages(
@@ -1294,6 +1393,7 @@ export async function fetchMessages(
 ): Promise<MessagesResponse> {
   const params = new URLSearchParams();
   if (limit) params.set("limit", String(limit));
+  if (query.id) params.set("id", query.id);
   if (query.episode) params.set("episode", query.episode);
   if (query.before) params.set("before", query.before);
   if (query.since) params.set("since", query.since);
@@ -1384,6 +1484,8 @@ export async function answerAsk(
     choices?: string[];
     /** The note on any kind, and the whole answer to a question. */
     text?: string;
+    /** Skip it instead of answering: no decision or choices, at most a note. */
+    skipped?: boolean;
   },
 ): Promise<AskAnswered> {
   return apiFetch<AskAnswered>(`${roomApiPath(roomName)}/asks/${encodeURIComponent(askId)}/answer`, {
@@ -1531,6 +1633,27 @@ export interface Framework {
   launchable: boolean;
   /** Why an installed framework can't be started, or anything else worth saying. */
   note: string | null;
+  /** Its earlier sessions on the machine, newest first, when its integration
+   *  can list and resume them; absent when it can't. Never anything said in
+   *  one: a session is named by where and when, not by its words. */
+  sessions?: AgentSessionSummary[] | null;
+}
+
+/**
+ * An earlier agent session on a machine, as its runner's scan reports it to
+ * the hub. It carries nothing the session said: its title is read only by the
+ * desktop app on that machine (`lib/session-titles.ts`).
+ */
+export interface AgentSessionSummary {
+  /** The CLI's own id for it, which resumes it. */
+  id: string;
+  folder: string;
+  last_used: string;
+  /** The git branch it was working on, when it was in a repository. */
+  branch?: string | null;
+  /** The member the runner started it as, from the runner's own record,
+   *  when it was started for a room. */
+  member?: { room: string; handle: string } | null;
 }
 
 export type RunnerAgentStatus =
@@ -1678,7 +1801,6 @@ export interface RunnerPairing {
   folders: string[];
   /** Empty: any agent CLI. */
   clis: string[];
-  swarms: boolean;
 }
 
 /** A paired device's signature over a job, which the hub only carries (`device-key.ts`). */
@@ -1699,7 +1821,6 @@ export type RunnerJobKind =
   | "launch"
   | "stop"
   | "scan"
-  | "swarm"
   | "restart"
   | "pair"
   | "interrupt"
@@ -1798,6 +1919,28 @@ export async function adoptRunnerAgent(
   });
 }
 
+/** Bring an earlier agent session on a machine into a room: the machine asks
+ *  first, then resumes it in its own pane as the member named. Throws `ApiError`. */
+export async function resumeAgentSession(
+  id: string,
+  data: {
+    room: string;
+    framework: string;
+    session: string;
+    folder: string;
+    handle: string;
+    created_by?: string;
+    /** From a device paired with the machine: resumes without asking there. */
+    signature?: DeviceSignature;
+  },
+): Promise<RunnerJob> {
+  return apiFetch<RunnerJob>(`${runnerApiPath(id)}/resume`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  });
+}
+
 /** Restart stopped agents on a machine, as themselves; the machine asks first. Throws `ApiError`. */
 export async function restartMachineAgents(
   id: string,
@@ -1835,9 +1978,8 @@ export async function stopRunnerAgent(id: string, room: string, handle: string):
 
 // ── A2A bridge (the room's off-channel traffic) ──────────────────────────────
 //
-// A bridged agent is reached over HTTP by the hub, not over the room's SLIM
-// channel, so none of it shows up in the coordination telemetry above. This is
-// the read that makes a bridged turn legible next to SLIM traffic.
+// A bridged agent is a remote endpoint the hub calls over HTTP on the room's
+// behalf. This is the read that makes a bridged turn legible in the room.
 
 /** A room member the hub reaches over A2A instead of the room's channel. */
 export interface A2aBridgedAgent {
@@ -1849,8 +1991,8 @@ export interface A2aBridgedAgent {
   calls_ok: number;
   calls_failed: number;
   last_call_at: string | null;
-  /** Always true. A bridged A2A agent is proxied by the hub, holds no group
-   *  key, and is not a member of the room's MLS group. */
+  /** Always true. A bridged A2A agent is proxied: the hub calls it and posts
+   *  its replies under its handle. */
   proxied: boolean;
 }
 
@@ -1899,15 +2041,14 @@ export async function fetchA2aBridge(roomName: string): Promise<A2aBridgeState |
   });
 }
 
-export type PresenceKind = "slim" | "lease" | "herdr";
+export type PresenceKind = "lease" | "herdr";
 
 export interface PresenceMember {
   handle: string;
-  /** "slim" = active SLIM socket; "lease" = server-held await/reply (no socket);
-   *  "herdr" = alive in a herdr-managed pane but not joined (pushed by the host
-   *  `mycelium herdr sync` bridge). */
+  /** "lease" = server-held await/reply; "herdr" = alive in a herdr-managed
+   *  pane but not joined (pushed by the host `mycelium herdr sync` bridge). */
   kind: PresenceKind;
-  /** ISO wall-clock of a lease member's last poll; null for SLIM (always now). */
+  /** ISO wall-clock of a lease member's last poll; null when none is known. */
   last_seen: string | null;
   /** herdr live agent state (idle/working/blocked/done) when the handle is mapped
    *  to a live herdr pane; null otherwise. */
@@ -1970,7 +2111,7 @@ export interface RoomPresence {
   paused?: AgentPause[];
 }
 
-/** Live presence set for a room: SLIM-connected + server-held lease members,
+/** Live presence set for a room: server-held lease and herdr members,
  *  the floors held in its threads right now, what its agents subscribed to,
  *  and who is paused. */
 export async function fetchRoomMembers(roomName: string): Promise<RoomPresence> {
@@ -1988,32 +2129,77 @@ export async function fetchRoomMembers(roomName: string): Promise<RoomPresence> 
   };
 }
 
-/** What happened to one agent you paused, resumed or stopped. */
+/** What happened to one agent you paused, resumed, stopped, started or kept. */
 export interface AgentControlResult {
   room: string;
   handle: string;
   paused: (AgentPause & { room: string }) | null;
   runner: string | null;
   job: string | null;
+  keep?: boolean | null;
 }
 
-export type AgentControlVerb = "pause" | "resume" | "stop";
+/** `stop` ends an agent's process to free its memory and keeps its pane and
+ *  conversation; `start` brings it back there. */
+export type AgentControlVerb = "pause" | "resume" | "stop" | "start";
 
-/** Pause, resume or stop one agent you own. */
+/** Pause, resume, stop or start one agent you own. A stop with `close`
+ *  closes its pane too. */
 export async function controlAgent(
   roomName: string,
   handle: string,
   verb: AgentControlVerb,
   by: string,
+  { close = false }: { close?: boolean } = {},
 ): Promise<AgentControlResult> {
   return apiFetch<AgentControlResult>(
     `${roomApiPath(roomName)}/agents/${encodeURIComponent(handle)}/${verb}`,
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ by: by || null }),
+      body: JSON.stringify({ by: by || null, close }),
     },
   );
+}
+
+/** Keep an agent you own running when agents are stopped in bulk, or stop keeping it. */
+export async function keepAgent(
+  roomName: string,
+  handle: string,
+  keep: boolean,
+  by: string,
+): Promise<AgentControlResult> {
+  return apiFetch<AgentControlResult>(`${roomApiPath(roomName)}/agents/${encodeURIComponent(handle)}/keep`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ by: by || null, keep }),
+  });
+}
+
+/** One agent a connected machine runs: where, in what state, and whether it's
+ *  kept running. What it uses never comes from the hub (`useLocalUsage`). */
+export interface AgentRunning {
+  room: string;
+  handle: string;
+  owner: string | null;
+  /** herdr's state, or `paused` when its owner paused it. `stopped`: its
+   *  process ended to free memory, its pane kept for Start. */
+  state: "working" | "idle" | "blocked" | "paused" | "stopped" | "gone" | "unknown";
+  kind: string | null;
+  runner: string;
+  machine: string;
+  pane: string | null;
+  keep: boolean;
+  restartable: boolean;
+}
+
+/** The room's agents on connected machines. */
+export async function fetchAgentsRunning(roomName: string): Promise<AgentRunning[]> {
+  const data = await apiFetch<{ agents?: AgentRunning[] }>(`${roomApiPath(roomName)}/agents/running`, {
+    cache: "no-store",
+    fallback: { agents: [] },
+  });
+  return Array.isArray(data.agents) ? data.agents : [];
 }
 
 /** Pause or resume every agent `by` owns, in every room. */
@@ -2098,6 +2284,19 @@ export interface User {
   teams: string[];
   notify: string | null;
   owns: OwnedAgent[];
+  /** Handles this person had before (their sign-in's email, before they had
+   *  a short handle), which past messages still carry. */
+  was?: string[];
+}
+
+/** Pick your handle on a hub whose sign-in gave you none (taken, or not a
+ *  valid handle). It's kept with your sign-in and never changes after. */
+export async function pickHandle(handle: string): Promise<{ handle: string | null }> {
+  return apiFetch<{ handle: string | null }>(`/api/whoami/handle`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ handle }),
+  });
 }
 
 export interface Team {
@@ -2107,6 +2306,43 @@ export interface Team {
 }
 
 /** List registered users with their owned-agent roll-up. */
+/** An agent's subagent, recorded with its parent: `builder:review` is
+ *  `review`, a subagent of @builder. Kept after it ends, so its messages still
+ *  read as its. */
+export interface Subagent {
+  handle: string;
+  parent: string;
+  name: string;
+  state: "working" | "done" | "ended";
+  started_at: string;
+  ended_at: string | null;
+}
+
+/** What the room's team learned: its memories with a kind, the tasks they were
+ *  learned in, and what each came from (`lib/knowledge.ts`). An older hub has
+ *  none. */
+export async function fetchKnowledge(room: string): Promise<KnowledgeGraph> {
+  const wire = await apiFetch<{ tasks: KnowledgeTask[]; memories: KnowledgeWire[] }>(
+    `${roomApiPath(room)}/knowledge`,
+    {
+      cache: "no-store",
+      fallback: { tasks: [], memories: [] },
+      guard: (d: unknown): d is { tasks: KnowledgeTask[]; memories: KnowledgeWire[] } =>
+        !!d && typeof d === "object" && Array.isArray((d as { memories?: unknown }).memories),
+    },
+  );
+  return { tasks: wire.tasks, memories: wire.memories.map(fromWire) };
+}
+
+/** Every subagent the room has had, ended ones too. */
+export async function fetchSubagents(room: string): Promise<Subagent[]> {
+  return apiFetch<Subagent[]>(`${roomApiPath(room)}/subagents`, {
+    cache: "no-store",
+    fallback: [],
+    guard: isArray as (d: unknown) => d is Subagent[],
+  });
+}
+
 export async function fetchUsers(): Promise<User[]> {
   const data = await apiFetch<{ users?: User[] }>(`/api/users`, { cache: "no-store", fallback: {} });
   return Array.isArray(data.users) ? data.users : [];
@@ -2223,8 +2459,8 @@ export async function fetchUsage(days = 30): Promise<UsageKpis | null> {
 // Episodes are the persisted, causally-linked message record of a coordination
 // session (one markdown file per session under `log/episodes/`). The episode
 // detail view and the metrics page read them for the causal chain and the
-// consensus metrics; wire envelopes carry empty `message.parents`, so the chain
-// lives here instead.
+// outcomes; wire envelopes carry empty `message.parents`, so the chain lives
+// here instead.
 
 export interface MessageActor {
   id: string;
@@ -2245,18 +2481,6 @@ export interface MyceliumMessage {
   payload?: { type?: string; data?: Record<string, unknown> };
 }
 
-export interface EpisodeMetrics {
-  mpc: number;
-  gar: number;
-  scr: number;
-  provenance_weight: number;
-  participants?: number;
-  /** A flow that picks (concord): each member's rating of the pick, out of 1. */
-  satisfaction?: Record<string, number>;
-  /** And the least happy member's. */
-  min_satisfaction?: number;
-}
-
 export interface EpisodeSummary {
   short_id: string;
   episode: string;
@@ -2264,7 +2488,6 @@ export interface EpisodeSummary {
   outcome: string;
   subkind: string | null;
   participants: string[];
-  metrics: EpisodeMetrics | null;
   assignments: Record<string, string> | null;
   /** Memory keys of the `work/` rows the agreement compiled into. */
   tasks: string[];
@@ -2284,37 +2507,18 @@ export interface EpisodeSummary {
 /** One step of an episode's interaction flow, as the record carries it. */
 export interface FlowStep {
   id: string;
-  /** `select` picks among the options by the ratings given, `tally` counts
-   *  the points or the words given so far, `lock` merges the points into a
-   *  shared summary and saves it; none of the three asks anybody. Absent
-   *  means an ordinary step that asks someone. */
-  kind?: "ask" | "select" | "tally" | "lock";
-  /** A role, or each / all / workers / bottleneck / contested (everyone who
-   *  gave a meaning to a word used in different senses). Absent on an end or
-   *  a step that asks nobody. */
+  /** Every step asks someone. */
+  kind?: "ask";
+  /** A role, or each / all / workers. Absent on an end. */
   to?: string | null;
   prompt?: string;
   wait?: "reply" | "none";
   rounds?: number;
-  /** What the replies add to the run: suggestions, ratings of them, ratings
-   *  of the two reference outcomes, the key terms, or pieces of the shared
-   *  summary (points and the meanings of words). */
-  collect?: "options" | "scores" | "anchors" | "keywords" | "pieces" | null;
   /** What every reply must carry; a reply without it is asked once more. */
-  require?: "stance" | "scores" | "pieces" | null;
-  /** A select step's bar, 0-1, and how many fixes it sends for. */
-  threshold?: number | null;
-  max_repairs?: number | null;
-  /** What a tally step counts, and how many times it may send back for more. */
-  of?: "points" | "terms" | null;
-  max_rounds?: number | null;
-  /** One step id, or a branch by stance (accept / reject / silent / default),
-   *  or, on a select, by how the pick went (feasible / infeasible / stuck),
-   *  on a tally of points by grew / settled / empty, on a tally of terms by
-   *  contested / clear, and on a lock by locked / empty. */
+  require?: "stance" | null;
+  /** One step id, or a branch by stance (accept / reject / silent / default). */
   next?: string | Record<string, string> | null;
-  /** `converged` is an agreement a select step certified. */
-  end?: "resolved" | "rejected" | "converged" | null;
+  end?: "resolved" | "rejected" | null;
 }
 
 /** The interaction flow an episode runs: the graph the conductor walks, plus
@@ -2338,18 +2542,6 @@ export interface FlowTraceEntry {
   asked?: string[];
   stances?: Record<string, string | null>;
   stance?: string | null;
-  /** A select step's pick: how it went, and who is short. */
-  select?: {
-    outcome: "feasible" | "infeasible" | "stuck" | "nothing";
-    pick: string | null;
-    lowest: number | null;
-    missing: string[];
-    least_happy: string | null;
-  };
-  /** A tally step's count, as its conductor line carries it. */
-  tally?: TallyRecord;
-  /** A lock step's shared summary, as its conductor line carries it. */
-  lock?: LockRecord;
   /** A second asking of the members who replied without what the step requires. */
   again?: boolean;
   next: string;
@@ -2380,46 +2572,7 @@ export async function fetchEpisode(
   );
 }
 
-// ── Network diagnostics (the `/health` coordination + identity + auth blocks) ─
-
-/** Per-room channel telemetry: present members (SLIM + server-held `await`
- *  leases), invites deferred by a live episode, episode state, and
- *  durable-inbox counters. */
-export interface CoordinationRoom {
-  room: string;
-  provisioned: boolean;
-  persister_alive: boolean;
-  members: string[];
-  deferred_invites: number;
-  episode_active: boolean;
-  reserves: number;
-  reserve_failures: number;
-  reserve_skipped: number;
-  receive_errors: number;
-  transient_errors: number;
-}
-
-/** The fabric-wide view: SLIM node endpoint, live-channel + provision counters,
- *  and one entry per provisioned room. */
-export interface CoordinationStatus {
-  endpoint: string;
-  slim_enabled: boolean;
-  channels_live: number;
-  provisions_ok: number;
-  provisions_failed: number;
-  invite_failures: number;
-  rooms: CoordinationRoom[];
-}
-
-/** The SLIM channel identity tier this hub runs on (`psk` / `signerjwt`).
- *  `status` carries the honest degrade: a selected tier with no resolvable
- *  signing key/roster is `degraded` (falling back to the PSK) or `error`
- *  (required, failing closed). */
-export interface IdentityStatus {
-  status: string;
-  mode: string;
-  message: string;
-}
+// ── Network diagnostics (the `/health` auth block and version) ───────────────
 
 /** The HTTP-API JWT gate: whether this hub is gated at all, and against what.
  *  `warnings` carries the backend's own configuration complaints (e.g. no
@@ -2432,12 +2585,9 @@ export interface AuthStatus {
   warnings?: string[];
 }
 
-/** The three `/health` blocks the connection settings read. They arrive in one
- *  response, so the deployment's posture (identity tier, auth gate) costs no
- *  extra call beyond the coordination telemetry the tab already polls. */
+/** The `/health` fields the connection settings read: the hub's auth gate
+ *  and its release. */
 export interface NetworkStatus {
-  coordination: CoordinationStatus | null;
-  identity: IdentityStatus | null;
   auth: AuthStatus | null;
   /** The hub's release, stamped from the tag it was built from (About reads it). */
   version?: string | null;
@@ -2448,8 +2598,6 @@ export interface NetworkStatus {
  *  the backend didn't report is null rather than fabricated. */
 export async function fetchNetworkStatus(): Promise<NetworkStatus | null> {
   const data = await apiFetch<{
-    coordination?: CoordinationStatus;
-    identity?: IdentityStatus;
     auth?: AuthStatus;
     version?: string;
   } | null>(`/api/health`, {
@@ -2458,8 +2606,6 @@ export async function fetchNetworkStatus(): Promise<NetworkStatus | null> {
   });
   if (!data) return null;
   return {
-    coordination: data.coordination ?? null,
-    identity: data.identity ?? null,
     auth: data.auth ?? null,
     version: data.version ?? null,
   };

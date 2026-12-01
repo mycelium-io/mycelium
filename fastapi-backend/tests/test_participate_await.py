@@ -3,7 +3,7 @@
 
 """``await`` delivers off the durable per-handle cursor (#649).
 
-Node-free: the SLIM channel is faked so the test exercises only the delivery
+The room's persister is faked so the test exercises only the delivery
 logic — that a first ``await`` replays a message already sitting in the
 transcript addressed to the handle (the reported bug), consumes it, and that the
 cursor is the durable inbox's, not a process-local one.
@@ -17,8 +17,8 @@ from starlette.requests import Request
 from app.routes import participate
 from app.services import message_format, persister
 from app.services.asks import asks
+from app.services.message_format import serialize_content
 from app.services.message_models import Kind
-from app.services.message_slim import serialize_content
 
 # A bare ASGI request — ``authorize_handle`` is stubbed out, so the route never
 # reads it; it exists only to satisfy the ``Request`` parameter type.
@@ -177,8 +177,8 @@ def test_a_silent_mention_is_not_a_turn():
         payload_type="message",
     )
     content = serialize_content(env, extra={"content": "@reviewer look, cc @~claude-code-agent"})
-    assert asks(content, "reviewer")
-    assert not asks(content, "claude-code-agent")
+    assert asks(content, "reviewer", "r")
+    assert not asks(content, "claude-code-agent", "r")
 
 
 @pytest.mark.asyncio
@@ -198,8 +198,8 @@ async def test_await_does_not_serve_a_handle_quoted_in_code(wired):
         payload_type="message",
     )
     content = serialize_content(env, extra={"content": text})
-    assert asks(content, "reviewer")
-    assert not asks(content, "claude-code-agent")
+    assert asks(content, "reviewer", "r")
+    assert not asks(content, "claude-code-agent", "r")
 
     log = persister.DeliveryLog()
     log.record(persister.record_from(env, content), delivered_to=set(), recipients=["reviewer"])
@@ -220,7 +220,7 @@ def test_an_interrupting_mention_addresses_by_text():
         payload_type="message",
     )
     content = serialize_content(env, extra={"content": "@!Coder stop, wrong checkout"})
-    assert asks(content, "coder")
+    assert asks(content, "coder", "r")
 
 
 @pytest.mark.asyncio

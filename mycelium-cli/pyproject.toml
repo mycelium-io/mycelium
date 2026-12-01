@@ -26,7 +26,7 @@ dependencies = [
     "rich>=15.0.0",
     "httpx>=0.28.1",
     "pydantic[email]>=2.14.2",
-    "pydantic-settings>=2.14.2",
+    "pydantic-settings>=2.16.2",
     "python-dotenv>=1.2.4",
     "toml>=0.10.2",
     "numpy>=2.4.4",
@@ -36,22 +36,20 @@ dependencies = [
     "python-dateutil>=2.9.0.post0",
     "pyyaml>=6.0.3",
     "opentelemetry-proto>=1.45.2,<2",
-    "protobuf>=7.36.0",
+    "protobuf>=7.36.2",
     "rapidfuzz>=3.14.5",
     "questionary>=2.1.1",
-    "slim-bindings>=2.1,<2.2",
-    # ES256 keypair + JWK for the SignerJwt-floor SLIM identity (#476). A member
-    # mints/holds its own signing key locally, mirroring the backend module.
+    # Verifies the ES256 signatures of a paired device (runner/pairing.py).
     "cryptography>=50.0.2,<51",
     "keyring>=25.7.0",
 ]
 
 [project.optional-dependencies]
 dev = [
-    "pytest>=8.0.0",
+    "pytest>=9.2.0",
     "pytest-asyncio>=1.4.0",
     "pytest-cov>=7.1.0",
-    "pytest-mock>=3.12.0",
+    "pytest-mock>=3.17.0",
     "ruff>=0.17.3",
     "mypy>=2.4.1",
     "types-toml>=0.10.8.20260518",
@@ -59,10 +57,10 @@ dev = [
 
 [dependency-groups]
 dev = [
-    "pytest>=8.0.0",
+    "pytest>=9.2.0",
     "pytest-asyncio>=1.4.0",
     "pytest-cov>=7.1.0",
-    "pytest-mock>=3.12.0",
+    "pytest-mock>=3.17.0",
     "ruff>=0.17.3",
     "mypy>=2.4.1",
     "types-toml>=0.10.8.20260518",

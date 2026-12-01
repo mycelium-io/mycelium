@@ -3,7 +3,7 @@
 
 //! The one process the app starts: `mycelium desktop serve`.
 //!
-//! It runs everything else (the SLIM node, the hub, the UI, the runner) and
+//! It runs everything else (the hub, the UI, the runner) and
 //! says what state each is in, one JSON object per line on stdout. The app
 //! only reads that, restarts the supervisor if it dies, and stops it on quit.
 //! A restart bumps a generation number, so a loop left over from the previous
@@ -37,6 +37,8 @@ struct Inner {
     pid: Option<(i32, Arc<AtomicBool>)>,
     stdin: Option<ChildStdin>,
     status: Option<Value>,
+    /// The person's widgets as the supervisor last ran them (its `widgets` event).
+    widgets: Option<Value>,
     last_error: Option<String>,
     /// The generation whose UI the main window was sent to, so it is sent once.
     shown: Option<u64>,
@@ -72,6 +74,11 @@ impl Supervisor {
 
     pub fn status(&self) -> Option<Value> {
         self.inner.lock().unwrap().status.clone()
+    }
+
+    /// The widgets the supervisor last sent: each one's settings and last run.
+    pub fn widgets(&self) -> Option<Value> {
+        self.inner.lock().unwrap().widgets.clone()
     }
 
     pub fn last_error(&self) -> Option<String> {
@@ -197,10 +204,6 @@ fn command(settings: &Settings) -> Result<Command, String> {
         cmd.arg(if settings.share_usage { "--share-usage" } else { "--no-share-usage" });
         cmd.arg(if settings.voice { "--voice" } else { "--no-voice" });
         cmd.args(["--voice-model", settings.voice_model.as_str()]);
-    }
-    // The SLIM node's slimctl, pinned to the 2.1.x the hub's bindings speak.
-    if let Some(slimctl) = paths::bundled("slimctl") {
-        cmd.env("MYCELIUM_SLIMCTL", slimctl);
     }
     without_appimage_env(&mut cmd);
     // stdin stays piped and open for the supervisor's whole life: it stops
@@ -344,6 +347,9 @@ fn handle_line(app: &AppHandle, generation: u64, line: &str) {
         }
         Some("log") => crate::on_log(app, &value),
         Some("request") => crate::on_request(app, &value),
+        Some("widgets") => {
+            app.state::<Supervisor>().inner.lock().unwrap().widgets = Some(value);
+        }
         _ => {}
     }
 }

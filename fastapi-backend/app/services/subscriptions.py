@@ -57,7 +57,7 @@ KEEP_ENDED = timedelta(days=1)
 Kind = Literal["task", "notice", "member", "search"]
 
 #: Notices an agent can subscribe to by kind: the wire's closed set
-#: (``contracts/slim-wire.json``), less turn-taking, hub bookkeeping and the
+#: (``contracts/message-wire.json``), less turn-taking, hub bookkeeping and the
 #: verifier's word on one message, which are nobody's news, and ``upstream``,
 #: which is named by its change.
 UNTOLD = frozenset({"floor", "quiet", "check"})
@@ -287,6 +287,26 @@ async def remove(room: str, handle: str, sub_id: str | None = None) -> list[Subs
     return gone
 
 
+async def rename(room: str, old: str, new: str) -> int:
+    """``old``'s subscriptions now ``new``'s, and a ``member`` one following
+    ``old`` now follows ``new`` (a person's handle moved). How many changed."""
+    async with _lock(room):
+        subs = load(room)
+        changed = 0
+        for i, sub in enumerate(subs):
+            update: dict[str, Any] = {}
+            if norm_handle(sub.handle) == old:
+                update["handle"] = new
+            if sub.kind == "member" and norm_handle(sub.target) == old:
+                update["target"] = new
+            if update:
+                subs[i] = sub.model_copy(update=update)
+                changed += 1
+        if changed:
+            _save(room, subs)
+        return changed
+
+
 def _expired(sub: Subscription, now: datetime) -> bool:
     end = sub.ended_at or sub.until
     return end is not None and now - end > KEEP_ENDED
@@ -304,7 +324,7 @@ class Match:
 
 
 def _payload(record: Any) -> dict[str, Any]:
-    return (record.content.get("l9") or {}).get("payload") or {}
+    return message_format.envelope_of(record.content).get("payload") or {}
 
 
 def _notice(record: Any) -> dict[str, Any] | None:
@@ -427,7 +447,7 @@ def _reply_to(record: Any) -> set[str]:
     member whose message woke the replier. Empty for anything but a reply."""
     if _payload(record).get("type") != "reply":
         return set()
-    header = (record.content.get("l9") or {}).get("header") or {}
+    header = message_format.envelope_of(record.content).get("header") or {}
     actors = (header.get("participants") or {}).get("actors") or []
     return {norm_handle(a.get("id")) or "" for a in actors[1:] if isinstance(a, dict)}
 

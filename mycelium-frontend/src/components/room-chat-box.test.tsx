@@ -51,7 +51,6 @@ vi.mock("@/lib/api", async (importOriginal) => ({
   sendRoomMessage: (...args: unknown[]) => sendRoomMessage(...args),
   createTask: (...args: unknown[]) => createTask(...args),
   writeFields: (...args: unknown[]) => writeFields(...args),
-  startSwarm: vi.fn(),
   fetchRunners: async () => [LAPTOP],
   fetchRunnerJob: vi.fn().mockResolvedValue({ id: "job1", status: "queued", error: null }),
   launchRunnerAgent: (...args: unknown[]) => launchRunnerAgent(...args),
@@ -65,12 +64,12 @@ vi.mock("@/lib/api", async (importOriginal) => ({
   ]),
   fetchProtocols: async () => [
     { name: "gated", description: "A proposer proposes, a guardian approves or blocks.", roles: ["proposer", "guardian"], source: "builtin" },
-    { name: "concord", description: "Help them agree.", roles: [], source: "builtin" },
+    { name: "round-robin", description: "Every member speaks in turn.", roles: [], source: "builtin" },
   ],
   fetchRoomMembers: vi.fn().mockResolvedValue({
     members: [
       { handle: "watcher", kind: "lease", last_seen: null },
-      { handle: "synthesizer", kind: "slim", last_seen: null },
+      { handle: "synthesizer", kind: "lease", last_seen: null },
     ],
     floors: [],
   }),
@@ -86,9 +85,9 @@ vi.mock("@/lib/api", async (importOriginal) => ({
       { message_type: "broadcast", sender_handle: "synthesizer" },
     ],
   }),
-  fetchMemories: vi.fn().mockResolvedValue([
-    { key: "decisions/db", value: "", version: 2, created_by: "julia", updated_at: "" },
-    { key: "context/goals", value: "", version: 1, created_by: "sam", updated_at: "" },
+  fetchMemorySummaries: vi.fn().mockResolvedValue([
+    { key: "decisions/db", title: "decisions/db", version: 2, created_by: "julia", updated_at: "" },
+    { key: "context/goals", title: "context/goals", version: 1, created_by: "sam", updated_at: "" },
   ]),
   fetchSkills: vi.fn().mockResolvedValue([
     { name: "summarize-room", description: "condense decisions", body: "", version: 1, created_by: "julia", created_at: "", updated_at: "" },
@@ -220,7 +219,7 @@ describe("<RoomChatBox /> attachments", () => {
     const { container } = renderWithSWR(<RoomChatBox roomName="demo" />);
     await waitFor(() => expect(picker(container).accept).toBe(".png,.pdf,.md,.txt"));
     await user.upload(picker(container), [new File(["MZ"], "tool.exe"), png("ok.png")]);
-    expect(await screen.findByText(/\.exe files can't be previewed/)).toBeInTheDocument();
+    expect(await screen.findByText(/\.exe files can't be uploaded/)).toBeInTheDocument();
     await waitFor(() => expect(uploadFile).toHaveBeenCalledTimes(1));
     expect(uploadFile.mock.calls[0][1]).toMatchObject({ name: "ok.png" });
   });
@@ -647,7 +646,7 @@ describe("<RoomChatBox /> commands", () => {
     await userEvent.type(box, "/");
 
     expect(await screen.findByRole("button", { name: /\/task.*command/ })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /\/swarm.*command/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /\/memory.*command/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /\/summarize-room/ })).toBeInTheDocument();
 
     await userEvent.clear(box);
@@ -675,19 +674,6 @@ describe("<RoomChatBox /> commands", () => {
     });
     expect(sendRoomMessage).not.toHaveBeenCalled();
     expect((box as HTMLTextAreaElement).value).toBe("");
-  });
-
-  it("opens the swarm dialog for /swarm, with the task filled in", async () => {
-    renderWithSWR(<RoomChatBox roomName="demo" />);
-    const box = await textarea();
-    await userEvent.click(box);
-    await userEvent.type(box, "/swarm write the 2.0 release notes{Enter}");
-
-    expect(await screen.findByRole("dialog", { name: "Start a swarm" })).toBeInTheDocument();
-    expect(screen.getByLabelText("What should the team work on?")).toHaveValue(
-      "write the 2.0 release notes",
-    );
-    expect(sendRoomMessage).not.toHaveBeenCalled();
   });
 
   it("opens the new-memory editor for a /memory with nothing to write yet, where its key points", async () => {
@@ -986,7 +972,7 @@ describe("<RoomChatBox /> conductor summons", () => {
   beforeEach(() => {
     sendRoomMessage.mockClear();
   });
-  const thread = "urn:ioc:mycelium:episode:demo:t1";
+  const thread = "urn:mycelium:episode:demo:t1";
 
   it("completes the flow, then lights its roles in the order they bind", async () => {
     renderWithSWR(<RoomChatBox roomName="demo" episode={thread} threadLabel="the fix" />);
@@ -1026,7 +1012,7 @@ describe("<RoomChatBox /> conductor summons", () => {
     renderWithSWR(<RoomChatBox roomName="demo" />);
     const box = await textarea();
     await userEvent.click(box);
-    await userEvent.type(box, "@conductor concord ");
+    await userEvent.type(box, "@conductor round-robin ");
     expect(await screen.findByLabelText("@conductor usage")).toHaveTextContent(
       "A flow runs inside a task",
     );
@@ -1057,7 +1043,7 @@ describe("<RoomChatBox /> targeting", () => {
   });
 
   it("writes into the thread it was pointed at", async () => {
-    const episode = "urn:ioc:mycelium:episode:demo:t3aa11bb";
+    const episode = "urn:mycelium:episode:demo:t3aa11bb";
     renderWithSWR(<RoomChatBox roomName="demo" episode={episode} threadLabel="flip reads" />);
     // Where it lands is the one thing the composer must not be coy about: the
     // same box writes both places, and the difference is whether an argument
@@ -1072,7 +1058,7 @@ describe("<RoomChatBox /> targeting", () => {
   });
 
   it("still says it is a thread when nothing named it", async () => {
-    renderWithSWR(<RoomChatBox roomName="demo" episode="urn:ioc:mycelium:episode:demo:t9" />);
+    renderWithSWR(<RoomChatBox roomName="demo" episode="urn:mycelium:episode:demo:t9" />);
     expect(await screen.findByPlaceholderText(/Reply in this thread/)).toBeInTheDocument();
   });
 });

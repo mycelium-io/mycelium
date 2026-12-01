@@ -33,7 +33,7 @@ from app.services.status.types import (
 
 NOW = datetime(2026, 10, 10, 9, 0, tzinfo=UTC)
 ROOM = "shop"
-THREAD = "urn:ioc:mycelium:episode:shop:t1"
+THREAD = "urn:mycelium:episode:shop:t1"
 
 
 # ── what GitHub changes read as ──────────────────────────────────────────────
@@ -289,9 +289,9 @@ def test_a_link_said_in_the_rows_thread_counts(shop, monkeypatch):
         "work/refunds",
         "# Refunds\n\nNo link here.",
         created_by="hay",
-        extra_meta={"episode": "urn:ioc:mycelium:episode:shop:t2"},
+        extra_meta={"episode": "urn:mycelium:episode:shop:t2"},
     )
-    said = _record("builder", "PR is up: PR-7", "urn:ioc:mycelium:episode:shop:t2")
+    said = _record("builder", "PR is up: PR-7", "urn:mycelium:episode:shop:t2")
     log = SimpleNamespace(records=[said])
     monkeypatch.setattr(
         manager, "get", lambda room: SimpleNamespace(persister=SimpleNamespace(log=log))
@@ -316,12 +316,12 @@ def test_a_link_written_as_code_in_the_thread_does_not_count(shop, monkeypatch):
         "work/refunds",
         "# Refunds\n\nShipped in `see PR-3 here`",
         created_by="hay",
-        extra_meta={"episode": "urn:ioc:mycelium:episode:shop:t2"},
+        extra_meta={"episode": "urn:mycelium:episode:shop:t2"},
     )
     said = _record(
         "reviewer",
         "Rendered as `CI went red on PR-8 4m ago`\n\n```\nPR-9\n```\nPR is up: PR-7",
-        "urn:ioc:mycelium:episode:shop:t2",
+        "urn:mycelium:episode:shop:t2",
     )
     log = SimpleNamespace(records=[said])
     monkeypatch.setattr(
@@ -350,7 +350,7 @@ def _record(sender: str, text: str, episode: str, minutes_ago: int = 1) -> Trans
         subkind=None,
         content={
             "content": text,
-            "l9": {
+            "envelope": {
                 "header": {"kind": "exchange", "message": {"episode": episode}},
                 "payload": {"type": "message"},
             },
@@ -363,7 +363,7 @@ def _upstream(
     key: str, title: str, change: str, minutes_ago: int, **extra: str
 ) -> TranscriptRecord:
     record = _record("system", "", message_format.live_episode_urn(ROOM), minutes_ago)
-    record.content["l9"]["payload"] = {
+    record.content["envelope"]["payload"] = {
         "type": message_format.NOTICE_PAYLOAD_TYPE,
         "data": {"subkind": "upstream", "key": key, "title": title, "change": change,
                  "ref": "acme/shop#12", **extra},
@@ -375,4 +375,43 @@ def test_an_upstream_notice_wakes_nobody():
     from app.services.asks import asks
 
     record = _upstream("work/apple-pay", "Turn on Apple Pay", "review_requested", 1, who="builder")
-    assert not asks(record.content, "builder")
+    assert not asks(record.content, "builder", ROOM)
+
+
+class DeletingPulls(Pulls):
+    """The toy provider, with the room deleted while its answer is out: a
+    person deleting it while a sweep waits on GitHub."""
+
+    async def fetch(self, refs: list[Ref], ctx: object) -> list[FetchOutcome]:
+        import shutil
+
+        from app.services.filesystem import room_path
+
+        shutil.rmtree(room_path(ROOM))
+        return await super().fetch(refs, ctx)
+
+
+@pytest.mark.parametrize("swept_before", [True, False], ids=["seen-before", "first-sweep"])
+def test_a_room_deleted_during_a_sweep_stays_deleted(shop, swept_before):
+    from app.services.filesystem import list_room_names, room_exists
+
+    if swept_before:
+        _swept_before()
+    pulls = DeletingPulls()
+    # An answer that would be news, so the sweep would raise and save in it.
+    pulls.answers["PR-1"] = _pr(created=_created(timedelta(minutes=5)), ci="FAILURE")
+    assert _sweep(pulls) == []
+    assert shop == []
+    assert not room_exists(ROOM)
+    assert ROOM not in list_room_names()
+
+
+def test_a_room_deleted_before_it_is_read_is_not_made_again(shop):
+    import shutil
+
+    from app.services.filesystem import room_exists, room_path
+    from app.services.status import discovery
+
+    shutil.rmtree(room_path(ROOM))
+    assert discovery.discover(ROOM, StatusRuntime(providers={"toy": Pulls()})) == []
+    assert not room_exists(ROOM)

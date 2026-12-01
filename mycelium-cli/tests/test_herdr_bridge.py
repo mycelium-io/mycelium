@@ -212,7 +212,7 @@ def test_wake_happy_path(monkeypatch: pytest.MonkeyPatch, isolated_home: Path) -
 def test_wake_without_waiting_hands_the_prompt_over_and_returns(
     monkeypatch: pytest.MonkeyPatch, isolated_home: Path
 ) -> None:
-    # A swarm wakes several agents in one pass; waiting on each turn to settle
+    # A sync pass wakes several agents at once; waiting on each turn to settle
     # would have them work one after another.
     bridge, runner = _bridge_with(
         monkeypatch,
@@ -325,8 +325,7 @@ def test_herdr_presence_defers_when_unmapped(
     # herdr reachable + agent list empty, but nothing is mapped for this handle.
     monkeypatch.setattr("shutil.which", lambda _: "/usr/bin/herdr")
     monkeypatch.setattr(
-        agent_cmd,
-        "_is_resident",
+        "mycelium.agents.is_resident",
         lambda *_: False,  # keep the fallback off the network
     )
     monkeypatch.setattr(
@@ -363,7 +362,7 @@ def test_herdr_presence_wakes_idle_over_stale_lease(
     monkeypatch.setattr("shutil.which", lambda _: "/usr/bin/herdr")
     monkeypatch.setattr("mycelium.integrations.herdr.HerdrBridge._default_runner", runner)
     # Stale lease: the backend would call this handle resident — herdr must win.
-    monkeypatch.setattr(agent_cmd, "_is_resident", lambda *_: True)
+    monkeypatch.setattr("mycelium.agents.is_resident", lambda *_: True)
 
     config = MyceliumConfig()
     config.herdr.autowake = True
@@ -390,7 +389,7 @@ def test_resolve_presence_reports_stale_mapping(
 
     monkeypatch.setattr("shutil.which", lambda _: "/usr/bin/herdr")
     monkeypatch.setattr("mycelium.integrations.herdr.HerdrBridge._default_runner", runner)
-    monkeypatch.setattr(agent_cmd, "_is_resident", lambda *_: True)
+    monkeypatch.setattr("mycelium.agents.is_resident", lambda *_: True)
 
     config = MyceliumConfig()
     config.herdr.autowake = True
@@ -414,7 +413,7 @@ def test_reconcile_note_stale_lease() -> None:
 def test_reconcile_note_in_sync() -> None:
     from mycelium.commands.herdr import _reconcile_note
 
-    text, _ = _reconcile_note("slim", "idle")
+    text, _ = _reconcile_note("lease", "idle")
     assert "sync" in text.lower()
 
 
@@ -650,7 +649,7 @@ def _member_pass(
             raise hub
         return cast("str | None", hub)
 
-    monkeypatch.setattr("mycelium.commands.agent._remote_memory_text", read)
+    monkeypatch.setattr("mycelium.agents.memory_text", read)
     monkeypatch.setattr(
         "mycelium.commands.agent._write_manifest",
         lambda config, room, manifest, created_by, **_kw: written.append(manifest),
@@ -1039,3 +1038,37 @@ def test_herdr_unbind_forgets_the_workspace_and_keeps_its_members(isolated_home:
     again = CliRunner().invoke(herdr_cmd.app, ["unbind", "w2"])
     assert again.exit_code == 1
     assert "No binding" in again.output
+
+
+def test_the_bridge_reads_back_what_herdr_made(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setattr("shutil.which", lambda _: "/usr/bin/herdr")
+    calls: list[list[str]] = []
+    layout = HerdrLayout()
+
+    def herdr(args: list[str]) -> subprocess.CompletedProcess:
+        calls.append(args)
+        if (result := layout.answer(args)) is not None:
+            return _proc(_ok(result))
+        return _proc(stderr=_ok({}), returncode=2)
+
+    bridge = HerdrBridge(runner=herdr)
+
+    assert bridge.create_workspace("room", cwd="/repo", env={"A": "1"}) == ("w9", "w9:p1")
+    assert bridge.split_pane("w9:p1", direction="down", env={"B": "2"}) == "w9:p2"
+    assert calls[0] == [
+        "workspace",
+        "create",
+        "--label",
+        "room",
+        "--no-focus",
+        "--cwd",
+        "/repo",
+        "--env",
+        "A=1",
+    ]
+    assert calls[1][:5] == ["pane", "split", "w9:p1", "--direction", "down"]
+    assert calls[1][-2:] == ["--env", "B=2"]
+
+    bridge = HerdrBridge(runner=lambda _a: _proc(_ok({"workspace": {}})))
+    with pytest.raises(HerdrError):
+        bridge.create_workspace("room")

@@ -10,7 +10,7 @@ import { renderWithSWR } from "@/test/swr";
 import { describe, expect, it, vi } from "vitest";
 import type { BoardPart, BoardRead, ClosedPage, ClosedTask, WaitingRead } from "@/lib/api";
 
-const ep = (id: string) => `urn:ioc:mycelium:episode:checkout:${id}`;
+const ep = (id: string) => `urn:mycelium:episode:checkout:${id}`;
 const AN_HOUR_AGO = new Date(Date.now() - 60 * 60 * 1000).toISOString();
 const HOURS_AGO = new Date(Date.now() - 5 * 60 * 60 * 1000).toISOString();
 
@@ -50,7 +50,6 @@ vi.mock("@/components/current-user", () => ({
   useCurrentUser: () => ({ principal: "julia" }),
   usePrincipal: () => "julia",
 }));
-vi.mock("@/components/start-swarm-dialog", () => ({ StartSwarmDialog: () => null }));
 
 const { RoomBoard } = await import("./room-board");
 
@@ -168,6 +167,16 @@ describe("<RoomBoard />", () => {
     expect(document.activeElement).toBe(container.querySelector('[data-board-row="work/checkout"]'));
     await userEvent.keyboard("k");
     expect(document.activeElement).toBe(container.querySelector('[data-board-row="work/double"]'));
+  });
+
+  it("skips drawing a row off screen, holding its 26px so the scrollbar stays put", async () => {
+    board = { epics: [APPLE_PAY], tasks: [] };
+    waiting = { handle: "julia", items: [] };
+    const { container } = renderWithSWR(<RoomBoard roomName="checkout" />);
+    await screen.findByText("Fix the double charges");
+    const button = container.querySelector<HTMLElement>('[data-board-row="work/double"]')!;
+    expect(button).toHaveClass("h-[26px]");
+    expect(button.closest("li")).toHaveClass("[content-visibility:auto]", "[contain-intrinsic-block-size:auto_26px]");
   });
 
   it("shows a task that's waiting on you there, and not again below", async () => {

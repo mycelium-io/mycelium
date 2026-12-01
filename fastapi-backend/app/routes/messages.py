@@ -4,10 +4,10 @@
 """
 Messages API — POST + list + event-status PATCH.
 
-Backed by an in-memory store; publishes to the
-in-process bus so the SSE stream sees writes live. The SLIM channel's durable
-transcript is owned by the persister (``services/persister.py``); this
-HTTP path stays the UI's post/list surface until SSE/``stream.py`` retires.
+Backed by an in-memory store; publishes to the in-process bus so the SSE
+stream sees writes live. The room's durable transcript is owned by the
+persister (``services/persister.py``); this HTTP path is the UI's post/list
+surface.
 """
 
 import logging
@@ -25,7 +25,10 @@ from app.schemas import (
     MessageAmend,
     MessageAmended,
     MessageCreate,
+    MessageInterrupt,
+    MessageInterrupted,
     MessageListResponse,
+    MessageReact,
     MessageRead,
     MessageSearchHit,
     MessageSearchResponse,
@@ -157,31 +160,35 @@ async def send_message(room_name: str, payload: MessageCreate, request: Request)
     if msg.episode:
         notify_payload["episode"] = msg.episode
 
-    # Human-in-the-room: backend publishes onto the channel as proxy for live SLIM
-    # rooms, parsing ``@`` recipients and inviting absent agents they name. The
-    # persister records to the durable transcript (source of truth), so don't also
-    # write in_memory_store/bus here (would duplicate). Non-SLIM paths use direct write.
+    # A person in the room: the backend records the message as their proxy,
+    # parsing ``@`` recipients. The persister records it to the durable
+    # transcript (source of truth) and owns its bus push. Other message types
+    # are written directly.
     published = False
     if (
         coord is None
         and msg.message_type == MessageType.BROADCAST
-        and room_channels.manager.is_live(channel)
+        and room_channels.manager.get(channel) is not None
     ):
         result = await room_channels.manager.publish_human(
             channel, sender=msg.sender_handle, text=msg.content, episode=payload.episode
         )
-        published = result is not None
-        if result is not None:
-            # Correlation key: the same envelope the persister records to the
-            # transcript, so a cold read dedups this row against its transcript copy.
-            msg.message_id = result.message_id
-            if result.unrecognized:
-                logger.warning(
-                    "send_message: @-mentioned handles not present and not registered "
-                    "in room %s — no delivery: %s",
-                    channel,
-                    result.unrecognized,
-                )
+        published = True
+        # Correlation key: the same envelope the persister records to the
+        # transcript, so a cold read dedups this row against its transcript copy.
+        msg.message_id = result.message_id
+        # One id for the message wherever it's read: the one its live frame
+        # and the history read give it, so a client holding the copy it sent,
+        # the live copy and a re-read page can tell they're one message.
+        if result.message_id:
+            msg.id = persister.read_id_of(result.message_id)
+        if result.unrecognized:
+            logger.warning(
+                "send_message: @-mentioned handles not present and not registered "
+                "in room %s, no delivery: %s",
+                channel,
+                result.unrecognized,
+            )
     # The human's message always lands in ``in_memory_store`` — its id backs PATCH /
     # event semantics and it's the live view. The persister records the same
     # message to the durable transcript (the read path's source of truth); the two
@@ -191,22 +198,16 @@ async def send_message(room_name: str, payload: MessageCreate, request: Request)
     if not published:
         bus.publish(room_channel(channel), notify_payload)
 
-    # Exactly one ping per threaded write, whatever the message type and whether
-    # or not the channel is up. Raised here rather than inside ``publish_human``
-    # because that only sees broadcasts over a live channel: an ``event`` into a
-    # thread, or any write while the channel is down, would move a task in
-    # silence, and the ping is the only thing that surfaces a thread into the room.
+    # Exactly one ping per threaded write, whatever the message type. Raised
+    # here rather than inside ``publish_human`` because that only sees
+    # broadcasts: an ``event`` into a thread would move a task in silence, and
+    # the ping is the only thing that surfaces a thread into the room.
     await room_channels.manager.raise_ping(
         base_room, episode=msg.episode, sender=msg.sender_handle, message_id=msg.message_id
     )
     # A mention rings its herdr doorbell where every message's does: as the room
-    # records it (``room_channels.ring_asked``), not here. Unpublished, it isn't
-    # recorded, so nothing rings; the wake log says why.
+    # records it (``room_channels.ring_asked``), not here.
     if coord is None and msg.message_type == MessageType.BROADCAST:
-        if not published:
-            room_channels.manager.note_unrecorded_asks(
-                base_room, sender=msg.sender_handle, text=msg.content or "", episode=msg.episode
-            )
         # A person who posts in a room has joined it; an agent or an unknown
         # handle hasn't (``room_people``).
         room_people.joined_by_message(base_room, msg.sender_handle)
@@ -277,7 +278,7 @@ async def list_messages(
             continue
         if before and m.created_at >= before:
             continue
-        if episode and m.episode != episode:
+        if episode and not message_format.same_episode(m.episode, episode):
             continue
         if message and not str(m.id).startswith(message.strip().lower()):
             continue
@@ -288,9 +289,63 @@ async def list_messages(
     page = filtered[offset : offset + limit]
 
     return MessageListResponse(
-        messages=_with_decisions(channel, [MessageRead.model_validate(m) for m in page]),
+        messages=_with_interrupts(
+            channel, _with_decisions(channel, [MessageRead.model_validate(m) for m in page])
+        ),
         total=total,
     )
+
+
+def _with_interrupts(room: str, messages: list[MessageRead]) -> list[MessageRead]:
+    """Each message on the page with who its sender interrupted with it, for
+    the app's ⚡. Kept beside the transcript, never in it: the text is as sent."""
+    from app.services import interrupts
+
+    if ":session:" in room or not messages:
+        return messages
+    marks = interrupts.interrupted(room)
+    if not marks:
+        return messages
+    return [
+        m.model_copy(
+            update={
+                "interrupted": [
+                    MessageInterrupted.model_validate(x.wire()) for x in marks[str(m.id)]
+                ]
+            }
+        )
+        if str(m.id) in marks
+        else m
+        for m in messages
+    ]
+
+
+@router.post(
+    "/{message_id}/interrupt",
+    response_model=MessageInterrupted,
+    status_code=201,
+    responses=refusals(403, 404, 409, 422),
+)
+async def interrupt_with_message(
+    room_name: str, message_id: str, payload: MessageInterrupt, request: Request
+) -> MessageInterrupted:
+    """Turn a plain ``@handle`` in a message you sent into an interrupt.
+
+    The member stops its turn, reads the message now and carries on, as with
+    ``@!``. Only the message's sender, only for a member it mentioned, only
+    while that member hasn't been handed it yet and is working, once per
+    member per message, with no undo. The message's text doesn't change.
+    """
+    from app.services import interrupts
+
+    if not room_exists(room_name):
+        raise HTTPException(status_code=404, detail="Room not found")
+    by = actor.bind_delegated_actor(request, room_name, payload.by, field="by")
+    try:
+        mark = await interrupts.upgrade(room_name, message_id, payload.handle, by or "")
+    except interrupts.Refused as e:
+        raise HTTPException(status_code=e.status, detail=e.detail) from e
+    return MessageInterrupted.model_validate(mark.wire())
 
 
 def _with_decisions(room: str, messages: list[MessageRead]) -> list[MessageRead]:
@@ -420,6 +475,105 @@ def _find_amend_target(
     return matched[0] if len(matched) == 1 else None
 
 
+def _is_emoji(text: str) -> bool:
+    """Whether ``text`` is an emoji (or a few), not a word: no letters, digits,
+    spaces or punctuation a keyboard types."""
+    return bool(text) and all(ord(c) > 0x7F or c in "‍️" for c in text)
+
+
+@router.post(
+    "/{message_id}/reactions",
+    response_model=MessageRead,
+    status_code=201,
+    responses=refusals(403, 404, 409, 422),
+)
+async def react_to_message(
+    room_name: str,
+    message_id: str,
+    payload: MessageReact,
+    request: Request,
+) -> MessageRead:
+    """Put an emoji on a message, or take yours off.
+
+    The reaction is an ``exchange:reaction`` message parented on the one it is
+    on, and its text silently mentions that message's author (``@~author 👍``),
+    so the author reads it on their next wake and nobody is woken. Taking it off
+    is a record too, and names nobody. The read path folds reactions into their
+    message, so neither is ever a row of its own, and a reaction raises no ping:
+    it doesn't move a task.
+    """
+    channel, coord = _resolve_channel(room_name)
+    if coord is not None:
+        raise HTTPException(status_code=409, detail="Reactions are for a room's messages")
+    sender_handle = actor.bind_delegated_actor(
+        request, channel, payload.sender_handle, field="sender_handle"
+    )
+    emoji = payload.emoji.strip()
+    if not _is_emoji(emoji):
+        raise HTTPException(status_code=422, detail=f"{payload.emoji!r} isn't an emoji")
+
+    target = _find_amend_target(_read_messages(channel, coord), message_id)
+    if target is None:
+        raise HTTPException(status_code=404, detail="Message not found in this room")
+    if target.message_type not in PROSE_MESSAGE_TYPES:
+        raise HTTPException(
+            status_code=409,
+            detail=f"Message type {target.message_type!r} is not chat, so it takes no reactions",
+        )
+    refusal = tasks.thread_write_refusal(channel, sender_handle, target.episode)
+    if refusal is not None:
+        raise HTTPException(status_code=refusal.status, detail=refusal.detail)
+
+    # The envelope id when the message rode the channel, its row id otherwise.
+    target_id = target.message_id or str(target.id)
+    # Only putting one on someone else's message tells anyone.
+    names_author = target.sender_handle != sender_handle and payload.on
+    text = f"@~{target.sender_handle} {emoji}" if names_author else emoji
+    # The id the room's read gives the message too, which is the one an app that
+    # loaded it from history holds; the parent is its envelope id.
+    reaction = {"emoji": emoji, "on": payload.on, "message": str(target.id)}
+    msg = in_memory_store.StoredMessage(
+        room_name=channel,
+        sender_handle=sender_handle,
+        message_type=target.message_type,
+        content=text,
+        episode=target.episode,
+        reacts=target_id,
+        reaction=emoji,
+        reaction_on=payload.on,
+    )
+    if room_channels.manager.get(channel) is not None:
+        result = await room_channels.manager.publish_human(
+            channel,
+            sender=sender_handle,
+            text=text,
+            subkind=message_format.REACTION_SUBKIND,
+            parents=[target_id],
+            episode=target.episode,
+            data={"reaction": reaction},
+        )
+        msg.message_id = result.message_id
+    in_memory_store.add_message(channel, msg)
+    if msg.message_id is None:
+        bus.publish(
+            room_channel(channel),
+            {
+                "id": str(msg.id),
+                "sender_handle": sender_handle,
+                "message_type": msg.message_type,
+                "content": text,
+                "reacts": target_id,
+                "reaction": reaction,
+                "created_at": msg.created_at.isoformat(),
+                "room_name": channel,
+                "episode": msg.episode,
+            },
+        )
+
+    folded = _find_amend_target(_read_messages(channel, coord), str(target.id))
+    return MessageRead.model_validate(folded or target)
+
+
 @router.post(
     "/{message_id}/amend",
     response_model=MessageAmended,
@@ -473,9 +627,9 @@ async def amend_message(
     if refusal is not None:
         raise HTTPException(status_code=refusal.status, detail=refusal.detail)
 
-    # The envelope id when the target rode the channel; its row id otherwise (a
-    # message posted while the channel was down never got one). Either way the
-    # amendment names something the read path can resolve.
+    # The envelope id when the target has one; its row id otherwise (an event,
+    # or a message from an older hub). Either way the amendment names
+    # something the read path can resolve.
     amends = target.message_id or str(target.id)
 
     msg = in_memory_store.StoredMessage(
@@ -490,7 +644,7 @@ async def amend_message(
     )
 
     published = False
-    if coord is None and room_channels.manager.is_live(channel):
+    if coord is None and room_channels.manager.get(channel) is not None:
         result = await room_channels.manager.publish_human(
             channel,
             sender=sender_handle,
@@ -499,9 +653,8 @@ async def amend_message(
             parents=[amends],
             episode=target.episode,
         )
-        published = result is not None
-        if result is not None:
-            msg.message_id = result.message_id
+        published = True
+        msg.message_id = result.message_id
 
     in_memory_store.add_message(channel, msg)
     if not published:
@@ -520,11 +673,7 @@ async def amend_message(
             },
         )
 
-    # Exactly one ping per threaded write, whatever the message type and whether
-    # or not the channel is up. Raised here rather than inside ``publish_human``
-    # because that only sees broadcasts over a live channel: an ``event`` into a
-    # thread, or any write while the channel is down, would move a task in
-    # silence, and the ping is the only thing that surfaces a thread into the room.
+    # Exactly one ping per threaded write, as for any message.
     await room_channels.manager.raise_ping(
         base_room, episode=msg.episode, sender=sender_handle, message_id=msg.message_id
     )

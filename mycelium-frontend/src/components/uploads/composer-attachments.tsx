@@ -8,7 +8,7 @@ import { AlertCircle, X } from "lucide-react";
 import { uploadFile, type Upload } from "@/lib/api";
 import { useRoomUploads } from "@/lib/room-data";
 import { extensionOf, formatBytes, refusalFor, uploadLink } from "@/lib/uploads";
-import { KIND_ICON } from "@/components/uploads/upload-preview";
+import { kindIcon } from "@/components/uploads/upload-preview";
 import { cn } from "@/lib/utils";
 
 /** A file on its way into the room from the composer. */
@@ -115,7 +115,7 @@ export function PendingAttachments({ items, onRemove }: { items: Pending[]; onRe
   return (
     <ul aria-label="Attached files" className="flex flex-wrap gap-2 px-2.5 pt-2.5">
       {items.map((p) => {
-        const Icon = p.upload ? KIND_ICON[p.upload.kind] : KIND_ICON.text;
+        const Icon = kindIcon(p.upload?.kind ?? "text");
         const failed = p.status === "failed";
         return (
           <li

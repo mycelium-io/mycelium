@@ -3,7 +3,7 @@
 
 """An agent asks a person to approve something, and reads the answer as a value.
 
-Node-free: the room's channel is a stand-in that records what is posted, so
+The room's log is a stand-in that records what is posted, so
 these exercise the ask, the answer, and every read that sees them (the history,
 Waiting on you, ``await``) against one transcript.
 """
@@ -32,7 +32,7 @@ _REQUEST = Request({"type": "http", "method": "GET", "path": "/await", "headers"
 
 
 def thread(name: str) -> str:
-    return f"urn:ioc:mycelium:episode:{ROOM}:{name}"
+    return f"urn:mycelium:episode:{ROOM}:{name}"
 
 
 def row(key: str, *, by: str = "julia", **meta: object) -> None:
@@ -51,9 +51,9 @@ class _Persister:
         self.log = persister.DeliveryLog()
         self.episode_cursors = persister.EpisodeCursors()
 
-    def ingest_local(self, envelope, content, *, list_write=False) -> None:
+    def record(self, envelope, content, *, list_write=False) -> None:
         record = persister.record_from(envelope, content)
-        self.log.record(record, delivered_to=set(), recipients=record_recipients(envelope))
+        self.log.record(record, recipients=record_recipients(envelope))
 
     def advance_cursor(self, handle: str, pos: int) -> None:
         self.log.advance(handle, pos)
@@ -70,29 +70,20 @@ def record_recipients(envelope) -> list[str]:
     return [a.id for a in actors[1:]]
 
 
-class _Channel:
-    async def send(self, *_a, **_k) -> None:
-        return None
-
-
 class _Managed:
     def __init__(self) -> None:
         self.persister = _Persister()
-        self.channel = _Channel()
         self.lifecycle = None
 
 
 @pytest.fixture
 def room(monkeypatch):
-    """A room with a task Julia filed, held by builder, and a live stand-in channel."""
+    """A room with a task Julia filed, held by builder, and a stand-in log."""
     row("work/apple-pay", assignee="builder")
     managed = _Managed()
 
     async def _provision(_room):
         return managed
-
-    async def _not_custodial(*_a, **_k):
-        return False
 
     async def _no_ping(*_a, **_k):
         return None
@@ -100,12 +91,18 @@ def room(monkeypatch):
     manager = room_channels.manager
     monkeypatch.setattr(manager, "provision", _provision)
     monkeypatch.setattr(manager, "get", lambda _r: managed)
-    monkeypatch.setattr(manager, "send_as_custodian", _not_custodial)
     monkeypatch.setattr(manager, "raise_ping", _no_ping)
     monkeypatch.setattr(manager, "refresh_lease", lambda *a, **k: None)
     monkeypatch.setattr(waiting, "_records", lambda _r: managed.persister.log.records)
-    # Builder and lead are agents, Julia and Morgan people; anyone else is unknown.
-    kinds = {"builder": "agent", "lead": "agent", "julia": "user", "morgan": "user"}
+    # Builder and lead are agents, builder:review builder's subagent, Julia and
+    # Morgan people; anyone else is unknown.
+    kinds = {
+        "builder": "agent",
+        "lead": "agent",
+        "builder:review": "subagent",
+        "julia": "user",
+        "morgan": "user",
+    }
     monkeypatch.setattr(principals, "classify_sender", lambda _room, h: kinds.get(h, "unknown"))
     monkeypatch.setattr(participate, "room_exists", lambda _r: True)
     monkeypatch.setattr(participate.actor, "authorize_handle", lambda *a, **k: None)
@@ -143,6 +140,7 @@ class TestTheContract:
             CONTRACT["payload_keys"]["answer"],
         ) == (approvals.ASK_KEY, approvals.ANSWER_KEY)
         assert CONTRACT["waiting_kind"] == approvals.WAITING_KIND
+        assert CONTRACT["skipped_field"] == approvals.SKIPPED
         fields = CONTRACT["ask_fields"]
         by_kind = {f for names in fields["kind_fields"].values() for f in names}
         assert set(Ask.model_fields) == {
@@ -336,6 +334,30 @@ class TestAnswering:
         assert again.value.status == 409
 
     @pytest.mark.asyncio
+    @pytest.mark.parametrize("kind", ["approve", "choose", "question"])
+    async def test_any_kind_can_be_skipped_and_it_leaves_the_waiting_list(self, room, kind):
+        ask, _record, _task = await _ask(kind=kind, **SHAPES[kind])
+        folded, answer, record = await approvals.answer(
+            ROOM, ask["id"], by="julia", skipped=True, text="Not mine to call"
+        )
+        assert answer["skipped"] is True
+        assert {"decision", "choices", "chosen"}.isdisjoint(answer)
+        assert answer["text"] == "Not mine to call"
+        assert folded["answer"]["skipped"] is True
+        assert record.content["content"] == f'Skipped "{ask["question"]}"\n\nNote: Not mine to call'
+        assert waiting.waiting(ROOM, "julia", NOW) == []
+        with pytest.raises(approvals.Refused) as again:
+            await approvals.answer(ROOM, ask["id"], by="julia", **ANSWERS[kind])
+        assert again.value.status == 409
+
+    @pytest.mark.asyncio
+    async def test_a_skip_takes_no_answer_of_its_own(self, room):
+        ask, _record, _task = await _ask()
+        with pytest.raises(approvals.Refused) as refused:
+            await approvals.answer(ROOM, ask["id"], by="julia", skipped=True, decision="approved")
+        assert refused.value.status == 422
+
+    @pytest.mark.asyncio
     async def test_another_person_in_the_room_may_answer_and_the_answer_says_so(self, room):
         ask, _record, _task = await _ask()
         _folded, answer, _rec = await approvals.answer(
@@ -368,6 +390,17 @@ class TestAnswering:
             await approvals.answer(ROOM, ask["id"], decision="approved", by=who)
         assert refused.value.status == 403
         assert "agent" in refused.value.detail
+
+    @pytest.mark.asyncio
+    async def test_an_agent_s_subagent_may_not_answer_its_ask(self, room):
+        """Its parent's token may act as it, so counting it as a person would let
+        an agent approve its own work."""
+        ask, _record, _task = await _ask()
+        with pytest.raises(approvals.Refused) as refused:
+            await approvals.answer(ROOM, ask["id"], decision="approved", by="builder:review")
+        assert refused.value.status == 403
+        assert approvals.asked(room.persister.log.records, ROOM)[ask["id"]].answer is None
+        assert len(waiting.waiting(ROOM, "julia", NOW)) == 1, "still waiting on Julia"
 
     @pytest.mark.asyncio
     async def test_a_person_with_no_user_record_may_answer(self, room):
@@ -484,6 +517,24 @@ class TestAnswering:
 
 
 class TestOverHttp:
+    @pytest.mark.asyncio
+    async def test_ask_then_skip(self, room, client, monkeypatch):
+        from app.routes import approvals as route
+
+        await client.post("/api/rooms", json={"name": ROOM})
+        monkeypatch.setattr(route.principals, "post_rejection_reason", lambda *a, **k: None)
+        asked = await client.post(
+            f"/api/rooms/{ROOM}/asks", json={"handle": "builder", "question": "Merge it?"}
+        )
+        ask_id = asked.json()["ask"]["id"]
+        skipped = await client.post(
+            f"/api/rooms/{ROOM}/asks/{ask_id}/answer", json={"skipped": True, "by": "julia"}
+        )
+        assert skipped.status_code == 200, skipped.text
+        assert skipped.json()["answer"]["skipped"] is True
+        assert skipped.json()["ask"]["answer"]["skipped"] is True
+        assert skipped.json()["answer"].get("decision") is None
+
     @pytest.mark.asyncio
     async def test_ask_then_answer(self, room, client, monkeypatch):
         from app.routes import approvals as route

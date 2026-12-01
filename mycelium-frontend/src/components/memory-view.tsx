@@ -5,8 +5,9 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ChevronLeft, Eye, FileQuestion, Pencil } from "lucide-react";
+import { ChevronLeft, Eye, FileQuestion, Lock, Pencil } from "lucide-react";
 import { fetchMemory, fetchMemoryExpanded, type Memory } from "@/lib/api";
+import { kindOf, notEditable } from "@/lib/memory-kinds";
 import { useRoomMemories, useRoomRevalidate } from "@/lib/room-data";
 import { isLiveEpisode } from "@/lib/threads";
 import { EmptyState } from "@/components/empty-state";
@@ -15,6 +16,8 @@ import { MemoryEditor } from "@/components/memory-editor";
 import { JumpToLatest } from "@/components/jump-to-latest";
 import { useConversationFollow } from "@/components/messages/use-follow-latest";
 import { TaskDiscussion } from "@/components/task/task-discussion";
+import { TaskHeader } from "@/components/task/task-header";
+import { memoryTitle } from "@/lib/memory-preview";
 import { useCurrentUser } from "@/components/current-user";
 import { useUnsavedGuard } from "@/components/unsaved-changes";
 import { memoryEditPending, onMemoryEditRequest, takeMemoryEdit } from "@/lib/memory-edit-request";
@@ -138,9 +141,23 @@ export function MemoryView({
   // room asks before leaving; otherwise (the full page) it asks here.
   const open = onGuard ? onOpenMemory : (key: string) => guard(() => onOpenMemory(key));
 
+  // A kind nobody edits here (an upload, a run's record, a summary drawn
+  // from its field) has no editor: the header says why instead, the hub's
+  // own words, so nobody saves into a refusal.
+  const readOnly = notEditable(kindOf(memory.key));
+  // A board task leads with its title, where it stands, and what to do with it.
+  const isTask = memory.key.startsWith("work/");
+
   // At the end of the memory's header, the same quiet button as its view
   // toggle.
-  const actions = (
+  const actions = readOnly ? (
+    <Tooltip content={readOnly}>
+      <span className="inline-flex items-center gap-1 text-micro text-muted-foreground" aria-label={readOnly}>
+        <Lock className="size-3.5" />
+        <span className="hidden @2xl:inline">Can&apos;t be edited</span>
+      </span>
+    </Tooltip>
+  ) : (
     <Tooltip content={editing ? "Back to the rendered memory" : "Edit this memory"}>
       <Button
         variant="ghost"
@@ -161,7 +178,7 @@ export function MemoryView({
         {/* The toolbar spans the view, as every tab's does; a page centers
             what is under it. The app's breadcrumb already leads back to the room. */}
         <div className={page ? "pb-12" : undefined}>
-          {editing ? (
+          {editing && !readOnly ? (
             <MemoryEditor
               key={memory.key}
               memory={memory}
@@ -196,6 +213,8 @@ export function MemoryView({
                 named={!page}
                 actions={actions}
                 bodyClassName={centered}
+                lead={isTask ? <TaskHeader roomName={roomName} memory={memory} /> : undefined}
+                title={isTask ? memoryTitle(memory) : undefined}
               />
               {hasDiscussion && memory.episode && (
                 <div className={centered}>
