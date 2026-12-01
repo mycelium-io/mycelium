@@ -239,6 +239,25 @@ export function MemoryKey({
   );
 }
 
+/** Copies the memory's whole body as stored, with no frontmatter: what
+ *  `mycelium memory get <key> --body` prints. It says Copied for a moment. */
+function CopyMemory({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    await copyText(text);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
+  };
+  return (
+    <Tooltip content={copied ? "Copied" : "Copy memory"}>
+      <Button variant="ghost" size="xs" aria-label="Copy memory" onClick={() => void copy()} className="gap-1">
+        {copied ? <Check className="size-3.5 text-green" /> : <Copy className="size-3.5" />}
+        <span className="hidden @2xl:inline">{copied ? "Copied" : "Copy"}</span>
+      </Button>
+    </Tooltip>
+  );
+}
+
 /** The body without its first line when that line is the title shown above it. */
 function withoutTitle(body: string, title: string): string {
   const lines = body.split("\n");
@@ -386,6 +405,7 @@ export function MemoryDetail({
         </Button>
       )}
       <ViewToggle raw={raw} onChange={setRaw} />
+      {!upload && <CopyMemory text={text} />}
       {upload && (
         <Tooltip content={`Download ${upload.filename}`}>
           <a
