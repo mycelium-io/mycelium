@@ -15,9 +15,10 @@ import { renderWithSWR } from "@/test/swr";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { FakeEventSource } from "@/test/fake-event-source";
 import { resetStreamHub } from "@/lib/stream-hub";
-import { fetchWireHistory, fetchMessages, fetchMemorySummaries } from "@/lib/api";
+import { fetchWireHistory, fetchMessages, fetchMemorySummaries, fetchRoomMembers } from "@/lib/api";
 
 vi.mock("@/lib/api", () => ({
+  fetchRoomMembers: vi.fn().mockResolvedValue({ members: [], floors: [] }),
   fetchMessages: vi.fn().mockResolvedValue({ messages: [] }),
   fetchUsers: vi.fn().mockResolvedValue([]),
   fetchWireHistory: vi.fn().mockResolvedValue([]),
@@ -31,8 +32,8 @@ vi.mock("@/lib/api", () => ({
 import { EventStream } from "@/components/event-stream";
 
 const ROOM = "atlas";
-const LIVE = "urn:ioc:mycelium:episode:atlas:live";
-const THREAD = "urn:ioc:mycelium:episode:atlas:t3aa11bb";
+const LIVE = "urn:mycelium:episode:atlas:live";
+const THREAD = "urn:mycelium:episode:atlas:t3aa11bb";
 const TASK = "work/flip-reads-behind-a-flag";
 const TITLE = "flip reads behind a flag";
 const OTHER_TASK = "work/retire-the-legacy-store";
@@ -52,12 +53,12 @@ const row = (key: string, title: string, episode: string | null) => ({
 function notice(subkind: string, by: string, offsetMs = 0, key = TASK, title = TITLE) {
   return {
     id: `notice-${subkind}-${key}`,
-    message_type: "l9_exchange",
+    message_type: "envelope_exchange",
     sender_handle: "system",
     created_at: at(offsetMs),
     episode: LIVE,
     content: JSON.stringify({
-      l9: {
+      envelope: {
         payload: {
           type: "notice",
           data: { subkind, key, title, episode: THREAD, by, kind: "action" },
@@ -70,13 +71,13 @@ function notice(subkind: string, by: string, offsetMs = 0, key = TASK, title = T
 function knowledge(version: number, updatedBy: string, offsetMs = 0, key = TASK) {
   return {
     id: `knowledge-${key}-${version}`,
-    message_type: "l9_knowledge",
+    message_type: "envelope_knowledge",
     sender_handle: "system",
     created_at: at(offsetMs),
     episode: LIVE,
     content: JSON.stringify({
       content: `memory updated → ${key}`,
-      l9: { payload: { type: "extraction", data: { key, updated_by: updatedBy, version } } },
+      envelope: { payload: { type: "extraction", data: { key, updated_by: updatedBy, version } } },
     }),
   };
 }
@@ -84,12 +85,12 @@ function knowledge(version: number, updatedBy: string, offsetMs = 0, key = TASK)
 function ping(sender: string, message: string, offsetMs = 0) {
   return {
     id: `ping-${message}`,
-    message_type: "l9_exchange",
+    message_type: "envelope_exchange",
     sender_handle: "system",
     created_at: at(offsetMs),
     episode: LIVE,
     content: JSON.stringify({
-      l9: { payload: { type: "ping", data: { episode: THREAD, sender, message } } },
+      envelope: { payload: { type: "ping", data: { episode: THREAD, sender, message } } },
     }),
   };
 }
@@ -97,11 +98,11 @@ function ping(sender: string, message: string, offsetMs = 0) {
 function said(text: string, sender = "operator", offsetMs = 0) {
   return {
     id: `said-${text.length}`,
-    message_type: "l9_exchange",
+    message_type: "envelope_exchange",
     sender_handle: sender,
     created_at: at(offsetMs),
     episode: LIVE,
-    content: JSON.stringify({ content: text, l9: { payload: { type: "message", data: {} } } }),
+    content: JSON.stringify({ content: text, envelope: { payload: { type: "message", data: {} } } }),
   };
 }
 
@@ -383,15 +384,30 @@ describe("<EventStream /> and the room's own bookkeeping", () => {
     expect(rows[0]).toHaveAccessibleName(new RegExp(OTHER_TITLE));
   });
 
-  it("pins who is responding outside the scrolling messages, by the composer", async () => {
+  it("pins who is working outside the scrolling messages, by the composer", async () => {
     await stream([
       said("can someone look at the flag rollout?"),
       { type: "agent_activity", handle: "conductor", state: "responding", episode: LIVE },
     ]);
 
     const line = await screen.findByTestId("responding-line");
-    expect(line).toHaveTextContent("conductor is responding…");
+    expect(line).toHaveTextContent("conductor is working…");
     // Inside the viewport it would scroll away under whatever is sent next.
     expect(line.closest('[data-slot="scroll-area-viewport"]')).toBeNull();
+  });
+
+  it("shows an agent as working while herdr says so, as the agent panel does, with no frame from the hub", async () => {
+    vi.mocked(fetchRoomMembers).mockResolvedValueOnce({
+      members: [
+        { handle: "builder", kind: "herdr", last_seen: null, status: "working" },
+        { handle: "reviewer", kind: "herdr", last_seen: null, status: "idle" },
+      ],
+      floors: [],
+    } as never);
+    await stream([said("can someone look at the flag rollout?")]);
+
+    const line = await screen.findByTestId("responding-line");
+    expect(line).toHaveTextContent("builder is working…");
+    expect(line).not.toHaveTextContent("reviewer");
   });
 });

@@ -118,7 +118,7 @@ const POLL = {
   // change about as often as its skills.
   protocols: 60_000,
   episodes: 5_000,
-  coordination: 20_000,
+  network: 20_000,
   // The hub answers a status read from cache and refreshes behind it, so this
   // is how often a resolved answer reaches the board, not how often GitHub is
   // asked. Polling harder would not make anything fresher.
@@ -333,7 +333,7 @@ export function useRoomAgents(room: string, opts: RoomQueryOptions = {}) {
   return { agents: data, loading, refresh };
 }
 
-/** Live presence: SLIM-connected members plus server-held `await` leases, and
+/** Live presence: server-held `await` leases and herdr members, and
  *  the floors held in the room's threads right now. */
 export function useRoomMembers(room: string, opts: RoomQueryOptions = {}) {
   const { data, loading, refresh } = useRoomQuery(
@@ -873,7 +873,40 @@ export function useRoomUploads(room: string, opts: RoomQueryOptions = {}) {
   const { data, loading, refresh } = useRoomQuery<UploadList>(
     room, "uploads", (r) => fetchUploads(r), NO_UPLOADS, POLL.uploads, opts,
   );
-  return { ...data, loading, refresh };
+  const { mutate } = useSWRConfig();
+  const recheck = useCallback(() => recheckUploads(room, mutate), [room, mutate]);
+  return { ...data, loading, refresh, recheck };
+}
+
+type SWRMutate = ReturnType<typeof useSWRConfig>["mutate"];
+
+/** Per room, the read of its uploads in flight, and at most one queued behind
+ *  it for everyone who asked after it began. */
+const uploadChecks = new Map<string, { running: Promise<boolean>; queued?: Promise<boolean> }>();
+
+/** Read a room's uploads again, into the shared cache. True once the new list
+ *  is in; false when the hub couldn't be read, so nothing is concluded from it.
+ *  A read that began before the caller asked may predate its file, so a caller
+ *  joins the read queued after it, never the one already under way. */
+function recheckUploads(room: string, mutate: SWRMutate): Promise<boolean> {
+  const slot = uploadChecks.get(room);
+  if (!slot) return startUploadsRead(room, mutate);
+  slot.queued ??= slot.running.then(() => startUploadsRead(room, mutate));
+  return slot.queued;
+}
+
+function startUploadsRead(room: string, mutate: SWRMutate): Promise<boolean> {
+  const running: Promise<boolean> = fetchUploads(room)
+    .then(async (list) => {
+      await mutate(roomKey(room, "uploads"), list, { revalidate: false });
+      return true;
+    })
+    .catch(() => false)
+    .finally(() => {
+      if (uploadChecks.get(room)?.running === running) uploadChecks.delete(room);
+    });
+  uploadChecks.set(room, { running });
+  return running;
 }
 
 /** The flows the room's conductor can run. Pass `""` as the room to read nothing,
@@ -899,11 +932,11 @@ export function useA2aBridge(room: string, opts: RoomQueryOptions = {}) {
   return { bridge: data, loading, refresh };
 }
 
-/** Fabric-wide `/health` diagnostics — SLIM telemetry plus the hub's identity
- *  tier and auth gate — as one read shared by every reader. */
+/** The hub's `/health` auth gate and version, as one read shared by every
+ *  reader. */
 export function useNetworkStatus(opts: RoomQueryOptions = {}) {
   const { data, isLoading } = useSWR<NetworkStatus | null>("network-status", fetchNetworkStatus, {
-    refreshInterval: opts.refreshInterval ?? POLL.coordination,
+    refreshInterval: opts.refreshInterval ?? POLL.network,
   });
   return { network: data ?? null, loading: isLoading };
 }

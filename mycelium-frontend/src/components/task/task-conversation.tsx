@@ -13,15 +13,18 @@ import {
   applyActivity,
   expireActivity,
   isActivityFrame,
+  noteTurnEpisode,
   settleActivity,
+  withHerdrState,
   type Responding,
 } from "@/lib/activity";
+import { useHerdrState } from "@/lib/use-herdr-state";
 import { useThreadMessages } from "@/lib/room-data";
 import { useRoomStream } from "@/lib/stream-hub";
 import { pingOf } from "@/lib/threads";
 import { CHAT_TYPES, parseEvent, type Event } from "@/lib/room-events";
 import { foldAnswers } from "@/lib/approvals";
-import { ratingsByReply, turnRuns } from "@/lib/conductor-line";
+import { turnRuns } from "@/lib/conductor-line";
 import { FeedRow, lastChatSender, useFeedContext } from "@/components/messages/feed-row";
 import type { ConversationRows } from "@/components/messages/use-follow-latest";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -116,6 +119,14 @@ export function TaskConversation({
   // Who is mid-turn in this thread. The same signal the channel folds, scoped
   // to this episode: a turn going elsewhere is not this conversation's news.
   const [responding, setResponding] = useState<Responding[]>([]);
+  // herdr decides for an agent on a machine (`withHerdrState`); one it says is
+  // working shows here when its latest turn was in this thread.
+  const [turnEpisodes, setTurnEpisodes] = useState<ReadonlyMap<string, string | null>>(() => new Map());
+  const herdr = useHerdrState(roomName);
+  const shownResponding = useMemo(
+    () => withHerdrState(responding, herdr, turnEpisodes).filter(r => r.episode === episode),
+    [responding, herdr, turnEpisodes, episode],
+  );
   useEffect(() => {
     if (responding.length === 0) return;
     const tick = setInterval(() => setResponding(prev => expireActivity(prev, Date.now())), 1_000);
@@ -132,6 +143,7 @@ export function TaskConversation({
     const message = frame as Record<string, unknown>;
     if (isActivityFrame(message)) {
       if (message.episode === episode) setResponding(prev => applyActivity(prev, message, Date.now()));
+      setTurnEpisodes(prev => noteTurnEpisode(prev, message));
       return;
     }
     if (message.episode === episode) {
@@ -194,11 +206,6 @@ export function TaskConversation({
   const rowIds = useMemo(() => (loading && events.length === 0 ? null : events.map((ev) => ev.id)), [loading, events]);
   // A step put to several members at once reads as one row, not one per member.
   const turns = useMemo(() => turnRuns(events), [events]);
-  // A rating reply draws its ratings as bars, from the pick that read it.
-  const rated = useMemo(
-    () => ratingsByReply(events.map((ev) => ({ ...ev, chat: CHAT_TYPES.has(ev.type) }))),
-    [events],
-  );
   useEffect(() => {
     onRows?.({ rows: rowIds, sent: newestPending, onNearTop: hasOlder ? readBack : undefined });
   }, [onRows, rowIds, newestPending, hasOlder, readBack]);
@@ -236,7 +243,6 @@ export function TaskConversation({
                 prev={events[i - 1]}
                 ctx={feed}
                 turnMembers={turns.get(ev.id)}
-                replyContext={{ rated: rated.get(ev.id) }}
               />
             ))}
             <PendingMessageRows
@@ -248,7 +254,7 @@ export function TaskConversation({
           </div>
         </NowProvider>
       )}
-      {responding.length > 0 && (
+      {shownResponding.length > 0 && (
         <div
           role="status"
           aria-live="polite"
@@ -262,7 +268,7 @@ export function TaskConversation({
         >
           <SporeMark />
           <Shimmer className="truncate">
-            <RespondingNames group={responding} /> {responding.length === 1 ? "is" : "are"} responding…
+            <RespondingNames group={shownResponding} /> {shownResponding.length === 1 ? "is" : "are"} working…
           </Shimmer>
         </div>
       )}
