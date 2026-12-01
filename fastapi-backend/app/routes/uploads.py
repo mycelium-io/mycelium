@@ -142,7 +142,7 @@ async def create_upload(
     file: Annotated[UploadFile, File(description="The file to add")],
     created_by: Annotated[str, Form(description="Handle adding the file")],
 ) -> UploadRead:
-    """Add a file to the room. Refused (415) unless the app can preview it."""
+    """Add a file to the room. Refused (415) unless it's a type the room takes."""
     # Break routes.memory ↔ routes.uploads cycle, as routes.skills does.
     from app.routes.memory import upsert_memories
 
@@ -242,7 +242,8 @@ async def get_upload_bytes(
     if path is None or not path.is_file():
         raise HTTPException(status_code=404, detail="This upload's file is missing on the hub")
     unknown = read.content_type == "application/octet-stream"
-    disposition = "attachment" if download or unknown else "inline"
+    saved = download or unknown or read.kind in uploads.DOWNLOAD_ONLY
+    disposition = "attachment" if saved else "inline"
     return FileResponse(
         path,
         media_type=read.content_type,

@@ -11992,7 +11992,7 @@
           "uploads"
         ],
         "summary": "Create Upload",
-        "description": "Add a file to the room. Refused (415) unless the app can preview it.",
+        "description": "Add a file to the room. Refused (415) unless it's a type the room takes.",
         "operationId": "create_upload_api_rooms__room_name__uploads_post",
         "parameters": [
           {
@@ -25818,14 +25818,8 @@
           },
           "kind": {
             "type": "string",
-            "enum": [
-              "image",
-              "pdf",
-              "text",
-              "audio",
-              "video"
-            ],
-            "title": "Kind"
+            "title": "Kind",
+            "description": "What the file is: image, pdf, text, audio, video, archive or document. More may be added; show a kind you don't know as a plain file."
           },
           "content_type": {
             "type": "string",

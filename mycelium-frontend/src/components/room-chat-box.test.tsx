@@ -219,7 +219,7 @@ describe("<RoomChatBox /> attachments", () => {
     const { container } = renderWithSWR(<RoomChatBox roomName="demo" />);
     await waitFor(() => expect(picker(container).accept).toBe(".png,.pdf,.md,.txt"));
     await user.upload(picker(container), [new File(["MZ"], "tool.exe"), png("ok.png")]);
-    expect(await screen.findByText(/\.exe files can't be previewed/)).toBeInTheDocument();
+    expect(await screen.findByText(/\.exe files can't be uploaded/)).toBeInTheDocument();
     await waitFor(() => expect(uploadFile).toHaveBeenCalledTimes(1));
     expect(uploadFile.mock.calls[0][1]).toMatchObject({ name: "ok.png" });
   });

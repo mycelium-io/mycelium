@@ -13,8 +13,9 @@ frontmatter that says which blob it is and what it is. Being a memory, an
 upload links as ``[[uploads/<name>]]``, shows in the Memory list, has a thread
 of its own, and is announced like any write.
 
-Only files the app can preview are taken: images, PDFs, UTF-8 text, and common
-audio and video. A file is accepted on its extension and its bytes agreeing,
+The files taken are the ones the app can preview (images, PDFs, UTF-8 text,
+and common audio and video), plus ZIP archives and Word documents, which are
+only ever downloaded. A file is accepted on its extension and its bytes agreeing,
 never on the name or the browser's content type alone. Images are decoded and
 re-encoded, which drops EXIF (location included) and anything that rode along
 in the file; the rest is checked by signature and stored as sent.
@@ -49,7 +50,10 @@ from app.services.filesystem import (
 UPLOADS_PREFIX = "uploads/"
 BLOBS_DIR = ".blobs"
 
-Kind = Literal["image", "pdf", "text", "audio", "video"]
+Kind = Literal["image", "pdf", "text", "audio", "video", "archive", "document"]
+
+# Kinds the app has no preview for: always served as a download.
+DOWNLOAD_ONLY: frozenset[str] = frozenset({"archive", "document"})
 
 # Largest image accepted, in pixels. A small file can decode to an enormous
 # bitmap; past this an image is refused rather than decoded.
@@ -93,6 +97,10 @@ _MEDIA = {
     "m4v": FileType("video", "video/mp4"),
     "mov": FileType("video", "video/quicktime"),
     "webm": FileType("video", "video/webm"),
+    "zip": FileType("archive", "application/zip"),
+    "docx": FileType(
+        "document", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    ),
 }
 # Text is served as text/plain whatever it holds, so an .html or .svg file is
 # shown as its source and never rendered as a page.
@@ -205,6 +213,9 @@ def _signature_matches(ext: str, head: bytes) -> bool:
             return _is_iso_media(head)
         case "webm":
             return head.startswith(b"\x1a\x45\xdf\xa3")
+        case "zip" | "docx":
+            # A .docx is a ZIP. An empty archive is only its end record.
+            return head.startswith((b"PK\x03\x04", b"PK\x05\x06"))
         case _:
             return False
 
@@ -282,7 +293,7 @@ def clean(filename: str, data: bytes) -> Cleaned:
     file_type = TYPES.get(ext)
     if file_type is None:
         shown = f".{ext} files" if ext else "files without an extension"
-        msg = f"{shown} can't be previewed, so they can't be uploaded"
+        msg = f"{shown} can't be uploaded"
         raise UploadRefused(msg)
     if not data:
         msg = "this file is empty"

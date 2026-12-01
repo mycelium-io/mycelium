@@ -1212,7 +1212,7 @@ window.MYCELIUM_SEARCH_INDEX = [
     "u": "guides.html#files-what-a-room-takes",
     "t": "What a room takes",
     "s": "Work › Files",
-    "x": "A room takes only files the app can preview: Kind Extensions Images png, jpg, gif, webp Documents pdf Text and code txt, md, csv, json, yaml, source files and the like Audio mp3, wav, ogg, flac, m4a Video mp4, mov, webm A file is checked against what its name says it is, so a renamed program or archive is refused. Images are re-saved on the way in, which removes the location and camera details a photo can carry. Text",
+    "x": "A room takes these files: Kind Extensions Images png, jpg, gif, webp Documents pdf, docx Text and code txt, md, csv, json, yaml, source files and the like Audio mp3, wav, ogg, flac, m4a Video mp4, mov, webm Archives zip A file is checked against what its name says it is, so a renamed program is refused. Images are re-saved on the way in, which removes the location and camera details a photo can carry. Text and code a",
     "p": "Guides"
   },
   {
@@ -2418,7 +2418,7 @@ window.MYCELIUM_SEARCH_INDEX = [
     "u": "reference.html#cli-file",
     "t": "mycelium file upload <path>... [--room <room>] [--as <handle>]",
     "s": "CLI Reference",
-    "x": "Add files to a room. Prints the [[uploads/<name>]] link for each, to put in a message. The hub takes only what the app can preview (images, PDFs, text, audio and video); a refused file is reported and the rest still upload.",
+    "x": "Add files to a room. Prints the [[uploads/<name>]] link for each, to put in a message. The hub takes images, PDFs, text, audio, video, ZIP archives and Word documents; a refused file is reported and the rest still upload.",
     "k": "cmd",
     "p": "Reference"
   },

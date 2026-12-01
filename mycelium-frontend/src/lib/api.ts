@@ -940,14 +940,16 @@ export async function startVerifierLearn(): Promise<VerifierSettings> {
 // A file the room keeps: an `uploads/<name>` memory plus the bytes it names.
 // Linked from chat as `[[uploads/<name>]]`; the bytes are at `url`, sandboxed.
 
-export type UploadKind = "image" | "pdf" | "text" | "audio" | "video";
+/** The kinds this app knows how to show. The hub may send others. */
+export type UploadKind = "image" | "pdf" | "text" | "audio" | "video" | "archive" | "document";
 
 export interface Upload {
   name: string;
   key: string;
   /** The name the file had when it was added; what a download saves it as. */
   filename: string;
-  kind: UploadKind;
+  /** Usually an `UploadKind`; a kind this app doesn't know shows as a plain file. */
+  kind: string;
   content_type: string;
   size: number;
   sha256: string;
