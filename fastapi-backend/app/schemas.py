@@ -653,11 +653,14 @@ class MemoryVersionRead(BaseModel):
     version: int
     by: str | None = Field(None, description="Who wrote this version")
     at: datetime | None = Field(None, description="When this version was written")
-    state: Literal["current", "replaced", "deleted"] = Field(
+    # A plain string, not a Literal: the generated client would make a closed
+    # type of it, and an installed CLI would fail on a state added later.
+    state: str = Field(
         ...,
         description=(
             "``current`` for the memory as it is now; ``replaced`` for a version a "
-            "later write replaced; ``deleted`` for the last version before it was removed."
+            "later write replaced; ``deleted`` for the last version before it was "
+            "removed. A client shows a state it doesn't know as it is."
         ),
     )
     ended_by: str | None = Field(None, description="Who replaced or deleted it")

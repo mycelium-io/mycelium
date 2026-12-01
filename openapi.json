@@ -21552,13 +21552,8 @@
           },
           "state": {
             "type": "string",
-            "enum": [
-              "current",
-              "replaced",
-              "deleted"
-            ],
             "title": "State",
-            "description": "``current`` for the memory as it is now; ``replaced`` for a version a later write replaced; ``deleted`` for the last version before it was removed."
+            "description": "``current`` for the memory as it is now; ``replaced`` for a version a later write replaced; ``deleted`` for the last version before it was removed. A client shows a state it doesn't know as it is."
           },
           "ended_by": {
             "anyOf": [

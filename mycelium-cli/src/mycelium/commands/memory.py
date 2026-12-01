@@ -840,12 +840,12 @@ def memory_history(
     table.add_column("Then")
     for v in found.versions:
         ended_by = _unset_to_none(v.ended_by)
-        state = v.state.value
+        # A state this CLI doesn't know is shown as the hub sent it.
+        state = str(v.state)
         if state == "current":
             then = "current"
         else:
-            verb = "deleted" if state == "deleted" else "replaced"
-            then = f"{verb} by {ended_by}" if ended_by else verb
+            then = f"{state} by {ended_by}" if ended_by else state
             then += f" {_when(v.ended_at)}"
         table.add_row(
             f"v{v.version}",

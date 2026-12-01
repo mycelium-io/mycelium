@@ -71,6 +71,17 @@ def test_history_lists_each_version_with_who_when_and_size(hub: StandInHub) -> N
     assert "current" in result.output
 
 
+def test_history_shows_a_state_it_does_not_know_as_sent(hub: StandInHub) -> None:
+    hub.answer = lambda _r: {
+        "key": "k",
+        "current_version": None,
+        "versions": [_version(1, "archived", ended_by="bob")],
+    }
+    result = runner.invoke(app, ["memory", "history", "k"])
+    assert result.exit_code == 0, result.output
+    assert "archived by bob" in result.output
+
+
 def test_history_of_an_unknown_key_says_so(hub: StandInHub) -> None:
     hub.answer = lambda _r: (404, {"detail": "No memory 'nope' in room 'demo'"})
     result = runner.invoke(app, ["memory", "history", "nope"])
