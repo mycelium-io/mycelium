@@ -209,6 +209,22 @@ def test_ls_and_its_json(monkeypatch) -> None:
     assert [u["name"] for u in json.loads(limited.output)] == ["spec.pdf"]
 
 
+def test_ls_shows_a_kind_this_cli_has_never_heard_of(monkeypatch) -> None:
+    from mycelium_backend_client.models import UploadListResponse
+
+    resp = UploadListResponse.from_dict(
+        {"uploads": [_record("spec.pdf"), _record("model.glb", kind="model")], "total": 2}
+    )
+    monkeypatch.setattr(
+        "mycelium_backend_client.api.uploads.list_room_uploads_api_rooms_room_name_uploads_get.sync_detailed",
+        lambda *, room_name, client: ok(resp),
+    )
+    result = runner.invoke(file_cmd.app, ["ls", "-r", "demo"])
+    assert result.exit_code == 0, result.output
+    assert "model.glb" in result.output
+    assert "model" in result.output
+
+
 def test_show_prints_the_link(monkeypatch) -> None:
     _stub_get(monkeypatch, _upload_read("spec.pdf"))
     result = runner.invoke(file_cmd.app, ["show", "uploads/spec.pdf", "-r", "demo"])

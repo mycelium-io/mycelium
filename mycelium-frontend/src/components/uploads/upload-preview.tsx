@@ -4,18 +4,21 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useMemo, useRef, useState, type Ref } from "react";
+import { createElement, useEffect, useMemo, useRef, useState, type Ref } from "react";
 import useSWR from "swr";
 import {
   ChevronLeft,
   ChevronRight,
   Download,
+  File,
+  FileArchive,
   FileAudio,
   FileImage,
   FileText,
   FileVideo,
   Loader2,
   type LucideIcon,
+  type LucideProps,
 } from "lucide-react";
 import { MarkdownContent } from "@/components/markdown-content";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -33,13 +36,28 @@ const PdfPreview = dynamic(() => import("@/components/uploads/pdf-preview").then
   loading: () => <Loading what="the PDF" />,
 });
 
-export const KIND_ICON: Record<UploadKind, LucideIcon> = {
+const KIND_ICON: Record<UploadKind, LucideIcon> = {
   image: FileImage,
   pdf: FileText,
   text: FileText,
   audio: FileAudio,
   video: FileVideo,
+  archive: FileArchive,
+  document: FileText,
 };
+
+/** The icon for a file of `kind`; a plain file for a kind this app doesn't know. */
+export function kindIcon(kind: string): LucideIcon {
+  return KIND_ICON[kind as UploadKind] ?? File;
+}
+
+/** {@link kindIcon}, drawn. */
+export function KindIcon({ kind, ...props }: { kind: string } & LucideProps) {
+  return createElement(kindIcon(kind), props);
+}
+
+/** The kinds drawn in the preview window; any other is offered as a download. */
+const PREVIEWED = new Set(["image", "pdf", "text", "audio", "video"]);
 
 /** Text past this is cut in the preview; the download has all of it. */
 const TEXT_PREVIEW_CHARS = 200_000;
@@ -154,6 +172,9 @@ export function UploadPreview({
       {upload.kind === "video" && (
         <video controls preload="metadata" src={mediaUrl(upload.url)} className="mx-auto block max-h-[70vh] max-w-full rounded-md" />
       )}
+      {!PREVIEWED.has(upload.kind) && (
+        <p className="py-8 text-center text-ui text-muted-foreground">No preview. Download the file to open it.</p>
+      )}
     </div>
   );
 }
@@ -197,7 +218,7 @@ function Filmstrip({ set, current, onShow }: { set: Upload[]; current: Upload; o
     <div className="flex min-w-0 gap-1.5 overflow-x-auto px-1 py-1">
       {set.map((u) => {
         const active = u.key === current.key;
-        const Icon = KIND_ICON[u.kind];
+        const Icon = kindIcon(u.kind);
         return (
           <button
             key={u.key}

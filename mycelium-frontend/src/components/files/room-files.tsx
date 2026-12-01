@@ -12,7 +12,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Select } from "@/components/ui/select";
-import { KIND_ICON, UploadPreviewDialog } from "@/components/uploads/upload-preview";
+import { KindIcon, UploadPreviewDialog } from "@/components/uploads/upload-preview";
 import { CopyNotice, FileMenu, downloadFile, useFileCopy } from "@/components/uploads/image-menu";
 import { deleteUpload, type Upload } from "@/lib/api";
 import { useRoomUploads } from "@/lib/room-data";
@@ -291,7 +291,6 @@ function FileCard({
   onOrigin: () => void;
   copy: ReturnType<typeof useFileCopy>;
 }) {
-  const Icon = KIND_ICON[upload.kind];
   const time = new Date(upload.created_at).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
   return (
     // A right-click anywhere on the card copies or saves the file.
@@ -322,7 +321,7 @@ function FileCard({
             <img src={mediaUrl(upload.thumb_url || upload.url)} alt="" loading="lazy" decoding="async" draggable={false} className="size-full object-cover" />
           ) : (
             <span className="flex flex-col items-center gap-1.5 px-2 text-center">
-              <Icon className="size-7 text-muted-foreground" strokeWidth={1.5} />
+              <KindIcon kind={upload.kind} className="size-7 text-muted-foreground" strokeWidth={1.5} />
               <span className="text-micro uppercase tracking-wide text-faint">{upload.filename.split(".").pop()}</span>
             </span>
           )}
