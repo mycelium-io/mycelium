@@ -670,7 +670,7 @@ class MemoryVersionRead(BaseModel):
 
 
 class MemoryHistoryRead(BaseModel):
-    """Every version of a memory the room kept, oldest first."""
+    """Every version of a memory the room retained, oldest first."""
 
     key: str
     current_version: int | None = Field(None, description="Null when the memory is deleted")

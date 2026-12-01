@@ -147,7 +147,7 @@ def read_memory(client: Client, room: str, key: str) -> MemoryRead:
 
 
 def history(client: Client, room: str, key: str) -> MemoryHistoryRead:
-    """Every version of a memory the room kept, oldest first, the current one last."""
+    """Every version of a memory the room retained, oldest first, the current one last."""
     from mycelium.client import answered
     from mycelium_backend_client.api.memory import (
         get_history_api_rooms_room_name_memory_history_get as history_api,
@@ -258,7 +258,7 @@ def changed_since(
 
 def delete_memory(client: Client, room: str, key: str, by: str | None = None) -> None:
     """Delete one memory: its file and its place in the search index. The hub
-    keeps its last version, with ``by`` as who deleted it, so it can be restored."""
+    retains its last version, with ``by`` as who deleted it, so it can be restored."""
     from mycelium_backend_client.api.memory import (
         delete_memory_api_rooms_room_name_memory_key_delete as delete_api,
     )

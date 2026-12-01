@@ -258,10 +258,10 @@ window.MYCELIUM_SEARCH_INDEX = [
     "p": "Concepts"
   },
   {
-    "u": "concepts.html#memory-every-version-is-kept",
-    "t": "Every version is kept",
+    "u": "concepts.html#memory-every-version-is-retained",
+    "t": "Every version is retained",
     "s": "Memory",
-    "x": "Each write keeps the version it replaces, and deleting a memory keeps its last version, so nothing written to a room is lost to a bad edit: mycelium memory history decisions/storage # every version: who, when, size mycelium memory get decisions/storage --version 3 # read one mycelium memory restore decisions/storage 3 # write it back as the newest A restore is a new version; the history itself is never rewritten. On ",
+    "x": "The hub retains the version each write replaces, and a deleted memory's last version, so nothing written to a room is lost to a bad edit: mycelium memory history decisions/storage # every version: who, when, size mycelium memory get decisions/storage --version 3 # read one mycelium memory restore decisions/storage 3 # write it back as the newest A restore is a new version; the history itself is never rewritten. On th",
     "p": "Concepts"
   },
   {
@@ -2369,7 +2369,7 @@ window.MYCELIUM_SEARCH_INDEX = [
     "u": "reference.html#cli-memory",
     "t": "mycelium memory rm <key> [--force]",
     "s": "CLI Reference",
-    "x": "Delete a memory: removes the markdown file and search index entry. The hub keeps its last version, so mycelium memory restore can bring it back.",
+    "x": "Delete a memory: removes the markdown file and search index entry. The hub retains its last version, so mycelium memory restore can bring it back.",
     "k": "cmd",
     "p": "Reference"
   },
@@ -2377,7 +2377,7 @@ window.MYCELIUM_SEARCH_INDEX = [
     "u": "reference.html#cli-memory",
     "t": "mycelium memory history <key>",
     "s": "CLI Reference",
-    "x": "Every version of a memory the hub kept, oldest first: who wrote each, when, and its size. A deleted memory's last version is there too. Read one with memory get --version; bring one back with memory restore.",
+    "x": "Every version of a memory the hub retained, oldest first: who wrote each, when, and its size. A deleted memory's last version is there too. Read one with memory get --version; bring one back with memory restore.",
     "k": "cmd",
     "p": "Reference"
   },

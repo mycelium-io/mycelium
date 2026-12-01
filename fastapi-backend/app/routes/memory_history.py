@@ -2,14 +2,14 @@
 # Copyright 2026 Mycelium Contributors
 
 """
-Memory history API: every version of a memory the room kept.
+Memory history API: every version of a memory the room retained.
 
 GET  /rooms/{room}/memory-history?key=…                   — a memory's versions, oldest first
 GET  /rooms/{room}/memory-history/version?key=…&version=N — one version, as a memory read
 POST /rooms/{room}/memory-history/restore                 — write a version back as the newest
 
 A sibling router rather than routes under ``/memory``, whose ``{key:path}``
-catch-all would swallow a suffix. The versions themselves are kept by the
+catch-all would swallow a suffix. The versions themselves are retained by the
 store (``services/memory_history.py``) on every write and delete.
 """
 
@@ -50,7 +50,7 @@ def _require_room(room_name: str) -> None:
 
 
 def _version_of(room_name: str, key: str, version: int) -> tuple[dict, str] | None:
-    """``key`` at ``version``: the file when it is the current one, else its kept copy."""
+    """``key`` at ``version``: the file when it is the current one, else its retained copy."""
     room_dir = get_room_dir(room_name)
     current = read_memory_file(room_dir, key)
     if current and current[0].get("version", 1) == version:
@@ -128,9 +128,10 @@ async def get_version(
 async def restore_version(room_name: str, payload: MemoryRestore, request: Request):
     """Write a version's text back as the memory's newest version.
 
-    History is never rewritten: the version being replaced is kept like any
-    other. A memory that was deleted comes back with the frontmatter and thread
-    it had; one that exists keeps its own, and only its text changes.
+    History is never rewritten: the version being replaced is retained like
+    any other. A memory that was deleted comes back with the frontmatter and
+    thread it had; one that exists has its own left as is, and only its text
+    changes.
     """
     _require_room(room_name)
     created_by = actor.bind_delegated_actor(

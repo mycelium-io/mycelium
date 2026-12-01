@@ -845,7 +845,7 @@ async def delete_memory(
 ):
     """Delete a memory by key. Removes the file and its search-index entry.
 
-    Its last version is kept in the room's history, so ``POST
+    Its last version is retained in the room's history, so ``POST
     /rooms/{room}/memory-history/restore`` can bring it back. An ``uploads/`` record
     takes its file's bytes with it once no other upload in the room names
     them. An agent's manifest is its owner's to remove.

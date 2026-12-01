@@ -385,7 +385,7 @@ def write_memory_file(
 ) -> Path:
     """Write a memory as a markdown file. Creates parent directories as needed.
 
-    The version it replaces is kept in the folder's history first
+    The version it replaces is retained in the folder's history first
     (``memory_history``), unless this write changes neither its text nor its
     version (a lease re-dated, say).
     """
@@ -434,7 +434,7 @@ def read_memory_file(base_dir: Path, key: str) -> tuple[dict[str, Any], str] | N
 
 
 def delete_memory_file(base_dir: Path, key: str, *, by: str | None = None) -> bool:
-    """Delete a memory file by key, keeping its last version in the folder's
+    """Delete a memory file by key, retaining its last version in the folder's
     history so it can be restored. Returns True if the file existed."""
     try:
         file_path = contained(base_dir, _sanitize_filename(key))

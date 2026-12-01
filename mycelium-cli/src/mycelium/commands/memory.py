@@ -234,7 +234,7 @@ def memory_set(
     item = room_memory.memory_item(
         key,
         # The newline a file ends with isn't part of the memory: the hub drops
-        # it from the body, so keeping it in the value would make each
+        # it from the body, so leaving it in the value would make each
         # `get --body` → `set --file` round trip one line longer.
         value.rstrip("\n"),
         handle=handle,
@@ -758,7 +758,7 @@ def memory_links(
     usage="mycelium memory rm <key> [--force]",
     desc=(
         "Delete a memory: removes the markdown file and search index entry. The hub "
-        "keeps its last version, so <code>mycelium memory restore</code> can bring it back."
+        "retains its last version, so <code>mycelium memory restore</code> can bring it back."
     ),
     group="memory",
 )
@@ -774,7 +774,7 @@ def memory_rm(
 ) -> None:
     """Delete a memory (removes both the file and search index).
 
-    The hub keeps the text it had: `mycelium memory history <key>` lists it
+    The hub retains the text it had: `mycelium memory history <key>` lists it
     and `mycelium memory restore <key> <version>` brings it back.
     """
     room_name = _get_active_room(room)
@@ -804,7 +804,7 @@ def _when(stamp: Any) -> str:
 @doc_ref(
     usage="mycelium memory history <key>",
     desc=(
-        "Every version of a memory the hub kept, oldest first: who wrote each, when, "
+        "Every version of a memory the hub retained, oldest first: who wrote each, when, "
         "and its size. A deleted memory's last version is there too. Read one with "
         "<code>memory get --version</code>; bring one back with <code>memory restore</code>."
     ),

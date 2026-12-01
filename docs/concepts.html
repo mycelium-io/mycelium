@@ -544,8 +544,8 @@ PATCH /api/rooms/{name}/messages/{id}  {<span class="str">&quot;status&quot;</sp
         <div class="callout-bar"></div>
         <div class="callout-body"><strong>If you run the hub.</strong> The memory files are ordinary files, so you can inspect them, back them up or edit them in bulk. The hub picks up changes while it runs. If search ever looks out of date, <code>mycelium memory reindex</code> rebuilds it.</div>
       </div>
-      <h3 id="memory-every-version-is-kept">Every version is kept</h3>
-      <p>Each write keeps the version it replaces, and deleting a memory keeps its last version, so nothing written to a room is lost to a bad edit:</p>
+      <h3 id="memory-every-version-is-retained">Every version is retained</h3>
+      <p>The hub retains the version each write replaces, and a deleted memory&#x27;s last version, so nothing written to a room is lost to a bad edit:</p>
       <pre><code><span class="bin">mycelium</span> <span class="cmd">memory</span> <span class="cmd">history</span> decisions/storage            # every version: who, when, size
 <span class="bin">mycelium</span> <span class="cmd">memory</span> <span class="cmd">get</span> decisions/storage <span class="flag">--version</span> 3    # read one
 <span class="bin">mycelium</span> <span class="cmd">memory</span> <span class="cmd">restore</span> decisions/storage 3          # write it back as the newest</code></pre>

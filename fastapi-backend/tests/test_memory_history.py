@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Mycelium Contributors
 
-"""Every version of a memory is kept: history, a past version's read, restore."""
+"""Every version of a memory is retained: history, a past version's read, restore."""
 
 import json
 
@@ -32,7 +32,7 @@ async def _history(client, room, key):
 
 
 @pytest.mark.asyncio
-async def test_every_write_keeps_the_version_it_replaced(client: AsyncClient):
+async def test_every_write_retains_the_version_it_replaced(client: AsyncClient):
     await client.post("/api/rooms", json={"name": "hist"})
     await _write(client, "hist", "notes/plan", "# Plan\n\nOne\n\nTwo", by="alice")
     await _write(client, "hist", "notes/plan", "# Plan\n\nOne", by="bob")
@@ -164,8 +164,8 @@ async def test_history_of_an_unknown_key_is_404(client: AsyncClient):
     assert (await _history(client, "none", "nope")).status_code == 404
 
 
-def test_a_write_that_changes_nothing_keeps_nothing(tmp_path):
-    # A lease re-dated keeps its text and version: no history line for it.
+def test_a_write_that_changes_nothing_retains_nothing(tmp_path):
+    # A lease re-dated leaves its text and version as they were: no history line for it.
     write_memory_file(tmp_path, "work/x", "body", created_by="a", version=1)
     write_memory_file(tmp_path, "work/x", "body", created_by="a", version=1)
     assert memory_history.entries(tmp_path, "work/x") == []

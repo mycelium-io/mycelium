@@ -9532,7 +9532,7 @@
           "memory"
         ],
         "summary": "Delete Memory",
-        "description": "Delete a memory by key. Removes the file and its search-index entry.\n\nIts last version is kept in the room's history, so ``POST\n/rooms/{room}/memory-history/restore`` can bring it back. An ``uploads/`` record\ntakes its file's bytes with it once no other upload in the room names\nthem. An agent's manifest is its owner's to remove.",
+        "description": "Delete a memory by key. Removes the file and its search-index entry.\n\nIts last version is retained in the room's history, so ``POST\n/rooms/{room}/memory-history/restore`` can bring it back. An ``uploads/`` record\ntakes its file's bytes with it once no other upload in the room names\nthem. An agent's manifest is its owner's to remove.",
         "operationId": "delete_memory_api_rooms__room_name__memory__key__delete",
         "parameters": [
           {
@@ -9835,7 +9835,7 @@
           "memory"
         ],
         "summary": "Restore Version",
-        "description": "Write a version's text back as the memory's newest version.\n\nHistory is never rewritten: the version being replaced is kept like any\nother. A memory that was deleted comes back with the frontmatter and thread\nit had; one that exists keeps its own, and only its text changes.",
+        "description": "Write a version's text back as the memory's newest version.\n\nHistory is never rewritten: the version being replaced is retained like\nany other. A memory that was deleted comes back with the frontmatter and\nthread it had; one that exists has its own left as is, and only its text\nchanges.",
         "operationId": "restore_version_api_rooms__room_name__memory_history_restore_post",
         "parameters": [
           {
@@ -21127,7 +21127,7 @@
           "versions"
         ],
         "title": "MemoryHistoryRead",
-        "description": "Every version of a memory the room kept, oldest first."
+        "description": "Every version of a memory the room retained, oldest first."
       },
       "MemoryLinksRead": {
         "properties": {

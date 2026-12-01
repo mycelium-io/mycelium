@@ -12,9 +12,9 @@ and nothing ever rewrites a line.
 
 ``filesystem.write_memory_file`` and ``delete_memory_file`` call
 :func:`record`, so every writer (the memory route, the board, the hub's own
-records) keeps history without knowing about it. Reading one key's versions
+records) retains history without knowing about it. Reading one key's versions
 goes through an index of byte offsets built from the file once per process
-and kept up as lines are added, so a read never scans the whole file twice.
+and updated as lines are added, so a read never scans the whole file twice.
 """
 
 import json
@@ -61,7 +61,7 @@ _indexes: dict[str, _Index] = {}
 
 
 def history_path(base_dir: Path) -> Path:
-    """Where ``base_dir``'s history is kept."""
+    """Where ``base_dir``'s history is retained."""
     return base_dir / HISTORY_FILENAME
 
 
@@ -124,7 +124,7 @@ def record(
     event: str,
     replaced_by: str | None,
 ) -> None:
-    """Keep ``text``, the file of ``key``'s version that a write replaced or a delete removed."""
+    """Retain ``text``, the file of ``key``'s version that a write replaced or a delete removed."""
     path = history_path(base_dir)
     line = {
         "key": key,
@@ -159,14 +159,14 @@ def entries(base_dir: Path, key: str) -> list[Entry]:
 
 
 def text_of(base_dir: Path, entry: Entry) -> str:
-    """The file ``entry`` kept."""
+    """The file ``entry`` retained."""
     with history_path(base_dir).open("rb") as f:
         f.seek(entry.offset)
         return str(json.loads(f.readline())["text"])
 
 
 def find(base_dir: Path, key: str, version: int) -> Entry | None:
-    """The newest kept copy of ``key`` at ``version``, or ``None``."""
+    """The newest retained copy of ``key`` at ``version``, or ``None``."""
     for entry in reversed(entries(base_dir, key)):
         if entry.version == version:
             return entry

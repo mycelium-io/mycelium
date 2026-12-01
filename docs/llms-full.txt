@@ -866,9 +866,9 @@ mycelium memory get decisions/storage --raw
 > while it runs. If search ever looks out of date, `mycelium memory reindex`
 > rebuilds it.
 
-### Every version is kept
+### Every version is retained
 
-Each write keeps the version it replaces, and deleting a memory keeps its
+The hub retains the version each write replaces, and a deleted memory's
 last version, so nothing written to a room is lost to a bad edit:
 
 ```bash
