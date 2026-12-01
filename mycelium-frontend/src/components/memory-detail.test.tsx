@@ -65,7 +65,7 @@ describe("MemoryDetail", () => {
     render(<MemoryDetail memory={doc} roomName="demo" variant="page" showKey renderedBody="Shipped." />);
     await userEvent.click(screen.getByRole("button", { name: "Copy memory" }));
     expect(writeText).toHaveBeenCalledWith("# Plan\n\nShip **behind** a switch.\n");
-    expect(await screen.findByText("Copied")).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Copied" })).toBeInTheDocument();
   });
 
   it("drops a body's first line under a lead that already shows it as the title", () => {
@@ -95,7 +95,7 @@ describe("MemoryDetail", () => {
       backlinks: [],
     });
     render(<MemoryDetail memory={memory} roomName="demo" variant="page" />);
-    expect(await screen.findByRole("button", { name: "Rendered" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Raw" })).toBeInTheDocument();
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 
