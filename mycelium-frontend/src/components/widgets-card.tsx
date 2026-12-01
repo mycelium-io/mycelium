@@ -24,7 +24,7 @@ import { Tooltip } from "@/components/ui/tooltip";
 import { InlineMarkdown } from "@/components/inline-markdown";
 import { WidgetIcon } from "@/components/widget-icon";
 import { relativeTime, useNow } from "@/lib/relative-time";
-import { keptRunning, lookOf, useWidgets, widgetState, type Widget, type WidgetColor } from "@/lib/widgets";
+import { groupsOf, keptRunning, lookOf, useWidgets, widgetState, type Widget, type WidgetColor } from "@/lib/widgets";
 import { cn } from "@/lib/utils";
 
 export const WIDGETS_SETTINGS = settingHref("widgets");
@@ -204,13 +204,19 @@ export function WidgetsCard() {
   const data = useWidgets();
   if (!data || data.widgets.length === 0) return null;
   return (
-    // Only the tiles, with no heading: a line above them sets them off from the rooms.
-    <div className="flex-shrink-0 border-t border-border pt-2">
-      <ul aria-label="Widgets" className="grid grid-cols-2 gap-1.5 px-2 pb-2">
-        {data.widgets.map((w, i) => (
-          <WidgetTile key={`${i}-${w.label}`} widget={w} />
-        ))}
-      </ul>
+    // A line above sets the card off from the rooms. Ungrouped widgets have no
+    // heading; each group has its name over its tiles.
+    <div className="flex flex-shrink-0 flex-col gap-2.5 border-t border-border px-2 pt-2 pb-2">
+      {groupsOf(data.widgets).map((g) => (
+        <section key={g.name ?? ""} aria-label={g.name ?? "Widgets"} className="flex flex-col gap-1">
+          {g.name && <h3 className="truncate px-0.5 text-micro font-medium text-muted-foreground">{g.name}</h3>}
+          <ul className="grid grid-cols-2 gap-1.5">
+            {g.widgets.map(({ widget, n }) => (
+              <WidgetTile key={`${n}-${widget.label}`} widget={widget} />
+            ))}
+          </ul>
+        </section>
+      ))}
     </div>
   );
 }

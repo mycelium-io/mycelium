@@ -52,6 +52,8 @@ export interface WidgetRun {
 
 export interface Widget extends WidgetLook {
   label: string;
+  /** The group it's shown in, under that name; none for the card's first, unnamed group. */
+  group?: string | null;
   command: string | null;
   text: string | null;
   /** `"30s"`, `"5m"`, or `"always"` for a command kept running while the app is open. */
@@ -147,6 +149,25 @@ export function lookOf(widget: Widget): Look {
     meter,
     tooltip: pick("tooltip") as string | null,
   };
+}
+
+/** A group of widgets, as the card shows it: its name (null for widgets with
+ *  none) and its widgets with their place in the config. */
+export interface WidgetGroup {
+  name: string | null;
+  widgets: { widget: Widget; n: number }[];
+}
+
+/** The widgets in their groups: ungrouped ones first, then each group where
+ *  its first widget is in the config, its widgets in config order. */
+export function groupsOf(widgets: Widget[]): WidgetGroup[] {
+  const groups = new Map<string | null, WidgetGroup>([[null, { name: null, widgets: [] }]]);
+  widgets.forEach((widget, n) => {
+    const name = widget.group?.trim() || null;
+    if (!groups.has(name)) groups.set(name, { name, widgets: [] });
+    groups.get(name)!.widgets.push({ widget, n });
+  });
+  return [...groups.values()].filter((g) => g.widgets.length > 0);
 }
 
 /** Every field the app left out, from the config and the last run, for Settings. */
