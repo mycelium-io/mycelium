@@ -47,6 +47,7 @@ from app.routes.knowledge import router as knowledge_router
 from app.routes.links import router as links_router
 from app.routes.members import router as members_router
 from app.routes.memory import router as memory_router
+from app.routes.memory_history import router as memory_history_router
 from app.routes.mention_groups import router as mention_groups_router
 from app.routes.messages import router as messages_router
 from app.routes.participate import router as participate_router
@@ -439,6 +440,7 @@ app.include_router(approvals_router, prefix="/api", responses=GATE_REFUSALS)
 app.include_router(sessions_router, prefix="/api", responses=GATE_REFUSALS)
 app.include_router(stream_router, prefix="/api", responses=GATE_REFUSALS)
 app.include_router(memory_router, prefix="/api", responses=GATE_REFUSALS)
+app.include_router(memory_history_router, prefix="/api", responses=GATE_REFUSALS)
 app.include_router(links_router, prefix="/api", responses=GATE_REFUSALS)
 app.include_router(briefing_router, prefix="/api", responses=GATE_REFUSALS)
 app.include_router(users_router, prefix="/api", responses=GATE_REFUSALS)

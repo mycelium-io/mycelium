@@ -258,6 +258,13 @@ window.MYCELIUM_SEARCH_INDEX = [
     "p": "Concepts"
   },
   {
+    "u": "concepts.html#memory-every-version-is-kept",
+    "t": "Every version is kept",
+    "s": "Memory",
+    "x": "Each write keeps the version it replaces, and deleting a memory keeps its last version, so nothing written to a room is lost to a bad edit: mycelium memory history decisions/storage # every version: who, when, size mycelium memory get decisions/storage --version 3 # read one mycelium memory restore decisions/storage 3 # write it back as the newest A restore is a new version; the history itself is never rewritten. On ",
+    "p": "Concepts"
+  },
+  {
     "u": "concepts.html#memory-your-own-fields",
     "t": "Your own fields",
     "s": "Memory",
@@ -2328,9 +2335,9 @@ window.MYCELIUM_SEARCH_INDEX = [
   },
   {
     "u": "reference.html#cli-memory",
-    "t": "mycelium memory get <key>",
+    "t": "mycelium memory get <key> [--version N] [--body]",
     "s": "CLI Reference",
-    "x": "Read a memory by exact key from the hub.",
+    "x": "Read a memory by exact key from the hub. --version reads an earlier version (mycelium memory history lists them). --body prints only the text, exactly what memory set takes, so get --body | set --file - changes nothing.",
     "k": "cmd",
     "p": "Reference"
   },
@@ -2362,7 +2369,23 @@ window.MYCELIUM_SEARCH_INDEX = [
     "u": "reference.html#cli-memory",
     "t": "mycelium memory rm <key> [--force]",
     "s": "CLI Reference",
-    "x": "Delete a memory: removes the markdown file and search index entry.",
+    "x": "Delete a memory: removes the markdown file and search index entry. The hub keeps its last version, so mycelium memory restore can bring it back.",
+    "k": "cmd",
+    "p": "Reference"
+  },
+  {
+    "u": "reference.html#cli-memory",
+    "t": "mycelium memory history <key>",
+    "s": "CLI Reference",
+    "x": "Every version of a memory the hub kept, oldest first: who wrote each, when, and its size. A deleted memory's last version is there too. Read one with memory get --version; bring one back with memory restore.",
+    "k": "cmd",
+    "p": "Reference"
+  },
+  {
+    "u": "reference.html#cli-memory",
+    "t": "mycelium memory restore <key> <version>",
+    "s": "CLI Reference",
+    "x": "Write an earlier version's text back as the memory's newest version. Nothing in its history is rewritten, so the version it replaces can be restored too. A deleted memory comes back with the frontmatter and thread it had.",
     "k": "cmd",
     "p": "Reference"
   },

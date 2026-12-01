@@ -866,6 +866,29 @@ mycelium memory get decisions/storage --raw
 > while it runs. If search ever looks out of date, `mycelium memory reindex`
 > rebuilds it.
 
+### Every version is kept
+
+Each write keeps the version it replaces, and deleting a memory keeps its
+last version, so nothing written to a room is lost to a bad edit:
+
+```bash
+mycelium memory history decisions/storage            # every version: who, when, size
+mycelium memory get decisions/storage --version 3    # read one
+mycelium memory restore decisions/storage 3          # write it back as the newest
+```
+
+A restore is a new version; the history itself is never rewritten. On the
+hub, a room's history is one file beside its search index,
+`.history.jsonl`.
+
+To edit a memory from a script or an agent, read it with `--body`, which
+prints only the text `memory set` takes, and write the edited file back:
+
+```bash
+mycelium memory get decisions/storage --body > storage.md
+mycelium memory set decisions/storage --file storage.md
+```
+
 ### Your own fields
 
 Mycelium manages a few frontmatter fields: `key`, who wrote it, `version`, the

@@ -24,6 +24,7 @@ if TYPE_CHECKING:
         KnowledgeGraphRead,
         KnowledgeRead,
         LinkIntegrityRead,
+        MemoryHistoryRead,
         MemoryLinksRead,
         MemoryRead,
         MemorySearchResult,
@@ -145,6 +146,45 @@ def read_memory(client: Client, room: str, key: str) -> MemoryRead:
     return answered(get_api.sync_detailed(room_name=room, key=key, client=client), MemoryRead)
 
 
+def history(client: Client, room: str, key: str) -> MemoryHistoryRead:
+    """Every version of a memory the room kept, oldest first, the current one last."""
+    from mycelium.client import answered
+    from mycelium_backend_client.api.memory import (
+        get_history_api_rooms_room_name_memory_history_get as history_api,
+    )
+    from mycelium_backend_client.models import MemoryHistoryRead
+
+    return answered(
+        history_api.sync_detailed(room_name=room, key=key, client=client), MemoryHistoryRead
+    )
+
+
+def read_version(client: Client, room: str, key: str, version: int) -> MemoryRead:
+    """One version of a memory, current or past, read like :func:`read_memory`."""
+    from mycelium.client import answered
+    from mycelium_backend_client.api.memory import (
+        get_version_api_rooms_room_name_memory_history_version_get as version_api,
+    )
+    from mycelium_backend_client.models import MemoryRead
+
+    return answered(
+        version_api.sync_detailed(room_name=room, key=key, version=version, client=client),
+        MemoryRead,
+    )
+
+
+def restore(client: Client, room: str, key: str, version: int, handle: str) -> MemoryRead:
+    """Write ``version``'s text back as the memory's newest version."""
+    from mycelium.client import answered
+    from mycelium_backend_client.api.memory import (
+        restore_version_api_rooms_room_name_memory_history_restore_post as restore_api,
+    )
+    from mycelium_backend_client.models import MemoryRead, MemoryRestore
+
+    body = MemoryRestore(key=key, version=version, created_by=handle)
+    return answered(restore_api.sync_detailed(room_name=room, client=client, body=body), MemoryRead)
+
+
 def search_memories(
     client: Client, room: str, query: str, limit: int = 5
 ) -> list[MemorySearchResult]:
@@ -216,13 +256,14 @@ def changed_since(
     return answered(resp, list), resp.headers.get("etag")
 
 
-def delete_memory(client: Client, room: str, key: str) -> None:
-    """Delete one memory: its file and its place in the search index."""
+def delete_memory(client: Client, room: str, key: str, by: str | None = None) -> None:
+    """Delete one memory: its file and its place in the search index. The hub
+    keeps its last version, with ``by`` as who deleted it, so it can be restored."""
     from mycelium_backend_client.api.memory import (
         delete_memory_api_rooms_room_name_memory_key_delete as delete_api,
     )
 
-    resp = delete_api.sync_detailed(room_name=room, key=key, client=client)
+    resp = delete_api.sync_detailed(room_name=room, key=key, client=client, by=by)
     if resp.status_code >= 400:  # noqa: PLR2004
         raise HubError(resp.status_code, resp.content)
 

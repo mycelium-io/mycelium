@@ -959,9 +959,9 @@
 
       <div class="cmd-ref">
         <div class="cmd-ref-header">
-          <code><span class="bin">mycelium</span> <span class="cmd">memory</span> <span class="cmd">get</span> <span class="arg">&lt;key&gt;</span></code>
+          <code><span class="bin">mycelium</span> <span class="cmd">memory</span> <span class="cmd">get</span> <span class="arg">&lt;key&gt;</span> [<span class="flag">--version</span> N] [<span class="flag">--body</span>]</code>
         </div>
-        <div class="cmd-ref-body">Read a memory by exact key from the hub.</div>
+        <div class="cmd-ref-body">Read a memory by exact key from the hub. <code>--version</code> reads an earlier version (<code>mycelium memory history</code> lists them). <code>--body</code> prints only the text, exactly what <code>memory set</code> takes, so <code>get --body | set --file -</code> changes nothing.</div>
       </div>
 
       <div class="cmd-ref">
@@ -989,7 +989,21 @@
         <div class="cmd-ref-header">
           <code><span class="bin">mycelium</span> <span class="cmd">memory</span> <span class="cmd">rm</span> <span class="arg">&lt;key&gt;</span> [<span class="flag">--force</span>]</code>
         </div>
-        <div class="cmd-ref-body">Delete a memory: removes the markdown file and search index entry.</div>
+        <div class="cmd-ref-body">Delete a memory: removes the markdown file and search index entry. The hub keeps its last version, so <code>mycelium memory restore</code> can bring it back.</div>
+      </div>
+
+      <div class="cmd-ref">
+        <div class="cmd-ref-header">
+          <code><span class="bin">mycelium</span> <span class="cmd">memory</span> <span class="cmd">history</span> <span class="arg">&lt;key&gt;</span></code>
+        </div>
+        <div class="cmd-ref-body">Every version of a memory the hub kept, oldest first: who wrote each, when, and its size. A deleted memory's last version is there too. Read one with <code>memory get --version</code>; bring one back with <code>memory restore</code>.</div>
+      </div>
+
+      <div class="cmd-ref">
+        <div class="cmd-ref-header">
+          <code><span class="bin">mycelium</span> <span class="cmd">memory</span> <span class="cmd">restore</span> <span class="arg">&lt;key&gt;</span> <span class="arg">&lt;version&gt;</span></code>
+        </div>
+        <div class="cmd-ref-body">Write an earlier version's text back as the memory's newest version. Nothing in its history is rewritten, so the version it replaces can be restored too. A deleted memory comes back with the frontmatter and thread it had.</div>
       </div>
 
       <div class="cmd-ref">

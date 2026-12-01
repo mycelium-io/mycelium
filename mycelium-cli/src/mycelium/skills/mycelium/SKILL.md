@@ -359,6 +359,10 @@ mycelium memory get decisions/db       # read one key
 mycelium memory get decisions/db --raw # with its frontmatter
 ```
 
+To edit a memory, start from `mycelium memory get <key> --body`: it prints the text alone, exactly what `memory set` takes. Save that to a file, make your change, and write it back with `mycelium memory set <key> --file <path>`. Never edit `get`'s plain output: its header and footer aren't part of the memory, and cutting them by line count cuts the memory too.
+
+The hub keeps every version. `mycelium memory history <key>` lists them, `mycelium memory get <key> --version N` reads one, and `mycelium memory restore <key> N` writes one back as the newest, a deleted memory included.
+
 Don't go looking for these under `~/.mycelium/`: unless you're on the hub itself, they aren't there. `mycelium memory` is the way in, and it's the same command everywhere.
 
 ## The three memory layers: where to write what
