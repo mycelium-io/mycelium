@@ -2607,6 +2607,49 @@ def test_a_binding_that_fails_leaves_the_others_and_the_wakes_going(
     assert r.sync_health()["error"] is None
 
 
+def test_a_sync_pass_asks_herdr_for_its_agents_and_panes_once_whatever_the_bindings(
+    make_runner, herdr: Herdr, quiet_hub: list[dict]
+):
+    # Each list is a herdr process listing the whole machine. Asked once per
+    # binding, 15 bindings meant 31 herdr processes every 3s.
+    r = make_runner()
+    r.launch(LAUNCH)
+    for n in range(1, 6):
+        r.bridge.registry.bind(f"w{n}", f"room{n}")
+    herdr.calls.clear()
+
+    r.sync_pass()
+
+    assert len(herdr.of("agent list")) == 1
+    assert len(herdr.of("pane list")) == 1
+    assert r.bridge.registry.get("eng", "a") is not None
+    assert r.sync_health()["error"] is None
+
+
+def test_a_sync_pass_that_cannot_list_panes_retires_nobody(
+    make_runner, herdr: Herdr, quiet_hub: list[dict], monkeypatch: pytest.MonkeyPatch
+):
+    import dataclasses
+
+    from mycelium.integrations.herdr import HerdrError
+
+    r = make_runner()
+    r.launch(LAUNCH)
+    r.bridge.registry.bind("w1", "eng")
+    # A member sync enrolled, so one whose pane closed would be retired.
+    a = r.bridge.registry.get("eng", "a")
+    r.bridge.registry.set(dataclasses.replace(a, managed=True))
+    herdr.live.clear()  # the agent stopped; whether its pane closed can't be read
+
+    def no_panes() -> list[dict]:
+        raise HerdrError("pane list gave no answer")
+
+    monkeypatch.setattr(r.bridge, "list_panes", no_panes)
+    r.sync_pass()
+    assert r.bridge.registry.get("eng", "a") is not None
+    assert r.sync_health()["bindings"] == []
+
+
 # ── adopt: an agent already running here joins a room ────────────────────────
 
 
