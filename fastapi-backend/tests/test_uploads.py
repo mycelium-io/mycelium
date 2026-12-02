@@ -189,6 +189,16 @@ async def test_html_is_kept_as_text_and_served_as_text(client):
 
 
 @pytest.mark.asyncio
+async def test_a_vtt_transcript_is_kept_as_searchable_text(client):
+    await _make_room(client)
+    vtt = b"WEBVTT\n\n00:00:01.000 --> 00:00:04.000\nWe ship on Friday.\n"
+    up = (await _upload(client, "standup.vtt", vtt)).json()
+    assert up["kind"] == "text"
+    mem = await client.get("/api/rooms/demo/memory/uploads/standup.vtt")
+    assert "We ship on Friday." in mem.json()["content_text"]
+
+
+@pytest.mark.asyncio
 async def test_markdown_uploads_keep_a_key_the_store_can_read_back(client):
     await _make_room(client)
     up = (await _upload(client, "Design Notes.md", b"# Notes\n")).json()
