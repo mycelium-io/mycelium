@@ -214,7 +214,7 @@ describe("<MemoryView />", () => {
   it("switches to the editor and back", async () => {
     vi.mocked(fetchMemory).mockResolvedValue(MEMORY);
     renderWithSWR(<MemoryView roomName="demo" memoryKey={MEMORY.key} onOpenMemory={vi.fn()} />);
-    fireEvent.click(await screen.findByText("Edit"));
+    fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
     expect(screen.getByTestId("memory-editor")).toBeInTheDocument();
     expect(screen.queryByTestId("memory-detail")).not.toBeInTheDocument();
   });
