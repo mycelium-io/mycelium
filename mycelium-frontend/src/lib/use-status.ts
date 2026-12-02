@@ -54,6 +54,8 @@ export interface HubHealth {
   version?: string | null;
   embedding?: (HealthPart & { model?: string | null }) | null;
   storage?: (HealthPart & { path?: string | null; host_path?: string | null }) | null;
+  /** The hub's model. `not_configured` when none is set up. */
+  llm?: HealthPart | null;
   auth?: { enabled?: boolean | null } | null;
 }
 
