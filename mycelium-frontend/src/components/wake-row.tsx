@@ -44,11 +44,17 @@ export function WakeRow({ text }: { text: string }) {
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className="flex min-h-7 items-center gap-2 text-left text-micro text-muted-foreground hover:text-text"
+        className="flex min-h-7 items-start gap-2 py-[5px] text-left text-micro text-muted-foreground hover:text-text"
       >
-        <Bell className="size-3.5 flex-shrink-0 text-faint" aria-hidden />
+        {/* An interrupt's reason runs several lines: the bell and the chevron
+            sit on its first line, each in a box one line tall. */}
+        <span className="flex h-lh flex-shrink-0 items-center">
+          <Bell className="size-3.5 text-faint" aria-hidden />
+        </span>
         <span>{why}</span>
-        <ChevronRight className={cn("size-3 flex-shrink-0 transition-transform", open && "rotate-90")} aria-hidden />
+        <span className="flex h-lh flex-shrink-0 items-center">
+          <ChevronRight className={cn("size-3 transition-transform", open && "rotate-90")} aria-hidden />
+        </span>
       </button>
       <div className="ml-[7px] border-l border-border pl-[14px]">
         {woke && <Quote message={woke} clamp={!open} />}
