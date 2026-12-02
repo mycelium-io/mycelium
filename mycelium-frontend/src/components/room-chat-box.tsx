@@ -1151,6 +1151,8 @@ export function RoomChatBox({
     }
     // Which key sends is the person's setting; the other makes a new line.
     const command = e.metaKey || e.ctrlKey;
+    // An empty box's ⌘↵ is the Interrupt's while the line offers one.
+    if (e.key === "Enter" && command && toWorking && !content.trim()) return;
     if (e.key === "Enter" && !e.shiftKey && (sendKey === "mod-enter" ? command : !command)) {
       e.preventDefault();
       send();
@@ -1193,16 +1195,6 @@ export function RoomChatBox({
     </StatusLine>
   ) : launch ? (
     <LaunchStatus launch={launch} roomName={roomName} onDismiss={dismissLaunch} />
-  ) : toWorking ? (
-    <StatusLine onDismiss={dismissToWorking}>
-      <SentToWorking
-        roomName={roomName}
-        messageId={toWorking.messageId}
-        handles={toWorking.handles}
-        me={principal.trim() || "user"}
-        onDone={dismissToWorking}
-      />
-    </StatusLine>
   ) : notice ? (
     <StatusLine onDismiss={() => setNotice(null)}>
       {notice}
@@ -1258,6 +1250,22 @@ export function RoomChatBox({
         {/* Over the box, nearest it last: what the word being typed can be,
             the command's signature with that argument lit, then what the
             last command said. None of it moves the box. */}
+        {/* After a plain `@` went to someone working: on the right, clear of
+            the stack on the left, and gone once the person starts the next one. */}
+        {toWorking && !(showCandidates || parsed || summon || status || shownGroup || bigSend) && (
+          <div className="pointer-events-none absolute bottom-full right-0 z-20 mb-5 flex max-w-full justify-end">
+            <div className="pointer-events-auto min-w-0">
+              <SentToWorking
+                roomName={roomName}
+                messageId={toWorking.messageId}
+                handles={toWorking.handles}
+                me={principal.trim() || "user"}
+                onDone={dismissToWorking}
+                keyLive={!content.trim()}
+              />
+            </div>
+          </div>
+        )}
         {(showCandidates || parsed || summon || status || shownGroup || bigSend) && (
         <div
           className={cn(
@@ -1472,7 +1480,7 @@ export function RoomChatBox({
                 </>
               ) : (
                 <>
-                  <Kbd size="xs" tone="muted">⇧↵</Kbd> newline
+                  <Kbd size="xs" tone="muted">⇧+Enter</Kbd> newline
                 </>
               )}
               <KbdChord size="xs" tone="muted" action="palette.open" /> commands

@@ -451,7 +451,7 @@ function NewMemoryForm({
         ) : (
           <span className="flex min-w-0 flex-1 items-center gap-3 text-micro text-faint">
             <span className="flex items-center gap-1.5">
-              <Kbd size="xs" tone="muted">{mac ? "⌘↵" : "Ctrl+↵"}</Kbd> to save
+              <Kbd size="xs" tone="muted">{mac ? "⌘+Enter" : "Ctrl+Enter"}</Kbd> to save
             </span>
             <span className="hidden items-center gap-1.5 sm:flex">
               <Kbd size="xs" tone="muted">{mac ? "⌘⇧F" : "Ctrl+Shift+F"}</Kbd> {fullscreen ? "leave full screen" : "full screen"}

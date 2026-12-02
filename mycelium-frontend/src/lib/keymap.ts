@@ -138,6 +138,16 @@ export const KEYMAP: Binding[] = [
     group: "Focus",
     scope: "room",
   },
+  // Live only while the composer is empty and says a plain `@` just went to
+  // someone working; with text in the box, ⌘↵ is the person's to send with.
+  {
+    id: "composer.interrupt",
+    keys: ["mod+Enter"],
+    label: "Interrupt who you just mentioned",
+    group: "Focus",
+    scope: "room",
+    palette: false,
+  },
   // Live only while the pointer is on a channel message: its hover bar
   // registers them, and an unclaimed binding leaves the key alone.
   { id: "message.reply", keys: ["r"], label: "Reply to the message", group: "Messages", scope: "room", palette: false },
@@ -222,7 +232,9 @@ export function formatChord(chord: string, mac: boolean): string {
   const parts = chord.split("+");
   parts.pop();
   const mods = parts.map(m => (m === "mod" ? (mac ? "⌘" : "Ctrl") : mac ? "⌥" : "Alt"));
-  return [...mods, chordKey(chord)].join(mac ? "" : "+");
+  // A plus between the keys on every platform, so a cap reads as keys pressed
+  // together (⌘+Enter) rather than one cramped word.
+  return [...mods, chordKey(chord)].join("+");
 }
 
 /** Actions whose keys can't be changed: a run of keys (⌥1–9) that only makes
