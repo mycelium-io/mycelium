@@ -120,6 +120,7 @@ _TEXT_EXTENSIONS = frozenset(
         "cfg",
         "conf",
         "log",
+        "vtt",
         "env",
         "py",
         "ts",
