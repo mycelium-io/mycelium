@@ -30,7 +30,7 @@ describe("<Kbd />", () => {
 describe("<KbdChord />", () => {
   it("spells a chord for the platform it is told about", () => {
     const { unmount } = render(<KbdChord chord="mod+k" mac />);
-    expect(screen.getByText("⌘K")).toBeInTheDocument();
+    expect(screen.getByText("⌘+K")).toBeInTheDocument();
     unmount();
 
     render(<KbdChord chord="mod+k" mac={false} />);
@@ -39,7 +39,7 @@ describe("<KbdChord />", () => {
 
   it("reads the chord off the keymap when given an action", () => {
     render(<KbdChord action="palette.open" mac />);
-    expect(screen.getByText("⌘K")).toBeInTheDocument();
+    expect(screen.getByText("⌘+K")).toBeInTheDocument();
   });
 
   it("renders nothing for an action the keymap does not bind, rather than an empty cap", () => {
@@ -50,7 +50,7 @@ describe("<KbdChord />", () => {
   it("defaults to the platform the browser reports", () => {
     vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)");
     render(<KbdChord chord="mod+k" />);
-    expect(screen.getByText("⌘K")).toBeInTheDocument();
+    expect(screen.getByText("⌘+K")).toBeInTheDocument();
     vi.restoreAllMocks();
   });
 
