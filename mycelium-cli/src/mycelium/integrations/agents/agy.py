@@ -10,9 +10,8 @@ from dataclasses import dataclass
 
 from mycelium.integrations.agents.base import AgentKind
 
-#: agy's allow rule for one command and what follows it: a ``command(...)``
-#: rule matches by prefix, and the command it allows runs outside agy's
-#: terminal sandbox, which is what lets `mycelium` reach the hub.
+#: agy's allow rule for `mycelium` and anything after it (a ``command(...)``
+#: rule matches by prefix), for the session it's passed to.
 _ALLOW_MYCELIUM = {"permissions": {"allow": ["command(mycelium)"]}}
 
 
