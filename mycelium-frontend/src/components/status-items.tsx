@@ -186,15 +186,22 @@ export interface HubSummary {
   tone: Tone;
   /** What the dot means, in a word or two. */
   text: string;
+  /** The word the rail's cell shows beside the hub's name when it isn't healthy. */
+  problem?: string;
 }
 
 /** How the hub reads at a glance. `undefined` health is a probe in flight. */
 export function hubSummary(health: HubHealth | null | undefined): HubSummary {
   if (health === undefined) return { tone: "off", text: "checking…" };
-  if (health === null) return { tone: "bad", text: "unreachable" };
+  if (health === null) return { tone: "bad", text: "unreachable", problem: "unreachable" };
   if (health.status === "degraded") {
-    const issues = health.issues?.length ? `: ${health.issues.join(", ")}` : "";
-    return { tone: "warn", text: `degraded${issues}` };
+    // A hub with no model set up runs fine otherwise, so say that plainly.
+    const issues = health.issues ?? [];
+    if (issues.length === 1 && issues[0] === "llm" && health.llm?.status === "not_configured") {
+      return { tone: "warn", text: "no model set up", problem: "no model" };
+    }
+    const named = issues.length ? `: ${issues.join(", ")}` : "";
+    return { tone: "warn", text: `degraded${named}`, problem: "degraded" };
   }
   return { tone: "ok", text: "healthy" };
 }
@@ -217,7 +224,7 @@ export function HubStatus() {
         <Server />
         <span className="max-w-40 truncate">{hub || "hub"}</span>
         <CellProblem tone={summary.tone === "off" ? "ok" : summary.tone}>
-          {health === null ? "unreachable" : "degraded"}
+          {summary.problem}
         </CellProblem>
       </Link>
     </Tooltip>
