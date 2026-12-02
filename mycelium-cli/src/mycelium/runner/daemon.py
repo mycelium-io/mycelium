@@ -1961,9 +1961,27 @@ class Runner:
 
     def _sync_loop(self) -> None:
         while not self._stop.wait(SYNC_S):
-            if not self.herdr:
+            if not self.herdr and not self._host_came_back():
                 continue
             self.sync_pass()
+
+    def _host_came_back(self) -> bool:
+        """Whether a host that was down at the last scan answers now. When it
+        does, the runner scans again (what it can start depends on the host)
+        and tells the hub, so a host that starts after the runner is synced."""
+        try:
+            if not self.host.available():
+                return False
+            self.scan()
+        except Exception as e:  # noqa: BLE001 - checked again on the next pass
+            log.debug("checking %s again failed: %s", self.host.name, e)
+            return False
+        if not self.herdr:
+            return False
+        log.info("host %s is up again; syncing", self.host.name)
+        self.log.print(f"[dim]{self.host.name} is up again; syncing[/dim]")
+        self.hello()
+        return True
 
     def sync_pass(self) -> None:
         """One pass, timed from before it waits on a job's panes, so a wait counts too."""

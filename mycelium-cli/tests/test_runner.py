@@ -1779,6 +1779,36 @@ def test_no_sync_pass_runs_while_a_job_opens_panes(make_runner, herdr: Herdr, hu
     assert r.state.owned == {"w9": "eng"}
 
 
+def test_a_runner_that_started_while_herdr_was_down_syncs_once_it_answers(
+    make_runner, hub: Hub, monkeypatch: pytest.MonkeyPatch
+):
+    # The app restarts herdr's server and starts the runner while it is still
+    # coming back: the runner reads herdr as down, and must not stay that way.
+    up = threading.Event()
+    r = make_runner()
+    monkeypatch.setattr(r.host, "available", up.is_set)
+    passes: list[int] = []
+    monkeypatch.setattr(r.host, "sync", lambda *_: passes.append(1))
+    monkeypatch.setattr(daemon, "SYNC_S", 0.01)
+    r.scan()
+    assert r.herdr is False
+
+    loop = threading.Thread(target=r._sync_loop, daemon=True)
+    loop.start()
+    try:
+        time.sleep(0.1)
+        assert passes == []
+        up.set()
+        _until(lambda: passes)
+        assert r.herdr is True
+        assert r.last_pass_at is not None
+        # The hub hears herdr is up without waiting for the next heartbeat.
+        assert any(b and b.get("herdr") is True for _m, _p, b in hub.seen)
+    finally:
+        r._stop.set()
+        loop.join(timeout=2)
+
+
 # ── asking the person at this machine ─────────────────────────────────────────
 
 
