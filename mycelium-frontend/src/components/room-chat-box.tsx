@@ -148,7 +148,7 @@ const SCHEDULED = "Scheduled.";
 
 /** The composer's text box metrics, shared by the textarea and the layer that
  *  colors its mentions, which must lay the text out identically. */
-const COMPOSER_TEXT = "px-3 pb-1 pt-2.5 text-body font-[430] leading-relaxed";
+const COMPOSER_TEXT = "px-4 pb-2 pt-3.5 text-body font-[430] leading-relaxed";
 
 /** How tall the composer grows before its text scrolls. */
 const COMPOSER_MAX_ROWS = 10;
@@ -1233,15 +1233,43 @@ export function RoomChatBox({
     </StatusLine>
   ) : null;
 
+  const sigilHints = COMPOSER_SIGILS.map(([sigil, label], i) => (
+    <span key={sigil}>
+      {i > 0 && " · "}
+      <Kbd size="xs" tone="muted">
+        {sigil}
+      </Kbd>{" "}
+      {label}
+    </span>
+  ));
+  const keyHints = (
+    <>
+      {sendKey === "mod-enter" ? (
+        <>
+          <KbdChord size="xs" tone="muted" chord="mod+Enter" /> send
+        </>
+      ) : (
+        <>
+          <Kbd size="xs" tone="muted">⇧+Enter</Kbd> newline
+        </>
+      )}
+      <KbdChord size="xs" tone="muted" action="palette.open" /> commands
+    </>
+  );
+
   // The strip paints no background of its own: it sits on the channel, a
   // thread's pane or a task's page, and should match each.
   return (
     <div
       ref={rootRef}
       data-tour="composer"
-      className={cn("@container flex-shrink-0", inline ? "pt-2" : "border-t border-border px-4 py-3", className)}
+      className={cn(
+        "@container flex-shrink-0",
+        inline ? "pt-2" : "border-t border-border px-5 pt-4 pb-2",
+        className,
+      )}
     >
-      <div className="relative">
+      <div className="group/composer relative">
         {/* Always here, so a screen reader announces the mention mode the
             moment `@!` or `@~` turns it on. */}
         <span aria-live="polite" data-testid="mention-mode-announce" className="sr-only">
@@ -1315,7 +1343,7 @@ export function RoomChatBox({
             where the first one did. */}
         <div
           className={cn(
-            "group/composer relative rounded-xl border border-border bg-surface transition-colors focus-within:border-border2 focus-within:bg-bg",
+            "relative rounded-2xl border border-border bg-surface transition-colors focus-within:border-border2 focus-within:bg-bg",
             dragging && "border-accent bg-accent-soft/30",
           )}
           onDragEnter={(e) => {
@@ -1378,7 +1406,7 @@ export function RoomChatBox({
               }}
               onSelect={(e) => setCursor(e.currentTarget.selectionStart ?? 0)}
               placeholder={placeholder}
-              minRows={1}
+              minRows={2}
               maxRows={COMPOSER_MAX_ROWS}
               onScrollsChange={setScrolls}
               className={cn(
@@ -1393,7 +1421,7 @@ export function RoomChatBox({
               disabled={sending}
             />
           </div>
-          <div className="flex items-center gap-2 px-1.5 pb-1.5">
+          <div className="flex items-center gap-2 px-2 pb-2">
             {/* Add what a message or a room holds, without knowing which verb
                 does it: files to the message, and in the room's own composer a
                 task or flow, a memory or a member. */}
@@ -1445,24 +1473,7 @@ export function RoomChatBox({
                 e.currentTarget.value = "";
               }}
             />
-            {/* What the composer answers to, said only while you're in it. The
-                sigils are typed, so they hold at every width; the keycaps name
-                keys a phone does not have, so they appear only when the box
-                is wide enough (measured against the composer, not the window:
-                it is this narrow on a phone and in a room with both rails open). */}
-            {mic.state === "off" ? (
-              <span className="min-w-0 truncate text-micro text-faint opacity-0 transition-opacity group-focus-within/composer:opacity-100">
-                {COMPOSER_SIGILS.map(([sigil, label], i) => (
-                  <span key={sigil}>
-                    {i > 0 && " · "}
-                    <Kbd size="xs" tone="muted">
-                      {sigil}
-                    </Kbd>{" "}
-                    {label}
-                  </span>
-                ))}
-              </span>
-            ) : (
+            {mic.state !== "off" && (
               // While the mic is on, the row says so, whether or not the box has focus.
               <span role="status" className="min-w-0 truncate text-micro text-accent">
                 {mic.state === "starting"
@@ -1473,18 +1484,6 @@ export function RoomChatBox({
               </span>
             )}
             <div className="ml-auto flex shrink-0 items-center gap-2">
-            <span className="hidden items-center gap-1.5 text-micro text-faint opacity-0 transition-opacity group-focus-within/composer:opacity-100 @[34rem]:flex">
-              {sendKey === "mod-enter" ? (
-                <>
-                  <KbdChord size="xs" tone="muted" chord="mod+Enter" /> send
-                </>
-              ) : (
-                <>
-                  <Kbd size="xs" tone="muted">⇧+Enter</Kbd> newline
-                </>
-              )}
-              <KbdChord size="xs" tone="muted" action="palette.open" /> commands
-            </span>
             {mic.available && <MicToggle state={mic.state} speaking={mic.speaking} onToggle={mic.toggle} />}
             <button
               type="button"
@@ -1503,6 +1502,19 @@ export function RoomChatBox({
             </button>
             </div>
           </div>
+        </div>
+        {/* What the composer answers to, under the box and only while you're
+            in it, so the box holds just the text and its buttons. It keeps its
+            line when hidden, so focusing the box moves nothing. The sigils are
+            typed, so they hold at every width; the keycaps name keys a phone
+            does not have, so they appear only when the composer is wide enough
+            (measured against the composer, not the window: it is this narrow
+            on a phone and in a room with both rails open). */}
+        <div
+          className="mt-1.5 flex items-center gap-3 px-2 text-micro text-faint opacity-0 transition-opacity group-focus-within/composer:opacity-100"
+        >
+          <span className="min-w-0 truncate">{sigilHints}</span>
+          <span className="ml-auto hidden shrink-0 items-center gap-1.5 @[34rem]:flex">{keyHints}</span>
         </div>
       </div>
       {starting && <IntentDialog roomName={roomName} initial="task" onClose={() => setStarting(false)} />}
