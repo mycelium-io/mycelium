@@ -3,6 +3,7 @@
 
 "use client";
 
+import { useEffect, useState } from "react";
 import { Activity, CalendarClock, Folder, ListChecks, MessagesSquare, type LucideIcon } from "lucide-react";
 import { KeyBadge } from "@/components/key-badge";
 import { KbdChord } from "@/components/ui/kbd";
@@ -31,9 +32,29 @@ export const VIEW_ICONS: Record<View, LucideIcon> = {
  * folder's contents in a file tree. The one in the view pane is marked; each
  * row names its key on hover (⌘1 to ⌘5 in the desktop app).
  */
+/** MOCK: `?nav=a|b|c` picks a take on the side nav. */
+export function useNavTake(): "a" | "b" | "c" | null {
+  const [take, setTake] = useState<"a" | "b" | "c" | null>(null);
+  useEffect(() => {
+    const t = new URLSearchParams(window.location.search).get("nav");
+    if (t === "a" || t === "b" || t === "c") setTake(t);
+  }, []);
+  return take;
+}
+
 export function RoomViewsList({ view, onView, channelCount }: RoomViewsNav) {
+  const take = useNavTake();
   return (
-    <nav aria-label="Room views" className="mb-1 flex flex-col">
+    <nav
+      aria-label="Room views"
+      className={cn(
+        "flex flex-col",
+        !take && "mb-1",
+        take === "a" && "mt-0.5 mb-2 gap-0.5",
+        take === "b" && "mt-0.5 mb-2 ml-[18px] gap-0.5 border-l border-border pl-2",
+        take === "c" && "mt-0.5 gap-0.5",
+      )}
+    >
       {ROOM_VIEWS.map(v => {
         const Icon = VIEW_ICONS[v];
         const current = v === view;
@@ -45,7 +66,10 @@ export function RoomViewsList({ view, onView, channelCount }: RoomViewsNav) {
             data-tour={`tab-${v}`}
             onClick={() => onView(v)}
             className={cn(
-              "group/view relative flex h-6 items-center gap-2 rounded pl-7 pr-1.5 text-left text-label transition-colors",
+              "group/view relative flex items-center gap-2 rounded pr-1.5 text-left text-label transition-colors",
+              !take && "h-6 pl-7",
+              (take === "a" || take === "c") && "h-7 gap-2.5 pl-9",
+              take === "b" && "h-7 gap-2.5 pl-2",
               current ? "bg-hairline text-text" : "text-muted-foreground hover:bg-hairline hover:text-text",
             )}
           >

@@ -50,7 +50,7 @@ import {
   type RoomFolder,
 } from "@/lib/room-folders";
 import { roomLevel, type RoomLevel } from "@/lib/notifications";
-import { RoomViewIcons, RoomViewsList, type RoomViewsNav } from "@/components/room-views-nav";
+import { RoomViewIcons, RoomViewsList, useNavTake, type RoomViewsNav } from "@/components/room-views-nav";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { usePrincipal } from "@/components/current-user";
 import {
@@ -116,6 +116,7 @@ interface Props {
 }
 
 export function RoomsSidebar({ activeRoom = null, collapsed = false, onCollapsedChange, roomViews }: Props) {
+  const take = useNavTake();
   const [query, setQuery] = useState("");
   const [scope, setScope] = useState<Scope>("all");
   const [showCreate, setShowCreate] = useState(false);
@@ -348,11 +349,14 @@ export function RoomsSidebar({ activeRoom = null, collapsed = false, onCollapsed
             onDragEnd={() => setDropTarget(null)}
             // With its views under it, the open room's view row is the one
             // marked, so the room's own row isn't marked twice.
-            className={`group flex h-7 items-center gap-2 rounded px-1.5 transition-colors ${
-              active && !roomViews ? "bg-hairline" : "hover:bg-hairline"
-            }`}
+            className={`group flex items-center rounded transition-colors ${
+              take ? "mb-0.5 h-8 gap-2.5 px-2" : "h-7 gap-2 px-1.5"
+            } ${active && !roomViews ? "bg-hairline" : "hover:bg-hairline"}`}
           >
-            <RoomAvatar name={room.name} className="size-[18px] rounded-[4px] text-[8px]">
+            <RoomAvatar
+              name={room.name}
+              className={take ? "size-5 rounded-[5px] text-[9px]" : "size-[18px] rounded-[4px] text-[8px]"}
+            >
               {i >= 0 && i < 9 && <KeyBadge chord={`alt+${i + 1}`} overlay />}
             </RoomAvatar>
             <span
@@ -403,10 +407,17 @@ export function RoomsSidebar({ activeRoom = null, collapsed = false, onCollapsed
   /** A room's row, and under the open room its views. */
   const rowWithViews = (room: Room, markPrivate: boolean) =>
     room.name === activeRoom && roomViews ? (
-      <Fragment key={room.name}>
-        {row(room, markPrivate)}
-        <RoomViewsList {...roomViews} />
-      </Fragment>
+      take === "c" ? (
+        <div key={room.name} className="my-1.5 rounded-lg border border-border bg-bg/60 p-1">
+          {row(room, markPrivate)}
+          <RoomViewsList {...roomViews} />
+        </div>
+      ) : (
+        <Fragment key={room.name}>
+          {row(room, markPrivate)}
+          <RoomViewsList {...roomViews} />
+        </Fragment>
+      )
     ) : (
       row(room, markPrivate)
     );
