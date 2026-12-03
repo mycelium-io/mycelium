@@ -35,10 +35,9 @@ const line = (keyLive = false) =>
   );
 
 describe("<SentToWorking />", () => {
-  it("says the member is working and interrupts it with the message just sent", async () => {
+  it("offers to interrupt the member with the message just sent", async () => {
     line();
-    expect(screen.getByText(/is working/)).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: /Interrupt/ }));
+    await userEvent.click(screen.getByRole("button", { name: /Interrupt @builder/ }));
     expect(interruptMention).toHaveBeenCalledWith("checkout", "m-1", "builder", "operator");
     expect(await screen.findByText(/Interrupted @builder/)).toBeInTheDocument();
   });
