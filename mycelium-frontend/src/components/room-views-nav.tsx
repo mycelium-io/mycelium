@@ -32,18 +32,21 @@ export const VIEW_ICONS: Record<View, LucideIcon> = {
  * folder's contents in a file tree. The one in the view pane is marked; each
  * row names its key on hover (⌘1 to ⌘5 in the desktop app).
  */
-/** MOCK: `?nav=a|b|c` picks a take on the side nav. */
-export function useNavTake(): "a" | "b" | "c" | null {
-  const [take, setTake] = useState<"a" | "b" | "c" | null>(null);
+type NavTake = "a" | "b" | "c" | "d" | "e" | "f";
+
+/** MOCK: `?nav=a…f` picks a take on the side nav. */
+export function useNavTake(): NavTake | null {
+  const [take, setTake] = useState<NavTake | null>(null);
   useEffect(() => {
     const t = new URLSearchParams(window.location.search).get("nav");
-    if (t === "a" || t === "b" || t === "c") setTake(t);
+    if (t && "abcdef".includes(t) && t.length === 1) setTake(t as NavTake);
   }, []);
   return take;
 }
 
 export function RoomViewsList({ view, onView, channelCount }: RoomViewsNav) {
-  const take = useNavTake();
+  const t = useNavTake();
+  const take = t === "a" || t === "b" || t === "c" ? t : null;
   return (
     <nav
       aria-label="Room views"

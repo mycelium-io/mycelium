@@ -40,7 +40,8 @@ import { useCollapsibleRail } from "@/lib/use-collapsible-rail";
 import { useSheetLayout } from "@/lib/use-viewport";
 import { RailSheet } from "@/components/rail-sheet";
 import { useKeyAction } from "@/components/keymap-provider";
-import type { RoomViewsNav } from "@/components/room-views-nav";
+import { useNavTake, type RoomViewsNav } from "@/components/room-views-nav";
+import { RoomViewTabs } from "@/components/nav-takes";
 
 interface Props {
   /** The open room (highlights its sidebar row); null on the home view. */
@@ -155,6 +156,7 @@ export function AppShell({
   roomViews,
   children,
 }: Props) {
+  const navTake = useNavTake();
   // Where you are, after the hub in the title bar: what the page names itself,
   // else the room it belongs to, else its title.
   const crumb =
@@ -290,6 +292,7 @@ export function AppShell({
                 minSize={WORKSPACE_PANEL.min}
                 className="flex min-w-0 flex-col"
               >
+                {navTake === "e" && roomViews && <RoomViewTabs {...roomViews} />}
                 <div className="flex min-h-0 flex-1 flex-col overflow-hidden">{children}</div>
               </ResizablePanel>
             </ResizablePanelGroup>
