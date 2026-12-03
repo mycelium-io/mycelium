@@ -1250,20 +1250,19 @@ export function RoomChatBox({
         {/* Over the box, nearest it last: what the word being typed can be,
             the command's signature with that argument lit, then what the
             last command said. None of it moves the box. */}
-        {/* After a plain `@` went to someone working: on the right, clear of
-            the stack on the left, and gone once the person starts the next one. */}
-        {toWorking && !(showCandidates || parsed || summon || status || shownGroup || bigSend) && (
-          <div className="pointer-events-none absolute bottom-full right-0 z-20 mb-5 flex max-w-full justify-end">
-            <div className="pointer-events-auto min-w-0">
-              <SentToWorking
-                roomName={roomName}
-                messageId={toWorking.messageId}
-                handles={toWorking.handles}
-                me={principal.trim() || "user"}
-                onDone={dismissToWorking}
-                keyLive={!content.trim()}
-              />
-            </div>
+        {/* After a plain `@` went to someone working: its own row over the
+            box, on the right. It takes room rather than floating, so the
+            "is working" line above it and the stack over it never cover it. */}
+        {toWorking && (
+          <div className="mb-2 flex min-w-0 justify-end">
+            <SentToWorking
+              roomName={roomName}
+              messageId={toWorking.messageId}
+              handles={toWorking.handles}
+              me={principal.trim() || "user"}
+              onDone={dismissToWorking}
+              keyLive={!content.trim()}
+            />
           </div>
         )}
         {(showCandidates || parsed || summon || status || shownGroup || bigSend) && (

@@ -20,7 +20,6 @@ import { Loader2, X, Zap } from "lucide-react";
 import { KbdChord } from "@/components/ui/kbd";
 import { useKeyAction } from "@/components/keymap-provider";
 import { interruptMention } from "@/lib/api";
-import { WorkingDot } from "@/components/composer-hints";
 
 /** How long the line after sending stays, unless the pointer is on it. */
 export const SENT_TO_WORKING_MS = 8_000;
@@ -90,7 +89,6 @@ export function SentToWorking({
             <span className="truncate text-red">{error}</span>
           ) : (
             <span className="inline-flex min-w-0 items-center gap-1.5">
-              <WorkingDot />
               <span className="truncate">
                 <span className="text-text">{names}</span> {handles.length > 1 ? "are" : "is"} working
               </span>
