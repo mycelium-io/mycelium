@@ -8,6 +8,8 @@ import { ArrowUpRight, Braces, Check, Code, Copy, CornerDownLeft, Download, File
 import { copyText } from "@/lib/clipboard";
 import { highlightJson } from "@/lib/json-highlight";
 import { MarkdownContent } from "@/components/markdown-content";
+import { MemoryPageView } from "@/components/memory-page-view";
+import { viewOf } from "@/lib/view-page";
 import { Expandable } from "@/components/ui/expandable";
 import { fetchMemoryLinks, type MemoryLink } from "@/lib/api";
 import { isJsonRawText, prettyPrintJsonRawText } from "@/lib/json-text";
@@ -30,6 +32,8 @@ export interface MemoryLike {
   updated_at?: string;
   file_path?: string;
   tags?: string[];
+  /** Frontmatter the store doesn't own; `view: html` makes the memory a page. */
+  meta?: Record<string, unknown> | null;
 }
 
 function formatValue(v: unknown): string {
@@ -303,6 +307,8 @@ export function MemoryDetail({
   const shownBody = !raw && renderedBody ? renderedBody : text;
   const displayText = !raw && title ? withoutTitle(shownBody, title) : shownBody;
   const rawIsJson = useMemo(() => isJsonRawText(text), [text]);
+  // A `view: html` memory renders as its page; Raw still shows the markdown.
+  const page = useMemo(() => viewOf(memory.meta, text), [memory.meta, text]);
   // jsonView only means anything in raw mode.
   const effectiveJsonView = raw && jsonView;
   const rawDisplay =
@@ -483,6 +489,19 @@ export function MemoryDetail({
             <pre className="overflow-x-auto rounded-lg border border-border bg-surface p-3 font-mono text-micro leading-relaxed text-text whitespace-pre-wrap break-words">
               {effectiveJsonView ? highlightJson(rawDisplay) : rawDisplay}
             </pre>
+          ) : page ? (
+            <>
+              {page.description && (
+                <MarkdownContent
+                  className="contrast mb-3 text-body leading-relaxed text-muted-foreground"
+                  onLinkClick={onNavigate}
+                  brokenLinks={broken}
+                >
+                  {page.description}
+                </MarkdownContent>
+              )}
+              <MemoryPageView memory={memory} spec={page} roomName={roomName} onNavigate={onNavigate} />
+            </>
           ) : (
             <MarkdownContent
               className={`contrast leading-relaxed ${variant === "page" ? "text-body max-w-prose" : "text-body"}`}

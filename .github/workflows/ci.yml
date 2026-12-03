@@ -459,6 +459,35 @@ jobs:
         working-directory: mycelium-frontend
         run: npx vitest run --shard=2/2
 
+  test-page-frame:
+    # A memory's page runs in a sandboxed frame; jsdom enforces neither the
+    # sandbox nor the CSP, so these run in a real headless Chromium.
+    name: Page frame rules (Chromium)
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: mycelium-frontend/package-lock.json
+
+      - name: Install dependencies
+        working-directory: mycelium-frontend
+        run: npm ci --no-audit --no-fund
+
+      - name: Install headless Chromium
+        working-directory: mycelium-frontend
+        run: npx playwright install --only-shell chromium
+
+      - name: Page frame tests
+        working-directory: mycelium-frontend
+        run: npm run test:frame
+
   build-frontend-image:
     name: Frontend docker build
     needs: changes
@@ -559,6 +588,7 @@ jobs:
       - build-frontend
       - test-frontend-1
       - test-frontend-2
+      - test-page-frame
       - build-frontend-image
     permissions:
       contents: read

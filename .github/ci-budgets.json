@@ -36,6 +36,7 @@
     "Frontend typecheck + lint + build": 150,
     "Frontend tests (vitest 1/2)": 180,
     "Frontend tests (vitest 2/2)": 180,
+    "Page frame rules (Chromium)": 150,
     "Frontend docker build": 300,
     "CI timing": 60
   }
