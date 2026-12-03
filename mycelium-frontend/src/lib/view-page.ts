@@ -21,6 +21,14 @@ export const VIEW_LIBRARIES = {
   d3: ["d3"],
   preact: ["preact"],
   tailwind: ["tailwind"],
+  "vega-lite": ["vega", "vega-lite", "vega-embed", "vega-interpreter"],
+  cytoscape: ["cytoscape"],
+  lucide: ["lucide"],
+  katex: ["katex"],
+  marked: ["marked"],
+  prism: ["prism", "prism-python", "prism-bash", "prism-json", "prism-typescript", "prism-yaml", "prism-diff", "prism-sql"],
+  papaparse: ["papaparse"],
+  "date-fns": ["date-fns"],
 } as const;
 
 export type ViewLibrary = keyof typeof VIEW_LIBRARIES;
@@ -190,6 +198,80 @@ function mermaidSetup(theme: ViewTheme): string {
   return `mermaid.initialize({ startOnLoad: true, securityLevel: "strict", theme: "base", themeVariables: ${JSON.stringify(vars)} });`;
 }
 
+/** Vega-Lite drawn in the app's colors, with Vega's expression interpreter in
+ *  place of the code it would otherwise compile with `new Function`, which the
+ *  page's CSP refuses. No actions menu: it only links out. */
+function vegaSetup(theme: ViewTheme): string {
+  const c = theme.colors;
+  const muted = c["muted-foreground"];
+  const config = {
+    background: "transparent",
+    font: theme.fonts.sans,
+    view: { stroke: null },
+    axis: { labelColor: muted, titleColor: c.text, domainColor: c.border, gridColor: c.border, tickColor: c.border },
+    legend: { labelColor: muted, titleColor: c.text },
+    title: { color: c.text },
+    mark: { color: c.accent },
+    range: { category: [c.accent, c.yellow, c.green, c.red, muted].filter(Boolean) },
+  };
+  return `(() => {
+  const embed = window.vegaEmbed;
+  const config = ${JSON.stringify(config)};
+  window.vegaEmbed = (el, spec, opts = {}) => embed(el, spec, {
+    actions: false, renderer: "svg", ...opts, ast: true, expr: vega.expressionInterpreter,
+    config: { ...config, ...(opts.config || {}) },
+  });
+})();`;
+}
+
+/** KaTeX writes MathML, which the browser draws with its own fonts: its HTML
+ *  output needs font files the page can't load. */
+const KATEX_SETUP = `(() => {
+  const render = katex.render, toString = katex.renderToString;
+  const defaults = { output: "mathml", throwOnError: false };
+  katex.render = (tex, el, opts) => render(tex, el, { ...defaults, ...opts });
+  katex.renderToString = (tex, opts) => toString(tex, { ...defaults, ...opts });
+})();`;
+
+/** Lucide's icons, all of them, with no need to pass them in. */
+const LUCIDE_SETUP = `(() => {
+  const create = lucide.createIcons;
+  lucide.createIcons = (opts = {}) => create({ icons: lucide.icons, ...opts });
+})();`;
+
+/** Prism's code colors, from the app's tokens. */
+const PRISM_STYLE = `
+pre[class*="language-"] { background: var(--color-surface); padding: .75em 1em; border-radius: 6px; overflow: auto; }
+code[class*="language-"], pre[class*="language-"] { font-family: var(--font-mono); font-size: 12.5px; color: var(--color-text); }
+.token.comment, .token.prolog, .token.doctype { color: var(--color-faint); }
+.token.keyword, .token.boolean, .token.atrule, .token.important { color: var(--color-accent); }
+.token.string, .token.char, .token.inserted, .token.attr-value { color: var(--color-green); }
+.token.number, .token.constant, .token.symbol { color: var(--color-yellow); }
+.token.function, .token.class-name { color: var(--color-text); font-weight: 600; }
+.token.operator, .token.punctuation { color: var(--color-muted-foreground); }
+.token.deleted, .token.regex { color: var(--color-red); }
+.token.tag, .token.property, .token.selector { color: var(--color-accent); }`;
+
+/**
+ * Vega's expression interpreter ships only as an ES module that imports three
+ * helpers from `vega-util`, which Vega's own bundle exposes. This makes it a
+ * classic script that reads them from `window.vega` and adds the interpreter
+ * there. It throws when either line has changed, so an upgrade fails here
+ * rather than quietly leaving Vega compiling code the CSP refuses.
+ */
+export function classicVegaInterpreter(source: string): string {
+  const imports = /^import \{ ([\w, ]+) \} from 'vega-util';$/m;
+  const exported = /^export \{ expression as expressionInterpreter \};$/m;
+  const names = imports.exec(source)?.[1];
+  if (!names || !exported.test(source)) {
+    throw new Error("vega-interpreter's module lines changed; update classicVegaInterpreter");
+  }
+  const body = source
+    .replace(imports, `const { ${names} } = window.vega;`)
+    .replace(exported, "window.vega.expressionInterpreter = expression;");
+  return `(() => {\n${body}\n})();`;
+}
+
 /** Tailwind's utilities named after the app's tokens: `bg-surface`, `text-accent`. */
 function tailwindTheme(theme: ViewTheme): string {
   const lines = Object.keys(theme.colors).map((name) => `--color-${name}: var(--color-${name});`);
@@ -203,8 +285,12 @@ export function buildViewDocument(
   assets: Partial<Record<ViewAsset, string>>,
 ): string {
   const scripts = assetsFor(spec.uses)
-    .map((name) => assets[name])
-    .filter((source): source is string => typeof source === "string")
+    .map((name) => {
+      const source = assets[name];
+      if (typeof source !== "string") return null;
+      return name === "vega-interpreter" ? classicVegaInterpreter(source) : source;
+    })
+    .filter((source): source is string => source !== null)
     .map((source) => `<script>${scriptText(source)}</script>`);
   const setup: string[] = [];
   if (spec.uses.includes("mermaid")) setup.push(mermaidSetup(theme));
@@ -212,6 +298,9 @@ export function buildViewDocument(
     // The standalone build is an ES module; give classic scripts its exports.
     setup.push("window.preact = window.htmPreact;");
   }
+  if (spec.uses.includes("vega-lite")) setup.push(vegaSetup(theme));
+  if (spec.uses.includes("katex")) setup.push(KATEX_SETUP);
+  if (spec.uses.includes("lucide")) setup.push(LUCIDE_SETUP);
   return `<!doctype html>
 <html class="${theme.mode}" style="color-scheme: ${theme.mode}">
 <head>
@@ -225,6 +314,7 @@ html, body { margin: 0; background: transparent; color: var(--color-text); font-
 body { padding: 1px 0; }
 </style>
 ${spec.uses.includes("tailwind") ? `<style type="text/tailwindcss">${tailwindTheme(theme)}</style>` : ""}
+${spec.uses.includes("prism") ? `<style>${PRISM_STYLE}</style>` : ""}
 <script>${scriptText(helperSource(theme))}</script>
 ${scripts.join("\n")}
 ${setup.length ? `<script>${setup.join("\n")}</script>` : ""}

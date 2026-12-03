@@ -185,3 +185,110 @@ describe.each(names)("a view page in %s", (name) => {
     expect(popups, "no window opened").toEqual([]);
   });
 });
+
+/** A page that uses every library, each for something small, and reports. */
+const EVERY_LIBRARY = `
+<pre class="mermaid">flowchart LR
+  a --> b</pre>
+<div id="plot"></div><div id="vl"></div><div id="cy" style="width:200px;height:120px"></div>
+<i data-lucide="check"></i><div id="tex"></div>
+<pre><code class="language-python">def f(x): return x</code></pre>
+<div id="app"></div><div id="tw" class="bg-accent">tw</div>
+<script>
+window.addEventListener("load", async () => {
+  const out = {};
+  const t = async (name, fn) => { try { out[name] = String(await fn()); } catch (e) { out[name] = "error: " + e.message; } };
+  await t("plot", () => document.getElementById("plot").appendChild(Plot.barY([1, 2]).plot()).tagName);
+  await t("d3", () => d3.sum([1, 2, 3]));
+  await t("vega-lite", async () => {
+    await vegaEmbed("#vl", { data: { values: [{ a: "x", b: 1 }] }, transform: [{ calculate: "datum.b * 2", as: "c" }],
+      mark: "bar", encoding: { x: { field: "a" }, y: { field: "c", type: "quantitative" }, tooltip: { field: "c" } } });
+    return document.querySelector("#vl svg") ? "svg" : "none";
+  });
+  await t("cytoscape", () => cytoscape({ container: document.getElementById("cy"), headless: false,
+    elements: [{ data: { id: "a" } }, { data: { id: "b" } }, { data: { source: "a", target: "b" } }] }).nodes().length);
+  await t("lucide", () => { lucide.createIcons(); return document.querySelector("svg.lucide") ? "svg" : "none"; });
+  await t("katex", () => { katex.render("x^2", document.getElementById("tex")); return document.querySelector("#tex math") ? "math" : "none"; });
+  await t("marked", () => marked.parse("# hi").trim());
+  await t("prism", () => document.querySelector("code.language-python .token") ? "highlighted" : "none");
+  await t("papaparse", () => Papa.parse("a,b\\n1,2", { header: true }).data[0].b);
+  await t("date-fns", () => dateFns.format(new Date(2026, 0, 2), "yyyy-MM-dd"));
+  await t("preact", () => { preact.render(preact.html\`<b id="p">ok</b>\`, document.getElementById("app")); return document.getElementById("p").textContent; });
+  await new Promise((r) => setTimeout(r, 800));
+  await t("mermaid", () => document.querySelector(".mermaid svg") ? "svg" : "none");
+  await t("tailwind", () => getComputedStyle(document.getElementById("tw")).backgroundColor);
+  parent.postMessage({ type: "attack:done", out, violations: window.__violations }, "*");
+});
+</script>`;
+
+/** Every CSP refusal in the frame, from before any library runs. */
+const RECORD_VIOLATIONS = `<script>window.__violations = [];
+document.addEventListener("securitypolicyviolation", (e) => window.__violations.push(e.violatedDirective + " " + e.blockedURI));</script>`;
+
+describe.each(names)("every library in %s", (name) => {
+  let browser: Browser;
+  let beacon: Served;
+  let host: Served;
+  let result: { out: Record<string, string>; violations: string[] };
+
+  beforeAll(async () => {
+    const { readFileSync } = await import("node:fs");
+    const { fileURLToPath } = await import("node:url");
+    const { urlOf } = await import("./view-assets");
+    const { VIEW_LIBRARIES, assetsFor } = await import("./view-page");
+    const uses = Object.keys(VIEW_LIBRARIES) as (keyof typeof VIEW_LIBRARIES)[];
+    const assets = Object.fromEntries(assetsFor(uses).map((a) => [a, readFileSync(fileURLToPath(urlOf(a)), "utf8")]));
+    const theme = { ...THEME, colors: { ...THEME.colors, accent: "rgb(9, 106, 123)" } };
+    const doc = buildViewDocument({ html: EVERY_LIBRARY, uses }, theme, assets).replace(
+      /(<meta http-equiv="Content-Security-Policy"[^>]*>)/,
+      `$1${RECORD_VIOLATIONS}`,
+    );
+    browser = await BROWSERS[name].launch();
+    beacon = await serve((_req, res) => res.end("ok"));
+    host = await serve((req, res) => {
+      for (const { key, value } of PAGE_SECURITY_HEADERS) res.setHeader(key, value);
+      res.setHeader("Content-Type", "text/html");
+      res.end(
+        req.url === "/"
+          ? `<!doctype html><script>window.results = new Promise((ok) => addEventListener("message", (e) => { if (e.data && e.data.type === "attack:done") ok(e.data); }));</script>
+<iframe sandbox="${VIEW_SANDBOX}" style="width:800px;height:900px" srcdoc="${doc.replace(/&/g, "&amp;").replace(/"/g, "&quot;")}"></iframe>`
+          : "",
+      );
+    });
+    const page = await browser.newPage();
+    await page.goto(host.url + "/");
+    result = (await page.evaluate("window.results")) as typeof result;
+    await page.waitForTimeout(500);
+    if (process.env.VIEW_FRAME_REPORT) console.log(name, result);
+  }, 120_000);
+
+  afterAll(async () => {
+    await browser?.close();
+    await beacon?.close();
+    await host?.close();
+  });
+
+  it("each one works inside the frame", () => {
+    expect(result.out).toEqual({
+      plot: "svg",
+      d3: "6",
+      "vega-lite": "svg",
+      cytoscape: "2",
+      lucide: "svg",
+      katex: "math",
+      marked: "<h1>hi</h1>",
+      prism: "highlighted",
+      papaparse: "2",
+      "date-fns": "2026-01-02",
+      preact: "ok",
+      mermaid: "svg",
+      tailwind: "rgb(9, 106, 123)",
+    });
+  });
+
+  it("none of them asks for anything the frame refuses, or reaches the network", () => {
+    expect(result.violations).toEqual([]);
+    expect(host.hits.filter((h) => h !== "GET /")).toEqual([]);
+    expect(beacon.hits).toEqual([]);
+  });
+});

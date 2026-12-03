@@ -7,6 +7,7 @@ import {
   VIEW_SANDBOX,
   assetsFor,
   buildViewDocument,
+  classicVegaInterpreter,
   frameHeight,
   readViewMessage,
   viewOf,
@@ -97,6 +98,22 @@ describe("readViewMessage", () => {
     expect(readViewMessage({ type: "mycelium:size", height: "9999" })).toBeNull();
     expect(readViewMessage({ type: "mycelium:open", key: "" })).toBeNull();
     expect(readViewMessage({ type: "mycelium:write", key: "work/x" })).toBeNull();
+  });
+});
+
+describe("classicVegaInterpreter", () => {
+  it("makes the installed interpreter a classic script that adds itself to vega", async () => {
+    const { readFileSync } = await import("node:fs");
+    const path = await import("node:path");
+    const installed = path.resolve(__dirname, "../../node_modules/vega-interpreter/build/vega-interpreter.js");
+    const script = classicVegaInterpreter(readFileSync(installed, "utf8"));
+    expect(script).not.toMatch(/^\s*(import|export)\b/m);
+    expect(script).toContain("= window.vega;");
+    expect(script).toContain("window.vega.expressionInterpreter = expression;");
+  });
+
+  it("refuses a module whose lines have changed", () => {
+    expect(() => classicVegaInterpreter("import * as u from 'vega-util';")).toThrow(/changed/);
   });
 });
 

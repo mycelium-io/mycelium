@@ -32,20 +32,78 @@ change a page, start from `mycelium memory get views/release-flow --body`.
 ## What a page can't do
 
 The page runs in a sandboxed frame with no network: no `fetch`, no images or
-fonts from a URL, no forms, no popups, and it can't move the app. It can't
-read anything of the viewer's. Draw only from what it's given. To change
+fonts from a URL, no forms, no popups, and it can't move the app. It sees
+only what it's given: this memory and the memories it links to. To change
 something, do it with the CLI, as yourself.
 
 ## Libraries
 
 Name them in `uses`, separated by commas (`-m uses=plot,tailwind`). Only those
-load.
+load, and all of them work offline.
 
 - `mermaid`: diagrams. Every `<pre class="mermaid">` is drawn in the app's colors.
 - `plot`: Observable Plot, with D3 (`Plot`, `d3`).
 - `d3`: D3 alone (`d3`).
+- `vega-lite`: charts as a JSON spec (`vegaEmbed`), in the app's colors. Give
+  it data inline with `values`; a `url` can't load.
+- `cytoscape`: networks and graphs (`cytoscape`).
 - `preact`: Preact with `htm`, no build step (`preact.html`, `preact.render`, `preact.useState`, `preact.useEffect`).
 - `tailwind`: Tailwind classes, with the app's colors as `bg-surface`, `text-accent`, `border-border` and the like.
+- `lucide`: icons. Write `<i data-lucide="check"></i>`, then call `lucide.createIcons()`.
+- `katex`: math (`katex.render`), drawn as MathML.
+- `marked`: markdown to HTML (`marked.parse`).
+- `prism`: code highlighting in the app's colors, for `<code class="language-…">`:
+  JavaScript, TypeScript, Python, Bash, JSON, YAML, SQL, diff, HTML and CSS.
+- `papaparse`: CSV (`Papa.parse`).
+- `date-fns`: dates (`dateFns.format`, `dateFns.formatDistance` and the rest).
+
+```html
+<!-- vega-lite -->
+<div id="chart"></div>
+<script>
+  vegaEmbed("#chart", {
+    data: { values: [{ day: "Mon", n: 3 }, { day: "Tue", n: 5 }] },
+    mark: "line", encoding: { x: { field: "day" }, y: { field: "n", type: "quantitative" } },
+  });
+</script>
+
+<!-- cytoscape -->
+<div id="graph" style="height: 240px"></div>
+<script>
+  cytoscape({
+    container: document.getElementById("graph"),
+    elements: [{ data: { id: "api" } }, { data: { id: "web" } }, { data: { source: "web", target: "api" } }],
+    style: [{ selector: "node", style: { label: "data(id)", "background-color": mycelium.theme.colors.accent, color: mycelium.theme.colors.text } }],
+    layout: { name: "breadthfirst" },
+  });
+</script>
+
+<!-- lucide -->
+<p><i data-lucide="circle-check"></i> Shipped</p>
+<script>lucide.createIcons();</script>
+
+<!-- katex -->
+<p id="eq"></p>
+<script>katex.render("p_{99} = \\mu + 2.33\\,\\sigma", document.getElementById("eq"));</script>
+
+<!-- marked -->
+<div id="notes"></div>
+<script>document.getElementById("notes").innerHTML = marked.parse("**Done:** the retry path.");</script>
+
+<!-- prism -->
+<pre><code class="language-python">def retry(fn, times=3):
+    return fn()</code></pre>
+
+<!-- papaparse -->
+<script>
+  const rows = Papa.parse("team,open\nweb,4\napi,2", { header: true }).data;
+</script>
+
+<!-- date-fns -->
+<script>
+  const when = dateFns.formatDistance(new Date("2026-12-01"), new Date(), { addSuffix: true });
+</script>
+```
 
 ## The `mycelium` helper
 
