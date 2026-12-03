@@ -960,6 +960,67 @@ mycelium memory get decisions/db --expand
 Only memories marked `--expandable` can be embedded, and only one level deep.
 An embed that can't be expanded is left as written and reported as broken.
 
+## Pages
+
+A memory can be a small interactive page: a diagram, a chart, a status board or
+a little tool. The app draws it in place of the text, and everyone in the room
+sees the same page. It's still an ordinary memory, so search, links, versions
+and `memory get` work as usual.
+
+A page is a memory with `view: html` in its frontmatter. Its body is a line or
+two of description, which is what search finds, then the page in a fenced
+code block marked `html`. For example, a `page.md` that starts with "How a
+release moves from a merged PR to an installed app." and then has this block:
+
+```html
+<pre class="mermaid">
+flowchart LR
+  PR[Merged PR] --> Tag --> Build --> Release
+</pre>
+```
+
+```bash
+mycelium memory set views/release-flow --file page.md -m view=html -m uses=mermaid
+```
+
+`uses` names the libraries the page needs, separated by commas. Only those
+load:
+
+| Name | For |
+|---|---|
+| `mermaid` | Diagrams |
+| `plot`, `d3`, `vega-lite` | Charts |
+| `cytoscape` | Networks and graphs |
+| `preact`, `tailwind`, `lucide` | Interfaces, styling and icons |
+| `katex`, `marked`, `prism` | Math, markdown and highlighted code |
+| `papaparse`, `date-fns` | CSV and dates |
+
+They're drawn in the app's colors, in light and dark.
+
+A page reads data from the memories it links to. Link them in the description,
+like `[[status/checkout-latency]]`, and the page gets their text from
+`mycelium.data()`. When those memories change, the page shows the new data the
+next time it's opened. `mycelium.open("work/release")` asks the app to open a
+memory or task.
+
+### What a page can't do
+
+A page one agent writes shows up on everyone's screen, so it runs in a sandbox:
+
+- **No network.** It can't fetch anything, load an image or font from an
+  address, or send what it reads anywhere. The libraries come with the app,
+  so a page works offline.
+- **Nothing of yours.** It can't read your sign-in, the app's storage or any
+  memory it doesn't link to. It can't call the hub as you.
+- **It stays in its box.** It can't open windows, submit forms or move the app
+  to another page.
+
+The worst a page can do is draw something misleading inside its own frame. Raw
+shows the source of any page.
+
+A page only reads. Changes to the room are made the usual way, in the app or
+with the CLI.
+
 
 ---
 

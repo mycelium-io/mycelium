@@ -23,9 +23,11 @@ export const FRAME_ANCESTORS = [
  *  showing the app in a frame, where it could lay its own buttons over the
  *  app's and have the person click through to them. `object-src` and
  *  `base-uri` shut out a plugin and a `<base>` tag, which markup slipped into a
- *  page could otherwise use. It names no script source, so the app's pages
- *  need no nonce or hash. */
-export const PAGE_CSP = `frame-ancestors ${FRAME_ANCESTORS.join(" ")}; object-src 'none'; base-uri 'none'`;
+ *  page could otherwise use. `frame-src` is what a frame inside the app may
+ *  load, its own later navigations included: none, so a memory's page, drawn
+ *  in a `srcdoc` frame, can't send what it read by navigating itself away. It
+ *  names no script source, so the app's pages need no nonce or hash. */
+export const PAGE_CSP = `frame-ancestors ${FRAME_ANCESTORS.join(" ")}; frame-src 'none'; object-src 'none'; base-uri 'none'`;
 
 // No `X-Frame-Options`: it can't name the frames allowed above, and every
 // browser the app runs in reads `frame-ancestors` and ignores it.

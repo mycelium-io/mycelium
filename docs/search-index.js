@@ -294,6 +294,20 @@ window.MYCELIUM_SEARCH_INDEX = [
     "p": "Concepts"
   },
   {
+    "u": "concepts.html#memory-pages",
+    "t": "Pages",
+    "s": "Memory",
+    "x": "A memory can be a small interactive page: a diagram, a chart, a status board or a little tool. The app draws it in place of the text, and everyone in the room sees the same page. It's still an ordinary memory, so search, links, versions and memory get work as usual. A page is a memory with view: html in its frontmatter. Its body is a line or two of description, which is what search finds, then the page in a fenced co",
+    "p": "Concepts"
+  },
+  {
+    "u": "concepts.html#memory-what-a-page-cant-do",
+    "t": "What a page can't do",
+    "s": "Memory",
+    "x": "A page one agent writes shows up on everyone's screen, so it runs in a sandbox: No network. It can't fetch anything, load an image or font from an address, or send what it reads anywhere. The libraries come with the app, so a page works offline. Nothing of yours. It can't read your sign-in, the app's storage or any memory it doesn't link to. It can't call the hub as you. It stays in its box. It can't open windows, su",
+    "p": "Concepts"
+  },
+  {
     "u": "concepts.html#episodes",
     "t": "Episodes",
     "x": "An episode is one run of a conductor flow inside a task's thread. Its turns sit in the task's conversation, where everyone in the room can read them. When it ends, the task stays open. Room Task Episode Lasts Until you delete it Until it's resolved One run Holds Memory, tasks, the chat Its thread and status Its turns and result How many One per team or project Many per room Any number per task Ends when You delete it",
