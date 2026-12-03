@@ -1250,6 +1250,21 @@ export function RoomChatBox({
         {/* Over the box, nearest it last: what the word being typed can be,
             the command's signature with that argument lit, then what the
             last command said. None of it moves the box. */}
+        {/* After a plain `@` went to someone working: its own row over the
+            box, on the right. It takes room rather than floating, so the
+            "is working" line above it and the stack over it never cover it. */}
+        {toWorking && (
+          <div className="mb-2 flex min-w-0 justify-end">
+            <SentToWorking
+              roomName={roomName}
+              messageId={toWorking.messageId}
+              handles={toWorking.handles}
+              me={principal.trim() || "user"}
+              onDone={dismissToWorking}
+              keyLive={!content.trim()}
+            />
+          </div>
+        )}
         {(showCandidates || parsed || summon || status || shownGroup || bigSend) && (
         <div
           className={cn(
@@ -1456,21 +1471,7 @@ export function RoomChatBox({
                     : "Listening. What you say is added here; turn the mic off when you're done."}
               </span>
             )}
-            <div className="ml-auto flex min-w-0 shrink-0 items-center gap-2">
-            {/* After a plain `@` went to someone working, the offer to
-                interrupt them takes the hints' place beside send. */}
-            {toWorking ? (
-              <div className="min-w-0 max-w-[22rem]">
-                <SentToWorking
-                  roomName={roomName}
-                  messageId={toWorking.messageId}
-                  handles={toWorking.handles}
-                  me={principal.trim() || "user"}
-                  onDone={dismissToWorking}
-                  keyLive={!content.trim()}
-                />
-              </div>
-            ) : (
+            <div className="ml-auto flex shrink-0 items-center gap-2">
             <span className="hidden items-center gap-1.5 text-micro text-faint opacity-0 transition-opacity group-focus-within/composer:opacity-100 @[34rem]:flex">
               {sendKey === "mod-enter" ? (
                 <>
@@ -1483,7 +1484,6 @@ export function RoomChatBox({
               )}
               <KbdChord size="xs" tone="muted" action="palette.open" /> commands
             </span>
-            )}
             {mic.available && <MicToggle state={mic.state} speaking={mic.speaking} onToggle={mic.toggle} />}
             <button
               type="button"
