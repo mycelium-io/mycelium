@@ -404,11 +404,20 @@ const byTime = (a: Event, b: Event) => (Date.parse(a.at) || 0) - (Date.parse(b.a
  * A fresh read of the newest page, over what was drawn from the cache: the
  * page's copy of each event it has, and everything else kept (older pages read
  * back, and what arrived live since).
+ *
+ * A message already drawn keeps its row id: the id is the row's React key, and
+ * a new one would mount the row again and drop what the reader did to it, such
+ * as an open Show more. Every change in the room reads this page again.
  */
-function withFresh(existing: Event[], page: Event[]): Event[] {
+export function withFresh(existing: Event[], page: Event[]): Event[] {
   const keyOf = (e: Event) => e.messageId ?? e.id;
+  const drawn = new Map(existing.map((e) => [keyOf(e), e.id]));
   const fresh = new Set(page.map(keyOf));
-  return [...existing.filter((e) => !fresh.has(keyOf(e))), ...page].sort(byTime);
+  const kept = page.map((e) => {
+    const id = drawn.get(keyOf(e));
+    return id === undefined || id === e.id ? e : { ...e, id };
+  });
+  return [...existing.filter((e) => !fresh.has(keyOf(e))), ...kept].sort(byTime);
 }
 
 function mergePage(existing: Event[], page: Event[]): Event[] {
