@@ -225,3 +225,57 @@ describe("useFollowLatest", () => {
     expect(el.scrollTop).toBe(0);
   });
 });
+
+/** Draws `rows` into the region as stacked rows of the given heights (100px
+ *  unless named), laid out from the region's top, and sizes the region to them. */
+function draw(el: HTMLElement, box: { height: number; top: number }, rows: string[], tall: Record<string, number> = {}) {
+  el.replaceChildren();
+  el.getBoundingClientRect = () => ({ top: 0, bottom: 400 }) as DOMRect;
+  let y = 0;
+  for (const id of rows) {
+    const h = tall[id] ?? 100;
+    const at = y;
+    const row = document.createElement("div");
+    row.dataset.eventId = id;
+    row.getBoundingClientRect = () => ({ top: at - box.top, bottom: at + h - box.top }) as DOMRect;
+    el.appendChild(row);
+    y += h;
+  }
+  box.height = y;
+}
+
+describe("useFollowLatest scrolled up, as WebKit draws it (no scroll anchoring)", () => {
+  it("keeps the row being read in place when the oldest row drops off the top", () => {
+    const { el, box } = region(0);
+    draw(el, box, ids(10));
+    const { rerender } = follow(el, { rows: ids(10) });
+    // Reading m5, 20px down from its top.
+    scrollTo(el, 420);
+    // A full window: a new reply lands at the bottom and the oldest leaves the top.
+    draw(el, box, ids(10, 2));
+    rerender({ rows: ids(10, 2) });
+    expect(el.scrollTop).toBe(320);
+  });
+
+  it("keeps the row being read in place when a row above it changes height", () => {
+    const observers: (() => void)[] = [];
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(cb: () => void) {
+          observers.push(cb);
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    const { el, box } = region(0);
+    draw(el, box, ids(10));
+    follow(el, { rows: ids(10) });
+    scrollTo(el, 420);
+    // An image in m2 loads, 100px taller.
+    draw(el, box, ids(10), { m2: 200 });
+    act(() => observers.forEach((cb) => cb()));
+    expect(el.scrollTop).toBe(520);
+  });
+});
