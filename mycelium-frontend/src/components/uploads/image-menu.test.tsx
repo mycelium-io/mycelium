@@ -105,12 +105,14 @@ const menuOn = async (el: HTMLElement) => {
 };
 
 describe("the preview's right-click menu", () => {
-  it("offers Copy image, Copy link and Download on an image", async () => {
+  it("offers Copy image, Copy link, Copy path, Show in the file manager and Download on an image", async () => {
     render(<Opened set={[file("shot.png")]} />);
     const menu = await menuOn(screen.getByTestId("zoom-frame"));
     expect(within(menu).getAllByRole("menuitem").map((m) => m.textContent?.replace(/⌘C|Ctrl\+C/, "").trim())).toEqual([
       "Copy image",
       "Copy link",
+      "Copy path",
+      expect.stringMatching(/^Show in (Finder|Explorer|File Manager)$/),
       "Download",
     ]);
   });

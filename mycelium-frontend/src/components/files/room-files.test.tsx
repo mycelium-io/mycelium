@@ -164,12 +164,13 @@ describe("<RoomFiles />", () => {
       const menu = await screen.findByRole("menu");
       return within(menu).getAllByRole("menuitem").map((m) => m.textContent?.replace(/⌘C|Ctrl\+C/, "").trim());
     };
-    expect(await items("spec.pdf")).toEqual(["Copy link", "Download"]);
+    const fileItems = ["Copy path", expect.stringMatching(/^Show in /), "Download"];
+    expect(await items("spec.pdf")).toEqual(["Copy link", ...fileItems]);
     fireEvent.click(screen.getByText("Copy link"));
     await vi.waitFor(() => expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/api/rooms/r/uploads/spec.pdf/raw`));
     expect(await screen.findByText("Link copied")).toBeInTheDocument();
     fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
-    expect(await items("shot-1.png")).toEqual(["Copy image", "Copy link", "Download"]);
+    expect(await items("shot-1.png")).toEqual(["Copy image", "Copy link", ...fileItems]);
   });
 });
 

@@ -1,0 +1,97 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Mycelium Contributors
+
+// Copy path and Show in Finder, on a hub on this computer, on one elsewhere,
+// and outside the desktop app.
+
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { SWRConfig } from "swr";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { HubFileItems } from "@/components/hub-file-items";
+import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from "@/components/ui/context-menu";
+import { OUTSIDE_APP_HINT, REMOTE_HINT, uploadFile, type HubFile } from "@/lib/hub-files";
+
+const memory: HubFile = { kind: "memory", room: "checkout", key: "work/add-search" };
+const writeText = vi.fn<(text: string) => Promise<void>>(async () => {});
+
+function app(local: boolean) {
+  const invoke = vi.fn(async (cmd: string, args?: { file: HubFile }) => {
+    if (cmd === "hub_files") return { local, file_manager: "Finder" };
+    if (cmd === "hub_file_path") return `/Users/me/.mycelium/rooms/${args?.file.room}/work/add-search.md`;
+    if (cmd === "reveal_hub_file") return null;
+    throw new Error(`unexpected ${cmd}`);
+  });
+  vi.stubGlobal("__TAURI_INTERNALS__", { invoke });
+  return invoke;
+}
+
+async function openMenu() {
+  render(
+    <SWRConfig value={{ provider: () => new Map() }}>
+      <ContextMenu>
+        <ContextMenuTrigger>
+          <div>work/add-search</div>
+        </ContextMenuTrigger>
+        <ContextMenuContent>
+          <HubFileItems file={memory} />
+        </ContextMenuContent>
+      </ContextMenu>
+    </SWRConfig>,
+  );
+  fireEvent.contextMenu(screen.getByText("work/add-search"));
+  return screen.findByRole("menu");
+}
+
+beforeEach(() => {
+  writeText.mockClear();
+  Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
+});
+afterEach(() => vi.unstubAllGlobals());
+
+describe("Copy path and Show in Finder", () => {
+  it("copies the file's path and shows it in Finder on a hub on this computer", async () => {
+    const invoke = app(true);
+    await openMenu();
+    await waitFor(() => expect(screen.getByRole("menuitem", { name: "Show in Finder" })).not.toHaveAttribute("data-disabled"));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Copy path" }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith("/Users/me/.mycelium/rooms/checkout/work/add-search.md"));
+    expect(invoke).toHaveBeenCalledWith("hub_file_path", { file: memory });
+
+    fireEvent.contextMenu(screen.getByText("work/add-search"));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Show in Finder" }));
+    await waitFor(() => expect(invoke).toHaveBeenCalledWith("reveal_hub_file", { file: memory }));
+  });
+
+  it("disables both on a hub on another computer, and says why on hover", async () => {
+    const invoke = app(false);
+    await openMenu();
+    await waitFor(() => expect(invoke).toHaveBeenCalledWith("hub_files", undefined));
+    const copy = screen.getByRole("menuitem", { name: "Copy path" });
+    expect(copy).toHaveAttribute("data-disabled");
+    expect(screen.getByRole("menuitem", { name: "Show in Finder" })).toHaveAttribute("data-disabled");
+    await userEvent.hover(copy.parentElement as HTMLElement);
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(REMOTE_HINT);
+    expect(invoke).not.toHaveBeenCalledWith("hub_file_path", expect.anything());
+  });
+
+  it("disables both outside the desktop app", async () => {
+    await openMenu();
+    const copy = screen.getByRole("menuitem", { name: "Copy path" });
+    expect(copy).toHaveAttribute("data-disabled");
+    await userEvent.hover(copy.parentElement as HTMLElement);
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(OUTSIDE_APP_HINT);
+  });
+});
+
+describe("an upload's file", () => {
+  it("is named by the room in its address and its hash", () => {
+    expect(uploadFile({ url: "/api/rooms/check%20out/uploads/a.png/raw", sha256: "ab" })).toEqual({
+      kind: "upload",
+      room: "check out",
+      sha256: "ab",
+    });
+    expect(uploadFile({ url: "/somewhere/else", sha256: "ab" })).toBeNull();
+  });
+});

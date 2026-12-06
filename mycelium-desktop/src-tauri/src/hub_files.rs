@@ -1,0 +1,185 @@
+// SPDX-License-Identifier: Apache-2.0
+// Copyright 2026 Mycelium Contributors
+
+//! A hub file's place on this computer, for Copy path and Show in Finder.
+//!
+//! The page names a file by what it is (a room and a memory's key, or a room
+//! and an upload's hash), never by a path, and the app works the path out from
+//! the hub's data folder, which only the supervisor reports (`files_dir`, set
+//! when the hub's files are on this computer). A path is only ever given for a
+//! file that is there and inside that folder, so no name can reach outside it.
+
+use std::path::{Path, PathBuf};
+
+use serde::Deserialize;
+
+/// A file the hub keeps, as the page names it.
+#[derive(Debug, Deserialize)]
+#[serde(tag = "kind", rename_all = "lowercase")]
+pub enum HubFile {
+    /// A memory: `rooms/<room>/<key>.md`.
+    Memory { room: String, key: String },
+    /// An upload's stored bytes: `rooms/<room>/uploads/.blobs/<sha256>`.
+    Upload { room: String, sha256: String },
+}
+
+/// Why there's no path to give.
+pub const REMOTE: &str = "The hub is on another computer, so this file has no path here.";
+const MISSING: &str = "This file isn't on this computer's hub.";
+
+/// Each part of a room name or a memory key: a plain name, never empty, `.`
+/// or `..`, and nothing a path could read as a separator or a drive.
+fn plain(part: &str) -> bool {
+    !part.is_empty()
+        && part != "."
+        && part != ".."
+        && !part.contains(['\\', ':', '\0'])
+        && !part.starts_with('~')
+}
+
+fn relative(file: &HubFile) -> Option<PathBuf> {
+    match file {
+        HubFile::Memory { room, key } => {
+            let key = key.trim_end_matches(".md");
+            if !plain(room) || room.contains('/') || !key.split('/').all(plain) {
+                return None;
+            }
+            let mut path = PathBuf::from("rooms").join(room);
+            for part in key.split('/') {
+                path.push(part);
+            }
+            path.set_file_name(format!("{}.md", path.file_name()?.to_string_lossy()));
+            Some(path)
+        }
+        HubFile::Upload { room, sha256 } => {
+            let hex = sha256.len() == 64 && sha256.bytes().all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase());
+            if !plain(room) || room.contains('/') || !hex {
+                return None;
+            }
+            Some(PathBuf::from("rooms").join(room).join("uploads").join(".blobs").join(sha256))
+        }
+    }
+}
+
+/// The file's path on this computer: inside `files_dir` once every link is
+/// followed, and there. `files_dir` is `None` when the hub's files aren't here.
+pub fn resolve(files_dir: Option<&Path>, file: &HubFile) -> Result<PathBuf, String> {
+    let root = files_dir.ok_or(REMOTE)?;
+    let rel = relative(file).ok_or(MISSING)?;
+    let root = root.canonicalize().map_err(|_| MISSING)?;
+    let path = root.join(rel).canonicalize().map_err(|_| MISSING)?;
+    if !path.starts_with(&root) || !path.is_file() {
+        return Err(MISSING.into());
+    }
+    Ok(path)
+}
+
+/// What the file manager is called here, for the action's name.
+pub fn file_manager() -> &'static str {
+    if cfg!(target_os = "macos") {
+        "Finder"
+    } else if cfg!(windows) {
+        "Explorer"
+    } else {
+        "File Manager"
+    }
+}
+
+/// Show `path` in the file manager, selected where the platform can.
+pub fn reveal(path: &Path) -> std::io::Result<()> {
+    #[cfg(target_os = "macos")]
+    {
+        crate::paths::command("open").arg("-R").arg(path).spawn().map(|_| ())
+    }
+    #[cfg(windows)]
+    {
+        let mut select = std::ffi::OsString::from("/select,");
+        select.push(path);
+        crate::paths::command("explorer").arg(select).spawn().map(|_| ())
+    }
+    #[cfg(not(any(target_os = "macos", windows)))]
+    {
+        // Most Linux file managers can't be told to select a file; open its folder.
+        crate::paths::open(path.parent().unwrap_or(path).as_os_str())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::fs;
+
+    /// A fresh folder of its own, under the system's temporary folder.
+    fn tempdir(name: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!(
+            "mycelium-hub-files-{name}-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()
+        ));
+        fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    /// A hub's data folder with one memory and one upload in a room.
+    fn hub() -> PathBuf {
+        let root = tempdir("hub").join("data");
+        fs::create_dir_all(root.join("rooms/checkout/work")).unwrap();
+        fs::write(root.join("rooms/checkout/work/add-search.md"), "x").unwrap();
+        fs::create_dir_all(root.join("rooms/checkout/uploads/.blobs")).unwrap();
+        fs::write(root.join("rooms/checkout/uploads/.blobs").join("a".repeat(64)), "x").unwrap();
+        root
+    }
+
+    fn memory(room: &str, key: &str) -> HubFile {
+        HubFile::Memory { room: room.into(), key: key.into() }
+    }
+
+    #[test]
+    fn a_memory_and_an_upload_on_a_local_hub_have_their_paths() {
+        let root = hub();
+        let real = root.canonicalize().unwrap();
+        assert_eq!(
+            resolve(Some(&root), &memory("checkout", "work/add-search")).unwrap(),
+            real.join("rooms/checkout/work/add-search.md")
+        );
+        let upload = HubFile::Upload { room: "checkout".into(), sha256: "a".repeat(64) };
+        assert_eq!(
+            resolve(Some(&root), &upload).unwrap(),
+            real.join("rooms/checkout/uploads/.blobs").join("a".repeat(64))
+        );
+    }
+
+    #[test]
+    fn a_remote_hub_gives_no_path_and_says_why() {
+        assert_eq!(resolve(None, &memory("checkout", "work/add-search")).unwrap_err(), REMOTE);
+    }
+
+    #[test]
+    fn no_name_reaches_outside_the_data_folder() {
+        let root = hub();
+        fs::write(root.parent().unwrap().join("secret.md"), "x").ok();
+        for (room, key) in [
+            ("checkout", "../../secret"),
+            ("..", "secret"),
+            ("checkout", "/etc/passwd"),
+            ("checkout", "work\\..\\..\\secret"),
+            ("checkout", "~/secret"),
+            ("checkout/../..", "secret"),
+            ("checkout", "work/missing"),
+        ] {
+            assert!(resolve(Some(&root), &memory(room, key)).is_err(), "{room} {key}");
+        }
+        let bad = HubFile::Upload { room: "checkout".into(), sha256: "../../secret".into() };
+        assert!(resolve(Some(&root), &bad).is_err());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_link_out_of_the_data_folder_is_refused() {
+        let root = hub();
+        let outside = tempdir("outside");
+        fs::write(outside.join("elsewhere.md"), "x").unwrap();
+        std::os::unix::fs::symlink(outside.join("elsewhere.md"), root.join("rooms/checkout/link.md")).unwrap();
+        assert!(resolve(Some(&root), &memory("checkout", "link")).is_err());
+    }
+}

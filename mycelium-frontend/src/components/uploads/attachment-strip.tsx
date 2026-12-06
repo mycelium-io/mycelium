@@ -13,6 +13,7 @@ import { useRoomUploads } from "@/lib/room-data";
 import { formatBytes, kindLabel, mediaUrl } from "@/lib/uploads";
 import { ModelPreview } from "@/components/uploads/model-preview";
 import { KindIcon } from "@/components/uploads/upload-preview";
+import { CopyNotice, FileMenu, useFileCopy } from "@/components/uploads/image-menu";
 
 /**
  * The files a message links, drawn under it: images as thumbnails, everything
@@ -34,6 +35,7 @@ export function AttachmentStrip({
   const { uploads, loading, recheck } = useRoomUploads(roomName);
   const byKey = new Map(uploads.map((u) => [u.key, u]));
   const gone = useConfirmedGone(keys, byKey, loading, recheck);
+  const copy = useFileCopy();
   if (!keys.length) return null;
 
   return (
@@ -62,14 +64,22 @@ export function AttachmentStrip({
             </span>
           );
         }
-        if (upload.kind === "image") {
-          return <ImageThumb key={key} upload={upload} onOpen={onOpen} />;
-        }
-        if (upload.kind === "model" && modelViewFor(upload.filename) === "viewer") {
-          return <ModelThumb key={key} upload={upload} onOpen={onOpen} />;
-        }
-        return <FileCard key={key} upload={upload} onOpen={onOpen} />;
+        const tile =
+          upload.kind === "image" ? (
+            <ImageThumb upload={upload} onOpen={onOpen} />
+          ) : upload.kind === "model" && modelViewFor(upload.filename) === "viewer" ? (
+            <ModelThumb upload={upload} onOpen={onOpen} />
+          ) : (
+            <FileCard upload={upload} onOpen={onOpen} />
+          );
+        // The same right-click menu as the file has in the Files pane.
+        return (
+          <FileMenu key={key} upload={upload} copy={copy}>
+            <div className="flex">{tile}</div>
+          </FileMenu>
+        );
       })}
+      <CopyNotice notice={copy.notice} className="self-center" />
     </div>
   );
 }

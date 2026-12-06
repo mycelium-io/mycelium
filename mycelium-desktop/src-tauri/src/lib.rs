@@ -14,6 +14,7 @@
 mod close;
 mod download;
 mod hub_check;
+mod hub_files;
 mod paths;
 mod session;
 mod settings;
@@ -1279,6 +1280,38 @@ fn links(app: AppHandle, webview: Webview) -> Result<Option<Value>, String> {
     Ok(app.state::<Supervisor>().links())
 }
 
+/// The data folder of the hub the app uses, when its files are on this
+/// computer (the supervisor's `files_dir`); `None` otherwise.
+fn files_dir(app: &AppHandle) -> Option<std::path::PathBuf> {
+    let status = app.state::<Supervisor>().status()?;
+    status.get("files_dir").and_then(Value::as_str).map(std::path::PathBuf::from)
+}
+
+/// Whether the hub's files are on this computer, and what its file manager is
+/// called, so the page can offer Copy path and Show in Finder, or say why not.
+#[tauri::command]
+fn hub_files(app: AppHandle, webview: Webview) -> Result<Value, String> {
+    own_ui_only(&app, &webview)?;
+    Ok(serde_json::json!({ "local": files_dir(&app).is_some(), "file_manager": hub_files::file_manager() }))
+}
+
+/// A hub file's path on this computer, named by room and key or hash; never
+/// one outside the hub's data folder, and none when the hub is elsewhere.
+#[tauri::command]
+fn hub_file_path(app: AppHandle, webview: Webview, file: hub_files::HubFile) -> Result<String, String> {
+    own_ui_only(&app, &webview)?;
+    let path = hub_files::resolve(files_dir(&app).as_deref(), &file)?;
+    Ok(path.to_string_lossy().into_owned())
+}
+
+/// Show a hub file in the file manager, under the same check as its path.
+#[tauri::command]
+fn reveal_hub_file(app: AppHandle, webview: Webview, file: hub_files::HubFile) -> Result<(), String> {
+    own_ui_only(&app, &webview)?;
+    let path = hub_files::resolve(files_dir(&app).as_deref(), &file)?;
+    hub_files::reveal(&path).map_err(|e| e.to_string())
+}
+
 /// Open this computer's config file (`~/.mycelium/config.toml`), where the
 /// widgets are, in the person's text editor.
 #[tauri::command]
@@ -1773,6 +1806,9 @@ pub fn run() {
             widgets,
             open_widgets_config,
             links,
+            hub_files,
+            hub_file_path,
+            reveal_hub_file,
             start,
             update_progress,
             update_retry,

@@ -970,7 +970,21 @@ class Supervisor:
             "existing_hub": self.adopted_hub,
             # A herdr server from before the app was updated.
             "stale_herdr": self.stale_herdr,
+            # Where the hub's files are on this computer, for Copy path and
+            # Show in Finder; null when they aren't here.
+            "files_dir": self.files_dir(),
         }
+
+    def files_dir(self) -> str | None:
+        """The data folder of the hub the app uses, when its files are on this
+        computer: the hub the app started, or one it found on its port that
+        writes to the app's own data folder. ``None`` in client mode, and for a
+        hub here that writes somewhere else, since the app can't tell where."""
+        if self.mode != "hub":
+            return None
+        if self.adopted_hub is not None and not self.adopted_hub.get("same_store"):
+            return None
+        return str(self.data_dir())
 
     def _publish(self) -> None:
         status = self.status()
