@@ -39,6 +39,7 @@ const deleteUpload = vi.fn<(room: string, name: string) => Promise<void>>(async 
 
 vi.mock("@/lib/room-data", () => ({
   useRoomUploads: () => ({ uploads: FILES, loading: false, refresh, accepted: [], max_bytes: 0, total: FILES.length }),
+  useRoomAgents: () => ({ agents: [{ handle: "builder" }], loading: false, refresh }),
 }));
 vi.mock("@/lib/api", async (importActual) => ({
   ...(await importActual<typeof import("@/lib/api")>()),
@@ -118,8 +119,15 @@ describe("<RoomFiles />", () => {
     expect(handlers.onOpenMessage).toHaveBeenCalledWith("m1");
     await user.click(within(card("shot-2.png")).getByRole("button", { name: "In Fix settings" }));
     expect(handlers.onOpenThread).toHaveBeenCalledWith(THREAD);
-    await user.click(within(card("notes.pdf")).getByRole("button", { name: "Saved to memory" }));
-    expect(handlers.onOpenMemory).toHaveBeenCalledWith("uploads/notes.pdf");
+    // A file uploaded on its own, not with a message, has no link.
+    expect(within(card("notes.pdf")).queryByRole("button", { name: /^In / })).toBeNull();
+  });
+
+  it("shows each card's poster, time and size in full", () => {
+    renderFiles();
+    const card = screen.getByRole("button", { name: "Preview notes.pdf" }).closest("li")!;
+    expect(within(card).getByText("julia")).toBeInTheDocument();
+    expect(within(card).getByText(/·/)).toHaveTextContent(/\d.*·.*B$/);
   });
 
   it("deletes the selected files only after asking, naming how many", async () => {

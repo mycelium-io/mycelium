@@ -111,9 +111,9 @@ export function groupByDay(files: Upload[], now: Date = new Date()): DayGroup[] 
 }
 
 /** Where a file was posted, in words, for its card. */
-export function originLabel(u: Upload): string {
+export function originLabel(u: Upload): string | null {
   const o = u.posted_in;
-  if (!o) return "Saved to memory";
+  if (!o) return null;
   if (!o.episode) return "In the channel";
   return `In ${o.task_title || "a thread"}`;
 }
