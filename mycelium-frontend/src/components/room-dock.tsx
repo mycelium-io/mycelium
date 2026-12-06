@@ -27,6 +27,7 @@ import { RoomBoard } from "@/components/board/room-board";
 import { RoomSchedules } from "@/components/schedules/room-schedules";
 import { RoomStream } from "@/components/stream/room-stream";
 import { RoomFiles } from "@/components/files/room-files";
+import { RoomLinksMock } from "@/components/links/room-links-mock";
 import { RoomChatBox } from "@/components/room-chat-box";
 import { MemoryView, type GuardHandle } from "@/components/memory-view";
 import { ThreadView } from "@/components/thread-view";
@@ -128,6 +129,7 @@ const FIND_LABELS: Record<Exclude<View, "channel">, string> = {
   stream: "Find in the stream",
   board: "Find on the board",
   files: "Find in the files",
+  links: "Find in the links",
   schedules: "Find in the schedules",
 };
 
@@ -149,6 +151,8 @@ function OtherView({ view }: { view: Exclude<View, "channel"> }) {
           onOpenMessage={d.onOpenMessage}
           onOpenMemory={d.onOpenMemory}
         />
+      ) : view === "links" ? (
+        <RoomLinksMock />
       ) : view === "board" ? (
         <div className="h-full min-h-0">
           <RoomBoard roomName={d.roomName} onOpenThread={d.onOpenThread} onOpenMessage={d.onOpenMessage} />
