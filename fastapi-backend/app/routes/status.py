@@ -73,7 +73,10 @@ class UpstreamRead(BaseModel):
 
     origins: list[str] = Field(
         default_factory=list,
-        description="Board row ids whose text mentions this ref (plan:<id>, memory:<key>)",
+        description=(
+            "Where the room mentions this ref: board rows (plan:<id>, memory:<key>) and "
+            "messages (message:<id>, the id the room's history read gives it)"
+        ),
     )
 
 
@@ -89,7 +92,9 @@ class RoomStatusResponse(BaseModel):
     refs: list[UpstreamRead]
     rows: dict[str, list[str]] = Field(
         default_factory=dict,
-        description="Row id to the ref keys it mentions. A row may mention several.",
+        description=(
+            "Row or message id (an origin) to the ref keys it mentions. One may mention several."
+        ),
     )
     refreshing: bool = Field(
         default=False, description="A background refresh was kicked for stale or unknown refs"

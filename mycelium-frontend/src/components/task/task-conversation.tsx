@@ -26,6 +26,7 @@ import { CHAT_TYPES, parseEvent, type Event } from "@/lib/room-events";
 import { foldAnswers } from "@/lib/approvals";
 import { turnRuns } from "@/lib/conductor-line";
 import { FeedRow, lastChatSender, useFeedContext } from "@/components/messages/feed-row";
+import { useUpstreamByMessage } from "@/components/messages/upstream-chip";
 import type { ConversationRows } from "@/components/messages/use-follow-latest";
 import { Skeleton } from "@/components/ui/skeleton";
 import { NowProvider } from "@/lib/relative-time";
@@ -109,6 +110,7 @@ export function TaskConversation({
     useThreadMessages(roomName, episode);
   // A row's Reply and Quote fill this thread's composer, not the room's.
   const feed = useFeedContext(roomName, { onOpenMemory, episode });
+  const upstream = useUpstreamByMessage(roomName);
 
   // Hand the parent our refresh once it is stable, so its composer's onSent can
   // re-read this episode after a send.
@@ -243,6 +245,7 @@ export function TaskConversation({
                 prev={events[i - 1]}
                 ctx={feed}
                 turnMembers={turns.get(ev.id)}
+                upstream={ev.messageId ? upstream.get(ev.messageId) : undefined}
               />
             ))}
             <PendingMessageRows

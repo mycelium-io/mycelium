@@ -237,6 +237,9 @@ interface Props {
   /** The `scheme:id` links to draw, in place of the desktop app's own
    *  (`useLinks`); null draws none. */
   links?: Links | null;
+  /** What to draw just after a link out of the app: where the thing it points
+   *  at stands ("CI failing"), when that is known. */
+  linkStatus?: (href: string) => React.ReactNode;
 }
 
 /** What a line of `inline` markdown keeps; anything else unwraps to its text. */
@@ -293,6 +296,7 @@ export function MarkdownContent({
   imagesAsLinks,
   inline = false,
   links,
+  linkStatus,
 }: Props) {
   const marked = useHighlighter(highlight);
   const ownLinks = useLinks();
@@ -437,14 +441,17 @@ export function MarkdownContent({
       // A link out of the app opens beside it rather than replacing it; one
       // back into this hub (a room, a memory page) stays in place.
       return isExternalHref(href) ? (
-        <a href={href} target="_blank" rel="noopener noreferrer">
-          {processNode(children, false)}
-        </a>
+        <>
+          <a href={href} target="_blank" rel="noopener noreferrer">
+            {processNode(children, false)}
+          </a>
+          {href && linkStatus?.(href)}
+        </>
       ) : (
         <a href={href}>{processNode(children, false)}</a>
       );
     },
-    [processNode, onLinkClick, brokenLinks],
+    [processNode, onLinkClick, brokenLinks, linkStatus],
   );
 
   const Wrapper = inline ? "span" : "div";

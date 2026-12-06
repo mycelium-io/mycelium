@@ -14,19 +14,26 @@ normally rather than a per-row setting somebody has to remember.
 only thing that knows its own shapes. Teaching the hub about Jira ticket keys is
 adding a provider, not editing this file.
 
-**Origins are board row ids.** A ref is discovered *somewhere*, and the surface
-needs to put the answer on the row that mentioned it. The origin strings here are
-exactly the ids the two board projections already build (``plan:{task_id}``,
-``memory:{key}``), so a surface attaches an answer by matching an id it already
-has rather than re-parsing the text itself. One row can mention two pull
-requests, and one pull request can be mentioned by three rows; both are ordinary,
+**Origins are ids a surface already has.** A ref is discovered *somewhere*, and
+the surface needs to put the answer where it was mentioned. A row is
+``memory:{key}`` (or ``plan:{task_id}``), the ids the board projections build,
+and a message is ``message:{id}``, the id the room's history read gives it. So a
+surface attaches an answer by matching an id it already has rather than
+re-parsing the text itself. One row can mention two pull requests, and one pull
+request can be mentioned by three rows and a dozen messages; both are ordinary,
 so this is a many-to-many and neither side is collapsed here.
+
+**The whole room is read, within a window.** The rows, and every message in the
+channel and the threads from the last ``MESSAGE_WINDOW`` (at most
+``MESSAGE_LIMIT`` of them), so a pull request linked in the chat is followed as
+one on a row is.
 """
 
 from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
+from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING
 
 from app.services.filesystem import (
@@ -59,13 +66,15 @@ _CODE = re.compile(r"```.*?(?:```|\Z)|`[^`\n]*`", re.DOTALL)
 
 @dataclass(frozen=True, slots=True)
 class DiscoveredRefs:
-    """One external reference, and every row in the room that mentions it."""
+    """One external reference, and every row and message in the room that mentions it."""
 
     ref: Ref
     origins: tuple[str, ...] = field(default=())
 
 
-def discover(room_name: str, runtime: StatusRuntime) -> list[DiscoveredRefs]:
+def discover(
+    room_name: str, runtime: StatusRuntime, now: datetime | None = None
+) -> list[DiscoveredRefs]:
     """Every ref the room's text mentions, each with the row ids that mention it.
 
     Ordered by first appearance so a caller that truncates keeps the plan's own
@@ -99,32 +108,74 @@ def discover(room_name: str, runtime: StatusRuntime) -> list[DiscoveredRefs]:
             if episode:
                 threads[str(episode)] = key
 
-    # A row's own thread links it too: the PR is usually announced there
-    # ("PR is up: …"), and nobody should have to copy it into the body.
-    # Code in a message is left out; the row's own text is read whole.
-    for episode, text in _thread_text(room_name, threads):
-        note(_CODE.sub(" ", text), f"memory:{threads[episode]}")
+    # Everything said in the room links too: the channel, and every thread. A
+    # message is its own origin, so its answer can be shown where it was said,
+    # and a message in a row's thread is the row's as well: the PR is usually
+    # announced there ("PR is up: …"), and nobody should have to copy it into
+    # the body. Code in a message is left out; the row's own text is read whole.
+    for said in _messages(room_name, now):
+        text = _CODE.sub(" ", said.text)
+        row = threads.get(said.episode) if said.episode else None
+        if row is not None:
+            note(text, f"memory:{row}")
+        note(text, f"{MESSAGE_ORIGIN}{said.id}")
 
     return [DiscoveredRefs(ref=ref, origins=tuple(found[ref])) for ref in order]
 
 
-def _thread_text(room_name: str, threads: dict[str, str]) -> list[tuple[str, str]]:
-    """What was said in each of ``threads``, as ``(episode, text)``, from the
-    room's transcript. Empty when the room has no channel up (a test, or a hub
-    still starting); the rows' own text is still discovered."""
-    if not threads:
-        return []
-    from app.services.persister import _conversational_text, record_episode
+#: A message as an origin: ``message:<id>``, the id the room's history read
+#: gives it, so the app finds it on a message it already has.
+MESSAGE_ORIGIN = "message:"
+
+#: How far back the room's messages are read on each pass: the newest ones, no
+#: older than this and no more of them than ``MESSAGE_LIMIT``. A link from
+#: months ago is one nobody is waiting on, and every pass (the minute's sweep,
+#: each board read) stays a bounded read of the transcript held in memory.
+MESSAGE_WINDOW = timedelta(days=30)
+MESSAGE_LIMIT = 5000
+
+
+@dataclass(frozen=True, slots=True)
+class _Said:
+    id: str
+    episode: str | None
+    text: str
+
+
+def _messages(room_name: str, now: datetime | None = None) -> list[_Said]:
+    """What was said in the room recently, newest last: its channel and every
+    thread, within ``MESSAGE_WINDOW`` and ``MESSAGE_LIMIT``. Empty when the room
+    has no channel up (a test, or a hub still starting); the rows' own text is
+    still discovered."""
+    from app.services import message_format
+    from app.services.persister import _conversational_text, read_id, record_episode
     from app.services.room_channels import manager
 
     managed = manager.get(room_name)
     if managed is None or managed.persister is None:
         return []
-    said: list[tuple[str, str]] = []
-    for record in managed.persister.log.records:
+    since = (now or datetime.now(UTC)) - MESSAGE_WINDOW
+    said: list[_Said] = []
+    for record in reversed(managed.persister.log.records):
+        if len(said) >= MESSAGE_LIMIT:
+            break
+        at = _recorded_at(record.recorded_at)
+        if at is not None and at < since:
+            break
+        text = _conversational_text(record.content)
+        if not text:
+            continue
         episode = record_episode(record)
-        if episode in threads:
-            text = _conversational_text(record.content)
-            if text:
-                said.append((episode, text))
+        if message_format.is_live_episode(room_name, episode):
+            episode = None
+        said.append(_Said(id=str(read_id(record)), episode=episode, text=text))
+    said.reverse()
     return said
+
+
+def _recorded_at(raw: str | None) -> datetime | None:
+    try:
+        at = datetime.fromisoformat((raw or "").replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return at if at.tzinfo else at.replace(tzinfo=UTC)
