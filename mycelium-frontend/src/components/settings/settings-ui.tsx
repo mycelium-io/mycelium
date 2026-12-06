@@ -39,10 +39,23 @@ export function Section({ title, children, note }: { title: string; children: Re
     <section className="mt-7">
       <h2 className="mb-1 text-micro font-semibold uppercase tracking-wide text-faint">{title}</h2>
       {note && <p className="mb-2 text-micro text-muted-foreground">{note}</p>}
-      <div className="divide-y divide-border rounded-xl border border-border">{children}</div>
+      <div className={SETTINGS_CARD}>{children}</div>
     </section>
   );
 }
+
+/**
+ * A settings card: one step up from the page (`surface`), so a section reads
+ * as a thing on it. What sits in the card takes a step either side of the
+ * card, never the card's own color: fields sink back to `bg`, and an outline
+ * button rises to `elevated`, as does anything hovered.
+ */
+export const SETTINGS_CARD = cn(
+  "divide-y divide-border rounded-xl border border-border bg-surface",
+  // Outranks the button's own hover fill, so it stays raised and its border
+  // brightens on hover instead.
+  "[&_[data-slot=button][data-variant=outline]]:bg-elevated",
+);
 
 /** One setting. `id` is its anchor, so `settingHref` can land on it; a row the
  *  person changed shows a dot and a way back to the default. */
@@ -143,7 +156,7 @@ export function Toggle({
       onClick={() => onChange(!checked)}
       className={cn(
         "relative h-5 w-9 flex-shrink-0 rounded-full border transition-colors outline-none focus-visible:ring-2 focus-visible:ring-accent/40 disabled:opacity-40",
-        checked ? "border-accent bg-accent" : "border-border2 bg-surface",
+        checked ? "border-accent bg-accent" : "border-border2 bg-bg",
       )}
     >
       <span
@@ -169,7 +182,8 @@ export function Segmented<T extends string>({
   label: string;
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="flex rounded-md border border-border p-0.5">
+    // A track sunk into the card, with the choice raised out of it.
+    <div role="radiogroup" aria-label={label} className="flex rounded-md border border-border bg-bg p-0.5">
       {options.map((o) => (
         <button
           key={o.value}
@@ -179,7 +193,7 @@ export function Segmented<T extends string>({
           onClick={() => onChange(o.value)}
           className={cn(
             "rounded px-2.5 py-1 text-label transition-colors",
-            o.value === value ? "bg-surface text-text" : "text-muted-foreground hover:text-text",
+            o.value === value ? "bg-elevated text-text shadow-sm" : "text-muted-foreground hover:text-text",
           )}
         >
           {o.label}
@@ -213,7 +227,7 @@ export function CheckChips({
             onClick={() => onChange(on ? value.filter((v) => v !== o.value) : [...value, o.value])}
             className={cn(
               "flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-label transition-colors",
-              on ? "border-accent/40 bg-accent-soft text-accent" : "border-border text-muted-foreground hover:bg-surface",
+              on ? "border-accent/40 bg-accent-soft text-accent" : "border-border bg-elevated text-muted-foreground hover:border-border2",
             )}
           >
             {on && <Check className="size-3" />}
@@ -257,7 +271,7 @@ export function Confirm({
         <button
           type="button"
           onClick={onCancel}
-          className="rounded-md border border-border px-2.5 py-1 text-label text-text hover:bg-surface"
+          className="rounded-md border border-border bg-elevated px-2.5 py-1 text-label text-text hover:border-border2"
         >
           Cancel
         </button>
