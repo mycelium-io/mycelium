@@ -3,7 +3,7 @@
 
 "use client";
 
-import { Activity, CalendarClock, Folder, ListChecks, MessagesSquare, type LucideIcon } from "lucide-react";
+import { Activity, CalendarClock, Folder, Link2, ListChecks, MessagesSquare, type LucideIcon } from "lucide-react";
 import { KeyBadge } from "@/components/key-badge";
 import { KbdChord } from "@/components/ui/kbd";
 import { Tooltip } from "@/components/ui/tooltip";
@@ -34,6 +34,7 @@ export const VIEW_ICONS: Record<View, LucideIcon> = {
   stream: Activity,
   board: ListChecks,
   files: Folder,
+  links: Link2,
   schedules: CalendarClock,
 };
 

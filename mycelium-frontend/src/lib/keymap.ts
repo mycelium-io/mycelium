@@ -109,7 +109,8 @@ export const KEYMAP: Binding[] = [
   { id: "pane.board", keys: ["alt+p"], desktopKeys: ["mod+3"], label: "Board", group: "Panes", scope: "room" },
   // U for uploads: alt+F opens the browser's own menu on Windows and Linux.
   { id: "pane.files", keys: ["alt+u"], desktopKeys: ["mod+4"], label: "Files", group: "Panes", scope: "room" },
-  { id: "pane.schedules", keys: ["alt+k"], desktopKeys: ["mod+5"], label: "Schedules", group: "Panes", scope: "room" },
+  { id: "pane.links", keys: ["alt+i"], desktopKeys: ["mod+5"], label: "Links", group: "Panes", scope: "room" },
+  { id: "pane.schedules", keys: ["alt+k"], desktopKeys: ["mod+6"], label: "Schedules", group: "Panes", scope: "room" },
   {
     id: "tab.close",
     keys: ["alt+w"],

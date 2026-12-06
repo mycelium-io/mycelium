@@ -13,17 +13,18 @@
  * shows it rather than a second copy.
  */
 
-export type View = "channel" | "stream" | "board" | "files" | "schedules";
+export type View = "channel" | "stream" | "board" | "files" | "links" | "schedules";
 
 export type DockPanelKind = View | "memory" | "thread";
 
-export const ROOM_VIEWS: readonly View[] = ["channel", "stream", "board", "files", "schedules"];
+export const ROOM_VIEWS: readonly View[] = ["channel", "stream", "board", "files", "links", "schedules"];
 
 export const VIEW_LABELS: Record<View, string> = {
   channel: "Channel",
   stream: "Stream",
   board: "Board",
   files: "Files",
+  links: "Links",
   schedules: "Schedules",
 };
 
