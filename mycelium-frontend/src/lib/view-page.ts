@@ -124,6 +124,7 @@ export const THEME_TOKENS = [
   "muted-foreground",
   "faint",
   "border",
+  "border2",
   "accent",
   "accent-fg",
   "accent-soft",
@@ -212,9 +213,12 @@ function mermaidThemeVariables(theme: ViewTheme, background: string | undefined)
   return {
     darkMode: theme.mode === "dark",
     background,
-    primaryColor: c.surface,
+    // A box is a card on the page: `elevated` with the stronger border, so it
+    // and its words read against the chat behind it. `surface` was barely off
+    // the page.
+    primaryColor: c.elevated,
     primaryTextColor: c.text,
-    primaryBorderColor: c.border,
+    primaryBorderColor: c.border2 ?? c.border,
     lineColor: c["muted-foreground"],
     secondaryColor: c["accent-soft"],
     tertiaryColor: c.paper,
@@ -293,6 +297,17 @@ function mermaidThemeVariables(theme: ViewTheme, background: string | undefined)
     todayLineColor: c.accent,
   };
 }
+
+/**
+ * Mermaid's shapes in the app's own look. Nothing in the app casts a shadow,
+ * so mermaid's drop shadows go. Boxes take the cards' rounded corners, and a
+ * node's words are the body size at medium weight, so they read in a chat.
+ */
+const MERMAID_CSS = [
+  "* { filter: none !important; }",
+  ".node rect, .actor, rect.actor, .classGroup rect, .stateGroup rect, .er.entityBox, .entityBox { rx: 6px; ry: 6px; }",
+  ".nodeLabel, .label, .actor tspan, .messageText, .noteText, .er.entityLabel { font-size: 14px; font-weight: 500; }",
+].join("\n");
 
 /** Mermaid, drawn in the app's colors, rendering every `<pre class="mermaid">`. */
 function mermaidSetup(theme: ViewTheme): string {
@@ -556,7 +571,7 @@ new ResizeObserver(() => {
   try {
     if (typeof mermaid === "undefined") throw new Error("mermaid missing");
     // A gantt's axis as "Mar 4", which fits under a day; the default full date overlaps.
-    mermaid.initialize({ startOnLoad: false, securityLevel: "strict", theme: "base", themeVariables: ${JSON.stringify(vars)}, gantt: { axisFormat: "%b %-d" }, logLevel: "fatal" });
+    mermaid.initialize({ startOnLoad: false, securityLevel: "strict", theme: "base", themeVariables: ${JSON.stringify(vars)}, themeCSS: ${JSON.stringify(MERMAID_CSS)}, gantt: { axisFormat: "%b %-d" }, logLevel: "fatal" });
     await mermaid.parse(source);
     const drawn = await mermaid.render("mycelium-diagram", source);
     document.body.replaceChildren();
