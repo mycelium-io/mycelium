@@ -73,6 +73,7 @@ export const FIELDS: FieldDoc[] = [
   { name: "to", value: "<handle>", about: "who it was addressed to" },
   { name: "mentions", value: "<handle>", about: "who it @-mentions" },
   { name: "task", value: "<task>", about: "said in this task's thread, by key or title" },
+  { name: "ref", value: "<scheme:id>", about: "names this reference; scheme: alone is any of its kind" },
   { name: "in", value: "channel|thread", about: "said in the room, or inside a task" },
   { name: "type", value: "<type>", about: "the message's type" },
   { name: "kind", value: "<kind>", about: "an event's kind, or the message subkind it rode" },

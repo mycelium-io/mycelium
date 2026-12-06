@@ -1445,6 +1445,11 @@ def search(  # noqa: PLR0913 — one flag per field an agent narrows by
     task: list[str] | None = typer.Option(
         None, "--task", help="Said in this task's thread (its key, or words from its title)"
     ),
+    ref: list[str] | None = typer.Option(
+        None,
+        "--ref",
+        help="Names this scheme:id reference (any version; scheme: alone is any of its kind)",
+    ),
     where: str | None = typer.Option(None, "--in", help="channel (the room) or thread (a task's)"),
     message_type: list[str] | None = typer.Option(None, "--type", "-t", help="Message type"),
     stance: str | None = typer.Option(None, "--stance", help="accept or reject"),
@@ -1478,12 +1483,15 @@ def search(  # noqa: PLR0913 — one flag per field an agent narrows by
     fields are both; -field:value excludes):
 
       from:<handle>  to:<handle>  mentions:<handle>  task:<key or title words>
-      in:channel|thread  stance:accept|reject  has:mention|link|memory|code|scores
+      ref:<scheme:id[@version]>  in:channel|thread  stance:accept|reject  has:mention|link|memory|code|scores
       is:edited|conductor  type:<type>  kind:<kind>  status:<status>
       step:<conductor step>  day:<date>  thread:<episode>
       after:<when>  before:<when>  on:<day>  sort:newest|oldest|relevance
 
-    @handle is from:handle. A time is an ISO date or stamp, an age (30m, 2h,
+    @handle is from:handle. ref:geumul:chair finds every version of that
+    reference (geumul:chair@v3 only that one, geumul: any geumul one). A
+    reference is any scheme:id word; a time like 10:30 or a URL is not one.
+    A time is an ISO date or stamp, an age (30m, 2h,
     3d, 1w), today or yesterday. Every flag below is the same clause spelled
     as a flag, so both forms mix.
 
@@ -1509,6 +1517,7 @@ def search(  # noqa: PLR0913 — one flag per field an agent narrows by
             "to": [h.lstrip("@") for h in to or []],
             "mentions": [h.lstrip("@") for h in mentions or []],
             "task": list(task or []),
+            "ref": list(ref or []),
             "in": [where] if where else [],
             "type": list(message_type or []),
             "stance": [stance] if stance else [],
