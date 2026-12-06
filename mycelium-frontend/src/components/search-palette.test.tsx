@@ -63,6 +63,15 @@ describe("<SearchPalette />", () => {
     expect(rows()).toHaveLength(0);
   });
 
+  it("sizes its input and list to their content, never to a share of the dialog", () => {
+    // In a dialog as tall as its content, the desktop app's WebKit resolved a
+    // percentage height to nothing: `/` opened a dialog showing only its footer.
+    render(<Harness search={async () => response([])} />);
+    const root = palette().querySelector("[cmdk-root]") as HTMLElement;
+    expect(within(root).getByRole("combobox")).toBeInTheDocument();
+    expect(root.className).not.toMatch(/(^|\s)(size|h)-(full|\[\d+%\])(\s|$)/);
+  });
+
   it("queries once the typing settles and lists what came back", async () => {
     const search = vi.fn(async () => response([hit(), hit({ type: "room", id: "atlas", title: "atlas" })]));
     const user = userEvent.setup();
