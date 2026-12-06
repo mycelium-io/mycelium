@@ -215,18 +215,11 @@ function RefRow({ r, onOpen }: { r: Reference; onOpen: () => void }) {
         )}
       >
         <span className="flex min-w-0 flex-1 items-center gap-2">
-          <span className="truncate font-mono text-label text-text">{r.id}</span>
-          {r.versions.map((v, i) => (
-            <span
-              key={v}
-              className={cn(
-                "shrink-0 rounded px-1 font-mono text-micro",
-                i === 0 ? "bg-accent-soft text-accent" : "text-faint",
-              )}
-            >
-              {v}
-            </span>
-          ))}
+          {/* The reference as the room wrote it last: its newest version, if it has one. */}
+          <span className="truncate font-mono text-label text-text">
+            {r.id}
+            {r.versions[0] && <span className="text-muted-foreground">@{r.versions[0]}</span>}
+          </span>
           {address && (
             <ArrowUpRight className="size-3 shrink-0 text-faint opacity-0 transition-opacity group-hover:opacity-100" />
           )}
