@@ -44,6 +44,15 @@ describe("<RoomViewsList />", () => {
     expect(screen.getByRole("button", { name: /Channel/ })).toHaveTextContent("40");
   });
 
+  it("counts the room's schedules when it has any, and shows nothing when it has none", () => {
+    const { rerender } = render(<RoomViewsList view="channel" onView={vi.fn()} channelCount={null} scheduleCount={2} />);
+    expect(screen.getByRole("button", { name: /Schedules/ })).toHaveTextContent("Schedules2");
+    rerender(<RoomViewsList view="channel" onView={vi.fn()} channelCount={null} scheduleCount={0} />);
+    expect(screen.getByRole("button", { name: /Schedules/ })).not.toHaveTextContent(/\d/);
+    render(<RoomViewIcons view="channel" onView={vi.fn()} channelCount={null} scheduleCount={3} />);
+    expect(screen.getByLabelText("3 schedules")).toBeInTheDocument();
+  });
+
   it("shows a view when its row is picked", async () => {
     const onView = vi.fn();
     render(<RoomViewsList view="channel" onView={onView} channelCount={null} />);
