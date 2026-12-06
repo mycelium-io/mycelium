@@ -51,6 +51,8 @@ describe("<RoomViewsList />", () => {
     expect(screen.getByRole("button", { name: /Schedules/ })).not.toHaveTextContent(/\d/);
     render(<RoomViewIcons view="channel" onView={vi.fn()} channelCount={null} scheduleCount={3} />);
     expect(screen.getByLabelText("3 schedules")).toBeInTheDocument();
+    render(<RoomViewIcons view="channel" onView={vi.fn()} channelCount={null} scheduleCount={1} />);
+    expect(screen.getByLabelText("1 schedule")).toBeInTheDocument();
   });
 
   it("shows a view when its row is picked", async () => {
