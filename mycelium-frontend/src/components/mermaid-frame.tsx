@@ -24,7 +24,6 @@ import {
   type DiagramFit,
   VIEW_SANDBOX,
   buildMermaidDocument,
-  diagramFrameHeight,
   readDiagramMessage,
 } from "@/lib/view-page";
 import { useViewTheme } from "@/lib/view-theme";
@@ -55,8 +54,10 @@ function DiagramSource({ source }: { source: string }) {
  *
  * The mermaid build is read when a diagram is actually on screen (the same
  * lazy asset a `view: html` page inlines), then drawn with `securityLevel`
- * strict and no network. The frame fills the column and grows to the diagram,
- * at least {@link DIAGRAM_MIN_HEIGHT}. Expand moves that same frame into a
+ * strict and no network. The frame is the column's width, and the diagram is
+ * drawn in it at its own size, shrunk only so far and cut off at a height cap
+ * (`buildMermaidDocument`). The slot is as tall as what's shown, and a cropped
+ * edge fades. Expand moves that same frame into a
  * modal dialog — a second copy would parse mermaid again, and taking the frame
  * out of the row with nothing left behind would collapse the row. Inside the
  * large view the wheel, a pinch, or the arrow keys move the diagram.
@@ -91,7 +92,6 @@ export function MermaidFrame({ source }: { source: string }) {
   const [asset, setAsset] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const [drawn, setDrawn] = useState(source);
-  const [height, setHeight] = useState(DIAGRAM_MIN_HEIGHT);
   const [open, setOpen] = useState(false);
 
   // A new source is a new diagram. A failure belongs to the source that failed,
@@ -141,9 +141,6 @@ export function MermaidFrame({ source }: { source: string }) {
       const msg = readDiagramMessage(event.data);
       if (!msg) return;
       switch (msg.type) {
-        case "mycelium:size":
-          setHeight(diagramFrameHeight(msg.height));
-          return;
         case "mycelium:diagram-size":
           // Kept only when it changed: a new object each time would re-render
           // the frame for nothing on every report.
@@ -225,8 +222,8 @@ export function MermaidFrame({ source }: { source: string }) {
         ref={slotRef}
         className="relative w-full"
         style={{
-          height: fit ? fit.height : height,
-          minHeight: fit ? undefined : DIAGRAM_MIN_HEIGHT,
+          // Until the diagram says its size, the slot holds a placeholder's height.
+          height: fit ? fit.height : DIAGRAM_MIN_HEIGHT,
           maskImage: cropMask(fit),
           WebkitMaskImage: cropMask(fit),
         }}

@@ -315,7 +315,7 @@ function mermaidSetup(theme: ViewTheme): string {
   return `mermaid.initialize({ startOnLoad: true, securityLevel: "strict", theme: "base", themeVariables: ${JSON.stringify(vars)} });`;
 }
 
-/** A chat diagram is at least this tall, so a wide one isn't a sliver. */
+/** How tall a diagram's place is while it's still being drawn. */
 export const DIAGRAM_MIN_HEIGHT = 180;
 
 /** How tall a diagram is drawn in place before its foot is cropped and the
@@ -327,43 +327,16 @@ export const DIAGRAM_CAP = { message: 480, memory: 720 } as const;
  *  under about 9px, so it keeps this scale and its right side is cropped. */
 export const DIAGRAM_MIN_SCALE = 0.7;
 
-/** A diagram frame stops here, the same ceiling as a memory page. */
-const DIAGRAM_MAX_HEIGHT = 2400;
-
-/** The frame's height for a diagram: never a sliver, never a runaway page. */
-export function diagramFrameHeight(asked: number): number {
-  if (!Number.isFinite(asked)) return DIAGRAM_MIN_HEIGHT;
-  return Math.min(DIAGRAM_MAX_HEIGHT, Math.max(DIAGRAM_MIN_HEIGHT, Math.round(asked)));
-}
-
-/** A top-level fenced mermaid block. A fence quoted inside a longer one is
- *  still code, and so is the word mermaid in prose. */
-export function hasMermaidFence(text: string): boolean {
-  let open: { tick: string; len: number; mermaid: boolean } | null = null;
-  for (const line of text.split("\n")) {
-    const marker = /^(`{3,}|~{3,})(.*)$/.exec(line);
-    if (!marker) continue;
-    const fence = marker[1] ?? "";
-    const tick = fence[0] ?? "";
-    const info = (marker[2] ?? "").trim();
-    if (open === null) {
-      open = { tick, len: fence.length, mermaid: /^mermaid(?:[ \t]|$)/.test(info) };
-      continue;
-    }
-    if (tick === open.tick && fence.length >= open.len && info === "") {
-      if (open.mermaid) return true;
-      open = null;
-    }
-  }
-  return open?.mermaid ?? false;
-}
-
 /**
  * One diagram, in the same sandboxed document a memory page uses. Mermaid is
- * inlined, `securityLevel` is strict, and the document fetches nothing. The
- * diagram is drawn at the frame's full width (scaled up from mermaid's own
- * size). The frame can ask to be measured, to be opened large, or to say the
- * source didn't parse. Opened large, the wheel or a pinch zooms and a drag pans.
+ * inlined, `securityLevel` is strict, and the document fetches nothing.
+ *
+ * Fitted, the diagram is drawn top left at mermaid's own size, never larger.
+ * A wider one shrinks to the column down to {@link DIAGRAM_MIN_SCALE}, and past
+ * that its right side is cropped. One taller than `maxHeight` has its foot
+ * cropped. The frame says the size it's shown at and what it cropped
+ * (`mycelium:diagram-size`), asks to be opened large, or says the source
+ * didn't parse. Opened large, the wheel or a pinch zooms and a drag pans.
  */
 export function buildMermaidDocument(
   source: string,
@@ -383,30 +356,9 @@ let mode = "fit";
 let wantExplore = false;
 let userMoved = false;
 let scale = 1, tx = 0, ty = 0;
-let lastH = 0;
 let laying = false;
 const post = (msg) => host.postMessage(msg, "*");
 const svgEl = () => document.querySelector("svg");
-function contentHeight(svg) {
-  // The svg's border box is not the chart. A width of 100% with height auto
-  // often lays the element out at the iframe's height, which starts at the
-  // frame's minimum and then never changes, so a tall viewBox stays clipped.
-  // The viewBox is the chart's own aspect; the width is the column.
-  const vb = svg.viewBox && svg.viewBox.baseVal;
-  const width = document.documentElement.clientWidth;
-  if (vb && vb.width > 0 && vb.height > 0 && width > 0) return Math.ceil(width * (vb.height / vb.width));
-  const box = svg.getBoundingClientRect();
-  return Math.ceil(Math.max(box.height, box.bottom));
-}
-function size() {
-  if (mode !== "fit") return;
-  const svg = svgEl();
-  if (!svg) return;
-  const h = contentHeight(svg);
-  if (!h || h === lastH) return;
-  lastH = h;
-  post({ type: "mycelium:size", height: h });
-}
 function claimTouch(on) {
   const value = on ? "none" : "";
   document.documentElement.style.touchAction = value;
@@ -610,7 +562,6 @@ svg { display: block; }
 
 /** What a diagram frame can tell the app, or `null` for anything else. */
 export type DiagramMessage =
-  | { type: "mycelium:size"; height: number }
   | DiagramFit
   | { type: "mycelium:diagram-error" }
   | { type: "mycelium:expand" }
@@ -627,8 +578,6 @@ export interface DiagramFit {
 }
 
 export function readDiagramMessage(data: unknown): DiagramMessage | null {
-  const view = readViewMessage(data);
-  if (view?.type === "mycelium:size") return view;
   if (!data || typeof data !== "object") return null;
   const type = (data as { type?: unknown }).type;
   if (type === "mycelium:diagram-size") {
