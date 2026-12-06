@@ -166,6 +166,7 @@ function MessageBodyImpl({
           threads={threads}
           onOpenThread={onOpenThread}
           linkStatus={linkStatus}
+          room={roomName ?? undefined}
         >
           {prose}
         </MarkdownContent>

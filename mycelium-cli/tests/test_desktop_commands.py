@@ -56,6 +56,11 @@ OWN_UI |= {
     "open_widgets_config",
     # A message draws the person's own scheme:id links from [links].
     "links",
+    # Copy path and Show in Finder for a memory or upload on a hub on this
+    # computer, only inside its data folder.
+    "hub_files",
+    "hub_file_path",
+    "reveal_hub_file",
     "get_model",
     "save_model",
     "get_experiences",

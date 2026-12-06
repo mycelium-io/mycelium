@@ -1078,3 +1078,18 @@ def test_the_app_is_sent_the_persons_links_and_told_what_was_left_out(tmp_path: 
     logs = [e["line"] for e in events.all if e["type"] == "log" and e["component"] == "links"]
     assert logs == [f"[links] left out {sent[0]['problems'][0]}"]
     assert logs[0].startswith("[links] left out run: ")
+
+
+def test_the_app_is_told_where_the_hubs_files_are_only_when_they_are_here(tmp_path: Path):
+    data = tmp_path / "data"
+    own = Supervisor("hub", emit=Events(), env={"MYCELIUM_DATA_DIR": str(data)}, start_runner=False)
+    assert own.status()["files_dir"] == str(data)
+
+    # A hub on the app's port writing to the app's own data folder, and one writing elsewhere.
+    own.adopted_hub = {"same_store": True, "data_dir": str(data)}
+    assert own.status()["files_dir"] == str(data)
+    own.adopted_hub = {"same_store": False, "data_dir": str(data)}
+    assert own.status()["files_dir"] is None
+
+    client = Supervisor("client", hub_url="https://hub.example.com", emit=Events(), env={})
+    assert client.status()["files_dir"] is None

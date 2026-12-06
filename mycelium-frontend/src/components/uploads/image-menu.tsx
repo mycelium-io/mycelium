@@ -6,7 +6,9 @@
 import { useCallback, useEffect, useState, type ReactElement } from "react";
 import { Copy, Download, Image as ImageIcon, Link2 } from "lucide-react";
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger } from "@/components/ui/context-menu";
+import { HubFileItems } from "@/components/hub-file-items";
 import type { Upload } from "@/lib/api";
+import { uploadFile } from "@/lib/hub-files";
 import { absoluteUrl, copyImage, copyText } from "@/lib/clipboard";
 import { isMacPlatform } from "@/lib/keymap";
 import { downloadUrl } from "@/lib/uploads";
@@ -42,7 +44,8 @@ export function useFileCopy() {
   const link = useCallback((upload: Upload) => {
     void copyText(absoluteUrl(upload.url)).then(() => setNotice({ text: "Link copied", failed: false }));
   }, []);
-  return { notice, image, link };
+  const say = useCallback((text: string, failed: boolean) => setNotice({ text, failed }), []);
+  return { notice, image, link, say };
 }
 
 /** Save a file the way its Download button does. */
@@ -56,8 +59,8 @@ export function downloadFile(upload: Upload): void {
 }
 
 /**
- * The right-click menu on a file: Copy image (an image only), Copy link and
- * Download, in the app's own menu, so it looks the same everywhere and is
+ * The right-click menu on a file: Copy image (an image only), Copy link, Copy
+ * path, Show in Finder and Download, in the app's own menu, so it looks the same everywhere and is
  * there in the desktop app, whose webview has no browser menu of its own.
  * The child is rendered in place.
  */
@@ -70,6 +73,7 @@ export function FileMenu({
   copy: ReturnType<typeof useFileCopy>;
   children: ReactElement;
 }) {
+  const file = uploadFile(upload);
   return (
     <ContextMenu>
       <ContextMenuTrigger>{children}</ContextMenuTrigger>
@@ -82,6 +86,7 @@ export function FileMenu({
         <ContextMenuItem icon={Link2} onClick={() => copy.link(upload)}>
           Copy link
         </ContextMenuItem>
+        {file && <HubFileItems file={file} onNotice={copy.say} />}
         <ContextMenuSeparator />
         <ContextMenuItem icon={Download} onClick={() => downloadFile(upload)}>
           Download

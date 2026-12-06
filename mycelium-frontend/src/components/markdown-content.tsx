@@ -4,7 +4,16 @@
 "use client";
 
 import React from "react";
-import { MessageSquareText } from "lucide-react";
+import { Copy, FileText, Link2, MessageSquareText } from "lucide-react";
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuSeparator,
+  ContextMenuTrigger,
+} from "@/components/ui/context-menu";
+import { HubFileItems } from "@/components/hub-file-items";
+import { copyText } from "@/lib/clipboard";
 import ReactMarkdown, { defaultUrlTransform } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import remarkBreaks from "remark-breaks";
@@ -141,9 +150,11 @@ interface LinkProps {
   link: ParsedLink;
   broken: boolean;
   onClick?: (key: string) => void;
+  /** The room the memory is in, for its right-click menu; without it, none. */
+  room?: string;
 }
 
-function MemoryLinkChip({ link, broken, onClick }: LinkProps) {
+function MemoryLinkChip({ link, broken, onClick, room }: LinkProps) {
   const text = link.label ?? (link.anchor ? `${link.target}#${link.anchor}` : link.target);
   // Inline, like the words around it: a long key wraps where the line ends
   // rather than dropping to a line of its own as a box. The rounding and
@@ -177,14 +188,13 @@ function MemoryLinkChip({ link, broken, onClick }: LinkProps) {
   }
   const action = link.transclusion ? `Embeds ${link.target}` : `Open ${link.target}`;
   const open = () => onClick(link.target);
-  return (
-    <Tooltip content={action}>
-      {/* A span, not a button: a browser lays a button out as a box whatever
-          its display, so it couldn't wrap with the text. It still takes focus
-          and opens on Enter or Space, as a button would. */}
-      {/* aria-description is ARIA 1.3 — jsx-a11y doesn't recognize it yet */}
-      {/* eslint-disable-next-line jsx-a11y/role-supports-aria-props */}
-      <span
+  const chip = (
+    // A span, not a button: a browser lays a button out as a box whatever
+    // its display, so it couldn't wrap with the text. It still takes focus
+    // and opens on Enter or Space, as a button would.
+    // aria-description is ARIA 1.3 — jsx-a11y doesn't recognize it yet.
+    // eslint-disable-next-line jsx-a11y/role-supports-aria-props
+    <span
         role="button"
         tabIndex={0}
         onClick={open}
@@ -199,7 +209,29 @@ function MemoryLinkChip({ link, broken, onClick }: LinkProps) {
       >
         {body}
       </span>
-    </Tooltip>
+  );
+  if (!room) return <Tooltip content={action}>{chip}</Tooltip>;
+  // In a room, a right-click gives what the Memory rail's menu gives for it.
+  return (
+    <ContextMenu>
+      <Tooltip content={action}>
+        <ContextMenuTrigger>{chip}</ContextMenuTrigger>
+      </Tooltip>
+      <ContextMenuContent>
+        <ContextMenuItem icon={FileText} onClick={open}>
+          Open
+        </ContextMenuItem>
+        <ContextMenuSeparator />
+        <ContextMenuItem icon={Copy} onClick={() => void copyText(link.target)}>
+          Copy key
+        </ContextMenuItem>
+        <ContextMenuItem icon={Link2} onClick={() => void copyText(`[[${link.target}]]`)}>
+          Copy as [[link]]
+        </ContextMenuItem>
+        <ContextMenuSeparator />
+        <HubFileItems file={{ kind: "memory", room, key: link.target }} />
+      </ContextMenuContent>
+    </ContextMenu>
   );
 }
 
@@ -240,6 +272,9 @@ interface Props {
   /** What to draw just after a link out of the app: where the thing it points
    *  at stands ("CI failing"), when that is known. */
   linkStatus?: (href: string) => React.ReactNode;
+  /** The room the text is in. A memory link in it then has a right-click
+   *  menu: open it, copy its key, and Copy path and Show in Finder. */
+  room?: string;
 }
 
 /** What a line of `inline` markdown keeps; anything else unwraps to its text. */
@@ -297,6 +332,7 @@ export function MarkdownContent({
   inline = false,
   links,
   linkStatus,
+  room,
 }: Props) {
   const marked = useHighlighter(highlight);
   const ownLinks = useLinks();
@@ -383,11 +419,12 @@ export function MarkdownContent({
             link={link}
             broken={brokenLinks?.has(link.target) ?? false}
             onClick={onLinkClick}
+            room={room}
           />
         );
       });
     },
-    [onLinkClick, brokenLinks, marked, renderProse, threads, onOpenThread, tokenRe, linksProp],
+    [onLinkClick, brokenLinks, marked, renderProse, threads, onOpenThread, tokenRe, linksProp, room],
   );
 
   const processNode = React.useCallback(
@@ -434,6 +471,7 @@ export function MarkdownContent({
               link={labeled}
               broken={brokenLinks?.has(link.target) ?? false}
               onClick={onLinkClick}
+              room={room}
             />
           );
         }
@@ -451,7 +489,7 @@ export function MarkdownContent({
         <a href={href}>{processNode(children, false)}</a>
       );
     },
-    [processNode, onLinkClick, brokenLinks, linkStatus],
+    [processNode, onLinkClick, brokenLinks, linkStatus, room],
   );
 
   const Wrapper = inline ? "span" : "div";

@@ -63,6 +63,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { FadeScroll } from "@/components/ui/fade-scroll";
 import { Tooltip } from "@/components/ui/tooltip";
 import { NewMemoryDialog } from "@/components/new-memory-dialog";
+import { HubFileItems } from "@/components/hub-file-items";
 import { Button } from "@/components/ui/button";
 
 /** The folder a key sits in, so a new memory starts beside the one that's open. */
@@ -222,6 +223,8 @@ function MemoryRowMenu({
           <ContextMenuItem icon={SquareTerminal} onClick={() => void copyText(command)}>
             Copy command for an agent
           </ContextMenuItem>
+          <ContextMenuSeparator />
+          <HubFileItems file={{ kind: "memory", room: roomName, key: memory.key }} />
           <ContextMenuSeparator />
           <ContextMenuItem icon={Trash2} destructive onClick={() => setDeleting(true)}>
             Delete…
