@@ -150,6 +150,7 @@ export function kindLabel(kind: string): string {
     video: "Video",
     archive: "ZIP archive",
     document: "Word document",
+    model: "3D model",
   };
   return labels[kind as UploadKind] ?? "File";
 }

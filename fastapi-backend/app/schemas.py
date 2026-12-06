@@ -959,7 +959,7 @@ class UploadRead(BaseModel):
     kind: str = Field(
         ...,
         description=(
-            "What the file is: image, pdf, text, audio, video, archive or document. "
+            "What the file is: image, pdf, text, audio, video, archive, document or model. "
             "More may be added; show a kind you don't know as a plain file."
         ),
     )
