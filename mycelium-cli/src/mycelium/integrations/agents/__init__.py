@@ -12,6 +12,7 @@ as it is. Whether a CLI can be started is its host's call, never listed here.
 
 from __future__ import annotations
 
+from mycelium.integrations.agents.agy import Agy
 from mycelium.integrations.agents.base import AgentKind, ResidentIntegration
 from mycelium.integrations.agents.claude import Claude
 from mycelium.integrations.agents.codex import Codex
@@ -32,6 +33,7 @@ KNOWN: tuple[AgentKind, ...] = (
     Claude("claude", "Claude Code", ("claude",), "claude"),
     Codex("codex", "Codex", ("codex",), "codex"),
     AgentKind("gemini", "Gemini CLI", ("gemini",), "gemini"),
+    Agy("agy", "Antigravity CLI", ("agy",), "agy"),
     Cursor("cursor", "Cursor Agent", ("cursor-agent",), "cursor"),
     OpenCode("opencode", "OpenCode", ("opencode",), "opencode"),
     AgentKind("pi", "Pi", ("pi",), "pi"),
