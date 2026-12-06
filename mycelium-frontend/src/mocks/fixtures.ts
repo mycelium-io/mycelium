@@ -898,6 +898,12 @@ const checkout: RoomFixture = {
   // one arc — set up the room, move payments to Stripe, build Apple Pay, broker
   // the launch day, file what it breaks into, then chase the double charges.
   messages: [
+    // ── what the room read up on before it started (two days ago): the Links
+    //    view's web links and `scheme:id` references ──
+    { id: "k1", sender_handle: "reviewer", message_type: "broadcast", content: "reading before we start: [Idempotent requests](https://docs.stripe.com/api/idempotent_requests) and https://developer.apple.com/apple-pay/planning/", created_at: iso(60 * 50) },
+    { id: "k2", sender_handle: "operator", message_type: "broadcast", content: "the new checkout screens are figma:k2Lx@v3, and the old bug is tracker:1187.", created_at: iso(60 * 49) },
+    { id: "k3", sender_handle: "builder", message_type: "broadcast", content: "double charges look like tracker:1229. same cause as [Retry captures with the same key](https://github.com/acme/payments/pull/412).", created_at: iso(60 * 48) },
+    { id: "k4", sender_handle: "operator", message_type: "broadcast", content: "updated the screens, they're figma:k2Lx@v4 now. still tracking tracker:1229.", created_at: iso(60 * 47) },
     // ── setting the room up, and the early work (a day ago) ──
     { id: "h1", sender_handle: "operator", message_type: "broadcast", content: "setting up checkout for the spring sale. two things: add apple pay, and stop the double charges. @builder @reviewer can you take the code and the testing?", created_at: iso(60 * 25) },
     { id: "h2", sender_handle: "builder", message_type: "broadcast", content: "on it. moving card payments to stripe first, apple pay is easier on top of that.", created_at: iso(1440) },

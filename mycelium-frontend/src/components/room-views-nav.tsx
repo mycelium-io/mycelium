@@ -3,7 +3,7 @@
 
 "use client";
 
-import { Activity, CalendarClock, Folder, ListChecks, MessagesSquare, type LucideIcon } from "lucide-react";
+import { Activity, CalendarClock, Folder, Link2, ListChecks, MessagesSquare, type LucideIcon } from "lucide-react";
 import { KeyBadge } from "@/components/key-badge";
 import { KbdChord } from "@/components/ui/kbd";
 import { Tooltip } from "@/components/ui/tooltip";
@@ -43,13 +43,14 @@ export const VIEW_ICONS: Record<View, LucideIcon> = {
   stream: Activity,
   board: ListChecks,
   files: Folder,
+  links: Link2,
   schedules: CalendarClock,
 };
 
 /**
  * Under the open room in the Rooms rail: its views, one row each, like a
  * folder's contents in a file tree. The one in the view pane is marked; each
- * row names its key on hover (⌘1 to ⌘5 in the desktop app).
+ * row names its key on hover (⌘1 to ⌘6 in the desktop app).
  */
 export function RoomViewsList({ view, onView, ...counts }: RoomViewsNav) {
   return (

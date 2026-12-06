@@ -65,7 +65,7 @@ SORTS: tuple[str, ...] = ("newest", "oldest", "relevance")
 CLOSED_VALUES: dict[str, tuple[str, ...]] = {
     "in": ("channel", "thread"),
     "is": ("edited", "conductor"),
-    "has": ("mention", "link", "memory", "code"),
+    "has": ("mention", "link", "ref", "memory", "code"),
     "stance": ("accept", "reject"),
 }
 

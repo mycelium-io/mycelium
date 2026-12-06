@@ -1454,7 +1454,7 @@ def search(  # noqa: PLR0913 — one flag per field an agent narrows by
     message_type: list[str] | None = typer.Option(None, "--type", "-t", help="Message type"),
     stance: str | None = typer.Option(None, "--stance", help="accept or reject"),
     has: list[str] | None = typer.Option(
-        None, "--has", help="mention, link, memory, code or scores"
+        None, "--has", help="mention, link, ref, memory, code or scores"
     ),
     since: str | None = typer.Option(
         None, "--since", "--after", help="At/after this ISO stamp, date or age (2h, 3d)"
@@ -1483,7 +1483,7 @@ def search(  # noqa: PLR0913 — one flag per field an agent narrows by
     fields are both; -field:value excludes):
 
       from:<handle>  to:<handle>  mentions:<handle>  task:<key or title words>
-      ref:<scheme:id[@version]>  in:channel|thread  stance:accept|reject  has:mention|link|memory|code|scores
+      ref:<scheme:id[@version]>  in:channel|thread  stance:accept|reject  has:mention|link|ref|memory|code|scores
       is:edited|conductor  type:<type>  kind:<kind>  status:<status>
       step:<conductor step>  day:<date>  thread:<episode>
       after:<when>  before:<when>  on:<day>  sort:newest|oldest|relevance
