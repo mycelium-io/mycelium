@@ -130,6 +130,16 @@ export const THEME_TOKENS = [
   "green",
   "yellow",
   "red",
+  // The categorical set the board's lanes use, tuned per theme: what a chart
+  // colors its series, slices and branches with.
+  "lane-1",
+  "lane-2",
+  "lane-3",
+  "lane-4",
+  "lane-5",
+  "lane-6",
+  "lane-7",
+  "lane-8",
 ] as const;
 
 /** Text safe inside a `<script>` element: nothing in it can close the element. */
@@ -186,6 +196,19 @@ function helperSource(theme: ViewTheme): string {
 /** Mermaid's colors for one theme. `background` is the diagram's own paper. */
 function mermaidThemeVariables(theme: ViewTheme, background: string | undefined) {
   const c = theme.colors;
+  // Every kind that colors by series (pie slices, mindmap and timeline
+  // branches, journey sections, kanban columns, radar curves, git branches,
+  // chart bars) takes the lanes, in order. A theme without lanes falls back to
+  // the accent and the state colors.
+  const lanes = [1, 2, 3, 4, 5, 6, 7, 8]
+    .map((n) => c[`lane-${n}`])
+    .filter((v): v is string => Boolean(v));
+  const series = lanes.length ? lanes : [c.accent, c.green, c.yellow, c.red].filter(Boolean);
+  const at = (i: number) => series[i % series.length];
+  // Text on a lane fill: the page's background reads on every lane, light or dark.
+  const onSeries = c.bg;
+  const indexed = (prefix: string, n: number, value: (i: number) => string) =>
+    Object.fromEntries(Array.from({ length: n }, (_, i) => [`${prefix}${i}`, value(i)]));
   return {
     darkMode: theme.mode === "dark",
     background,
@@ -198,6 +221,76 @@ function mermaidThemeVariables(theme: ViewTheme, background: string | undefined)
     edgeLabelBackground: c.bg,
     textColor: c.text,
     fontFamily: theme.fonts.sans,
+    // Notes: the accent's tint, not mermaid's yellow.
+    noteBkgColor: c["accent-soft"],
+    noteBorderColor: c.accent,
+    noteTextColor: c.text,
+    // Series colors.
+    ...indexed("cScale", 12, at),
+    ...indexed("cScaleLabel", 12, () => onSeries),
+    ...Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`pie${i + 1}`, at(i)])),
+    pieStrokeColor: c.bg,
+    pieOuterStrokeColor: c.border,
+    pieSectionTextColor: onSeries,
+    pieTitleTextColor: c.text,
+    pieLegendTextColor: c.text,
+    // A user journey's sections.
+    ...indexed("fillType", 8, at),
+    // C4's people; its systems keep mermaid's own colors, which no theme sets.
+    personBkg: c.accent,
+    personBorder: c.accent,
+    ...indexed("git", 8, at),
+    ...indexed("gitBranchLabel", 8, () => onSeries),
+    ...indexed("gitInv", 8, () => c.bg),
+    commitLabelColor: c.text,
+    commitLabelBackground: c.surface,
+    xyChart: {
+      plotColorPalette: series.join(","),
+      backgroundColor: "transparent",
+      titleColor: c.text,
+      xAxisLabelColor: c["muted-foreground"],
+      yAxisLabelColor: c["muted-foreground"],
+      xAxisTitleColor: c["muted-foreground"],
+      yAxisTitleColor: c["muted-foreground"],
+      xAxisLineColor: c.border,
+      yAxisLineColor: c.border,
+      xAxisTickColor: c.border,
+      yAxisTickColor: c.border,
+    },
+    // Quadrants: the card steps, so the points and words carry it.
+    quadrant1Fill: c.surface,
+    quadrant2Fill: c["accent-soft"],
+    quadrant3Fill: c.bg,
+    quadrant4Fill: c.surface,
+    quadrant1TextFill: c.text,
+    quadrant2TextFill: c.text,
+    quadrant3TextFill: c["muted-foreground"],
+    quadrant4TextFill: c.text,
+    quadrantPointFill: c.accent,
+    quadrantPointTextFill: c.text,
+    quadrantTitleFill: c.text,
+    quadrantXAxisTextFill: c["muted-foreground"],
+    quadrantYAxisTextFill: c["muted-foreground"],
+    quadrantInternalBorderStrokeFill: c.border,
+    quadrantExternalBorderStrokeFill: c.border,
+    // Gantt: tasks in the accent, done ones quieter, the grid a hairline.
+    sectionBkgColor: c.surface,
+    altSectionBkgColor: "transparent",
+    sectionBkgColor2: c.surface,
+    taskBkgColor: c["accent-soft"],
+    taskBorderColor: c.accent,
+    taskTextColor: c.text,
+    taskTextLightColor: c.text,
+    taskTextDarkColor: c.text,
+    taskTextOutsideColor: c.text,
+    activeTaskBkgColor: c.accent,
+    activeTaskBorderColor: c.accent,
+    doneTaskBkgColor: c.elevated,
+    doneTaskBorderColor: c.border,
+    critBkgColor: c.red,
+    critBorderColor: c.red,
+    gridColor: c.border,
+    todayLineColor: c.accent,
   };
 }
 
@@ -462,7 +555,8 @@ new ResizeObserver(() => {
 (async () => {
   try {
     if (typeof mermaid === "undefined") throw new Error("mermaid missing");
-    mermaid.initialize({ startOnLoad: false, securityLevel: "strict", theme: "base", themeVariables: ${JSON.stringify(vars)}, logLevel: "fatal" });
+    // A gantt's axis as "Mar 4", which fits under a day; the default full date overlaps.
+    mermaid.initialize({ startOnLoad: false, securityLevel: "strict", theme: "base", themeVariables: ${JSON.stringify(vars)}, gantt: { axisFormat: "%b %-d" }, logLevel: "fatal" });
     await mermaid.parse(source);
     const drawn = await mermaid.render("mycelium-diagram", source);
     document.body.replaceChildren();
