@@ -17,6 +17,19 @@ describe("<MarkdownContent inline />", () => {
   });
 });
 
+describe("<MarkdownContent /> with a quote the composer wrote", () => {
+  it("keeps a quoted paste's paragraphs in one quote, and the reply after it outside", () => {
+    // What `lib/composer-quotes` leaves: a bare `>` between paragraphs, and a
+    // blank line before the reply.
+    const { container } = render(<MarkdownContent>{"> Para one.\n>\n> Para two.\n\nagreed"}</MarkdownContent>);
+    const quotes = container.querySelectorAll("blockquote");
+    expect(quotes).toHaveLength(1);
+    expect(quotes[0].querySelectorAll("p")).toHaveLength(2);
+    expect(quotes[0].textContent).not.toContain("agreed");
+    expect(container.textContent).toContain("agreed");
+  });
+});
+
 describe("<MarkdownContent /> with what a member wrote", () => {
   it("shows HTML in a message as its text, never as elements", () => {
     const { container } = render(

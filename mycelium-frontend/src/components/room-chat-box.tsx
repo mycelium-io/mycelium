@@ -115,6 +115,16 @@ import {
 } from "@/lib/emoji";
 import { COMPOSER_INSERT_EVENT, appendToDraft, type ComposerInsert } from "@/lib/message-actions";
 import { cn } from "@/lib/utils";
+import { isMacPlatform } from "@/lib/keymap";
+import {
+  applyQuoteEdit,
+  backspaceInQuote,
+  isQuoteChord,
+  newlineInQuote,
+  quoteMarkerAt,
+  quotePaste,
+  toggleQuote,
+} from "@/lib/composer-quotes";
 
 interface Props {
   roomName: string;
@@ -1151,6 +1161,25 @@ export function RoomChatBox({
     }
     // Which key sends is the person's setting; the other makes a new line.
     const command = e.metaKey || e.ctrlKey;
+    const sends = e.key === "Enter" && !e.shiftKey && (sendKey === "mod-enter" ? command : !command);
+    // Block quotes (`lib/composer-quotes`): ⌘⇧. quotes the selected lines, a
+    // new line in a quote continues it, and a new line on an empty quoted
+    // line, or Backspace after a bare marker, leaves it.
+    if (!e.nativeEvent.isComposing) {
+      const box = e.currentTarget;
+      const edit = isQuoteChord(e, isMacPlatform())
+        ? toggleQuote(box.value, box.selectionStart, box.selectionEnd)
+        : e.key === "Enter" && !sends && !command && !e.altKey
+          ? newlineInQuote(box.value, box.selectionStart, box.selectionEnd)
+          : e.key === "Backspace" && !command && !e.altKey && !e.shiftKey
+            ? backspaceInQuote(box.value, box.selectionStart, box.selectionEnd)
+            : null;
+      if (edit) {
+        e.preventDefault();
+        applyQuoteEdit(box, edit);
+        return;
+      }
+    }
     // An empty box's ⌘↵ is the Interrupt's while the line offers one.
     if (e.key === "Enter" && command && toWorking && !content.trim()) return;
     if (e.key === "Enter" && !e.shiftKey && (sendKey === "mod-enter" ? command : !command)) {
@@ -1401,6 +1430,17 @@ export function RoomChatBox({
                 if (longPaste > 0 && text.length > longPaste) {
                   e.preventDefault();
                   attachPaste(text);
+                  return;
+                }
+                // On a quoted line, every line pasted is quoted too, so a
+                // paste of several paragraphs stays one quote.
+                const box = e.currentTarget;
+                const marker = quoteMarkerAt(box.value, box.selectionStart);
+                if (marker && text.includes("\n")) {
+                  e.preventDefault();
+                  const quoted = quotePaste(text, marker);
+                  const at = box.selectionStart + quoted.length;
+                  applyQuoteEdit(box, { start: box.selectionStart, end: box.selectionEnd, text: quoted, selStart: at, selEnd: at });
                 }
               }}
               onSelect={(e) => setCursor(e.currentTarget.selectionStart ?? 0)}
