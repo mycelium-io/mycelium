@@ -27,7 +27,7 @@ import { RoomBoard } from "@/components/board/room-board";
 import { RoomSchedules } from "@/components/schedules/room-schedules";
 import { RoomStream } from "@/components/stream/room-stream";
 import { RoomFiles } from "@/components/files/room-files";
-import { RoomLinksMock } from "@/components/links/room-links-mock";
+import { RoomLinks } from "@/components/links/room-links";
 import { RoomChatBox } from "@/components/room-chat-box";
 import { MemoryView, type GuardHandle } from "@/components/memory-view";
 import { ThreadView } from "@/components/thread-view";
@@ -152,7 +152,7 @@ function OtherView({ view }: { view: Exclude<View, "channel"> }) {
           onOpenMemory={d.onOpenMemory}
         />
       ) : view === "links" ? (
-        <RoomLinksMock />
+        <RoomLinks roomName={d.roomName} onOpenThread={d.onOpenThread} onOpenMessage={d.onOpenMessage} />
       ) : view === "board" ? (
         <div className="h-full min-h-0">
           <RoomBoard roomName={d.roomName} onOpenThread={d.onOpenThread} onOpenMessage={d.onOpenMessage} />

@@ -28,7 +28,7 @@ fields a message has:
 ``stance:``    ``accept`` / ``reject`` as the message stated it
 ``step:``      the conductor step it belongs to
 ``is:``        ``edited``, ``conductor``
-``has:``       ``mention``, ``link``, ``memory``, ``code``, ``scores``
+``has:``       ``mention``, ``link``, ``ref``, ``memory``, ``code``
 ``day:``       the UTC day it was said (``2026-09-03``)
 =============  ================================================================
 
@@ -88,7 +88,7 @@ ALIASES: dict[str, str] = {
 CLOSED_VALUES: dict[str, tuple[str, ...]] = {
     "in": ("channel", "thread"),
     "is": ("edited", "conductor"),
-    "has": ("mention", "link", "memory", "code"),
+    "has": ("mention", "link", "ref", "memory", "code"),
     "stance": ("accept", "reject"),
 }
 
@@ -248,6 +248,8 @@ def _has(doc: Doc) -> list[str]:
         out.append("mention")
     if _LINK.search(text):
         out.append("link")
+    if doc.refs:
+        out.append("ref")
     if _MEMORY_LINK.search(text):
         out.append("memory")
     if "```" in text or "`" in text:

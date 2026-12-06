@@ -324,6 +324,13 @@ async def test_ref_finds_a_reference_any_version_or_any_of_its_scheme(client, se
         "And the lamp, geumul",
     }
     assert said(await _search(client, "-ref:geumul: ref:shotkit:")) == {"Take shotkit"}
+    # `has:ref` is every message that names one, for the app's Links view.
+    assert said(await _search(client, "has:ref")) == {
+        "Chair v2 is up",
+        "Chair v3",
+        "And the lamp, geumul",
+        "Take shotkit",
+    }
     hit = next(h for h in every_chair["hits"] if h["message"]["content"].startswith("Chair v3"))
     assert hit["thread"] == seeded
     assert hit["message"]["sender_handle"] == "builder"

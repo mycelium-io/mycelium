@@ -20,6 +20,7 @@ describe("<RoomViewIcons />", () => {
       "Board",
       "Files",
       "Schedules",
+      "Links",
     ]);
     expect(screen.getByRole("button", { name: "Board" })).toHaveAttribute("aria-current", "page");
     await userEvent.click(screen.getByRole("button", { name: "Files" }));
@@ -39,6 +40,7 @@ describe("<RoomViewsList />", () => {
       "Board",
       "Files",
       "Schedules",
+      "Links",
     ]);
     expect(screen.getByRole("button", { name: /Board/ })).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("button", { name: /Channel/ })).toHaveTextContent("40");

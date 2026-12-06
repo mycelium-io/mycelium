@@ -6,7 +6,7 @@
  * opened, with the layout of those tabs and the view you were on remembered
  * per room in this browser.
  *
- * The room's own views (Channel, Stream, Board, Files, Schedules) aren't tabs:
+ * The room's own views (Channel, Stream, Board, Files, Schedules, Links) aren't tabs:
  * they're picked under the room in the Rooms rail, and one always fills the
  * view pane, so none can be closed. Tabs are only what you opened: a memory
  * and a thread, keyed by what they show, so opening one that is already open
@@ -17,7 +17,7 @@ export type View = "channel" | "stream" | "board" | "files" | "links" | "schedul
 
 export type DockPanelKind = View | "memory" | "thread";
 
-export const ROOM_VIEWS: readonly View[] = ["channel", "stream", "board", "files", "links", "schedules"];
+export const ROOM_VIEWS: readonly View[] = ["channel", "stream", "board", "files", "schedules", "links"];
 
 export const VIEW_LABELS: Record<View, string> = {
   channel: "Channel",

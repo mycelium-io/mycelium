@@ -41,7 +41,7 @@ export const VIEW_ICONS: Record<View, LucideIcon> = {
 /**
  * Under the open room in the Rooms rail: its views, one row each, like a
  * folder's contents in a file tree. The one in the view pane is marked; each
- * row names its key on hover (⌘1 to ⌘5 in the desktop app).
+ * row names its key on hover (⌘1 to ⌘6 in the desktop app).
  */
 export function RoomViewsList({ view, onView, ...counts }: RoomViewsNav) {
   return (
