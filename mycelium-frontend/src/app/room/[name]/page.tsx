@@ -7,7 +7,7 @@ import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useDefaultLayout } from "react-resizable-panels";
 import { type EpisodeSummary } from "@/lib/api";
-import { useRoom, useRoomRevalidate } from "@/lib/room-data";
+import { useRoom, useRoomRevalidate, useRoomSchedules } from "@/lib/room-data";
 import { useLocalUsage } from "@/lib/desktop";
 import { DetailDrawer } from "@/components/detail-drawer";
 import { AgentMetricsView, localMb, ram } from "@/components/agent-metrics";
@@ -163,7 +163,12 @@ function RoomWorkspace() {
     [withDock],
   );
   const showView = useCallback((next: View) => withDock(d => d.showView(next)), [withDock]);
-  const roomViews = useMemo(() => ({ view, onView: showView, channelCount }), [view, showView, channelCount]);
+  const { schedules } = useRoomSchedules(roomName);
+  const scheduleCount = schedules.length;
+  const roomViews = useMemo(
+    () => ({ view, onView: showView, channelCount, scheduleCount }),
+    [view, showView, channelCount, scheduleCount],
+  );
 
   const handleEngineInviteShown = useCallback(() => setInviteEngine(false), []);
 
