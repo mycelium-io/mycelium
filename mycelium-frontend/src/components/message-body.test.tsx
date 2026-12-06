@@ -21,6 +21,11 @@ vi.mock("@/lib/room-data", () => ({
   }),
 }));
 
+// The frame loads mermaid in a sandbox; here it's a box the test places.
+vi.mock("@/components/mermaid-frame", () => ({
+  MermaidFrame: () => <div data-testid="mermaid-frame" />,
+}));
+
 import { MessageBody } from "@/components/message-body";
 
 describe("<MessageBody />", () => {
@@ -71,9 +76,40 @@ describe("<MessageBody />", () => {
     expect(await screen.findByRole("dialog")).toBeInTheDocument();
   });
 
-  it("leaves a diagram whole instead of fading it at the text clamp", () => {
-    render(<MessageBody content={"Ship path:\n\n```mermaid\nflowchart LR\n  a --> b\n```"} />);
-    expect(screen.queryByRole("button", { name: /show more/i })).toBeNull();
+  describe("with a diagram", () => {
+    // jsdom lays nothing out, so the diagram says where it sits.
+    const place = (top: number, height: number) => {
+      Object.defineProperty(HTMLElement.prototype, "offsetTop", {
+        configurable: true,
+        get(this: HTMLElement) {
+          return this.dataset.testid === "mermaid-frame" ? top : 0;
+        },
+      });
+      Object.defineProperty(HTMLElement.prototype, "offsetHeight", {
+        configurable: true,
+        get(this: HTMLElement) {
+          return this.dataset.testid === "mermaid-frame" ? height : 0;
+        },
+      });
+    };
+    afterEach(() => {
+      delete (HTMLElement.prototype as unknown as Record<string, unknown>).offsetTop;
+      delete (HTMLElement.prototype as unknown as Record<string, unknown>).offsetHeight;
+    });
+    const clampOf = () => screen.getByTestId("mermaid-frame").closest<HTMLElement>(".overflow-hidden")!;
+
+    it("folds under a diagram that starts above the clamp, never through it", () => {
+      place(40, 480);
+      render(<MessageBody content={"Ship path:\n\n```mermaid\nflowchart LR\n  a --> b\n```\n\nMore after."} />);
+      expect(clampOf().style.maxHeight).toBe(`${40 + 480 + 24}px`);
+      expect(screen.getByRole("button", { name: /show more/i })).toBeInTheDocument();
+    });
+
+    it("folds at the usual clamp when the diagram starts below it", () => {
+      place(400, 300);
+      render(<MessageBody content={"Ship path:\n\n```mermaid\nflowchart LR\n  a --> b\n```"} />);
+      expect(clampOf().style.maxHeight).toBe("168px");
+    });
   });
 
   it("still clamps a message that only quotes a mermaid fence", () => {

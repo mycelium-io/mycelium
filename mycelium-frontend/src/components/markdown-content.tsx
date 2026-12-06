@@ -291,6 +291,20 @@ function fencedCode(children: React.ReactNode): { lang: string; source: string }
   return { lang, source: nodeText(props.children).replace(/\n$/, "") };
 }
 
+// A code block, drawn as a diagram when it's a mermaid fence. These are
+// components of their own, not made inside the render: a new function each
+// render is a new component to React, which would remount the diagram's frame
+// (and reload it) every time the message around it re-renders.
+function BlockPre({ children }: { children?: React.ReactNode }) {
+  const fence = fencedCode(children);
+  if (fence?.lang === "mermaid") return <MermaidFrame source={fence.source} />;
+  return <pre>{children}</pre>;
+}
+
+function PlainPre({ children }: { children?: React.ReactNode }) {
+  return <pre>{children}</pre>;
+}
+
 /** A thread id that names a task: the id exactly as written, then a small
  *  thread icon that is the link, showing the task on hover and opening its
  *  thread on a click. The app's mark, not words in the agent's mouth. */
@@ -545,11 +559,7 @@ export function MarkdownContent({
           // One from another site is a link, so reading it tells that site nothing.
           // A mermaid fence is a diagram. Every other fence stays a code block.
           // Inline text unwraps fences, so an ask's option never draws one.
-          pre: ({ children: block }) => {
-            const fence = fencedCode(block);
-            if (!inline && fence?.lang === "mermaid") return <MermaidFrame source={fence.source} />;
-            return <pre>{block}</pre>;
-          },
+          pre: inline ? PlainPre : BlockPre,
           img: ({ src, alt }) =>
             typeof src !== "string" || !src ? (
               <>{alt}</>

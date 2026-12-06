@@ -9,9 +9,9 @@ import {
   buildMermaidDocument,
   buildViewDocument,
   classicVegaInterpreter,
-  diagramFrameHeight,
+  DIAGRAM_CAP,
+  DIAGRAM_MIN_SCALE,
   frameHeight,
-  hasMermaidFence,
   readDiagramMessage,
   readViewMessage,
   viewOf,
@@ -149,23 +149,39 @@ describe("buildMermaidDocument", () => {
 });
 
 describe("a diagram frame", () => {
-  it("keeps a diagram at least a short column tall, and no more than a page", () => {
-    expect(diagramFrameHeight(0)).toBe(180);
-    expect(diagramFrameHeight(400.6)).toBe(401);
-    expect(diagramFrameHeight(1e9)).toBe(2400);
-    expect(diagramFrameHeight(Number.NaN)).toBe(180);
+  it("draws at the diagram's own size, shrinks only so far, and caps its height", () => {
+    const doc = buildMermaidDocument("flowchart LR\n  a --> b", THEME, "", DIAGRAM_CAP.memory);
+    expect(doc).toContain(`const MAX_H = ${DIAGRAM_CAP.memory};`);
+    expect(doc).toContain(`const MIN_SCALE = ${DIAGRAM_MIN_SCALE};`);
+    expect(doc).toContain("Math.min(1, W / nw)");
+    expect(doc).toContain('type: "mycelium:diagram-size"');
+    // A message's cap unless told otherwise.
+    expect(buildMermaidDocument("flowchart LR", THEME, "")).toContain(`const MAX_H = ${DIAGRAM_CAP.message};`);
   });
 
-  it("recognizes a mermaid fence and not the word in prose or another fence", () => {
-    expect(hasMermaidFence("```mermaid\nflowchart LR\n```")).toBe(true);
-    expect(hasMermaidFence("see\n~~~mermaid\na --> b")).toBe(true);
-    expect(hasMermaidFence("a mermaid diagram")).toBe(false);
-    expect(hasMermaidFence("```ts\nconst mermaid = 1\n```")).toBe(false);
-    expect(hasMermaidFence("````md\n```mermaid\nflowchart LR\n```\n````")).toBe(false);
+  it("colors every kind's series from the theme's lanes, and casts no shadow", () => {
+    const lanes = { "lane-1": "#111111", "lane-2": "#222222" };
+    const doc = buildMermaidDocument("pie", { ...THEME, colors: { ...THEME.colors, ...lanes } }, "");
+    expect(doc).toContain('"pie1":"#111111"');
+    expect(doc).toContain('"pie2":"#222222"');
+    expect(doc).toContain('"pie3":"#111111"');
+    expect(doc).toContain('"cScale1":"#222222"');
+    expect(doc).toContain('"git0":"#111111"');
+    expect(doc).toContain('"plotColorPalette":"#111111,#222222"');
+    expect(doc).toContain("filter: none !important");
+  });
+
+  it("falls back to the accent and state colors for a theme without lanes", () => {
+    expect(buildMermaidDocument("pie", THEME, "")).toContain('"pie1":"#5cc7d2"');
   });
 
   it("reads a size, a failure and a request to expand, and nothing else", () => {
-    expect(readDiagramMessage({ type: "mycelium:size", height: 220 })).toEqual({ type: "mycelium:size", height: 220 });
+    expect(readDiagramMessage({ type: "mycelium:diagram-size", width: 300, height: 120, cropX: true, cropY: false })).toEqual(
+      { type: "mycelium:diagram-size", width: 300, height: 120, cropX: true, cropY: false },
+    );
+    expect(readDiagramMessage({ type: "mycelium:diagram-size", width: -1, height: 120 })).toBeNull();
+    // A page's size message isn't a diagram's.
+    expect(readDiagramMessage({ type: "mycelium:size", height: 220 })).toBeNull();
     expect(readDiagramMessage({ type: "mycelium:diagram-error" })).toEqual({ type: "mycelium:diagram-error" });
     expect(readDiagramMessage({ type: "mycelium:expand" })).toEqual({ type: "mycelium:expand" });
     expect(readDiagramMessage({ type: "mycelium:close" })).toEqual({ type: "mycelium:close" });

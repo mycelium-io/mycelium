@@ -124,12 +124,23 @@ export const THEME_TOKENS = [
   "muted-foreground",
   "faint",
   "border",
+  "border2",
   "accent",
   "accent-fg",
   "accent-soft",
   "green",
   "yellow",
   "red",
+  // The categorical set the board's lanes use, tuned per theme: what a chart
+  // colors its series, slices and branches with.
+  "lane-1",
+  "lane-2",
+  "lane-3",
+  "lane-4",
+  "lane-5",
+  "lane-6",
+  "lane-7",
+  "lane-8",
 ] as const;
 
 /** Text safe inside a `<script>` element: nothing in it can close the element. */
@@ -186,20 +197,117 @@ function helperSource(theme: ViewTheme): string {
 /** Mermaid's colors for one theme. `background` is the diagram's own paper. */
 function mermaidThemeVariables(theme: ViewTheme, background: string | undefined) {
   const c = theme.colors;
+  // Every kind that colors by series (pie slices, mindmap and timeline
+  // branches, journey sections, kanban columns, radar curves, git branches,
+  // chart bars) takes the lanes, in order. A theme without lanes falls back to
+  // the accent and the state colors.
+  const lanes = [1, 2, 3, 4, 5, 6, 7, 8]
+    .map((n) => c[`lane-${n}`])
+    .filter((v): v is string => Boolean(v));
+  const series = lanes.length ? lanes : [c.accent, c.green, c.yellow, c.red].filter(Boolean);
+  const at = (i: number) => series[i % series.length];
+  // Text on a lane fill: the page's background reads on every lane, light or dark.
+  const onSeries = c.bg;
+  const indexed = (prefix: string, n: number, value: (i: number) => string) =>
+    Object.fromEntries(Array.from({ length: n }, (_, i) => [`${prefix}${i}`, value(i)]));
   return {
     darkMode: theme.mode === "dark",
     background,
-    primaryColor: c.surface,
+    // A box is a card on the page: `elevated` with the stronger border, so it
+    // and its words read against the chat behind it. `surface` was barely off
+    // the page.
+    primaryColor: c.elevated,
     primaryTextColor: c.text,
-    primaryBorderColor: c.border,
+    primaryBorderColor: c.border2 ?? c.border,
     lineColor: c["muted-foreground"],
     secondaryColor: c["accent-soft"],
     tertiaryColor: c.paper,
     edgeLabelBackground: c.bg,
     textColor: c.text,
     fontFamily: theme.fonts.sans,
+    // Notes: the accent's tint, not mermaid's yellow.
+    noteBkgColor: c["accent-soft"],
+    noteBorderColor: c.accent,
+    noteTextColor: c.text,
+    // Series colors.
+    ...indexed("cScale", 12, at),
+    ...indexed("cScaleLabel", 12, () => onSeries),
+    ...Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`pie${i + 1}`, at(i)])),
+    pieStrokeColor: c.bg,
+    pieOuterStrokeColor: c.border,
+    pieSectionTextColor: onSeries,
+    pieTitleTextColor: c.text,
+    pieLegendTextColor: c.text,
+    // A user journey's sections.
+    ...indexed("fillType", 8, at),
+    // C4's people; its systems keep mermaid's own colors, which no theme sets.
+    personBkg: c.accent,
+    personBorder: c.accent,
+    ...indexed("git", 8, at),
+    ...indexed("gitBranchLabel", 8, () => onSeries),
+    ...indexed("gitInv", 8, () => c.bg),
+    commitLabelColor: c.text,
+    commitLabelBackground: c.surface,
+    xyChart: {
+      plotColorPalette: series.join(","),
+      backgroundColor: "transparent",
+      titleColor: c.text,
+      xAxisLabelColor: c["muted-foreground"],
+      yAxisLabelColor: c["muted-foreground"],
+      xAxisTitleColor: c["muted-foreground"],
+      yAxisTitleColor: c["muted-foreground"],
+      xAxisLineColor: c.border,
+      yAxisLineColor: c.border,
+      xAxisTickColor: c.border,
+      yAxisTickColor: c.border,
+    },
+    // Quadrants: the card steps, so the points and words carry it.
+    quadrant1Fill: c.surface,
+    quadrant2Fill: c["accent-soft"],
+    quadrant3Fill: c.bg,
+    quadrant4Fill: c.surface,
+    quadrant1TextFill: c.text,
+    quadrant2TextFill: c.text,
+    quadrant3TextFill: c["muted-foreground"],
+    quadrant4TextFill: c.text,
+    quadrantPointFill: c.accent,
+    quadrantPointTextFill: c.text,
+    quadrantTitleFill: c.text,
+    quadrantXAxisTextFill: c["muted-foreground"],
+    quadrantYAxisTextFill: c["muted-foreground"],
+    quadrantInternalBorderStrokeFill: c.border,
+    quadrantExternalBorderStrokeFill: c.border,
+    // Gantt: tasks in the accent, done ones quieter, the grid a hairline.
+    sectionBkgColor: c.surface,
+    altSectionBkgColor: "transparent",
+    sectionBkgColor2: c.surface,
+    taskBkgColor: c["accent-soft"],
+    taskBorderColor: c.accent,
+    taskTextColor: c.text,
+    taskTextLightColor: c.text,
+    taskTextDarkColor: c.text,
+    taskTextOutsideColor: c.text,
+    activeTaskBkgColor: c.accent,
+    activeTaskBorderColor: c.accent,
+    doneTaskBkgColor: c.elevated,
+    doneTaskBorderColor: c.border,
+    critBkgColor: c.red,
+    critBorderColor: c.red,
+    gridColor: c.border,
+    todayLineColor: c.accent,
   };
 }
+
+/**
+ * Mermaid's shapes in the app's own look. Nothing in the app casts a shadow,
+ * so mermaid's drop shadows go. Boxes take the cards' rounded corners, and a
+ * node's words are the body size at medium weight, so they read in a chat.
+ */
+const MERMAID_CSS = [
+  "* { filter: none !important; }",
+  ".node rect, .actor, rect.actor, .classGroup rect, .stateGroup rect, .er.entityBox, .entityBox { rx: 6px; ry: 6px; }",
+  ".nodeLabel, .label, .actor tspan, .messageText, .noteText, .er.entityLabel { font-size: 14px; font-weight: 500; }",
+].join("\n");
 
 /** Mermaid, drawn in the app's colors, rendering every `<pre class="mermaid">`. */
 function mermaidSetup(theme: ViewTheme): string {
@@ -207,81 +315,50 @@ function mermaidSetup(theme: ViewTheme): string {
   return `mermaid.initialize({ startOnLoad: true, securityLevel: "strict", theme: "base", themeVariables: ${JSON.stringify(vars)} });`;
 }
 
-/** A chat diagram is at least this tall, so a wide one isn't a sliver. */
+/** How tall a diagram's place is while it's still being drawn. */
 export const DIAGRAM_MIN_HEIGHT = 180;
 
-/** A diagram frame stops here, the same ceiling as a memory page. */
-const DIAGRAM_MAX_HEIGHT = 2400;
+/** How tall a diagram is drawn in place before its foot is cropped and the
+ *  large view is the way to see the rest: about a screen's half in a message,
+ *  more on a memory, which is read as a page. */
+export const DIAGRAM_CAP = { message: 480, memory: 720 } as const;
 
-/** The frame's height for a diagram: never a sliver, never a runaway page. */
-export function diagramFrameHeight(asked: number): number {
-  if (!Number.isFinite(asked)) return DIAGRAM_MIN_HEIGHT;
-  return Math.min(DIAGRAM_MAX_HEIGHT, Math.max(DIAGRAM_MIN_HEIGHT, Math.round(asked)));
-}
-
-/** A top-level fenced mermaid block. A fence quoted inside a longer one is
- *  still code, and so is the word mermaid in prose. */
-export function hasMermaidFence(text: string): boolean {
-  let open: { tick: string; len: number; mermaid: boolean } | null = null;
-  for (const line of text.split("\n")) {
-    const marker = /^(`{3,}|~{3,})(.*)$/.exec(line);
-    if (!marker) continue;
-    const fence = marker[1] ?? "";
-    const tick = fence[0] ?? "";
-    const info = (marker[2] ?? "").trim();
-    if (open === null) {
-      open = { tick, len: fence.length, mermaid: /^mermaid(?:[ \t]|$)/.test(info) };
-      continue;
-    }
-    if (tick === open.tick && fence.length >= open.len && info === "") {
-      if (open.mermaid) return true;
-      open = null;
-    }
-  }
-  return open?.mermaid ?? false;
-}
+/** How far a wide diagram shrinks to fit the column. Below this its words are
+ *  under about 9px, so it keeps this scale and its right side is cropped. */
+export const DIAGRAM_MIN_SCALE = 0.7;
 
 /**
  * One diagram, in the same sandboxed document a memory page uses. Mermaid is
- * inlined, `securityLevel` is strict, and the document fetches nothing. The
- * diagram is drawn at the frame's full width (scaled up from mermaid's own
- * size). The frame can ask to be measured, to be opened large, or to say the
- * source didn't parse. Opened large, the wheel or a pinch zooms and a drag pans.
+ * inlined, `securityLevel` is strict, and the document fetches nothing.
+ *
+ * Fitted, the diagram is drawn top left at mermaid's own size, never larger.
+ * A wider one shrinks to the column down to {@link DIAGRAM_MIN_SCALE}, and past
+ * that its right side is cropped. One taller than `maxHeight` has its foot
+ * cropped. The frame says the size it's shown at and what it cropped
+ * (`mycelium:diagram-size`), asks to be opened large, or says the source
+ * didn't parse. Opened large, the wheel or a pinch zooms and a drag pans.
  */
-export function buildMermaidDocument(source: string, theme: ViewTheme, mermaidSource: string): string {
+export function buildMermaidDocument(
+  source: string,
+  theme: ViewTheme,
+  mermaidSource: string,
+  maxHeight: number = DIAGRAM_CAP.message,
+): string {
   const vars = mermaidThemeVariables(theme, "transparent");
   const client = `
 ${webrtcLockdown()}
 const source = ${JSON.stringify(source)};
+const MAX_H = ${Math.round(maxHeight)};
+const MIN_SCALE = ${DIAGRAM_MIN_SCALE};
+let lastFit = "";
 const host = window.parent;
 let mode = "fit";
 let wantExplore = false;
 let userMoved = false;
 let scale = 1, tx = 0, ty = 0;
-let lastH = 0;
 let laying = false;
 const post = (msg) => host.postMessage(msg, "*");
 const svgEl = () => document.querySelector("svg");
-function contentHeight(svg) {
-  // The svg's border box is not the chart. A width of 100% with height auto
-  // often lays the element out at the iframe's height, which starts at the
-  // frame's minimum and then never changes, so a tall viewBox stays clipped.
-  // The viewBox is the chart's own aspect; the width is the column.
-  const vb = svg.viewBox && svg.viewBox.baseVal;
-  const width = document.documentElement.clientWidth;
-  if (vb && vb.width > 0 && vb.height > 0 && width > 0) return Math.ceil(width * (vb.height / vb.width));
-  const box = svg.getBoundingClientRect();
-  return Math.ceil(Math.max(box.height, box.bottom));
-}
-function size() {
-  if (mode !== "fit") return;
-  const svg = svgEl();
-  if (!svg) return;
-  const h = contentHeight(svg);
-  if (!h || h === lastH) return;
-  lastH = h;
-  post({ type: "mycelium:size", height: h });
-}
 function claimTouch(on) {
   const value = on ? "none" : "";
   document.documentElement.style.touchAction = value;
@@ -299,12 +376,28 @@ function layoutFit() {
   document.body.style.height = "";
   document.body.style.overflow = "";
   svg.style.transform = "";
+  // Its own size, never larger. Shrunk to the column only so far: past
+  // MIN_SCALE the words get too small to read, so a wider diagram keeps that
+  // scale and its right side is cropped. Taller than MAX_H, its foot is.
+  const vb = svg.viewBox && svg.viewBox.baseVal;
+  const box = svg.getBoundingClientRect();
+  const nw = vb && vb.width > 0 ? vb.width : box.width;
+  const nh = vb && vb.height > 0 ? vb.height : box.height;
+  const W = document.documentElement.clientWidth || nw;
+  const s = Math.max(MIN_SCALE, Math.min(1, W / nw));
+  const w = Math.ceil(nw * s);
+  const h = Math.ceil(nh * s);
   svg.style.maxWidth = "none";
-  svg.style.width = "100%";
-  svg.style.height = contentHeight(svg) + "px";
-  document.body.style.cursor = "zoom-in";
+  svg.style.width = w + "px";
+  svg.style.height = h + "px";
+  svg.style.display = "block";
+  svg.style.cursor = "zoom-in";
+  document.documentElement.style.overflow = "hidden";
+  document.body.style.overflow = "hidden";
   laying = false;
-  size();
+  const fit = { type: "mycelium:diagram-size", width: Math.min(w, W), height: Math.min(h, MAX_H), cropX: w > W + 1, cropY: h > MAX_H + 1 };
+  const key = JSON.stringify(fit);
+  if (key !== lastFit) { lastFit = key; post(fit); }
 }
 function apply() {
   const svg = svgEl();
@@ -391,7 +484,8 @@ document.addEventListener("pointermove", (e) => {
 const endPointer = (e) => { pointers.delete(e.pointerId); if (pointers.size < 2) pinch = null; if (drag && drag.id === e.pointerId) drag = null; };
 document.addEventListener("pointerup", endPointer);
 document.addEventListener("pointercancel", endPointer);
-document.addEventListener("click", () => { if (mode === "fit" && !moved) post({ type: "mycelium:expand" }); });
+// Fitted, the drawing opens large on a click; the empty column beside a small one doesn't.
+document.addEventListener("click", (e) => { if (mode === "fit" && !moved && e.target.closest && e.target.closest("svg")) post({ type: "mycelium:expand" }); });
 document.addEventListener("wheel", (e) => {
   if (mode !== "explore") return;
   e.preventDefault();
@@ -415,7 +509,9 @@ window.addEventListener("keydown", onKey);
 window.addEventListener("message", (e) => {
   if (e.source !== host || !e.data) return;
   if (e.data.type === "mycelium:explore") { wantExplore = true; enterExplore(); }
-  else if (e.data.type === "mycelium:fit") { wantExplore = false; layoutFit(); }
+  // Asked to fit, it says its size again even if unchanged: the host may have
+  // missed the first, sent before it was listening.
+  else if (e.data.type === "mycelium:fit") { wantExplore = false; lastFit = ""; layoutFit(); }
   else if (e.data.type === "mycelium:reset") { if (wantExplore || mode === "explore") enterExplore(); else layoutFit(); }
   else if (e.data.type === "mycelium:nudge") onKey({ key: e.data.key, preventDefault() {} });
 });
@@ -426,7 +522,8 @@ new ResizeObserver(() => {
 (async () => {
   try {
     if (typeof mermaid === "undefined") throw new Error("mermaid missing");
-    mermaid.initialize({ startOnLoad: false, securityLevel: "strict", theme: "base", themeVariables: ${JSON.stringify(vars)}, logLevel: "fatal" });
+    // A gantt's axis as "Mar 4", which fits under a day; the default full date overlaps.
+    mermaid.initialize({ startOnLoad: false, securityLevel: "strict", theme: "base", themeVariables: ${JSON.stringify(vars)}, themeCSS: ${JSON.stringify(MERMAID_CSS)}, gantt: { axisFormat: "%b %-d" }, logLevel: "fatal" });
     await mermaid.parse(source);
     const drawn = await mermaid.render("mycelium-diagram", source);
     document.body.replaceChildren();
@@ -465,16 +562,32 @@ svg { display: block; }
 
 /** What a diagram frame can tell the app, or `null` for anything else. */
 export type DiagramMessage =
-  | { type: "mycelium:size"; height: number }
+  | DiagramFit
   | { type: "mycelium:diagram-error" }
   | { type: "mycelium:expand" }
   | { type: "mycelium:close" };
 
+/** How a fitted diagram came out: the size it's shown at, and whether its
+ *  right side or its foot is cropped. */
+export interface DiagramFit {
+  type: "mycelium:diagram-size";
+  width: number;
+  height: number;
+  cropX: boolean;
+  cropY: boolean;
+}
+
 export function readDiagramMessage(data: unknown): DiagramMessage | null {
-  const view = readViewMessage(data);
-  if (view?.type === "mycelium:size") return view;
   if (!data || typeof data !== "object") return null;
   const type = (data as { type?: unknown }).type;
+  if (type === "mycelium:diagram-size") {
+    const d = data as Record<string, unknown>;
+    const n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : null);
+    const width = n(d.width);
+    const height = n(d.height);
+    if (width === null || height === null) return null;
+    return { type, width, height, cropX: d.cropX === true, cropY: d.cropY === true };
+  }
   switch (type) {
     case "mycelium:diagram-error":
       return { type: "mycelium:diagram-error" };
