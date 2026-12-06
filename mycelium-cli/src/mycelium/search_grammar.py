@@ -26,6 +26,7 @@ FIELDS: tuple[str, ...] = (
     "to",
     "mentions",
     "task",
+    "ref",
     "in",
     "type",
     "kind",

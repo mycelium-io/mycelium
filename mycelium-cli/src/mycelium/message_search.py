@@ -29,6 +29,7 @@ if TYPE_CHECKING:
 FACET_ORDER: tuple[str, ...] = (
     "from",
     "task",
+    "ref",
     "in",
     "to",
     "mentions",
