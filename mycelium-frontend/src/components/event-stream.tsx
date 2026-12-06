@@ -67,6 +67,7 @@ import {
   nameActivity,
   useFeedContext,
 } from "@/components/messages/feed-row";
+import { useUpstreamByMessage } from "@/components/messages/upstream-chip";
 import { INTERRUPTED_FRAME, type Interrupted } from "@/components/messages/mention-wakes";
 import { Loader2, MessageSquare, MessagesSquare } from "lucide-react";
 import { RespondingNames } from "@/components/agent-opener";
@@ -558,6 +559,8 @@ export function EventStream({ roomName, onMemoryChanged, onConnectionChange, onO
   // notice names the task rather than its URN), and the verifier's lines. All
   // off the room's shared reads, so none of it costs a request of its own.
   const feed = useFeedContext(roomName, { onOpenThread, onOpenMemory });
+  // Where each pull request a message links stands, for the chip by its link.
+  const upstreamByMessage = useUpstreamByMessage(roomName);
   const { threads, rowNames, refreshFlags } = feed;
   const messageThreads = useMessageThreadsByEpisode(roomName);
   const { refresh: refreshMemories } = useRoomMemories(roomName);
@@ -1302,6 +1305,7 @@ export function EventStream({ roomName, onMemoryChanged, onConnectionChange, onO
                   prev={visible[skipped + idx - 1]}
                   ctx={feed}
                   interrupted={ev.messageId ? interruptedByMessage.get(ev.messageId) : undefined}
+                  upstream={ev.messageId ? upstreamByMessage.get(ev.messageId) : undefined}
                   pingLine={pingLines.get(ev.id)}
                   run={runs.get(runEpisode(ev) ?? "")}
                   marked={marked}

@@ -3,7 +3,7 @@
 
 "use client";
 
-import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { MarkdownContent, type ThreadTarget } from "@/components/markdown-content";
 import type { Highlight } from "@/components/ui/highlight-text";
@@ -55,6 +55,8 @@ interface MessageBodyProps {
    *  link to its task. */
   threads?: ReadonlyMap<string, ThreadTarget>;
   onOpenThread?: (episode: string) => void;
+  /** What to draw after a link out of the app: where its pull request stands. */
+  linkStatus?: (href: string) => ReactNode;
 }
 
 /** Whether a message would draw the same: its text, where it links, and its
@@ -69,13 +71,24 @@ function sameBody(a: MessageBodyProps, b: MessageBodyProps): boolean {
     a.foldTo === b.foldTo &&
     a.threads === b.threads &&
     a.onOpenThread === b.onOpenThread &&
+    a.linkStatus === b.linkStatus &&
     a.hit?.query === b.hit?.query &&
     a.hit?.active === b.hit?.active &&
     (a.claims ?? []).join("\n") === (b.claims ?? []).join("\n")
   );
 }
 
-function MessageBodyImpl({ content, hit, claims, onOpenMemory, roomName, foldTo, threads, onOpenThread }: MessageBodyProps) {
+function MessageBodyImpl({
+  content,
+  hit,
+  claims,
+  onOpenMemory,
+  roomName,
+  foldTo,
+  threads,
+  onOpenThread,
+  linkStatus,
+}: MessageBodyProps) {
   const clampPx = foldTo ?? CLAMP_PX;
   // A fold is asked for, so even a little more than it folds; the usual clamp
   // leaves a message that is only a little long alone.
@@ -152,6 +165,7 @@ function MessageBodyImpl({ content, hit, claims, onOpenMemory, roomName, foldTo,
           highlight={marks}
           threads={threads}
           onOpenThread={onOpenThread}
+          linkStatus={linkStatus}
         >
           {prose}
         </MarkdownContent>

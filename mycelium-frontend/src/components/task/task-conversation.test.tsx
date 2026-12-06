@@ -52,6 +52,7 @@ vi.mock("@/lib/room-data", () => ({
   }),
   useRoomAgents: () => ({ agents: [{ handle: "builder", adapter: "claude_code" }] }),
   useRoomVerifierFlags: () => ({ byMessage: new Map([["m2", [flag]]]), refresh: vi.fn() }),
+  useRoomStatus: () => ({ status: { refs: [], rows: {} } }),
   useRoomSubagents: () => new Map(),
   useRoomThreads: () => new Map(),
   useMessageThreads: () => new Map(),

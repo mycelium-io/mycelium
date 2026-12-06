@@ -36,6 +36,8 @@ import {
   type EventIcon,
 } from "@/lib/event-icons";
 import { MessageBody } from "@/components/message-body";
+import { drawnAs, linkStatusFor } from "@/components/messages/upstream-chip";
+import type { UpstreamRef } from "@/lib/board/upstream";
 import type { ThreadTarget } from "@/components/markdown-content";
 import { MessageActions } from "@/components/message-actions";
 import { RawMessageDialog } from "@/components/raw-message-dialog";
@@ -366,14 +368,18 @@ interface FeedRowProps {
   run?: RunProgress | null;
   /** Who the message's sender interrupted with it, marked on the message. */
   interrupted?: Interrupted[];
+  /** Where the things the message links stand (`useUpstreamByMessage`). */
+  upstream?: UpstreamRef[];
 }
 
-/** Whether a row would draw the same: every prop the same, a find's hit by
- *  what it holds. */
+/** Whether a row would draw the same: every prop the same, a find's hit and
+ *  the links' answers by what they hold. */
 function sameRow(a: FeedRowProps, b: FeedRowProps): boolean {
   for (const key of Object.keys({ ...a, ...b }) as (keyof FeedRowProps)[]) {
     if (key === "hit") {
       if (a.hit?.active !== b.hit?.active || a.hit?.query !== b.hit?.query) return false;
+    } else if (key === "upstream") {
+      if (drawnAs(a.upstream) !== drawnAs(b.upstream)) return false;
     } else if (!Object.is(a[key], b[key])) {
       return false;
     }
@@ -398,6 +404,7 @@ function FeedRowView({
   turnMembers,
   run,
   interrupted,
+  upstream,
 }: FeedRowProps) {
   const { threads, rowNames, onOpenThread, onOpenMemory } = ctx;
 
@@ -660,6 +667,7 @@ function FeedRowView({
       rowRef={rowRef}
       hit={hit}
       interrupted={interrupted}
+      upstream={upstream}
     />
   );
 }
@@ -674,6 +682,7 @@ export function MessageRow({
   rowRef,
   hit,
   interrupted,
+  upstream,
 }: {
   ev: Event;
   grouped: boolean;
@@ -682,6 +691,7 @@ export function MessageRow({
   rowRef?: React.Ref<HTMLDivElement>;
   hit?: { query: string[]; active: boolean };
   interrupted?: Interrupted[];
+  upstream?: UpstreamRef[];
 }) {
   const { roomName, agentHandles, engineHandles, agentTags, agentOwners, flagsByMessage, refreshFlags } = ctx;
   // A message from an agent's subagent wears its parent's face, by its own
@@ -696,6 +706,8 @@ export function MessageRow({
   // A thread started from this message, in the channel; inside a thread it's
   // the thread's own message, so nothing is drawn under it there.
   const startedThread = ev.messageId && !ctx.episode ? ctx.messageThreads?.get(ev.messageId) : undefined;
+  // Where each pull request this message links stands, beside its link.
+  const linkStatus = useMemo(() => linkStatusFor(upstream), [upstream]);
   return (
     <MessageMenu
       roomName={roomName}
@@ -771,6 +783,7 @@ export function MessageRow({
             roomName={roomName}
             threads={ctx.threadIds}
             onOpenThread={ctx.onOpenThread}
+            linkStatus={linkStatus}
           />
           )}
           {ev.edited && (

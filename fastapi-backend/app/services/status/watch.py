@@ -8,12 +8,13 @@ failing", "approved"), read from the status cache whenever someone opens the
 board. What nothing said was that it *moved*: CI going red while everyone was
 in another thread, a review asked for, a merge. The hub is on localhost, so
 GitHub cannot call it; this loop looks instead. Once a minute it discovers the
-refs every room's rows and threads mention, refreshes the ones that are due
-(the cache's own ``ttl`` decides, so a settled pull request is asked about once
-a day), and compares each answer with the last one the room saw. A provider
-that can say what happened between two answers (``changes``) turns the
-difference into words from ``message_format.UPSTREAM_CHANGES``, and each is
-raised as an ``upstream`` notice on the row.
+refs every room's rows, threads and channel mention, refreshes the ones that
+are due (the cache's own ``ttl`` decides, so a settled pull request is asked
+about once a day), and compares each answer with the last one the room saw. A
+provider that can say what happened between two answers (``changes``) turns
+the difference into words from ``message_format.UPSTREAM_CHANGES``, and each
+is raised as an ``upstream`` notice: on a row that names the ref, once,
+whichever messages name it too, or in the channel when only the chat does.
 
 Three properties keep it honest.
 
@@ -57,6 +58,7 @@ from app.services.filesystem import (
     system_meta,
 )
 from app.services.status import discovery, registry
+from app.services.status.discovery import MESSAGE_ORIGIN
 
 if TYPE_CHECKING:
     from app.services.status.runtime import StatusRuntime
@@ -155,6 +157,30 @@ async def _raise(
     )
 
 
+async def _raise_in_channel(
+    room: str, ref: Ref, cached: CachedStatus, change: UpstreamChange
+) -> None:
+    """A change to a ref no row names, told in the channel: the same ``upstream``
+    notice, with the ref standing where a row's key and title would."""
+    from app.services.room_channels import manager
+
+    upstream = cached.upstream
+    at = upstream.source_updated_at if upstream else None
+    title = (upstream.detail.get("title") if upstream else None) or ref.id
+    await manager.raise_notice(
+        room,
+        subkind="upstream",
+        key=ref.id,
+        title=str(title),
+        change=change.change,
+        ref=ref.id,
+        url=(upstream.url if upstream and upstream.url else ref.url),
+        label=upstream.label if upstream else None,
+        who=",".join(change.who) or None,
+        at=at.isoformat() if at else None,
+    )
+
+
 async def sweep(
     now: datetime | None = None, runtime: StatusRuntime | None = None
 ) -> list[tuple[str, str, str]]:
@@ -165,7 +191,7 @@ async def sweep(
     found: dict[str, list[discovery.DiscoveredRefs]] = {}
     for room in list_room_names():
         try:
-            found[room] = await asyncio.to_thread(discovery.discover, room, runtime)
+            found[room] = await asyncio.to_thread(discovery.discover, room, runtime, clock())
         except Exception:  # one unreadable room must not stop the others
             logger.exception("upstream watch: discovery failed in %s", room)
     refs = list(dict.fromkeys(item.ref for items in found.values() for item in items))
@@ -202,16 +228,23 @@ async def sweep(
             else:
                 telling = getattr(provider, "changes", None)
                 changes = telling(before.get("detail") or {}, reading["detail"]) if telling else []
-            row = _row_for(room, item.origins, now) if changes else None
-            if row is None:
+            if not changes:
+                continue
+            # On the row that names it, once; a ref only the chat mentions is
+            # told in the channel instead.
+            row = _row_for(room, item.origins, now)
+            if row is None and not any(o.startswith(MESSAGE_ORIGIN) for o in item.origins):
                 continue
             for change in changes:
                 try:
-                    await _raise(room, row, item.ref, cached[item.ref], change)
+                    if row is not None:
+                        await _raise(room, row, item.ref, cached[item.ref], change)
+                    else:
+                        await _raise_in_channel(room, item.ref, cached[item.ref], change)
                 except Exception:  # one notice must not stop the others
-                    logger.exception("upstream watch: failed to raise on %s/%s", room, row[0])
+                    logger.exception("upstream watch: failed to raise on %s/%s", room, item.ref)
                     continue
-                raised.append((room, row[0], change.change))
+                raised.append((room, row[0] if row else item.ref.id, change.change))
         # A ref no row mentions any more is forgotten, so linking it again
         # later starts from a fresh baseline rather than a stale one.
         linked = {str(item.ref) for item in items}

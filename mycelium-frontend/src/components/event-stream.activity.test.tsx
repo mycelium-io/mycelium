@@ -23,6 +23,7 @@ vi.mock("@/lib/api", () => ({
   fetchUsers: vi.fn().mockResolvedValue([]),
   fetchWireHistory: vi.fn().mockResolvedValue([]),
   fetchVerifierFlags: vi.fn().mockResolvedValue([]),
+  fetchRoomStatus: vi.fn().mockResolvedValue({ refs: [], rows: {} }),
   fetchMemorySummaries: vi.fn().mockResolvedValue([]),
   fetchRoomAgents: vi.fn().mockResolvedValue([]),
   fetchRoomSettings: vi.fn().mockResolvedValue([]),

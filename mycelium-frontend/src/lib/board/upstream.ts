@@ -65,6 +65,16 @@ export interface RoomStatus {
   refreshing: boolean;
 }
 
+/** The answer whose ref a link points at: the ref's own address, or a page
+ *  under it (`/files`, `#discussion…`, `?query`). */
+export function upstreamForHref(answers: UpstreamRef[], href: string): UpstreamRef | undefined {
+  return answers.find(r => {
+    if (!r.url) return false;
+    if (href === r.url) return true;
+    return href.startsWith(r.url) && "/#?".includes(href.charAt(r.url.length));
+  });
+}
+
 function rank(state: string | null | undefined): number {
   const i = (UPSTREAM_STATES as readonly string[]).indexOf(state ?? "unknown");
   return i === -1 ? UPSTREAM_STATES.length : i;
