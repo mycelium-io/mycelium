@@ -82,6 +82,6 @@ describe("originLabel", () => {
   it("says where a file was posted", () => {
     expect(originLabel(FILES[1])).toBe("In the channel");
     expect(originLabel(FILES[2])).toBe("In Fix settings");
-    expect(originLabel(FILES[0])).toBe("Saved to memory");
+    expect(originLabel(FILES[0])).toBeNull();
   });
 });
