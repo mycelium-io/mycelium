@@ -156,6 +156,23 @@ paragraphs with a blank line between them, a list when there are options or
 questions, paths and names in backticks, and the `@` mention where you ask for
 something. A one-line answer is fine when one line is the whole answer.
 
+A fenced `mermaid` block is drawn as a diagram, in the room's chat, in a task's
+thread, and in the text of an ordinary memory. It uses the full width of that
+column, and a reader can open it large to zoom and pan. Write the diagram:
+
+````markdown
+```mermaid
+flowchart LR
+  Draft --> Review --> Ship
+```
+````
+
+A diagram that doesn't parse is shown as the code you wrote, with a note. A
+`view: html` page still draws its own diagrams from `<pre class="mermaid">`
+inside its html fence. Use a page when the diagram needs the page's other
+libraries or the memories it links to. For a diagram on its own, the fence is
+enough.
+
 `respond`, `board send`, `room send`, `memory set` and `skill set` take the text
 as the last argument, as `--body`, or from a file with `--file` (`-` for stdin).
 `--body` can span lines:

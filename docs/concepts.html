@@ -584,6 +584,11 @@ We chose Postgres because of myc://context/stack.</code></pre>
 ![[glossary/vector-store]]</code></pre>
       <pre><code><span class="bin">mycelium</span> <span class="cmd">memory</span> <span class="cmd">get</span> decisions/db <span class="flag">--expand</span></code></pre>
       <p>Only memories marked <code>--expandable</code> can be embedded, and only one level deep. An embed that can&#x27;t be expanded is left as written and reported as broken.</p>
+      <h2 id="memory-diagrams">Diagrams</h2>
+      <p>A fenced <code>mermaid</code> block in a memory&#x27;s text is drawn as a diagram, the same way it is in the room&#x27;s chat and in a task&#x27;s thread. It fills the width of the column. Open it to see it large: scroll or pinch to zoom, drag to pan.</p>
+      <pre><code>flowchart LR
+  PR[Merged PR] --&gt; Tag --&gt; Release</code></pre>
+      <p>This is ordinary markdown. A page, below, is for a diagram that sits inside a larger page, or that needs the page&#x27;s other libraries.</p>
       <h2 id="memory-pages">Pages</h2>
       <p>A memory can be a small interactive page: a diagram, a chart, a status board or a little tool. The app draws it in place of the text, and everyone in the room sees the same page. It&#x27;s still an ordinary memory, so search, links, versions and <code>memory get</code> work as usual.</p>
       <p>A page is a memory with <code>view: html</code> in its frontmatter. Its body is a line or two of description, which is what search finds, then the page in a fenced code block marked <code>html</code>. For example, a <code>page.md</code> that starts with &quot;How a release moves from a merged PR to an installed app.&quot; and then has this block:</p>

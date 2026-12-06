@@ -17,6 +17,7 @@ import { copyText } from "@/lib/clipboard";
 import ReactMarkdown, { defaultUrlTransform } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import remarkBreaks from "remark-breaks";
+import { MermaidFrame } from "@/components/mermaid-frame";
 import { Tooltip } from "@/components/ui/tooltip";
 import { MarkdownTable } from "@/components/markdown-table";
 import { useHighlighter, type Highlight } from "@/components/ui/highlight-text";
@@ -280,6 +281,16 @@ interface Props {
 /** What a line of `inline` markdown keeps; anything else unwraps to its text. */
 const INLINE_ELEMENTS = ["p", "a", "strong", "em", "del", "code", "br"];
 
+/** The language and text of a fenced block, once markdown has made it a `<code>`. */
+function fencedCode(children: React.ReactNode): { lang: string; source: string } | null {
+  const element = React.Children.toArray(children).find((node) => React.isValidElement(node));
+  if (!React.isValidElement(element)) return null;
+  const props = element.props as { className?: string; children?: React.ReactNode };
+  const lang = /language-([\w+-]+)/.exec(props.className ?? "")?.[1];
+  if (!lang) return null;
+  return { lang, source: nodeText(props.children).replace(/\n$/, "") };
+}
+
 /** A thread id that names a task: the id exactly as written, then a small
  *  thread icon that is the link, showing the task on hover and opening its
  *  thread on a click. The app's mark, not words in the agent's mouth. */
@@ -532,6 +543,13 @@ export function MarkdownContent({
           h6: ({ children }) => <h6>{processNode(children)}</h6>,
           // An image loads only when it's the room's own upload (`loadsHere`).
           // One from another site is a link, so reading it tells that site nothing.
+          // A mermaid fence is a diagram. Every other fence stays a code block.
+          // Inline text unwraps fences, so an ask's option never draws one.
+          pre: ({ children: block }) => {
+            const fence = fencedCode(block);
+            if (!inline && fence?.lang === "mermaid") return <MermaidFrame source={fence.source} />;
+            return <pre>{block}</pre>;
+          },
           img: ({ src, alt }) =>
             typeof src !== "string" || !src ? (
               <>{alt}</>

@@ -6,9 +6,13 @@ import {
   VIEW_CSP,
   VIEW_SANDBOX,
   assetsFor,
+  buildMermaidDocument,
   buildViewDocument,
   classicVegaInterpreter,
+  diagramFrameHeight,
   frameHeight,
+  hasMermaidFence,
+  readDiagramMessage,
   readViewMessage,
   viewOf,
   type ViewTheme,
@@ -114,6 +118,59 @@ describe("classicVegaInterpreter", () => {
 
   it("refuses a module whose lines have changed", () => {
     expect(() => classicVegaInterpreter("import * as u from 'vega-util';")).toThrow(/changed/);
+  });
+});
+
+describe("buildMermaidDocument", () => {
+  const doc = buildMermaidDocument("flowchart LR\n  a --> b\n</script>", THEME, "window.mermaid = {};");
+
+  it("inlines mermaid under the page's rules, and draws strict", () => {
+    expect(doc.indexOf("Content-Security-Policy")).toBeLessThan(doc.indexOf("<script"));
+    expect(doc).toContain(VIEW_CSP);
+    expect(doc).toContain('securityLevel: "strict"');
+    expect(doc).toContain("window.mermaid = {};");
+    expect(doc).toContain("flowchart LR");
+    // The source tried to close the script tag. It can't.
+    expect(doc).toContain("<\\/script>");
+    expect(doc.match(/<script>/g)).toHaveLength(2);
+    expect(doc).not.toMatch(/https?:/);
+  });
+
+  it("tells the app when the source doesn't parse, and can be opened large", () => {
+    expect(doc).toContain('type: "mycelium:diagram-error"');
+    expect(doc).toContain('type: "mycelium:expand"');
+    expect(doc).toContain('type: "mycelium:close"');
+    expect(doc).toContain("wheel");
+    expect(doc).toContain("svg.viewBox.baseVal");
+    expect(doc).toContain("svg.getBoundingClientRect");
+    expect(doc).toContain('touchAction = value');
+    expect(doc).toContain("(webkit)?RTC");
+  });
+});
+
+describe("a diagram frame", () => {
+  it("keeps a diagram at least a short column tall, and no more than a page", () => {
+    expect(diagramFrameHeight(0)).toBe(180);
+    expect(diagramFrameHeight(400.6)).toBe(401);
+    expect(diagramFrameHeight(1e9)).toBe(2400);
+    expect(diagramFrameHeight(Number.NaN)).toBe(180);
+  });
+
+  it("recognizes a mermaid fence and not the word in prose or another fence", () => {
+    expect(hasMermaidFence("```mermaid\nflowchart LR\n```")).toBe(true);
+    expect(hasMermaidFence("see\n~~~mermaid\na --> b")).toBe(true);
+    expect(hasMermaidFence("a mermaid diagram")).toBe(false);
+    expect(hasMermaidFence("```ts\nconst mermaid = 1\n```")).toBe(false);
+    expect(hasMermaidFence("````md\n```mermaid\nflowchart LR\n```\n````")).toBe(false);
+  });
+
+  it("reads a size, a failure and a request to expand, and nothing else", () => {
+    expect(readDiagramMessage({ type: "mycelium:size", height: 220 })).toEqual({ type: "mycelium:size", height: 220 });
+    expect(readDiagramMessage({ type: "mycelium:diagram-error" })).toEqual({ type: "mycelium:diagram-error" });
+    expect(readDiagramMessage({ type: "mycelium:expand" })).toEqual({ type: "mycelium:expand" });
+    expect(readDiagramMessage({ type: "mycelium:close" })).toEqual({ type: "mycelium:close" });
+    expect(readDiagramMessage({ type: "mycelium:open", key: "work/x" })).toBeNull();
+    expect(readDiagramMessage({ type: "mycelium:size", height: "20" })).toBeNull();
   });
 });
 

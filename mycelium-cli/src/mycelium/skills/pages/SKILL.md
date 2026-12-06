@@ -5,6 +5,9 @@ description: Write a memory that renders as a small interactive page in the app 
 
 # Pages: memories that render in the app
 
+A diagram on its own, in a message, a task's thread, or an ordinary memory, is
+a fenced `mermaid` block. The app draws it. You don't need a page for that.
+
 A memory with `view: html` in its frontmatter renders as a small page in the
 app's memory view. Its body is a plain description, which is what search
 finds, and the page itself in a fenced `html` block:

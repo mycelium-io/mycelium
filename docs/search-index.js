@@ -294,6 +294,13 @@ window.MYCELIUM_SEARCH_INDEX = [
     "p": "Concepts"
   },
   {
+    "u": "concepts.html#memory-diagrams",
+    "t": "Diagrams",
+    "s": "Memory",
+    "x": "A fenced mermaid block in a memory's text is drawn as a diagram, the same way it is in the room's chat and in a task's thread. It fills the width of the column. Open it to see it large: scroll or pinch to zoom, drag to pan. flowchart LR PR[Merged PR] --> Tag --> Release This is ordinary markdown. A page, below, is for a diagram that sits inside a larger page, or that needs the page's other libraries.",
+    "p": "Concepts"
+  },
+  {
     "u": "concepts.html#memory-pages",
     "t": "Pages",
     "s": "Memory",
