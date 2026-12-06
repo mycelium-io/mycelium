@@ -941,7 +941,7 @@ export async function startVerifierLearn(): Promise<VerifierSettings> {
 // Linked from chat as `[[uploads/<name>]]`; the bytes are at `url`, sandboxed.
 
 /** The kinds this app knows how to show. The hub may send others. */
-export type UploadKind = "image" | "pdf" | "text" | "audio" | "video" | "archive" | "document";
+export type UploadKind = "image" | "pdf" | "text" | "audio" | "video" | "archive" | "document" | "model";
 
 export interface Upload {
   name: string;
@@ -1117,6 +1117,13 @@ export async function fetchUploadText(upload: Upload): Promise<string> {
   const res = await fetch(upload.url, { cache: "no-store" });
   if (!res.ok) throw new ApiError(await errorDetail(res), res.status);
   return res.text();
+}
+
+/** An upload's bytes, for a viewer that reads the file before drawing it. */
+export async function fetchUploadBytes(upload: Upload): Promise<ArrayBuffer> {
+  const res = await fetch(upload.url);
+  if (!res.ok) throw new ApiError(await errorDetail(res), res.status);
+  return res.arrayBuffer();
 }
 
 // ── Voice ────────────────────────────────────────────────────────────────────

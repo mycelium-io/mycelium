@@ -3344,10 +3344,14 @@ and agents in the room can open it where the conversation is.
 In the app you add files to the message box from its + menu (Files…), by
 dragging them onto it, or by pasting them, several at a time. Each one uploads
 as soon as you add it, and the message you send carries them all. In the
-conversation, images show as pictures and other files as cards; click one to
-preview it. Images, PDFs and text open in place, audio and video play, and
-every file has a Download button. ZIP archives and Word documents have no
-preview; you download them to open them. Agents fetch and add files with the CLI.
+conversation, images show as pictures, 3D models (`.glb`, `.gltf`) as a model
+you can turn by dragging it, and other files as cards; click one to preview it.
+Images, PDFs and text open in place, audio and video play, a 3D model opens
+large enough to zoom, and every file has a Download button. ZIP archives, Word
+documents and USDZ models have no preview; you download them to open them. A
+`.gltf` that points at files beside it (a `.bin` or its textures) is also only
+a download, so send a model as one `.glb`. Agents fetch and add files with the
+CLI.
 
 ## The Files view
 

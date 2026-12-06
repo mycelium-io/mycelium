@@ -25,6 +25,9 @@ const KINDS: Record<string, [UploadKind, string]> = {
   webm: ["video", "video/webm"],
   zip: ["archive", "application/zip"],
   docx: ["document", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"],
+  glb: ["model", "model/gltf-binary"],
+  gltf: ["model", "model/gltf+json"],
+  usdz: ["model", "model/vnd.usdz+zip"],
 };
 const TEXT = "txt md markdown csv tsv json yaml yml toml log py ts tsx js go rs sh sql css html".split(" ");
 for (const ext of TEXT) KINDS[ext] = ["text", "text/plain; charset=utf-8"];

@@ -14,8 +14,8 @@ upload links as ``[[uploads/<name>]]``, shows in the Memory list, has a thread
 of its own, and is announced like any write.
 
 The files taken are the ones the app can preview (images, PDFs, UTF-8 text,
-and common audio and video), plus ZIP archives and Word documents, which are
-only ever downloaded. A file is accepted on its extension and its bytes agreeing,
+common audio and video, and 3D models), plus ZIP archives and Word documents,
+which are only ever downloaded. A file is accepted on its extension and its bytes agreeing,
 never on the name or the browser's content type alone. Images are decoded and
 re-encoded, which drops EXIF (location included) and anything that rode along
 in the file; the rest is checked by signature and stored as sent.
@@ -29,6 +29,7 @@ from __future__ import annotations
 
 import hashlib
 import io
+import json
 import re
 import secrets
 import unicodedata
@@ -50,7 +51,7 @@ from app.services.filesystem import (
 UPLOADS_PREFIX = "uploads/"
 BLOBS_DIR = ".blobs"
 
-Kind = Literal["image", "pdf", "text", "audio", "video", "archive", "document"]
+Kind = Literal["image", "pdf", "text", "audio", "video", "archive", "document", "model"]
 
 # Kinds the app has no preview for: always served as a download.
 DOWNLOAD_ONLY: frozenset[str] = frozenset({"archive", "document"})
@@ -101,6 +102,14 @@ _MEDIA = {
     "docx": FileType(
         "document", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
     ),
+}
+# 3D models. The app draws a GLB, and a glTF that carries everything inside
+# it, as a model to turn; a USDZ, or a glTF that points at files beside it,
+# is offered as a download.
+_MODEL = {
+    "glb": FileType("model", "model/gltf-binary"),
+    "gltf": FileType("model", "model/gltf+json"),
+    "usdz": FileType("model", "model/vnd.usdz+zip"),
 }
 # Text is served as text/plain whatever it holds, so an .html or .svg file is
 # shown as its source and never rendered as a page.
@@ -167,6 +176,7 @@ TEXT_TYPE = FileType("text", "text/plain; charset=utf-8")
 TYPES: dict[str, FileType] = {
     **_IMAGE,
     **_MEDIA,
+    **_MODEL,
     **dict.fromkeys(_TEXT_EXTENSIONS, TEXT_TYPE),
 }
 
@@ -217,8 +227,35 @@ def _signature_matches(ext: str, head: bytes) -> bool:
         case "zip" | "docx":
             # A .docx is a ZIP. An empty archive is only its end record.
             return head.startswith((b"PK\x03\x04", b"PK\x05\x06"))
+        case "glb":
+            # The binary glTF header: the magic, then version 2.
+            return head[:4] == b"glTF" and int.from_bytes(head[4:8], "little") == 2
+        case "usdz":
+            return _is_usdz(head)
         case _:
             return False
+
+
+def _is_usdz(head: bytes) -> bool:
+    """A USDZ is a ZIP whose first file is the USD scene itself."""
+    if not head.startswith(b"PK\x03\x04") or len(head) < 30:
+        return False
+    name_len = int.from_bytes(head[26:28], "little")
+    first = head[30 : 30 + name_len].decode("utf-8", "replace").lower()
+    return first.endswith((".usd", ".usda", ".usdc"))
+
+
+def _check_gltf(data: bytes) -> None:
+    """A glTF file is JSON naming the glTF version it follows."""
+    try:
+        doc = json.loads(data.decode("utf-8-sig"))
+    except (UnicodeDecodeError, ValueError) as exc:
+        msg = "this file isn't a readable glTF file"
+        raise UploadRefused(msg) from exc
+    asset = doc.get("asset") if isinstance(doc, dict) else None
+    if not isinstance(asset, dict) or not isinstance(asset.get("version"), str):
+        msg = "this file's contents don't match .gltf"
+        raise UploadRefused(msg)
 
 
 def _clean_image(data: bytes, ext: str) -> bytes:
@@ -303,6 +340,9 @@ def clean(filename: str, data: bytes) -> Cleaned:
         return Cleaned(_clean_image(data, ext), file_type)
     if file_type.kind == "text":
         return Cleaned(data, file_type, _check_text(data))
+    if ext == "gltf":
+        _check_gltf(data)
+        return Cleaned(data, file_type)
     if not _signature_matches(ext, data[:1024]):
         msg = f"this file's contents don't match .{ext}"
         raise UploadRefused(msg)

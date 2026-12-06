@@ -371,7 +371,7 @@ mycelium file upload report.md chart.png        # prints [[uploads/report.markdo
 mycelium file ls
 ```
 
-The hub takes images, PDFs, text, audio, video, ZIP archives (`.zip`) and Word documents (`.docx`). A text file's contents are also in its memory, so `mycelium memory get uploads/<name>` reads it without downloading.
+The hub takes images, PDFs, text, audio, video, ZIP archives (`.zip`), Word documents (`.docx`) and 3D models (`.glb`, `.gltf`, `.usdz`). The app draws a `.glb` in the thread as a model to turn, so send a model as one `.glb`, not a `.gltf` with its files beside it. A text file's contents are also in its memory, so `mycelium memory get uploads/<name>` reads it without downloading.
 
 ## Room Operations
 

@@ -26265,7 +26265,7 @@
           "kind": {
             "type": "string",
             "title": "Kind",
-            "description": "What the file is: image, pdf, text, audio, video, archive or document. More may be added; show a kind you don't know as a plain file."
+            "description": "What the file is: image, pdf, text, audio, video, archive, document or model. More may be added; show a kind you don't know as a plain file."
           },
           "content_type": {
             "type": "string",
