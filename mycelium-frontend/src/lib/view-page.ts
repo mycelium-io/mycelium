@@ -143,17 +143,21 @@ function cssVars(theme: ViewTheme): string {
   return lines.join(" ");
 }
 
+/** WebRTC reaches any STUN or TURN server, and no CSP covers it, so a sandboxed
+ *  document goes without it. A child frame can't bring it back: its CSP refuses
+ *  one. */
+function webrtcLockdown(): string {
+  return `for (const name of Object.getOwnPropertyNames(window)) {
+  if (/^(webkit)?RTC/.test(name)) {
+    try { Object.defineProperty(window, name, { value: undefined, writable: false, configurable: false }); } catch {}
+  }
+}`;
+}
+
 /** The `mycelium` helper every page gets, before its libraries and its own code. */
 function helperSource(theme: ViewTheme): string {
   return `(() => {
-  // WebRTC reaches any STUN or TURN server, and no CSP covers it, so the page
-  // goes without it. A child frame can't bring it back: the frame's CSP
-  // refuses one.
-  for (const name of Object.getOwnPropertyNames(window)) {
-    if (/^(webkit)?RTC/.test(name)) {
-      try { Object.defineProperty(window, name, { value: undefined, writable: false, configurable: false }); } catch {}
-    }
-  }
+  ${webrtcLockdown()}
   const host = window.parent;
   const theme = Object.freeze(${JSON.stringify(theme)});
   let resolve;
@@ -179,12 +183,12 @@ function helperSource(theme: ViewTheme): string {
 })();`;
 }
 
-/** Mermaid, drawn in the app's colors, rendering every `<pre class="mermaid">`. */
-function mermaidSetup(theme: ViewTheme): string {
+/** Mermaid's colors for one theme. `background` is the diagram's own paper. */
+function mermaidThemeVariables(theme: ViewTheme, background: string | undefined) {
   const c = theme.colors;
-  const vars = {
+  return {
     darkMode: theme.mode === "dark",
-    background: c.bg,
+    background,
     primaryColor: c.surface,
     primaryTextColor: c.text,
     primaryBorderColor: c.border,
@@ -195,7 +199,292 @@ function mermaidSetup(theme: ViewTheme): string {
     textColor: c.text,
     fontFamily: theme.fonts.sans,
   };
+}
+
+/** Mermaid, drawn in the app's colors, rendering every `<pre class="mermaid">`. */
+function mermaidSetup(theme: ViewTheme): string {
+  const vars = mermaidThemeVariables(theme, theme.colors.bg);
   return `mermaid.initialize({ startOnLoad: true, securityLevel: "strict", theme: "base", themeVariables: ${JSON.stringify(vars)} });`;
+}
+
+/** A chat diagram is at least this tall, so a wide one isn't a sliver. */
+export const DIAGRAM_MIN_HEIGHT = 180;
+
+/** A diagram frame stops here, the same ceiling as a memory page. */
+const DIAGRAM_MAX_HEIGHT = 2400;
+
+/** The frame's height for a diagram: never a sliver, never a runaway page. */
+export function diagramFrameHeight(asked: number): number {
+  if (!Number.isFinite(asked)) return DIAGRAM_MIN_HEIGHT;
+  return Math.min(DIAGRAM_MAX_HEIGHT, Math.max(DIAGRAM_MIN_HEIGHT, Math.round(asked)));
+}
+
+/** A top-level fenced mermaid block. A fence quoted inside a longer one is
+ *  still code, and so is the word mermaid in prose. */
+export function hasMermaidFence(text: string): boolean {
+  let open: { tick: string; len: number; mermaid: boolean } | null = null;
+  for (const line of text.split("\n")) {
+    const marker = /^(`{3,}|~{3,})(.*)$/.exec(line);
+    if (!marker) continue;
+    const fence = marker[1] ?? "";
+    const tick = fence[0] ?? "";
+    const info = (marker[2] ?? "").trim();
+    if (open === null) {
+      open = { tick, len: fence.length, mermaid: /^mermaid(?:[ \t]|$)/.test(info) };
+      continue;
+    }
+    if (tick === open.tick && fence.length >= open.len && info === "") {
+      if (open.mermaid) return true;
+      open = null;
+    }
+  }
+  return open?.mermaid ?? false;
+}
+
+/**
+ * One diagram, in the same sandboxed document a memory page uses. Mermaid is
+ * inlined, `securityLevel` is strict, and the document fetches nothing. The
+ * diagram is drawn at the frame's full width (scaled up from mermaid's own
+ * size). The frame can ask to be measured, to be opened large, or to say the
+ * source didn't parse. Opened large, the wheel or a pinch zooms and a drag pans.
+ */
+export function buildMermaidDocument(source: string, theme: ViewTheme, mermaidSource: string): string {
+  const vars = mermaidThemeVariables(theme, "transparent");
+  const client = `
+${webrtcLockdown()}
+const source = ${JSON.stringify(source)};
+const host = window.parent;
+let mode = "fit";
+let wantExplore = false;
+let userMoved = false;
+let scale = 1, tx = 0, ty = 0;
+let lastH = 0;
+let laying = false;
+const post = (msg) => host.postMessage(msg, "*");
+const svgEl = () => document.querySelector("svg");
+function contentHeight(svg) {
+  // The svg's border box is not the chart. A width of 100% with height auto
+  // often lays the element out at the iframe's height, which starts at the
+  // frame's minimum and then never changes, so a tall viewBox stays clipped.
+  // The viewBox is the chart's own aspect; the width is the column.
+  const vb = svg.viewBox && svg.viewBox.baseVal;
+  const width = document.documentElement.clientWidth;
+  if (vb && vb.width > 0 && vb.height > 0 && width > 0) return Math.ceil(width * (vb.height / vb.width));
+  const box = svg.getBoundingClientRect();
+  return Math.ceil(Math.max(box.height, box.bottom));
+}
+function size() {
+  if (mode !== "fit") return;
+  const svg = svgEl();
+  if (!svg) return;
+  const h = contentHeight(svg);
+  if (!h || h === lastH) return;
+  lastH = h;
+  post({ type: "mycelium:size", height: h });
+}
+function claimTouch(on) {
+  const value = on ? "none" : "";
+  document.documentElement.style.touchAction = value;
+  document.body.style.touchAction = value;
+}
+function layoutFit() {
+  if (laying) return;
+  laying = true;
+  mode = "fit";
+  const svg = svgEl();
+  if (!svg) { laying = false; return; }
+  claimTouch(false);
+  document.documentElement.style.height = "";
+  document.documentElement.style.overflow = "";
+  document.body.style.height = "";
+  document.body.style.overflow = "";
+  svg.style.transform = "";
+  svg.style.maxWidth = "none";
+  svg.style.width = "100%";
+  svg.style.height = contentHeight(svg) + "px";
+  document.body.style.cursor = "zoom-in";
+  laying = false;
+  size();
+}
+function apply() {
+  const svg = svgEl();
+  if (!svg) return;
+  svg.style.transformOrigin = "0 0";
+  svg.style.transform = "translate(" + tx + "px," + ty + "px) scale(" + scale + ")";
+}
+function enterExplore() {
+  mode = "explore";
+  const svg = svgEl();
+  if (!svg) return;
+  claimTouch(true);
+  document.documentElement.style.height = "100%";
+  document.documentElement.style.overflow = "hidden";
+  document.body.style.height = "100%";
+  document.body.style.overflow = "hidden";
+  document.body.style.cursor = "grab";
+  userMoved = false;
+  const vb = svg.viewBox && svg.viewBox.baseVal;
+  const aspect = vb && vb.width ? vb.height / vb.width : 0.6;
+  const vw = document.documentElement.clientWidth;
+  const vh = document.documentElement.clientHeight;
+  let baseW = vw;
+  let baseH = baseW * aspect;
+  if (baseH > vh && aspect) { baseH = vh; baseW = vh / aspect; }
+  svg.style.maxWidth = "none";
+  svg.style.width = baseW + "px";
+  svg.style.height = baseH + "px";
+  scale = 1;
+  tx = (vw - baseW) / 2;
+  ty = (vh - baseH) / 2;
+  apply();
+}
+function zoomAt(next, cx, cy) {
+  userMoved = true;
+  next = Math.min(8, Math.max(0.4, next));
+  const localX = (cx - tx) / scale;
+  const localY = (cy - ty) / scale;
+  scale = next;
+  tx = cx - localX * scale;
+  ty = cy - localY * scale;
+  apply();
+}
+const pointers = new Map();
+let drag = null;
+let pinch = null;
+let moved = false;
+document.addEventListener("pointerdown", (e) => {
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  moved = false;
+  if (mode !== "explore") return;
+  if (pointers.size === 1) drag = { id: e.pointerId, x: e.clientX, y: e.clientY, tx, ty };
+  if (pointers.size === 2) {
+    drag = null;
+    const pts = [...pointers.values()];
+    pinch = { dist: Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) || 1, scale, tx, ty,
+      cx: (pts[0].x + pts[1].x) / 2, cy: (pts[0].y + pts[1].y) / 2 };
+  }
+});
+document.addEventListener("pointermove", (e) => {
+  if (!pointers.has(e.pointerId)) return;
+  const prev = pointers.get(e.pointerId);
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (Math.hypot(e.clientX - prev.x, e.clientY - prev.y) > 4) moved = true;
+  if (mode !== "explore") return;
+  if (pointers.size >= 2 && pinch) {
+    const pts = [...pointers.values()];
+    userMoved = true;
+    const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) || 1;
+    const cx = (pts[0].x + pts[1].x) / 2, cy = (pts[0].y + pts[1].y) / 2;
+    const localX = (pinch.cx - pinch.tx) / pinch.scale;
+    const localY = (pinch.cy - pinch.ty) / pinch.scale;
+    scale = Math.min(8, Math.max(0.4, pinch.scale * (dist / pinch.dist)));
+    tx = cx - localX * scale;
+    ty = cy - localY * scale;
+    apply();
+  } else if (drag && drag.id === e.pointerId) {
+    userMoved = true;
+    tx = drag.tx + (e.clientX - drag.x);
+    ty = drag.ty + (e.clientY - drag.y);
+    apply();
+  }
+});
+const endPointer = (e) => { pointers.delete(e.pointerId); if (pointers.size < 2) pinch = null; if (drag && drag.id === e.pointerId) drag = null; };
+document.addEventListener("pointerup", endPointer);
+document.addEventListener("pointercancel", endPointer);
+document.addEventListener("click", () => { if (mode === "fit" && !moved) post({ type: "mycelium:expand" }); });
+document.addEventListener("wheel", (e) => {
+  if (mode !== "explore") return;
+  e.preventDefault();
+  zoomAt(scale * Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)), e.clientX, e.clientY);
+}, { passive: false });
+function onKey(e) {
+  if (mode !== "explore") return;
+  const key = e.key;
+  if (key === "Escape") { e.preventDefault(); post({ type: "mycelium:close" }); return; }
+  if (key === "+" || key === "=") { e.preventDefault(); zoomAt(scale * 1.2, innerWidth / 2, innerHeight / 2); return; }
+  if (key === "-" || key === "_") { e.preventDefault(); zoomAt(scale / 1.2, innerWidth / 2, innerHeight / 2); return; }
+  if (key === "0") { e.preventDefault(); enterExplore(); return; }
+  const step = { ArrowLeft: [-48, 0], ArrowRight: [48, 0], ArrowUp: [0, -48], ArrowDown: [0, 48] }[key];
+  if (!step) return;
+  e.preventDefault();
+  tx += step[0];
+  ty += step[1];
+  apply();
+}
+window.addEventListener("keydown", onKey);
+window.addEventListener("message", (e) => {
+  if (e.source !== host || !e.data) return;
+  if (e.data.type === "mycelium:explore") { wantExplore = true; enterExplore(); }
+  else if (e.data.type === "mycelium:fit") { wantExplore = false; layoutFit(); }
+  else if (e.data.type === "mycelium:reset") { if (wantExplore || mode === "explore") enterExplore(); else layoutFit(); }
+  else if (e.data.type === "mycelium:nudge") onKey({ key: e.data.key, preventDefault() {} });
+});
+new ResizeObserver(() => {
+  if (mode === "fit") layoutFit();
+  else if (!userMoved) enterExplore();
+}).observe(document.documentElement);
+(async () => {
+  try {
+    if (typeof mermaid === "undefined") throw new Error("mermaid missing");
+    mermaid.initialize({ startOnLoad: false, securityLevel: "strict", theme: "base", themeVariables: ${JSON.stringify(vars)}, logLevel: "fatal" });
+    await mermaid.parse(source);
+    const drawn = await mermaid.render("mycelium-diagram", source);
+    document.body.replaceChildren();
+    const stage = document.createElement("div");
+    stage.id = "stage";
+    stage.innerHTML = drawn.svg;
+    document.body.append(stage);
+    if (wantExplore) enterExplore();
+    else layoutFit();
+  } catch (err) {
+    post({ type: "mycelium:diagram-error" });
+  }
+})();
+`;
+  return `<!doctype html>
+<html class="${theme.mode}" style="color-scheme: ${theme.mode}">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="${VIEW_CSP}">
+<meta http-equiv="x-dns-prefetch-control" content="off">
+<meta name="referrer" content="no-referrer">
+<style>
+:root { ${cssVars(theme)} }
+html, body { margin: 0; background: transparent; color: var(--color-text); }
+body { overflow-x: auto; }
+svg { display: block; }
+#stage { line-height: 0; }
+</style>
+</head>
+<body>
+<script>${scriptText(mermaidSource)}</script>
+<script>${scriptText(client)}</script>
+</body>
+</html>`;
+}
+
+/** What a diagram frame can tell the app, or `null` for anything else. */
+export type DiagramMessage =
+  | { type: "mycelium:size"; height: number }
+  | { type: "mycelium:diagram-error" }
+  | { type: "mycelium:expand" }
+  | { type: "mycelium:close" };
+
+export function readDiagramMessage(data: unknown): DiagramMessage | null {
+  const view = readViewMessage(data);
+  if (view?.type === "mycelium:size") return view;
+  if (!data || typeof data !== "object") return null;
+  const type = (data as { type?: unknown }).type;
+  switch (type) {
+    case "mycelium:diagram-error":
+      return { type: "mycelium:diagram-error" };
+    case "mycelium:expand":
+      return { type: "mycelium:expand" };
+    case "mycelium:close":
+      return { type: "mycelium:close" };
+    default:
+      return null;
+  }
 }
 
 /** Vega-Lite drawn in the app's colors, with Vega's expression interpreter in

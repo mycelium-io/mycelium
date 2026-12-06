@@ -7,7 +7,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { fetchMemory, fetchMemoryLinks, type Memory } from "@/lib/api";
 import { loadViewAsset } from "@/lib/view-assets";
 import {
-  THEME_TOKENS,
   VIEW_SANDBOX,
   assetsFor,
   buildViewDocument,
@@ -15,58 +14,11 @@ import {
   readViewMessage,
   type ViewAsset,
   type ViewSpec,
-  type ViewTheme,
 } from "@/lib/view-page";
+import { useViewTheme } from "@/lib/view-theme";
 
 /** How many linked memories a page is given. */
 const MAX_LINKED = 25;
-
-/** Whether a color reads as dark, from its luminance. */
-function isDark(color: string): boolean {
-  const m = /rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)/.exec(color);
-  if (!m) return false;
-  const [r, g, b] = m.slice(1, 4).map(Number);
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b < 128;
-}
-
-/** The app's colors and fonts as it shows them now, whatever the theme. */
-function readTheme(): ViewTheme {
-  const root = getComputedStyle(document.documentElement);
-  const colors: Record<string, string> = {};
-  for (const token of THEME_TOKENS) {
-    const value = root.getPropertyValue(`--${token}`).trim();
-    if (value) colors[token] = value;
-  }
-  return {
-    mode: isDark(getComputedStyle(document.body).backgroundColor) ? "dark" : "light",
-    colors,
-    fonts: {
-      sans: root.getPropertyValue("--font-sans").trim() || "system-ui, sans-serif",
-      mono: root.getPropertyValue("--font-mono").trim() || "ui-monospace, monospace",
-    },
-  };
-}
-
-/** The app's theme, read again whenever it changes. */
-function useViewTheme(): ViewTheme | null {
-  const [theme, setTheme] = useState<ViewTheme | null>(null);
-  useEffect(() => {
-    let last = "";
-    const update = () => {
-      const next = readTheme();
-      const key = JSON.stringify(next);
-      if (key !== last) {
-        last = key;
-        setTheme(next);
-      }
-    };
-    update();
-    const watch = new MutationObserver(update);
-    watch.observe(document.documentElement, { attributes: true, attributeFilter: ["class", "style", "data-theme"] });
-    return () => watch.disconnect();
-  }, []);
-  return theme;
-}
 
 /** A memory as the detail view has it. */
 export type PageMemory = Pick<Memory, "key" | "value" | "content_text" | "version" | "created_by" | "tags" | "meta"> & {

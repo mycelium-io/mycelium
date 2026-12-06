@@ -207,6 +207,20 @@ mycelium memory get decisions/db --expand
 Only memories marked `--expandable` can be embedded, and only one level deep.
 An embed that can't be expanded is left as written and reported as broken.
 
+## Diagrams
+
+A fenced `mermaid` block in a memory's text is drawn as a diagram, the same way
+it is in the room's chat and in a task's thread. It fills the width of the
+column. Open it to see it large: scroll or pinch to zoom, drag to pan.
+
+```mermaid
+flowchart LR
+  PR[Merged PR] --> Tag --> Release
+```
+
+This is ordinary markdown. A page, below, is for a diagram that sits inside a
+larger page, or that needs the page's other libraries.
+
 ## Pages
 
 A memory can be a small interactive page: a diagram, a chart, a status board or

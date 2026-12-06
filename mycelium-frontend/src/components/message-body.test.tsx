@@ -71,6 +71,16 @@ describe("<MessageBody />", () => {
     expect(await screen.findByRole("dialog")).toBeInTheDocument();
   });
 
+  it("leaves a diagram whole instead of fading it at the text clamp", () => {
+    render(<MessageBody content={"Ship path:\n\n```mermaid\nflowchart LR\n  a --> b\n```"} />);
+    expect(screen.queryByRole("button", { name: /show more/i })).toBeNull();
+  });
+
+  it("still clamps a message that only quotes a mermaid fence", () => {
+    render(<MessageBody content={"````md\n```mermaid\nflowchart LR\n  a --> b\n```\n````"} />);
+    expect(screen.getByRole("button", { name: /show more/i })).toBeInTheDocument();
+  });
+
   it("opens the preview, not the memory, from an embed's chip in the prose", async () => {
     const onOpenMemory = vi.fn();
     render(

@@ -5,6 +5,10 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
+vi.mock("@/lib/view-assets", () => ({
+  loadViewAsset: vi.fn(() => Promise.resolve("/* mermaid, inlined */")),
+}));
+
 import { MarkdownContent, isExternalHref } from "@/components/markdown-content";
 
 describe("<MarkdownContent inline />", () => {
@@ -397,5 +401,80 @@ describe("<MarkdownContent /> with the person's own scheme:id links", () => {
     const { container } = render(<MarkdownContent links={null}>{"geumul:chair@v3"}</MarkdownContent>);
     expect(container.querySelector("a")).toBeNull();
     expect(container.textContent).toContain("geumul:chair@v3");
+  });
+});
+
+describe("<MarkdownContent /> mermaid", () => {
+  const diagram = "```mermaid\nflowchart LR\n  a --> b\n```";
+
+  it("draws a mermaid fence in the sandboxed frame", async () => {
+    render(<MarkdownContent>{diagram}</MarkdownContent>);
+    const frame = await screen.findByTitle("Diagram");
+    expect(frame.tagName).toBe("IFRAME");
+    expect(frame).toHaveAttribute("sandbox", "allow-scripts");
+    const doc = frame.getAttribute("srcdoc") ?? "";
+    expect(doc).toContain('securityLevel: "strict"');
+    expect(doc).toContain("flowchart LR");
+    expect(doc).toContain("/* mermaid, inlined */");
+    expect(doc).not.toMatch(/https?:/);
+    expect(screen.getByRole("button", { name: "Expand diagram" })).toBeInTheDocument();
+  });
+
+  it("leaves every other fence as code", () => {
+    const { container } = render(<MarkdownContent>{"```ts\nconst mermaid = 1\n```"}</MarkdownContent>);
+    expect(container.querySelector("iframe")).toBeNull();
+    expect(container.querySelector("pre code")?.textContent).toContain("const mermaid = 1");
+  });
+
+  it("falls back to the code when the diagram can't be drawn", async () => {
+    const { container } = render(<MarkdownContent>{"```mermaid\nnope\n```"}</MarkdownContent>);
+    const frame = await screen.findByTitle("Diagram");
+    window.dispatchEvent(
+      new MessageEvent("message", {
+        data: { type: "mycelium:diagram-error" },
+        source: (frame as HTMLIFrameElement).contentWindow,
+      }),
+    );
+    expect(await screen.findByText("Couldn't draw this diagram.")).toBeInTheDocument();
+    expect(container.querySelector("iframe")).toBeNull();
+    expect(container.querySelector("pre code")?.textContent).toContain("nope");
+  });
+
+  it("opens the diagram across the viewport and closes it", async () => {
+    const user = userEvent.setup();
+    render(<MarkdownContent>{diagram}</MarkdownContent>);
+    await user.click(await screen.findByRole("button", { name: "Expand diagram" }));
+    const dialog = screen.getByRole("dialog", { name: "Diagram" });
+    expect(dialog).toBeInTheDocument();
+    expect(dialog.tagName).toBe("DIALOG");
+    expect(screen.getByRole("button", { name: "Reset zoom" })).toBeInTheDocument();
+    expect(screen.getByText(/Scroll or pinch to zoom/)).toBeInTheDocument();
+    expect(screen.getAllByTitle("Diagram")).toHaveLength(1);
+
+    const other = vi.fn();
+    window.addEventListener("keydown", other);
+    await user.keyboard("{Escape}");
+    window.removeEventListener("keydown", other);
+    expect(other).not.toHaveBeenCalled();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Expand diagram" }));
+    await user.click(screen.getByRole("button", { name: "Close diagram" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("ignores a message that did not come from the diagram", async () => {
+    render(<MarkdownContent>{diagram}</MarkdownContent>);
+    const frame = await screen.findByTitle("Diagram");
+    window.dispatchEvent(new MessageEvent("message", { data: { type: "mycelium:expand" } }));
+    window.dispatchEvent(
+      new MessageEvent("message", { data: { type: "mycelium:diagram-error" }, source: window }),
+    );
+    window.dispatchEvent(
+      new MessageEvent("message", { data: { type: "mycelium:size", height: 900 }, source: window }),
+    );
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.queryByText("Couldn't draw this diagram.")).not.toBeInTheDocument();
+    expect(frame).toBeInTheDocument();
   });
 });
