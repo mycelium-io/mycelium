@@ -17,11 +17,12 @@ import {
 import { Maximize2, RotateCcw, X } from "lucide-react";
 import { IconButton } from "@/components/ui/icon-button";
 import { ModalDialog, MODAL_BACKDROP } from "@/components/ui/modal-dialog";
-import { loadViewAsset } from "@/lib/view-assets";
+import { renderMermaid } from "@/lib/mermaid-renderer";
 import {
   DIAGRAM_CAP,
   DIAGRAM_MIN_HEIGHT,
   type DiagramFit,
+  type ViewTheme,
   VIEW_SANDBOX,
   buildMermaidDocument,
   readDiagramMessage,
@@ -52,9 +53,10 @@ function DiagramSource({ source }: { source: string }) {
 /**
  * One fenced mermaid diagram, in the sandboxed frame a memory page uses.
  *
- * The mermaid build is read when a diagram is actually on screen (the same
- * lazy asset a `view: html` page inlines), then drawn with `securityLevel`
- * strict and no network. The frame is the column's width, and the diagram is
+ * The page's one hidden renderer frame (`lib/mermaid-renderer`) draws it with
+ * `securityLevel` strict and no network, and this frame shows only that SVG,
+ * with the few lines that fit it and let it zoom: no Mermaid of its own, so ten
+ * diagrams load Mermaid once. The frame is the column's width, and the diagram is
  * drawn in it at its own size, shrunk only so far and cut off at a height cap
  * (`buildMermaidDocument`). The slot is as tall as what's shown, and a cropped
  * edge fades. Expand moves that same frame into a
@@ -89,10 +91,18 @@ export function MermaidFrame({ source }: { source: string }) {
   const slotRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const [asset, setAsset] = useState<string | null>(null);
+  // The SVG the page's renderer drew, with the source and theme it was drawn
+  // for, so an answer for an older source or theme is never shown.
+  const [svg, setSvg] = useState<{ source: string; theme: ViewTheme; svg: string } | null>(null);
   const [failed, setFailed] = useState(false);
   const [drawn, setDrawn] = useState(source);
   const [open, setOpen] = useState(false);
+  // The column's width, read once from the placeholder: the renderer draws the
+  // diagram as wide as the frame it's shown in.
+  const [width, setWidth] = useState<number | null>(null);
+  const measure = (el: HTMLDivElement | null) => {
+    if (el && width === null) setWidth(el.clientWidth);
+  };
 
   // A new source is a new diagram. A failure belongs to the source that failed,
   // so a memory edited from a bad diagram to a good one draws again.
@@ -103,12 +113,14 @@ export function MermaidFrame({ source }: { source: string }) {
 
   const blank = source.trim() === "";
 
+  // Drawn by the page's one renderer (`lib/mermaid-renderer`), again when the
+  // theme changes, since Mermaid draws its colors into the SVG.
   useEffect(() => {
-    if (blank) return;
+    if (blank || !theme || width === null) return;
     let live = true;
-    loadViewAsset("mermaid")
-      .then((src) => {
-        if (live) setAsset(src);
+    renderMermaid(source, theme, width)
+      .then((out) => {
+        if (live) setSvg({ source, theme, svg: out });
       })
       .catch(() => {
         if (live) setFailed(true);
@@ -116,11 +128,12 @@ export function MermaidFrame({ source }: { source: string }) {
     return () => {
       live = false;
     };
-  }, [blank]);
+  }, [blank, source, theme, width]);
 
+  const current = svg && svg.source === source && svg.theme === theme ? svg.svg : null;
   const doc = useMemo(
-    () => (theme && asset && !blank ? buildMermaidDocument(source, theme, asset, cap) : null),
-    [theme, asset, blank, source, cap],
+    () => (theme && current && !blank ? buildMermaidDocument(current, theme, cap) : null),
+    [theme, current, blank, cap],
   );
 
   const park = () => {
@@ -211,7 +224,9 @@ export function MermaidFrame({ source }: { source: string }) {
   };
 
   if (blank || failed) return <DiagramSource source={source} />;
-  if (!doc) return <div aria-busy="true" className="my-[0.5em] w-full" style={{ minHeight: DIAGRAM_MIN_HEIGHT }} />;
+  if (!doc) {
+    return <div ref={measure} aria-busy="true" className="my-[0.5em] w-full" style={{ minHeight: DIAGRAM_MIN_HEIGHT }} />;
+  }
 
   return (
     <div data-testid="mermaid-frame" className="group/diagram relative my-[0.5em] w-full">
