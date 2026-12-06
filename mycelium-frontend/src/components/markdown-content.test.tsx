@@ -462,6 +462,8 @@ describe("<MarkdownContent /> mermaid", () => {
     const dialog = screen.getByRole("dialog", { name: "Diagram" });
     expect(dialog).toBeInTheDocument();
     expect(dialog.tagName).toBe("DIALOG");
+    // Centered: the base styles zero a modal dialog's own `margin: auto`.
+    expect(dialog.className.split(" ")).toContain("m-auto");
     expect(screen.getByRole("button", { name: "Reset zoom" })).toBeInTheDocument();
     expect(screen.getByText(/Scroll or pinch to zoom/)).toBeInTheDocument();
     expect(screen.getAllByTitle("Diagram")).toHaveLength(1);
