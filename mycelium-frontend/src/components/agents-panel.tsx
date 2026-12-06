@@ -41,6 +41,7 @@ import {
 import { floorLabel } from "@/lib/floors";
 import { useRoom, useRoomRoster, useRoomSubagents, useScheduledHandles } from "@/lib/room-data";
 import { cn } from "@/lib/utils";
+import { formatDate } from "@/lib/date-format";
 import { runnerName, useRunners } from "@/lib/runners";
 import { AddMemberDialog, type MemberKind } from "@/components/add-member-dialog";
 import { UnregisterAgentDialog, type UnregisterTarget } from "@/components/unregister-agent-dialog";
@@ -702,6 +703,27 @@ function rowMeta(
 /** How soon after a row's menu opens a click is taken as part of the same right-click. */
 const MENU_CLICK_MS = 500;
 
+/** What the eye on an agent's row means, then each thing it subscribed to,
+ *  with the day it ends when it was given one. */
+export function SubscriptionsTip({ handle, subscriptions }: { handle: string; subscriptions: RoomSubscription[] }) {
+  return (
+    <span className="block whitespace-normal">
+      <span className="block text-muted-foreground">@{handle} is woken when any of these happen:</span>
+      {subscriptions.map((s) => (
+        <span key={s.id} className="block">
+          {s.describe}
+          {s.until && (
+            <span className="text-muted-foreground">
+              {" "}
+              until {formatDate(new Date(s.until), { month: "short", day: "numeric" })}
+            </span>
+          )}
+        </span>
+      ))}
+    </span>
+  );
+}
+
 /**
  * One agent, one line. The dense roster reads as a scannable column of handles,
  * not a stack of cards: a small avatar, the handle, and a terse status in a
@@ -784,10 +806,13 @@ export function AgentRow({
             />
           )}
           {/* Subscribed to something: woken when it happens, without being
-              asked. What it subscribed to is in the icon's tooltip. */}
+              asked. What it subscribed to is in the icon's tooltip, and the
+              member's card stays shut while the pointer is on it
+              (`data-own-tooltip`), so the two don't open together. */}
           {subscriptions?.length ? (
-            <Tooltip content={subscriptions.map((s) => s.describe).join("\n")} className="whitespace-pre-line">
+            <Tooltip content={<SubscriptionsTip handle={a.handle} subscriptions={subscriptions} />} className="max-w-72">
               <Eye
+                data-own-tooltip
                 aria-label={`subscribed to ${subscriptions.length} thing${subscriptions.length === 1 ? "" : "s"}`}
                 className="size-3 shrink-0 text-faint"
                 strokeWidth={2}
