@@ -282,7 +282,9 @@ export function MermaidFrame({ source }: { source: string }) {
           tabIndex={-1}
           onClose={dismiss}
           onKeyDown={onDialogKey}
-          className={`flex h-[calc(100dvh-1.5rem)] w-[calc(100vw-1.5rem)] flex-col overflow-hidden rounded-xl border border-border bg-popover p-0 shadow-xl outline-none open:flex sm:h-[calc(100dvh-3rem)] sm:w-[calc(100vw-3rem)] ${MODAL_BACKDROP}`}
+          // Centered: the base styles zero every margin, including the
+          // browser's own `margin: auto` that centers a modal dialog.
+          className={`m-auto flex h-[calc(100dvh-1.5rem)] w-[calc(100vw-1.5rem)] flex-col overflow-hidden rounded-xl border border-border bg-popover p-0 shadow-xl outline-none open:flex sm:h-[calc(100dvh-3rem)] sm:w-[calc(100vw-3rem)] ${MODAL_BACKDROP}`}
         >
           <div className="flex items-center gap-2 border-b border-border px-3 py-1.5">
             <p className="text-micro text-muted-foreground">Scroll or pinch to zoom. Drag or use the arrow keys to pan.</p>
