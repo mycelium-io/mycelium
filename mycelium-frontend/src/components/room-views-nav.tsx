@@ -27,7 +27,16 @@ function countOf(v: View, { channelCount, scheduleCount }: Pick<RoomViewsNav, "c
   return null;
 }
 
-const NOUNS: Partial<Record<View, string>> = { channel: "messages", schedules: "schedules" };
+const NOUNS: Partial<Record<View, [string, string]>> = {
+  channel: ["message", "messages"],
+  schedules: ["schedule", "schedules"],
+};
+
+/** "1 schedule", "3 schedules": what a screen reader hears for a view's count. */
+function countLabel(v: View, count: number) {
+  const [one, many] = NOUNS[v] ?? ["", ""];
+  return `${count} ${count === 1 ? one : many}`;
+}
 
 export const VIEW_ICONS: Record<View, LucideIcon> = {
   channel: MessagesSquare,
@@ -111,7 +120,7 @@ export function RoomViewIcons({ view, onView, ...counts }: RoomViewsNav) {
               <Icon className="size-3.5" strokeWidth={1.8} />
               {count != null && (
                 <span
-                  aria-label={`${count} ${NOUNS[v]}`}
+                  aria-label={countLabel(v, count)}
                   className="absolute -right-1 -top-1 rounded-full bg-elevated px-0.5 text-[9px] tabular leading-3 text-muted-foreground"
                 >
                   {count > 99 ? "99+" : count}
