@@ -54,6 +54,8 @@ OWN_UI |= {
     # The Widgets card reads its widgets' last runs; Settings opens their file.
     "widgets",
     "open_widgets_config",
+    # A message draws the person's own scheme:id links from [links].
+    "links",
     "get_model",
     "save_model",
     "get_experiences",

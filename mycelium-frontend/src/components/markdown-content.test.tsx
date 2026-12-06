@@ -358,3 +358,44 @@ describe("<MarkdownContent /> images", () => {
     expect(screen.getByRole("link", { name: "the receipt" })).toBeInTheDocument();
   });
 });
+
+describe("<MarkdownContent /> with the person's own scheme:id links", () => {
+  const links = { geumul: "http://127.0.0.1:5180/a/{id}", tracker: "https://tracker.example.com/issue/{id}" };
+
+  it("links a scheme:id, version included, to its address in a new tab", () => {
+    render(<MarkdownContent links={links}>{"see geumul:chair@v3 and tracker:1234."}</MarkdownContent>);
+    const chair = screen.getByRole("link", { name: "geumul:chair@v3" });
+    expect(chair).toHaveAttribute("href", "http://127.0.0.1:5180/a/chair%40v3");
+    expect(chair).toHaveAttribute("target", "_blank");
+    expect(screen.getByRole("link", { name: "tracker:1234" })).toHaveAttribute(
+      "href",
+      "https://tracker.example.com/issue/1234",
+    );
+    // The version is part of the link, never a mention.
+    expect(screen.queryByText("@v3")).toBeNull();
+  });
+
+  it("leaves a scheme with no entry, a time, a label and an address as text", () => {
+    const { container } = render(
+      <MarkdownContent links={links}>
+        {"note: geumul is up at 10:30, other:chair and https://example.com/geumul:chair stay as they are"}
+      </MarkdownContent>,
+    );
+    const hrefs = [...container.querySelectorAll("a")].map((a) => a.getAttribute("href"));
+    expect(hrefs).toEqual(["https://example.com/geumul:chair"]);
+  });
+
+  it("leaves a scheme:id in code as code", () => {
+    const { container } = render(
+      <MarkdownContent links={links}>{"run `geumul:chair` here\n\n```\ngeumul:table@v1\n```"}</MarkdownContent>,
+    );
+    expect(container.querySelector("a")).toBeNull();
+    expect(container.querySelector("code")?.textContent).toBe("geumul:chair");
+  });
+
+  it("draws nothing as a link without the person's links", () => {
+    const { container } = render(<MarkdownContent links={null}>{"geumul:chair@v3"}</MarkdownContent>);
+    expect(container.querySelector("a")).toBeNull();
+    expect(container.textContent).toContain("geumul:chair@v3");
+  });
+});

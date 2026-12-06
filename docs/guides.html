@@ -429,6 +429,18 @@
       </ul>
       <p>The window shows the agent&#x27;s terminal, read-only. For a Claude Code agent it can also show <strong>What it&#x27;s doing</strong>: what it was asked, what it said and each tool it called, which you can open to see the result.</p>
       <p>The window says &quot;Only you can see this&quot;. The app reads the agent from herdr and its session files on this computer, so a key or private code on screen never leaves it. For an agent on another computer, the window says where it runs instead.</p>
+      <h2 id="desktop-make-mycelium-your-own">Make Mycelium your own</h2>
+      <p>Two sections of <code>~/.mycelium/config.toml</code> change what the app shows on this computer. The app reads the file again when it changes, so there&#x27;s nothing to restart. Nothing from a room or the hub can change them.</p>
+      <p><strong>Widgets</strong> add rows of your own under the rooms list. Each runs a command and shows the first line it prints:</p>
+      <pre><code>[[statusline.widget]]
+label = &quot;Disk free&quot;
+command = &quot;df -h / | awk &#x27;NR==2 {print $4}&#x27;&quot;
+every = &quot;5m&quot;</code></pre>
+      <p><strong>Settings → Widgets</strong> shows each one&#x27;s last run, and why it failed when it did.</p>
+      <p><strong>Links</strong> turn words in messages into links. Name a scheme and the address it opens, with <code>{id}</code> where the id goes:</p>
+      <pre><code>[links]
+tracker = &quot;https://tracker.example.com/issue/{id}&quot;</code></pre>
+      <p>Now <code>tracker:1234</code> in a message opens <code>https://tracker.example.com/issue/1234</code> in your browser. A version after the id is passed along with it, so <code>tracker:1234@v2</code> opens <code>.../issue/1234%40v2</code>. Only http and https addresses are used. A scheme with no entry, and anything in code, stays as it was written.</p>
       <h2 id="desktop-the-apps-menu">The app&#x27;s menu</h2>
       <p>Mycelium has an icon in the menu bar on a Mac, and in the system tray on Linux and Windows. Closing the window leaves it running. <strong>Quit Mycelium</strong> stops the hub. Agents keep running in herdr either way and pick up again when the hub is back.</p>
       <p>The menu shows whether each part of Mycelium is running. <strong>Health check…</strong> runs the same checks as <code>mycelium doctor --mode desktop</code> and says what to do about anything that&#x27;s wrong. The menu also opens <strong>Settings…</strong> and the <strong>Logs</strong>, and has <strong>Check for Updates…</strong>.</p>
