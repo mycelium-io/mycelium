@@ -1270,6 +1270,15 @@ fn widgets(app: AppHandle, webview: Webview) -> Result<Option<Value>, String> {
     Ok(app.state::<Supervisor>().widgets())
 }
 
+/// The person's own links, from `[links]` in this computer's config file:
+/// each scheme with the address a `scheme:id` in a message opens. Read here,
+/// never from a room or the hub. `None` until the supervisor has said.
+#[tauri::command]
+fn links(app: AppHandle, webview: Webview) -> Result<Option<Value>, String> {
+    local_only(&app, &webview).or_else(|_| own_ui_only(&app, &webview))?;
+    Ok(app.state::<Supervisor>().links())
+}
+
 /// Open this computer's config file (`~/.mycelium/config.toml`), where the
 /// widgets are, in the person's text editor.
 #[tauri::command]
@@ -1763,6 +1772,7 @@ pub fn run() {
             open_log,
             widgets,
             open_widgets_config,
+            links,
             start,
             update_progress,
             update_retry,

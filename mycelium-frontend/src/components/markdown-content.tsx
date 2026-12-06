@@ -14,6 +14,7 @@ import { useHighlighter, type Highlight } from "@/components/ui/highlight-text";
 import { HANDLE_PATTERN, INTERRUPT_MENTION_SIGIL, SILENT_MENTION_SIGIL } from "@/lib/mentions";
 import { typeset } from "@/lib/typeset";
 import { loadsHere } from "@/lib/room-image";
+import { linkHref, linkTokenSource, useLinks, type Links } from "@/lib/autolinks";
 
 // Mentions, memory links, transclusions, and skill references, in one pass so a
 // body is split once. `![[…]]` is listed before `[[…]]` so the transclusion form
@@ -26,10 +27,14 @@ import { loadsHere } from "@/lib/room-image";
 // standing alone: not inside a longer word or hash, a path, a URL or a
 // `urn:…:id`, which are written to be read whole.
 // A mention's handle is the hub's (`HANDLE_PATTERN`): dots inside, never at its end.
-const TOKEN_RE = new RegExp(
-  String.raw`(!?\[\[[^\]\n]+\]\]|myc:\/\/[^\s)\]>"'\`]*[^\s)\]>"'\`.,;:!?]|@[~!]?${HANDLE_PATTERN}|(?<![^\s])\/[a-z0-9](?:[a-z0-9._-]*[a-z0-9])?|(?<![\w\-/#.:@])[0-9a-f]{8}(?![\w\-/]))`,
-  "g",
-);
+const TOKENS = String.raw`!?\[\[[^\]\n]+\]\]|myc:\/\/[^\s)\]>"'\`]*[^\s)\]>"'\`.,;:!?]|@[~!]?${HANDLE_PATTERN}|(?<![^\s])\/[a-z0-9](?:[a-z0-9._-]*[a-z0-9])?|(?<![\w\-/#.:@])[0-9a-f]{8}(?![\w\-/])`;
+
+/** Every token, with the person's own `scheme:id` links (`lib/autolinks.ts`)
+ *  first, so the `@version` in `scheme:id@v3` is never read as a mention. */
+function tokenPattern(links: Links | null): RegExp {
+  const own = linkTokenSource(links);
+  return new RegExp(`(${own ? `${own}|` : ""}${TOKENS})`, "g");
+}
 
 const THREAD_ID = /^[0-9a-f]{8}$/;
 
@@ -229,6 +234,9 @@ interface Props {
    *  lists, headings) unwrap into the line. For text that must stay a line,
    *  such as an ask's option. */
   inline?: boolean;
+  /** The `scheme:id` links to draw, in place of the desktop app's own
+   *  (`useLinks`); null draws none. */
+  links?: Links | null;
 }
 
 /** What a line of `inline` markdown keeps; anything else unwraps to its text. */
@@ -284,8 +292,12 @@ export function MarkdownContent({
   onOpenThread,
   imagesAsLinks,
   inline = false,
+  links,
 }: Props) {
   const marked = useHighlighter(highlight);
+  const ownLinks = useLinks();
+  const linksProp = links === undefined ? ownLinks : links;
+  const tokenRe = React.useMemo(() => tokenPattern(linksProp), [linksProp]);
 
   // Plain prose, drawn with typographic punctuation (`lib/typeset.ts`); the
   // source keeps what was typed.
@@ -299,10 +311,21 @@ export function MarkdownContent({
 
   const renderText = React.useCallback(
     (text: string, linkThreads = true): React.ReactNode => {
-      const parts = text.split(TOKEN_RE);
+      const parts = text.split(tokenRe);
       return parts.map((part, i) => {
         // Odd indices are the captured tokens; even indices are plain text.
         if (i % 2 === 0) return renderProse(part, i);
+        // One of the person's own `scheme:id` links, opened beside the app like
+        // any link out of it. Inside a link's own text it stays text.
+        const href = linkHref(linksProp, part);
+        if (href) {
+          if (!linkThreads) return renderProse(part, i);
+          return (
+            <a key={i} href={href} target="_blank" rel="noopener noreferrer">
+              {marked(part)}
+            </a>
+          );
+        }
         // A thread id stays as written. One that names a task in this room gets
         // the thread icon after it; any other is plain text, undimmed.
         if (THREAD_ID.test(part)) {
@@ -360,7 +383,7 @@ export function MarkdownContent({
         );
       });
     },
-    [onLinkClick, brokenLinks, marked, renderProse, threads, onOpenThread],
+    [onLinkClick, brokenLinks, marked, renderProse, threads, onOpenThread, tokenRe, linksProp],
   );
 
   const processNode = React.useCallback(

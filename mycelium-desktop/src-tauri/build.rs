@@ -33,6 +33,7 @@ const COMMANDS: &[&str] = &[
     "open_log",
     "widgets",
     "open_widgets_config",
+    "links",
     "start",
     "update_progress",
     "update_retry",

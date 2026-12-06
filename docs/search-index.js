@@ -649,6 +649,13 @@ window.MYCELIUM_SEARCH_INDEX = [
     "p": "Guides"
   },
   {
+    "u": "guides.html#desktop-make-mycelium-your-own",
+    "t": "Make Mycelium your own",
+    "s": "Setup › The Desktop App",
+    "x": "Two sections of ~/.mycelium/config.toml change what the app shows on this computer. The app reads the file again when it changes, so there's nothing to restart. Nothing from a room or the hub can change them. Widgets add rows of your own under the rooms list. Each runs a command and shows the first line it prints: [[statusline.widget]] label = \"Disk free\" command = \"df -h / | awk 'NR==2 {print $4}'\" every = \"5m\" Sett",
+    "p": "Guides"
+  },
+  {
     "u": "guides.html#desktop-the-apps-menu",
     "t": "The app's menu",
     "s": "Setup › The Desktop App",
