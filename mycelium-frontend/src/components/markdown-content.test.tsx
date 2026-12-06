@@ -8,6 +8,15 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/view-assets", () => ({
   loadViewAsset: vi.fn(() => Promise.resolve("/* mermaid, inlined */")),
 }));
+// The page's renderer, standing in for Mermaid: it draws any diagram but one
+// that says "nope". Its own round trip is tested in mermaid-frame.test.tsx.
+vi.mock("@/lib/mermaid-renderer", () => ({
+  renderMermaid: vi.fn((source: string) =>
+    source.trim() === "nope"
+      ? Promise.reject(new Error("couldn't draw this diagram"))
+      : Promise.resolve(`<svg viewBox="0 0 120 40"><text>${source.split("\n")[0]}</text></svg>`),
+  ),
+}));
 
 import { MarkdownContent, isExternalHref } from "@/components/markdown-content";
 
@@ -426,9 +435,9 @@ describe("<MarkdownContent /> mermaid", () => {
     expect(frame.tagName).toBe("IFRAME");
     expect(frame).toHaveAttribute("sandbox", "allow-scripts");
     const doc = frame.getAttribute("srcdoc") ?? "";
-    expect(doc).toContain('securityLevel: "strict"');
+    // Only the drawing: Mermaid itself lives in the page's one renderer frame.
     expect(doc).toContain("flowchart LR");
-    expect(doc).toContain("/* mermaid, inlined */");
+    expect(doc).not.toContain("/* mermaid, inlined */");
     expect(doc).not.toMatch(/https?:/);
     expect(screen.getByRole("button", { name: "Expand diagram" })).toBeInTheDocument();
   });
@@ -441,13 +450,6 @@ describe("<MarkdownContent /> mermaid", () => {
 
   it("falls back to the code when the diagram can't be drawn", async () => {
     const { container } = render(<MarkdownContent>{"```mermaid\nnope\n```"}</MarkdownContent>);
-    const frame = await screen.findByTitle("Diagram");
-    window.dispatchEvent(
-      new MessageEvent("message", {
-        data: { type: "mycelium:diagram-error" },
-        source: (frame as HTMLIFrameElement).contentWindow,
-      }),
-    );
     expect(await screen.findByText("Couldn't draw this diagram.")).toBeInTheDocument();
     expect(container.querySelector("iframe")).toBeNull();
     expect(container.querySelector("pre code")?.textContent).toContain("nope");

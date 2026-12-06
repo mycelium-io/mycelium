@@ -7,12 +7,14 @@ import {
   VIEW_SANDBOX,
   assetsFor,
   buildMermaidDocument,
+  buildMermaidRendererDocument,
   buildViewDocument,
   classicVegaInterpreter,
   DIAGRAM_CAP,
   DIAGRAM_MIN_SCALE,
   frameHeight,
   readDiagramMessage,
+  readRendererMessage,
   readViewMessage,
   viewOf,
   type ViewTheme,
@@ -121,22 +123,73 @@ describe("classicVegaInterpreter", () => {
   });
 });
 
-describe("buildMermaidDocument", () => {
-  const doc = buildMermaidDocument("flowchart LR\n  a --> b\n</script>", THEME, "window.mermaid = {};");
+describe("buildMermaidRendererDocument", () => {
+  const doc = buildMermaidRendererDocument(THEME, "window.mermaid = {};");
 
-  it("inlines mermaid under the page's rules, and draws strict", () => {
+  it("holds the page's one Mermaid under the page's rules, and draws strict", () => {
     expect(doc.indexOf("Content-Security-Policy")).toBeLessThan(doc.indexOf("<script"));
     expect(doc).toContain(VIEW_CSP);
     expect(doc).toContain('securityLevel: "strict"');
     expect(doc).toContain("window.mermaid = {};");
-    expect(doc).toContain("flowchart LR");
-    // The source tried to close the script tag. It can't.
-    expect(doc).toContain("<\\/script>");
-    expect(doc.match(/<script>/g)).toHaveLength(2);
+    expect(doc).toContain("(webkit)?RTC");
     expect(doc).not.toMatch(/https?:/);
   });
 
-  it("tells the app when the source doesn't parse, and can be opened large", () => {
+  it("answers a render request from the app alone, matched to it, one at a time", () => {
+    expect(doc).toContain("e.source !== host");
+    expect(doc).toContain('e.data.type !== "mycelium:render"');
+    expect(doc).toContain('type: "mycelium:rendered", id, svg: drawn.svg');
+    expect(doc).toContain('type: "mycelium:render-error", id');
+    expect(doc).toContain("queue = queue.then(");
+  });
+
+  it("colors every kind's series from the theme's lanes, and casts no shadow", () => {
+    const lanes = { "lane-1": "#111111", "lane-2": "#222222" };
+    const doc = buildMermaidRendererDocument({ ...THEME, colors: { ...THEME.colors, ...lanes } }, "");
+    expect(doc).toContain('"pie1":"#111111"');
+    expect(doc).toContain('"pie2":"#222222"');
+    expect(doc).toContain('"pie3":"#111111"');
+    expect(doc).toContain('"cScale1":"#222222"');
+    expect(doc).toContain('"git0":"#111111"');
+    expect(doc).toContain('"plotColorPalette":"#111111,#222222"');
+    expect(doc).toContain("filter: none !important");
+  });
+
+  it("falls back to the accent and state colors for a theme without lanes", () => {
+    expect(buildMermaidRendererDocument(THEME, "")).toContain('"pie1":"#5cc7d2"');
+  });
+});
+
+describe("readRendererMessage", () => {
+  it("reads a drawing, a failure and the frame being ready, and nothing else", () => {
+    expect(readRendererMessage({ type: "mycelium:rendered", id: "d1", svg: "<svg/>" })).toEqual({
+      type: "mycelium:rendered",
+      id: "d1",
+      svg: "<svg/>",
+    });
+    expect(readRendererMessage({ type: "mycelium:render-error", id: "d1" })).toEqual({ type: "mycelium:render-error", id: "d1" });
+    expect(readRendererMessage({ type: "mycelium:renderer-ready" })).toEqual({ type: "mycelium:renderer-ready" });
+    expect(readRendererMessage({ type: "mycelium:rendered", id: 1, svg: "<svg/>" })).toBeNull();
+    expect(readRendererMessage({ type: "mycelium:rendered", id: "d1" })).toBeNull();
+    expect(readRendererMessage({ type: "mycelium:diagram-size", width: 1, height: 1 })).toBeNull();
+  });
+});
+
+describe("buildMermaidDocument", () => {
+  const doc = buildMermaidDocument('<svg viewBox="0 0 10 10"></svg></script>', THEME);
+
+  it("shows the drawn SVG under the page's rules, with no Mermaid in it", () => {
+    expect(doc.indexOf("Content-Security-Policy")).toBeLessThan(doc.indexOf("<script"));
+    expect(doc).toContain(VIEW_CSP);
+    expect(doc).toContain("viewBox");
+    // The SVG tried to close the script tag. It can't.
+    expect(doc).toContain("<\\/script>");
+    expect(doc.match(/<script>/g)).toHaveLength(1);
+    expect(doc).not.toContain("mermaid.");
+    expect(doc).not.toMatch(/https?:/);
+  });
+
+  it("says when there's nothing to draw, and can be opened large", () => {
     expect(doc).toContain('type: "mycelium:diagram-error"');
     expect(doc).toContain('type: "mycelium:expand"');
     expect(doc).toContain('type: "mycelium:close"');
@@ -150,29 +203,13 @@ describe("buildMermaidDocument", () => {
 
 describe("a diagram frame", () => {
   it("draws at the diagram's own size, shrinks only so far, and caps its height", () => {
-    const doc = buildMermaidDocument("flowchart LR\n  a --> b", THEME, "", DIAGRAM_CAP.memory);
+    const doc = buildMermaidDocument("<svg></svg>", THEME, DIAGRAM_CAP.memory);
     expect(doc).toContain(`const MAX_H = ${DIAGRAM_CAP.memory};`);
     expect(doc).toContain(`const MIN_SCALE = ${DIAGRAM_MIN_SCALE};`);
     expect(doc).toContain("Math.min(1, W / nw)");
     expect(doc).toContain('type: "mycelium:diagram-size"');
     // A message's cap unless told otherwise.
-    expect(buildMermaidDocument("flowchart LR", THEME, "")).toContain(`const MAX_H = ${DIAGRAM_CAP.message};`);
-  });
-
-  it("colors every kind's series from the theme's lanes, and casts no shadow", () => {
-    const lanes = { "lane-1": "#111111", "lane-2": "#222222" };
-    const doc = buildMermaidDocument("pie", { ...THEME, colors: { ...THEME.colors, ...lanes } }, "");
-    expect(doc).toContain('"pie1":"#111111"');
-    expect(doc).toContain('"pie2":"#222222"');
-    expect(doc).toContain('"pie3":"#111111"');
-    expect(doc).toContain('"cScale1":"#222222"');
-    expect(doc).toContain('"git0":"#111111"');
-    expect(doc).toContain('"plotColorPalette":"#111111,#222222"');
-    expect(doc).toContain("filter: none !important");
-  });
-
-  it("falls back to the accent and state colors for a theme without lanes", () => {
-    expect(buildMermaidDocument("pie", THEME, "")).toContain('"pie1":"#5cc7d2"');
+    expect(buildMermaidDocument("<svg></svg>", THEME)).toContain(`const MAX_H = ${DIAGRAM_CAP.message};`);
   });
 
   it("reads a size, a failure and a request to expand, and nothing else", () => {

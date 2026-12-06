@@ -327,27 +327,119 @@ export const DIAGRAM_CAP = { message: 480, memory: 720 } as const;
  *  under about 9px, so it keeps this scale and its right side is cropped. */
 export const DIAGRAM_MIN_SCALE = 0.7;
 
+/** Mermaid's settings, the same for every diagram: strict, in the app's colors. */
+function mermaidInit(theme: ViewTheme): string {
+  const vars = mermaidThemeVariables(theme, "transparent");
+  // A gantt's axis as "Mar 4", which fits under a day; the default full date overlaps.
+  return `mermaid.initialize({ startOnLoad: false, securityLevel: "strict", theme: "base", themeVariables: ${JSON.stringify(vars)}, themeCSS: ${JSON.stringify(MERMAID_CSS)}, gantt: { axisFormat: "%b %-d" }, logLevel: "fatal" });`;
+}
+
 /**
- * One diagram, in the same sandboxed document a memory page uses. Mermaid is
- * inlined, `securityLevel` is strict, and the document fetches nothing.
+ * The page's one copy of Mermaid: a hidden frame, sandboxed like every diagram
+ * frame (no network, no same-origin), that turns diagram source into SVG.
+ *
+ * The app sends `{ type: "mycelium:render", id, source, width }`, the width
+ * being that of the frame the diagram will be shown in. The frame answers
+ * `{ type: "mycelium:rendered", id, svg }`, or `mycelium:render-error` when the
+ * source doesn't parse, one diagram at a time in the order asked. It reads
+ * nothing but those requests, and only from the app. The SVG it returns is
+ * still untrusted: it is only ever drawn inside a diagram's own sandboxed
+ * frame ({@link buildMermaidDocument}), never in the app.
+ */
+export function buildMermaidRendererDocument(theme: ViewTheme, mermaidSource: string): string {
+  const client = `
+${webrtcLockdown()}
+const host = window.parent;
+let queue = Promise.resolve();
+let n = 0;
+let ready = false;
+try {
+  if (typeof mermaid === "undefined") throw new Error("mermaid missing");
+  ${mermaidInit(theme)}
+  ready = true;
+} catch (err) {}
+window.addEventListener("message", (e) => {
+  if (e.source !== host || !e.data || e.data.type !== "mycelium:render") return;
+  const id = e.data.id;
+  const source = e.data.source;
+  const width = e.data.width;
+  if (typeof id !== "string" || typeof source !== "string") return;
+  queue = queue.then(async () => {
+    try {
+      if (!ready) throw new Error("mermaid missing");
+      // Drawn as wide as the frame it will be shown in: a gantt lays itself
+      // out to the width it's given.
+      document.body.style.width =
+        typeof width === "number" && width > 0 && width < 10000 ? Math.round(width) + "px" : "";
+      await mermaid.parse(source);
+      n += 1;
+      const drawn = await mermaid.render("mycelium-diagram-" + n, source);
+      host.postMessage({ type: "mycelium:rendered", id, svg: drawn.svg }, "*");
+    } catch (err) {
+      host.postMessage({ type: "mycelium:render-error", id }, "*");
+    }
+  });
+});
+host.postMessage({ type: "mycelium:renderer-ready" }, "*");
+`;
+  return `<!doctype html>
+<html class="${theme.mode}" style="color-scheme: ${theme.mode}">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="${VIEW_CSP}">
+<meta http-equiv="x-dns-prefetch-control" content="off">
+<meta name="referrer" content="no-referrer">
+<style>
+:root { ${cssVars(theme)} }
+html, body { margin: 0; background: transparent; color: var(--color-text); }
+</style>
+</head>
+<body>
+<script>${scriptText(mermaidSource)}</script>
+<script>${scriptText(client)}</script>
+</body>
+</html>`;
+}
+
+/** What the renderer frame can tell the app, or `null` for anything else. */
+export type RendererMessage =
+  | { type: "mycelium:renderer-ready" }
+  | { type: "mycelium:rendered"; id: string; svg: string }
+  | { type: "mycelium:render-error"; id: string };
+
+export function readRendererMessage(data: unknown): RendererMessage | null {
+  if (!data || typeof data !== "object") return null;
+  const d = data as Record<string, unknown>;
+  if (d.type === "mycelium:renderer-ready") return { type: "mycelium:renderer-ready" };
+  if (typeof d.id !== "string") return null;
+  if (d.type === "mycelium:rendered" && typeof d.svg === "string") {
+    return { type: "mycelium:rendered", id: d.id, svg: d.svg };
+  }
+  if (d.type === "mycelium:render-error") return { type: "mycelium:render-error", id: d.id };
+  return null;
+}
+
+/**
+ * One drawn diagram, in the same sandboxed document a memory page uses. It is
+ * handed the SVG the renderer frame drew ({@link buildMermaidRendererDocument})
+ * and carries no Mermaid: only the few lines that fit it to the column and let
+ * it zoom and pan. The document fetches nothing.
  *
  * Fitted, the diagram is drawn top left at mermaid's own size, never larger.
  * A wider one shrinks to the column down to {@link DIAGRAM_MIN_SCALE}, and past
  * that its right side is cropped. One taller than `maxHeight` has its foot
  * cropped. The frame says the size it's shown at and what it cropped
- * (`mycelium:diagram-size`), asks to be opened large, or says the source
- * didn't parse. Opened large, the wheel or a pinch zooms and a drag pans.
+ * (`mycelium:diagram-size`), or asks to be opened large. Opened large, the
+ * wheel or a pinch zooms and a drag pans.
  */
 export function buildMermaidDocument(
-  source: string,
+  svg: string,
   theme: ViewTheme,
-  mermaidSource: string,
   maxHeight: number = DIAGRAM_CAP.message,
 ): string {
-  const vars = mermaidThemeVariables(theme, "transparent");
   const client = `
 ${webrtcLockdown()}
-const source = ${JSON.stringify(source)};
+const drawnSvg = ${JSON.stringify(svg)};
 const MAX_H = ${Math.round(maxHeight)};
 const MIN_SCALE = ${DIAGRAM_MIN_SCALE};
 let lastFit = "";
@@ -519,24 +611,17 @@ new ResizeObserver(() => {
   if (mode === "fit") layoutFit();
   else if (!userMoved) enterExplore();
 }).observe(document.documentElement);
-(async () => {
-  try {
-    if (typeof mermaid === "undefined") throw new Error("mermaid missing");
-    // A gantt's axis as "Mar 4", which fits under a day; the default full date overlaps.
-    mermaid.initialize({ startOnLoad: false, securityLevel: "strict", theme: "base", themeVariables: ${JSON.stringify(vars)}, themeCSS: ${JSON.stringify(MERMAID_CSS)}, gantt: { axisFormat: "%b %-d" }, logLevel: "fatal" });
-    await mermaid.parse(source);
-    const drawn = await mermaid.render("mycelium-diagram", source);
-    document.body.replaceChildren();
-    const stage = document.createElement("div");
-    stage.id = "stage";
-    stage.innerHTML = drawn.svg;
-    document.body.append(stage);
-    if (wantExplore) enterExplore();
-    else layoutFit();
-  } catch (err) {
-    post({ type: "mycelium:diagram-error" });
-  }
-})();
+try {
+  const stage = document.createElement("div");
+  stage.id = "stage";
+  stage.innerHTML = drawnSvg;
+  if (!stage.querySelector("svg")) throw new Error("no diagram");
+  document.body.replaceChildren(stage);
+  if (wantExplore) enterExplore();
+  else layoutFit();
+} catch (err) {
+  post({ type: "mycelium:diagram-error" });
+}
 `;
   return `<!doctype html>
 <html class="${theme.mode}" style="color-scheme: ${theme.mode}">
@@ -554,7 +639,6 @@ svg { display: block; }
 </style>
 </head>
 <body>
-<script>${scriptText(mermaidSource)}</script>
 <script>${scriptText(client)}</script>
 </body>
 </html>`;
