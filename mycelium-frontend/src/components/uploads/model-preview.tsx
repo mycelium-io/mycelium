@@ -6,7 +6,7 @@
 import { createElement, useEffect, useRef, useState, type ReactNode } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { fetchUploadBytes, type Upload } from "@/lib/api";
-import { gltfJsonOf, modelProblem } from "@/lib/model-file";
+import { gltfJsonOf, keepDecodersInTheApp, modelProblem } from "@/lib/model-file";
 import { extensionOf } from "@/lib/uploads";
 import { cn } from "@/lib/utils";
 
@@ -67,6 +67,7 @@ export function ModelPreview({
       const bytes = await fetchUploadBytes(upload);
       const problem = modelProblem(gltfJsonOf(bytes, upload.filename));
       if (problem) return { at: "unavailable", reason: problem } as const;
+      keepDecodersInTheApp(self as unknown as { ModelViewerElement?: Record<string, unknown> });
       await import("@google/model-viewer");
       const type = extensionOf(upload.filename) === "gltf" ? "model/gltf+json" : "model/gltf-binary";
       src = URL.createObjectURL(new Blob([bytes], { type }));

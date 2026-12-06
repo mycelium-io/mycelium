@@ -21,6 +21,22 @@ export function modelViewFor(filename: string): ModelView {
 /** Extensions whose decoder the viewer would load from outside the app. */
 const OUTSIDE_DECODERS = ["KHR_draco_mesh_compression", "KHR_texture_basisu", "EXT_meshopt_compression"];
 
+/** Where the viewer looks for the decoders it would otherwise fetch from
+ *  Google's and jsDelivr's servers: a path in the app that serves nothing, so a
+ *  model that gets past {@link modelProblem} fails to draw rather than reaching
+ *  outside. It must not be empty, since the viewer reads empty as "use the
+ *  default". Set before the viewer is loaded. */
+export const NO_DECODER = "/model-viewer-decoders-not-served/";
+
+export function keepDecodersInTheApp(scope: { ModelViewerElement?: Record<string, unknown> }): void {
+  scope.ModelViewerElement = {
+    ...scope.ModelViewerElement,
+    dracoDecoderLocation: NO_DECODER,
+    ktx2TranscoderLocation: NO_DECODER,
+    lottieLoaderLocation: `${NO_DECODER}lottie.js`,
+  };
+}
+
 /** The glTF JSON inside a model's bytes: the whole file for `.gltf`, the
  *  first chunk for `.glb`. `null` when it can't be read. */
 export function gltfJsonOf(bytes: ArrayBuffer, filename: string): unknown {
@@ -44,6 +60,8 @@ export function modelProblem(doc: unknown): string | null {
   const gltf = doc as {
     buffers?: unknown;
     images?: unknown;
+    textures?: unknown;
+    meshes?: unknown;
     extensionsUsed?: unknown;
     extensionsRequired?: unknown;
   };
@@ -52,7 +70,16 @@ export function modelProblem(doc: unknown): string | null {
   if (uris.some((uri) => typeof uri === "string" && !uri.startsWith("data:"))) {
     return "This model points at other files, so it can't be shown on its own.";
   }
-  const used = [...list(gltf.extensionsUsed), ...list(gltf.extensionsRequired)];
+  // Listed at the top, or carried by a texture or a mesh without being listed:
+  // the loader acts on a texture's own extension either way.
+  const extensionsOf = (part: unknown) => Object.keys((part as { extensions?: object } | null)?.extensions ?? {});
+  const primitives = list(gltf.meshes).flatMap((mesh) => list((mesh as { primitives?: unknown } | null)?.primitives));
+  const used = [
+    ...list(gltf.extensionsUsed),
+    ...list(gltf.extensionsRequired),
+    ...list(gltf.textures).flatMap(extensionsOf),
+    ...primitives.flatMap(extensionsOf),
+  ];
   if (used.some((ext) => typeof ext === "string" && OUTSIDE_DECODERS.includes(ext))) {
     return "This model is compressed in a way the app can't draw.";
   }

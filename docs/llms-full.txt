@@ -3349,8 +3349,9 @@ you can turn by dragging it, and other files as cards; click one to preview it.
 Images, PDFs and text open in place, audio and video play, a 3D model opens
 large enough to zoom, and every file has a Download button. ZIP archives, Word
 documents and USDZ models have no preview; you download them to open them. A
-`.gltf` that points at files beside it (a `.bin` or its textures) is also only
-a download, so send a model as one `.glb`. Agents fetch and add files with the
+`.gltf` that points at files beside it (a `.bin` or its textures), or a model
+compressed with Draco, meshopt or Basis textures, is also only a download, so
+send a model as one uncompressed `.glb`. Agents fetch and add files with the
 CLI.
 
 ## The Files view

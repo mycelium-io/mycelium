@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { gltfJsonOf, modelProblem, modelViewFor } from "@/lib/model-file";
+import { gltfJsonOf, keepDecodersInTheApp, modelProblem, modelViewFor } from "@/lib/model-file";
 
 /** A binary glTF holding `doc` as its JSON chunk. */
 export function glb(doc: object): ArrayBuffer {
@@ -59,6 +59,24 @@ describe("modelProblem", () => {
     expect(modelProblem({ extensionsUsed: ["KHR_draco_mesh_compression"] })).toMatch(/compressed/);
     expect(modelProblem({ extensionsRequired: ["EXT_meshopt_compression"] })).toMatch(/compressed/);
     expect(modelProblem({ extensionsUsed: ["KHR_materials_unlit"] })).toBeNull();
+  });
+
+  it("refuses compression a texture or mesh carries without listing it", () => {
+    expect(modelProblem({ textures: [{ extensions: { KHR_texture_basisu: { source: 0 } } }] })).toMatch(/compressed/);
+    const draco = { meshes: [{ primitives: [{ extensions: { KHR_draco_mesh_compression: {} } }] }] };
+    expect(modelProblem(draco)).toMatch(/compressed/);
+  });
+});
+
+describe("keepDecodersInTheApp", () => {
+  it("points every decoder the viewer would fetch at a path in the app", () => {
+    const scope: { ModelViewerElement?: Record<string, unknown> } = { ModelViewerElement: { powerPreference: "low-power" } };
+    keepDecodersInTheApp(scope);
+    const config = scope.ModelViewerElement!;
+    expect(config.powerPreference).toBe("low-power");
+    for (const key of ["dracoDecoderLocation", "ktx2TranscoderLocation", "lottieLoaderLocation"]) {
+      expect(String(config[key])).toMatch(/^\/model-viewer-decoders-not-served\//);
+    }
   });
 
   it("refuses what isn't a glTF document", () => {
