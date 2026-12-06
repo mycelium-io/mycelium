@@ -179,7 +179,7 @@ export function ReadAloudPage() {
                   aria-label="Voice"
                   value={settings.readAloudVoice ?? ""}
                   onChange={(e) => set({ readAloudVoice: e.target.value || null })}
-                  className="h-7 max-w-48 rounded-md border border-border bg-transparent px-2 text-label text-text"
+                  className="h-7 max-w-48 rounded-md border border-border bg-bg px-2 text-label text-text"
                 >
                   <option value="">The hub&apos;s voice</option>
                   {voiceOptions.map((v) => (
@@ -194,7 +194,7 @@ export function ReadAloudPage() {
                   placeholder="The hub's voice"
                   defaultValue={settings.readAloudVoice ?? ""}
                   onBlur={(e) => set({ readAloudVoice: e.target.value.trim() || null })}
-                  className="h-7 w-40 rounded-md border border-border bg-transparent px-2 text-label text-text"
+                  className="h-7 w-40 rounded-md border border-border bg-bg px-2 text-label text-text"
                 />
               )}
             </Row>
