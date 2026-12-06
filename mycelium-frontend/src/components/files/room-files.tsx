@@ -15,7 +15,8 @@ import { Select } from "@/components/ui/select";
 import { KindIcon, UploadPreviewDialog } from "@/components/uploads/upload-preview";
 import { CopyNotice, FileMenu, downloadFile, useFileCopy } from "@/components/uploads/image-menu";
 import { deleteUpload, type Upload } from "@/lib/api";
-import { useRoomUploads } from "@/lib/room-data";
+import { useRoomAgents, useRoomUploads } from "@/lib/room-data";
+import { Monogram } from "@/components/ui/monogram";
 import {
   NO_FILTER,
   filterFiles,
@@ -64,6 +65,8 @@ function whereFrom(value: string): Where {
  */
 export function RoomFiles({ roomName, onOpenThread, onOpenMessage, onOpenMemory }: Props) {
   const { uploads, loading, refresh } = useRoomUploads(roomName);
+  const { agents } = useRoomAgents(roomName);
+  const agentHandles = useMemo(() => new Set(agents.map((a) => a.handle.toLowerCase())), [agents]);
   const [filter, setFilterState] = useState<FileFilter>(NO_FILTER);
   const [count, setCount] = useState(FILES_PAGE);
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
@@ -233,6 +236,7 @@ export function RoomFiles({ roomName, onOpenThread, onOpenMessage, onOpenMemory 
                     <FileCard
                       key={u.key}
                       upload={u}
+                      byAgent={agentHandles.has(posterOf(u).toLowerCase())}
                       selected={selected.has(u.key)}
                       selecting={selected.size > 0}
                       onSelect={(on) => toggle(u.key, on)}
@@ -281,8 +285,11 @@ function FileCard({
   onOpen,
   onOrigin,
   copy,
+  byAgent,
 }: {
   upload: Upload;
+  /** Posted by one of the room's agents, which wears its own tint and creature. */
+  byAgent: boolean;
   selected: boolean;
   /** Something is selected, so every card shows its checkbox. */
   selecting: boolean;
@@ -338,8 +345,18 @@ function FileCard({
           <span className="truncate text-label text-text" title={upload.filename}>
             {upload.filename}
           </span>
-          <span className="truncate tabular text-micro text-muted-foreground">
-            {posterOf(upload)} · {time} · {formatBytes(upload.size)}
+          <span className="flex min-w-0 items-center gap-1.5 tabular text-micro text-muted-foreground">
+            {/* The same face the poster wears in the channel: an agent its own
+                tint, a person the neutral one. */}
+            <Monogram
+              handle={posterOf(upload)}
+              color={byAgent ? undefined : "var(--avatar-neutral)"}
+              kind={byAgent ? "agent" : "person"}
+              className="size-4 text-[8px]"
+            />
+            <span className="truncate">
+              {posterOf(upload)} · {time} · {formatBytes(upload.size)}
+            </span>
           </span>
           <button
             type="button"

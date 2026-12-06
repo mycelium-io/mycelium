@@ -39,6 +39,7 @@ const deleteUpload = vi.fn<(room: string, name: string) => Promise<void>>(async 
 
 vi.mock("@/lib/room-data", () => ({
   useRoomUploads: () => ({ uploads: FILES, loading: false, refresh, accepted: [], max_bytes: 0, total: FILES.length }),
+  useRoomAgents: () => ({ agents: [{ handle: "builder" }], loading: false, refresh }),
 }));
 vi.mock("@/lib/api", async (importActual) => ({
   ...(await importActual<typeof import("@/lib/api")>()),
