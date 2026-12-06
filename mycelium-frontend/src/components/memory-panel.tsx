@@ -481,17 +481,16 @@ export function MemoryPanel({
   // refresh prop.
   const { memories, loading } = useRoomMemories(roomName);
 
-  // What the team learned opens first, newest first; the folders are a click
-  // away. A room nobody has written a fact, finding or dead end in opens on
-  // its folders.
+  // The folders open first. What the team learned on its tasks (facts,
+  // findings, dead ends), newest first, is a click away as Findings.
   const knowledge = useRoomKnowledge(roomName);
   const learned = useMemo(
     () => [...knowledge.memories].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)),
     [knowledge.memories],
   );
   const stillOpen = openCount(knowledge.memories);
-  const [view, setView] = useState<"learned" | "folders" | null>(null);
-  const shownView = view ?? (learned.length > 0 ? "learned" : "folders");
+  const [view, setView] = useState<"folders" | "findings">("folders");
+  const shownView = learned.length > 0 ? view : "folders";
 
   const revealKeyInTree = useCallback((key: string, clearSearch = false) => {
     if (clearSearch) setSearchResults(null);
@@ -726,11 +725,11 @@ export function MemoryPanel({
           </div>
         )}
 
-        {/* What the team learned, newest first, unless the reader is filtering by
-            name, which is the folders' job. */}
+        {/* The folders, or what the team learned newest first, unless the
+            reader is filtering by name, which is the folders' job. */}
         {!searchResults && learned.length > 0 && (
           <div className="flex h-7 items-center gap-1 px-2 text-micro">
-            {(["learned", "folders"] as const).map(v => (
+            {(["folders", "findings"] as const).map(v => (
               <button
                 key={v}
                 type="button"
@@ -740,12 +739,12 @@ export function MemoryPanel({
                   shownView === v ? "bg-hairline text-text" : "text-muted-foreground"
                 }`}
               >
-                {v === "learned" ? "Learned" : "Folders"}
+                {v === "findings" ? "Findings" : "Folders"}
               </button>
             ))}
           </div>
         )}
-        {!searchResults && !trimmedFilter && shownView === "learned" && (
+        {!searchResults && !trimmedFilter && shownView === "findings" && (
           <div className="px-1 py-1">
             <KnowledgeRows memories={learned} onOpen={openMemoryByKey} compact />
           </div>

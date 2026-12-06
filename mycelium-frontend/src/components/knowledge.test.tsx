@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Mycelium Contributors
 
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { renderWithSWR } from "@/test/swr";
 import { describe, expect, it, vi } from "vitest";
 import type { Knowledge, KnowledgeTask, KnowledgeWire } from "@/lib/knowledge";
@@ -133,15 +133,19 @@ describe("the room's memory graph", () => {
 });
 
 describe("the Memory panel", () => {
-  it("says how many are open, and opens on what was learned with the folders a click away", async () => {
+  it("says how many are open, and opens on the folders with the findings a click away", async () => {
     api.fetchKnowledge.mockResolvedValue({ tasks: TASKS, memories: MEMORIES });
     renderWithSWR(
       <MemoryPanel roomName="checkout" onOpenMemory={() => {}} />,
     );
     expect(await screen.findByText("1 open")).toBeInTheDocument();
+    const findings = await screen.findByRole("button", { name: "Findings" });
+    const folders = screen.getByRole("button", { name: "Folders" });
+    expect(folders).toHaveAttribute("aria-pressed", "true");
+    // Folders comes first in the switch.
+    expect(folders.compareDocumentPosition(findings) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByText("Retries reuse the key")).not.toBeInTheDocument();
+    fireEvent.click(findings);
     expect(await screen.findByText("Retries reuse the key")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Learned" })).toHaveAttribute("aria-pressed", "true");
-    fireEvent.click(screen.getByRole("button", { name: "Folders" }));
-    await waitFor(() => expect(screen.queryByText("Retries reuse the key")).not.toBeInTheDocument());
   });
 });
