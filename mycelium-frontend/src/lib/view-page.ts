@@ -210,6 +210,15 @@ function mermaidSetup(theme: ViewTheme): string {
 /** A chat diagram is at least this tall, so a wide one isn't a sliver. */
 export const DIAGRAM_MIN_HEIGHT = 180;
 
+/** How tall a diagram is drawn in place before its foot is cropped and the
+ *  large view is the way to see the rest: about a screen's half in a message,
+ *  more on a memory, which is read as a page. */
+export const DIAGRAM_CAP = { message: 480, memory: 720 } as const;
+
+/** How far a wide diagram shrinks to fit the column. Below this its words are
+ *  under about 9px, so it keeps this scale and its right side is cropped. */
+export const DIAGRAM_MIN_SCALE = 0.7;
+
 /** A diagram frame stops here, the same ceiling as a memory page. */
 const DIAGRAM_MAX_HEIGHT = 2400;
 
@@ -248,11 +257,19 @@ export function hasMermaidFence(text: string): boolean {
  * size). The frame can ask to be measured, to be opened large, or to say the
  * source didn't parse. Opened large, the wheel or a pinch zooms and a drag pans.
  */
-export function buildMermaidDocument(source: string, theme: ViewTheme, mermaidSource: string): string {
+export function buildMermaidDocument(
+  source: string,
+  theme: ViewTheme,
+  mermaidSource: string,
+  maxHeight: number = DIAGRAM_CAP.message,
+): string {
   const vars = mermaidThemeVariables(theme, "transparent");
   const client = `
 ${webrtcLockdown()}
 const source = ${JSON.stringify(source)};
+const MAX_H = ${Math.round(maxHeight)};
+const MIN_SCALE = ${DIAGRAM_MIN_SCALE};
+let lastFit = "";
 const host = window.parent;
 let mode = "fit";
 let wantExplore = false;
@@ -299,12 +316,28 @@ function layoutFit() {
   document.body.style.height = "";
   document.body.style.overflow = "";
   svg.style.transform = "";
+  // Its own size, never larger. Shrunk to the column only so far: past
+  // MIN_SCALE the words get too small to read, so a wider diagram keeps that
+  // scale and its right side is cropped. Taller than MAX_H, its foot is.
+  const vb = svg.viewBox && svg.viewBox.baseVal;
+  const box = svg.getBoundingClientRect();
+  const nw = vb && vb.width > 0 ? vb.width : box.width;
+  const nh = vb && vb.height > 0 ? vb.height : box.height;
+  const W = document.documentElement.clientWidth || nw;
+  const s = Math.max(MIN_SCALE, Math.min(1, W / nw));
+  const w = Math.ceil(nw * s);
+  const h = Math.ceil(nh * s);
   svg.style.maxWidth = "none";
-  svg.style.width = "100%";
-  svg.style.height = contentHeight(svg) + "px";
-  document.body.style.cursor = "zoom-in";
+  svg.style.width = w + "px";
+  svg.style.height = h + "px";
+  svg.style.display = "block";
+  svg.style.cursor = "zoom-in";
+  document.documentElement.style.overflow = "hidden";
+  document.body.style.overflow = "hidden";
   laying = false;
-  size();
+  const fit = { type: "mycelium:diagram-size", width: Math.min(w, W), height: Math.min(h, MAX_H), cropX: w > W + 1, cropY: h > MAX_H + 1 };
+  const key = JSON.stringify(fit);
+  if (key !== lastFit) { lastFit = key; post(fit); }
 }
 function apply() {
   const svg = svgEl();
@@ -391,7 +424,8 @@ document.addEventListener("pointermove", (e) => {
 const endPointer = (e) => { pointers.delete(e.pointerId); if (pointers.size < 2) pinch = null; if (drag && drag.id === e.pointerId) drag = null; };
 document.addEventListener("pointerup", endPointer);
 document.addEventListener("pointercancel", endPointer);
-document.addEventListener("click", () => { if (mode === "fit" && !moved) post({ type: "mycelium:expand" }); });
+// Fitted, the drawing opens large on a click; the empty column beside a small one doesn't.
+document.addEventListener("click", (e) => { if (mode === "fit" && !moved && e.target.closest && e.target.closest("svg")) post({ type: "mycelium:expand" }); });
 document.addEventListener("wheel", (e) => {
   if (mode !== "explore") return;
   e.preventDefault();
@@ -415,7 +449,9 @@ window.addEventListener("keydown", onKey);
 window.addEventListener("message", (e) => {
   if (e.source !== host || !e.data) return;
   if (e.data.type === "mycelium:explore") { wantExplore = true; enterExplore(); }
-  else if (e.data.type === "mycelium:fit") { wantExplore = false; layoutFit(); }
+  // Asked to fit, it says its size again even if unchanged: the host may have
+  // missed the first, sent before it was listening.
+  else if (e.data.type === "mycelium:fit") { wantExplore = false; lastFit = ""; layoutFit(); }
   else if (e.data.type === "mycelium:reset") { if (wantExplore || mode === "explore") enterExplore(); else layoutFit(); }
   else if (e.data.type === "mycelium:nudge") onKey({ key: e.data.key, preventDefault() {} });
 });
@@ -466,15 +502,34 @@ svg { display: block; }
 /** What a diagram frame can tell the app, or `null` for anything else. */
 export type DiagramMessage =
   | { type: "mycelium:size"; height: number }
+  | DiagramFit
   | { type: "mycelium:diagram-error" }
   | { type: "mycelium:expand" }
   | { type: "mycelium:close" };
+
+/** How a fitted diagram came out: the size it's shown at, and whether its
+ *  right side or its foot is cropped. */
+export interface DiagramFit {
+  type: "mycelium:diagram-size";
+  width: number;
+  height: number;
+  cropX: boolean;
+  cropY: boolean;
+}
 
 export function readDiagramMessage(data: unknown): DiagramMessage | null {
   const view = readViewMessage(data);
   if (view?.type === "mycelium:size") return view;
   if (!data || typeof data !== "object") return null;
   const type = (data as { type?: unknown }).type;
+  if (type === "mycelium:diagram-size") {
+    const d = data as Record<string, unknown>;
+    const n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : null);
+    const width = n(d.width);
+    const height = n(d.height);
+    if (width === null || height === null) return null;
+    return { type, width, height, cropX: d.cropX === true, cropY: d.cropY === true };
+  }
   switch (type) {
     case "mycelium:diagram-error":
       return { type: "mycelium:diagram-error" };

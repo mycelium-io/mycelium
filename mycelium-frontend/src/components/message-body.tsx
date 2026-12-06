@@ -12,7 +12,6 @@ import { UploadPreviewDialog } from "@/components/uploads/upload-preview";
 import type { Upload } from "@/lib/api";
 import { useRoomUploads } from "@/lib/room-data";
 import { isUploadKey, uploadKeysIn, withoutTrailingUploadLinks } from "@/lib/uploads";
-import { hasMermaidFence } from "@/lib/view-page";
 
 /** How tall a message's prose gets before it clamps behind a "Show more" —
  *  roughly eight lines of body text. Long enough that ordinary messages never
@@ -106,10 +105,6 @@ function MessageBodyImpl({
   const attached = useMemo(() => (roomName ? uploadKeysIn(content) : []), [roomName, content]);
   // The files are drawn under the prose, so the line of links naming them isn't repeated above.
   const prose = attached.length ? withoutTrailingUploadLinks(content) : content;
-  // A diagram is drawn at the full width of the message, and it is taller than
-  // the text clamp. Fading it at eight lines slices the picture, so a message
-  // that contains one stays open. The frame itself stops at a few screens.
-  const diagram = hasMermaidFence(prose);
   const { uploads } = useRoomUploads(attached.length ? (roomName ?? "") : "");
   // This message's files, in the order it links them: what the preview steps through.
   const attachedUploads = useMemo(
@@ -130,16 +125,35 @@ function MessageBodyImpl({
 
   // Measure the natural height (scrollHeight ignores the clamp) and re-measure on
   // width changes, since re-wrapping changes how tall the prose is.
+  // The fold never cuts a diagram: one that starts above the clamp is shown
+  // whole (it has its own height cap), and the fold lands a line under it.
+  const [foldPx, setFoldPx] = useState(clampPx);
   useLayoutEffect(() => {
     const el = ref.current;
+    const foldFor = (node: HTMLDivElement) => {
+      const frame = node.querySelector<HTMLElement>("[data-testid='mermaid-frame']");
+      if (!frame || frame.offsetTop >= clampPx) return clampPx;
+      return Math.max(clampPx, frame.offsetTop + frame.offsetHeight + 24);
+    };
     if (!el || typeof ResizeObserver === "undefined") {
-      if (el) setOverflows(el.scrollHeight > clampPx + slack);
+      if (el) {
+        const fold = foldFor(el);
+        setFoldPx(fold);
+        setOverflows(el.scrollHeight > fold + slack);
+      }
       return;
     }
-    const measure = () => setOverflows(el.scrollHeight > clampPx + slack);
+    const measure = () => {
+      const fold = foldFor(el);
+      setFoldPx(fold);
+      setOverflows(el.scrollHeight > fold + slack);
+    };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(el);
+    // The clamp holds the box's own size still, so watch what's inside it: a
+    // diagram settles its height after it's drawn, which moves the fold.
+    if (el.firstElementChild) observer.observe(el.firstElementChild);
     return () => observer.disconnect();
   }, [content, clampPx, slack]);
 
@@ -147,7 +161,7 @@ function MessageBodyImpl({
   // tail, and a highlight the reader can't see is a broken search. The manual
   // toggle steps aside while a match holds it open.
   const forceOpen = Boolean(hit);
-  const clamped = overflows && !expanded && !forceOpen && !diagram;
+  const clamped = overflows && !expanded && !forceOpen;
 
   return (
     <>
@@ -157,7 +171,7 @@ function MessageBodyImpl({
         style={
           clamped
             ? {
-                maxHeight: clampPx,
+                maxHeight: foldPx,
                 maskImage: foldTo === undefined ? CLAMP_MASK : FOLD_MASK,
                 WebkitMaskImage: foldTo === undefined ? CLAMP_MASK : FOLD_MASK,
               }
@@ -188,7 +202,7 @@ function MessageBodyImpl({
         )}
       </div>
       {/* With the prose it opens, above any files the message carries. */}
-      {overflows && !forceOpen && !diagram && (
+      {overflows && !forceOpen && (
         <button
           type="button"
           onClick={() => setExpanded((v) => !v)}

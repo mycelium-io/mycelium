@@ -3,13 +3,25 @@
 
 "use client";
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
 import { Maximize2, RotateCcw, X } from "lucide-react";
 import { IconButton } from "@/components/ui/icon-button";
 import { ModalDialog, MODAL_BACKDROP } from "@/components/ui/modal-dialog";
 import { loadViewAsset } from "@/lib/view-assets";
 import {
+  DIAGRAM_CAP,
   DIAGRAM_MIN_HEIGHT,
+  type DiagramFit,
   VIEW_SANDBOX,
   buildMermaidDocument,
   diagramFrameHeight,
@@ -49,8 +61,29 @@ function DiagramSource({ source }: { source: string }) {
  * out of the row with nothing left behind would collapse the row. Inside the
  * large view the wheel, a pinch, or the arrow keys move the diagram.
  */
+/** How tall a diagram may be drawn in place where this renders: a message's
+ *  cap by default, a memory page's under {@link DiagramCap}. */
+const DiagramCapContext = createContext<number>(DIAGRAM_CAP.message);
+
+/** Diagrams inside get a memory page's taller cap. */
+export function DiagramCap({ height, children }: { height: number; children: ReactNode }) {
+  return <DiagramCapContext.Provider value={height}>{children}</DiagramCapContext.Provider>;
+}
+
+/** The fade over a cropped edge: the right side, the foot, or both. */
+function cropMask(fit: DiagramFit | null): string | undefined {
+  if (!fit) return undefined;
+  const fades = [
+    fit.cropX ? "linear-gradient(to right, black calc(100% - 3rem), transparent)" : null,
+    fit.cropY ? "linear-gradient(to bottom, black calc(100% - 3rem), transparent)" : null,
+  ].filter(Boolean);
+  return fades.length ? fades.join(", ") : undefined;
+}
+
 export function MermaidFrame({ source }: { source: string }) {
   const theme = useViewTheme();
+  const cap = useContext(DiagramCapContext);
+  const [fit, setFit] = useState<DiagramFit | null>(null);
   const frameRef = useRef<HTMLIFrameElement>(null);
   const slotRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -86,8 +119,8 @@ export function MermaidFrame({ source }: { source: string }) {
   }, [blank]);
 
   const doc = useMemo(
-    () => (theme && asset && !blank ? buildMermaidDocument(source, theme, asset) : null),
-    [theme, asset, blank, source],
+    () => (theme && asset && !blank ? buildMermaidDocument(source, theme, asset, cap) : null),
+    [theme, asset, blank, source, cap],
   );
 
   const park = () => {
@@ -110,6 +143,19 @@ export function MermaidFrame({ source }: { source: string }) {
       switch (msg.type) {
         case "mycelium:size":
           setHeight(diagramFrameHeight(msg.height));
+          return;
+        case "mycelium:diagram-size":
+          // Kept only when it changed: a new object each time would re-render
+          // the frame for nothing on every report.
+          setFit((prev) =>
+            prev &&
+            prev.width === msg.width &&
+            prev.height === msg.height &&
+            prev.cropX === msg.cropX &&
+            prev.cropY === msg.cropY
+              ? prev
+              : msg,
+          );
           return;
         case "mycelium:diagram-error":
           setFailed(true);
@@ -171,8 +217,20 @@ export function MermaidFrame({ source }: { source: string }) {
   if (!doc) return <div aria-busy="true" className="my-[0.5em] w-full" style={{ minHeight: DIAGRAM_MIN_HEIGHT }} />;
 
   return (
-    <div data-testid="mermaid-frame" className="my-[0.5em] w-full">
-      <div ref={slotRef} className="relative w-full" style={{ height, minHeight: DIAGRAM_MIN_HEIGHT }}>
+    <div data-testid="mermaid-frame" className="group/diagram relative my-[0.5em] w-full">
+      {/* The frame is the column's width; the diagram is drawn in it at its
+          own size, top left, and the slot is as tall as what's shown. A
+          cropped edge fades, which says there's more in the large view. */}
+      <div
+        ref={slotRef}
+        className="relative w-full"
+        style={{
+          height: fit ? fit.height : height,
+          minHeight: fit ? undefined : DIAGRAM_MIN_HEIGHT,
+          maskImage: cropMask(fit),
+          WebkitMaskImage: cropMask(fit),
+        }}
+      >
         <iframe
           ref={frameRef}
           title="Diagram"
@@ -184,20 +242,26 @@ export function MermaidFrame({ source }: { source: string }) {
             // Moving the frame into the top layer reloads it. Explore once that
             // document is listening; a frame still in the column stays fitted.
             if (open) command(frameRef.current, "mycelium:explore");
+            else command(frameRef.current, "mycelium:fit");
           }}
         />
-        <IconButton
-          label="Expand diagram"
-          size="sm"
-          className="absolute top-1 right-1 z-10 bg-popover/90"
-          onClick={(event) => {
-            event.stopPropagation();
-            setOpen(true);
-          }}
-        >
-          <Maximize2 />
-        </IconButton>
       </div>
+      {/* Beside the drawing's top right corner, not on it, and only while the
+          pointer is on the diagram or the button has focus. A wide diagram
+          leaves no room beside it, so the button sits on its faded edge.
+          Without a pointer to hover, a tap on the diagram opens it. */}
+      <IconButton
+        label="Expand diagram"
+        size="sm"
+        className="absolute top-0 z-10 bg-popover/90 opacity-0 transition-opacity group-hover/diagram:opacity-100 focus-visible:opacity-100"
+        style={{ left: fit && !fit.cropX ? `min(${fit.width + 4}px, calc(100% - 1.75rem))` : "calc(100% - 1.75rem)" }}
+        onClick={(event) => {
+          event.stopPropagation();
+          setOpen(true);
+        }}
+      >
+        <Maximize2 />
+      </IconButton>
       {open && (
         <ModalDialog
           ref={dialogRef}
