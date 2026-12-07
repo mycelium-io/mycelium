@@ -12,6 +12,7 @@ import {
   type ReactNode,
 } from "react";
 import { useCurrentUser } from "./current-user";
+import { appCall, hasAppSettings } from "@/lib/desktop-app";
 
 /**
  * Browser session state for the OIDC tier. Polls `/api/auth/session` (which
@@ -111,6 +112,11 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
       to = body.url ?? `/?auth_error=${encodeURIComponent(body.detail ?? "sign-in could not start")}`;
     } catch {
       to = `/?auth_error=${encodeURIComponent("sign-in could not start")}`;
+    }
+    // In the desktop app the window never leaves the app's own pages, except
+    // for a sign-in it was told about first: say so before going to the IdP.
+    if (hasAppSettings() && new URL(to, window.location.href).origin !== window.location.origin) {
+      await appCall("expect_sign_in").catch(() => {});
     }
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination
     window.location.href = to;

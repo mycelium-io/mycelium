@@ -169,6 +169,24 @@ async function textarea() {
   return await screen.findByPlaceholderText(/Message the room/);
 }
 
+describe("<RoomChatBox /> a link dropped on it", () => {
+  it("goes in as text where the caret is, and isn't left to the web view", async () => {
+    const user = userEvent.setup();
+    renderWithSWR(<RoomChatBox roomName="demo" />);
+    const box = (await textarea()) as HTMLTextAreaElement;
+    await user.type(box, "see now");
+    box.setSelectionRange(4, 4);
+    const items: Record<string, string> = { "text/uri-list": "https://example.com/article", "text/plain": "https://example.com/article" };
+    const dataTransfer = { types: ["text/uri-list", "text/plain"], getData: (t: string) => items[t] ?? "", dropEffect: "none", files: [] };
+    const over = fireEvent.dragOver(box, { dataTransfer });
+    expect(over).toBe(false); // cancelled: the composer takes it
+    const dropped = fireEvent.drop(box, { dataTransfer });
+    expect(dropped).toBe(false);
+    await waitFor(() => expect(box).toHaveValue("see https://example.com/article now"));
+    expect(uploadFile).not.toHaveBeenCalled();
+  });
+});
+
 describe("<RoomChatBox /> attachments", () => {
   beforeEach(() => {
     sendRoomMessage.mockClear();
