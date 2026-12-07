@@ -104,6 +104,11 @@ export function isPrivateRoom(room: Room): boolean {
   return room.is_public === false;
 }
 
+/** A room's unread count as its badge reads: the number up to 99, then 99+. */
+export function unreadLabel(unread: number): string {
+  return unread > 99 ? "99+" : String(unread);
+}
+
 interface Props {
   /** The room currently open, so its row is highlighted. Null on the home view. */
   activeRoom?: string | null;
@@ -373,7 +378,7 @@ export function RoomsSidebar({ activeRoom = null, collapsed = false, onCollapsed
                 aria-label={`${unread} unread`}
                 className="flex h-4 min-w-4 flex-shrink-0 items-center justify-center rounded-full bg-accent px-1 text-[10px] font-semibold tabular leading-none text-accent-fg transition-opacity group-hover/room:opacity-0"
               >
-                {unread > 9 ? "9+" : unread}
+                {unreadLabel(unread)}
               </span>
             )}
             {unread === 0 && level === "muted" && (
