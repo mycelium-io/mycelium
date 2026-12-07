@@ -74,7 +74,7 @@ export function AttachmentStrip({
           );
         // The same right-click menu as the file has in the Files pane.
         return (
-          <FileMenu key={key} upload={upload} copy={copy}>
+          <FileMenu key={key} upload={upload} copy={copy} onOpen={onOpen}>
             <div className="flex">{tile}</div>
           </FileMenu>
         );

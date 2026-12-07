@@ -57,8 +57,9 @@ import { ReactionChips } from "@/components/messages/reactions";
 import {
   ContextMenu,
   ContextMenuContent,
+  ContextMenuGroups,
   ContextMenuItem,
-  ContextMenuSeparator,
+  ContextMenuSub,
   ContextMenuTrigger,
 } from "@/components/ui/context-menu";
 
@@ -308,33 +309,47 @@ export function MessageMenu({
           {children}
         </ContextMenuTrigger>
         <ContextMenuContent>
-          <ContextMenuItem icon={Reply} action="message.reply" onClick={() => insert(replyText(sender))}>
-            Reply
-          </ContextMenuItem>
-          <ContextMenuItem
-            icon={TextQuote}
-            action="message.quote"
-            onClick={() => insert(quoteText(content, sender))}
-          >
-            Quote
-          </ContextMenuItem>
-          <ContextMenuSeparator />
-          <ContextMenuItem icon={Copy} action="message.copy" onClick={() => void copyText(content)}>
-            Copy text
-          </ContextMenuItem>
-          {messageId && (
-            <ContextMenuItem icon={Link2} onClick={() => void copyText(absoluteUrl(messagePath(roomName, messageId)))}>
-              Copy link to message
-            </ContextMenuItem>
-          )}
-          <ContextMenuItem icon={AtSign} onClick={() => void copyText(`@${sender}`)}>
-            Copy @{sender}
-          </ContextMenuItem>
-          {wire && (
-            <ContextMenuItem icon={Braces} onClick={() => setRawOpen(true)}>
-              View raw message
-            </ContextMenuItem>
-          )}
+          <ContextMenuGroups
+            open={
+              <>
+                <ContextMenuItem icon={Reply} action="message.reply" onClick={() => insert(replyText(sender))}>
+                  Reply
+                </ContextMenuItem>
+                <ContextMenuItem
+                  icon={TextQuote}
+                  action="message.quote"
+                  onClick={() => insert(quoteText(content, sender))}
+                >
+                  Quote
+                </ContextMenuItem>
+                {wire && (
+                  <ContextMenuItem icon={Braces} onClick={() => setRawOpen(true)}>
+                    View raw message
+                  </ContextMenuItem>
+                )}
+              </>
+            }
+            copy={
+              <>
+                <ContextMenuItem icon={Copy} action="message.copy" onClick={() => void copyText(content)}>
+                  Copy text
+                </ContextMenuItem>
+                <ContextMenuSub label="Copy as" icon={Copy}>
+                  {messageId && (
+                    <ContextMenuItem
+                      icon={Link2}
+                      onClick={() => void copyText(absoluteUrl(messagePath(roomName, messageId)))}
+                    >
+                      Link
+                    </ContextMenuItem>
+                  )}
+                  <ContextMenuItem icon={AtSign} onClick={() => void copyText(`@${sender}`)}>
+                    @{sender}
+                  </ContextMenuItem>
+                </ContextMenuSub>
+              </>
+            }
+          />
         </ContextMenuContent>
       </ContextMenu>
     </>

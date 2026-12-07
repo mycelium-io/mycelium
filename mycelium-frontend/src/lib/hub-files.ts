@@ -26,12 +26,19 @@ interface HubFilesAnswer {
 export interface HubFileActions {
   /** The file manager's name, for "Show in …". */
   fileManager: string;
-  /** Why both are disabled; null when they work. */
+  /** Whether both can run now. */
+  ready: boolean;
+  /** Why they can't; null when they can, and while the app hasn't answered yet. */
   unavailable: string | null;
 }
 
-export const REMOTE_HINT = "The hub is on another computer, so this file has no path here.";
-export const OUTSIDE_APP_HINT = "Only the Mycelium app can find this file on your computer.";
+/** The app reports no data folder for this hub: it runs on another computer, or
+ *  here with its files in a folder the app can't confirm. */
+export const NOT_HERE_HINT = "This hub's files aren't on this computer, so there's no path to show.";
+/** The page is in a browser, not the desktop app. */
+export const OUTSIDE_APP_HINT = "Open this in the desktop app to find its file.";
+/** The app was asked and didn't answer. */
+export const NO_ANSWER_HINT = "The app couldn't say where this hub's files are.";
 
 /** The file manager's name, guessed from the browser outside the app. */
 function platformFileManager(): string {
@@ -47,9 +54,12 @@ export function useHubFileActions(): HubFileActions {
   const { data, error } = useSWR<HubFilesAnswer>(app ? ["app", "hub_files"] : null, () => appCall<HubFilesAnswer>("hub_files"), {
     revalidateOnFocus: true,
   });
-  if (!app || error) return { fileManager: platformFileManager(), unavailable: OUTSIDE_APP_HINT };
-  if (!data) return { fileManager: platformFileManager(), unavailable: REMOTE_HINT };
-  return { fileManager: data.file_manager, unavailable: data.local ? null : REMOTE_HINT };
+  const guess = platformFileManager();
+  if (!app) return { fileManager: guess, ready: false, unavailable: OUTSIDE_APP_HINT };
+  if (error) return { fileManager: guess, ready: false, unavailable: NO_ANSWER_HINT };
+  // Disabled with nothing said until the app answers, rather than a guess.
+  if (!data) return { fileManager: guess, ready: false, unavailable: null };
+  return { fileManager: data.file_manager, ready: data.local, unavailable: data.local ? null : NOT_HERE_HINT };
 }
 
 /** An upload's stored file, from the room in its URL (`…/rooms/<room>/uploads/…`). */

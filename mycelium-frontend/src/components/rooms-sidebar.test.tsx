@@ -430,7 +430,7 @@ describe("<RoomsSidebar /> folders", () => {
     const user = await renderSidebar(["alpha", "beta"]);
 
     fireEvent.contextMenu(screen.getByRole("button", { name: "Payments folder, 1 room" }));
-    await user.click(await screen.findByRole("menuitem", { name: /Delete folder/ }));
+    await user.click(await screen.findByRole("menuitem", { name: "Delete" }));
 
     expect(saveRoomFolders).toHaveBeenCalledWith("julia", { folders: [] });
     expect(screen.queryByRole("button", { name: /Payments folder/ })).not.toBeInTheDocument();

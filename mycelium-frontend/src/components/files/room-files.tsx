@@ -301,8 +301,8 @@ function FileCard({
   const origin = originLabel(upload);
   const time = new Date(upload.created_at).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
   return (
-    // A right-click anywhere on the card copies or saves the file.
-    <FileMenu upload={upload} copy={copy}>
+    // A right-click anywhere on the card gives the file's menu.
+    <FileMenu upload={upload} copy={copy} onOpen={onOpen}>
       <li
         className={cn(
           // A card off screen skips layout and paint. Without it, the desktop
