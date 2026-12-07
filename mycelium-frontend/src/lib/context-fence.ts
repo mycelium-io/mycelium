@@ -29,6 +29,8 @@ export interface MessageContext {
   fields: ContextField[];
   /** What the tool asks agents to do with it, if it says. */
   agents: string | null;
+  /** What the open link says, if the tool names it. */
+  label: string | null;
 }
 
 const LINE = /^([A-Za-z][\w-]*)\s*:\s*(.*)$/;
@@ -38,6 +40,7 @@ const REF = /^([A-Za-z][\w-]*):(\S+)$/;
 export function parseContext(source: string): MessageContext | null {
   let ref: string | null = null;
   let agents: string | null = null;
+  let label: string | null = null;
   const fields: ContextField[] = [];
   for (const raw of source.split("\n")) {
     const m = LINE.exec(raw.trim());
@@ -47,12 +50,24 @@ export function parseContext(source: string): MessageContext | null {
     if (!value) continue;
     if (key === "ref") ref = value;
     else if (key === "agents") agents = value;
+    else if (key === "label") label = value;
     else fields.push({ key: m[1], value });
   }
   const r = ref ? REF.exec(ref) : null;
   if (!ref || !r) return null;
-  return { ref, scheme: r[1], id: r[2], fields, agents };
+  return { ref, scheme: r[1], id: r[2], fields, agents, label };
 }
 
 /** Short enough to sit in a chip; a longer value waits behind More. */
 export const CHIP_MAX = 28;
+
+const FENCE = new RegExp("(^|\\n)```" + CONTEXT_FENCE + "[ \\t]*\\n([\\s\\S]*?)\\n```[ \\t]*(?=\\n|$)");
+
+/** A message with its context fence taken out: the prose people read, the
+ *  fence as it was sent, and what its reserved keys say. */
+export function splitContext(content: string): { prose: string; raw: string | null; context: MessageContext | null } {
+  const m = FENCE.exec(content);
+  if (!m) return { prose: content, raw: null, context: null };
+  const prose = (content.slice(0, m.index) + m[1] + content.slice(m.index + m[0].length)).replace(/\n{3,}/g, "\n\n").trim();
+  return { prose, raw: `\`\`\`${CONTEXT_FENCE}\n${m[2]}\n\`\`\``, context: parseContext(m[2]) };
+}
