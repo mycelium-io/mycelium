@@ -58,6 +58,11 @@ def read_links(raw: Any) -> tuple[dict[str, str], list[str]]:
     return links, problems
 
 
+def problem(scheme: str, address: Any) -> str | None:
+    """Why ``scheme = address`` can't be a link, or None when it can."""
+    return _problem(scheme, address)
+
+
 def _problem(scheme: str, address: Any) -> str | None:
     if not SCHEME.fullmatch(scheme):
         return "a scheme is a lowercase word, like tracker"
