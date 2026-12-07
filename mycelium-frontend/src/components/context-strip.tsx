@@ -14,7 +14,7 @@
  */
 
 import { useEffect, useState } from "react";
-import { Braces, Check, ChevronRight, Copy } from "lucide-react";
+import { ArrowUpRight, Braces, Check, ChevronRight, Copy } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Tooltip } from "@/components/ui/tooltip";
 import { linkHref, useLinks, type Links } from "@/lib/autolinks";
@@ -144,6 +144,53 @@ export function ContextMark({ raw, context }: { raw: string; context: MessageCon
         {context && <UseAddress context={context} />}
       </PopoverContent>
     </Popover>
+  );
+}
+
+/**
+ * The message's context as one chip under it, plainly not part of what was
+ * written: a `{ }`, the tool, the place. The chip opens the fence as sent. A
+ * place with an address gets its own arrow, which goes there. Your `[links]`
+ * address colors the arrow as trusted; a fence's own `url` leaves it quiet.
+ */
+export function ContextChip({ raw, context }: { raw: string; context: MessageContext }) {
+  const [links] = useAddresses();
+  const trusted = linkHref(links, context.ref);
+  const href = trusted ?? context.url;
+  return (
+    <span className="mt-1.5 inline-flex max-w-full items-center rounded-full border border-border bg-surface text-micro">
+      <Popover>
+        <PopoverTrigger
+          aria-label="Show the context sent with this message"
+          className="inline-flex min-w-0 items-center gap-1.5 rounded-full py-0.5 pl-2 pr-2 transition-colors hover:bg-hairline data-[popup-open]:bg-hairline"
+        >
+          <Braces className="size-3 shrink-0 text-faint" />
+          <span className="shrink-0 text-muted-foreground">{context.scheme}</span>
+          <ChevronRight className="size-3 shrink-0 text-faint" />
+          <span className="truncate text-text">{placeName(context)}</span>
+        </PopoverTrigger>
+        <PopoverContent side="bottom" align="start" className="w-[28rem] max-w-[calc(100vw-2rem)] p-0">
+          <RawFence raw={raw} />
+          <UseAddress context={context} />
+        </PopoverContent>
+      </Popover>
+      {href && (
+        <Tooltip content={trusted ? `Go there in ${context.scheme}` : hostOf(href)}>
+          <a
+            href={href}
+            target="_blank"
+            rel="noreferrer noopener"
+            aria-label={`Go to ${placeName(context)}`}
+            className={cn(
+              "grid size-5 shrink-0 place-items-center rounded-full border-l border-border transition-colors hover:bg-hairline",
+              trusted ? "text-accent" : "text-faint hover:text-text",
+            )}
+          >
+            <ArrowUpRight className="size-3" />
+          </a>
+        </Tooltip>
+      )}
+    </span>
   );
 }
 

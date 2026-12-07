@@ -54,7 +54,7 @@ import { EventIconMark } from "@/components/event-icon";
 import { Monogram } from "@/components/ui/monogram";
 import { AskCard } from "@/components/approval-card";
 import { ReactionChips } from "@/components/messages/reactions";
-import { ContextMark, ContextPlace, ContextRow } from "@/components/context-strip";
+import { ContextChip, ContextRow } from "@/components/context-strip";
 import { splitContext } from "@/lib/context-fence";
 import {
   ContextMenu,
@@ -719,7 +719,7 @@ export function MessageRow({
   const sent = useMemo(() => splitContext(ev.content), [ev.content]);
   // MOCK: which take shows the fence, `?context=row` for the disclosure row.
   const contextTake =
-    typeof window !== "undefined" && new URLSearchParams(window.location.search).get("context") === "row" ? "row" : "mark";
+    typeof window !== "undefined" && new URLSearchParams(window.location.search).get("context") === "row" ? "row" : "chip";
   // Match the members panel so one sender isn't two colors in two places: an
   // agent wears its own stable tint (Monogram's default), a human the neutral seat.
   const color = isAgent ? undefined : "var(--avatar-neutral)";
@@ -791,7 +791,6 @@ export function MessageRow({
               )}
               <Ago at={ev.at} className="flex-shrink-0 whitespace-nowrap text-micro tabular text-faint" />
               {ev.messageId && <InterruptMark marks={interrupted} />}
-              {sent.raw && contextTake === "mark" && <ContextMark raw={sent.raw} context={sent.context} />}
             </div>
           )}
           {/* An ask's text is its question, which the card leads with. */}
@@ -809,7 +808,7 @@ export function MessageRow({
             linkStatus={linkStatus}
           />
           )}
-          {sent.context && <ContextPlace context={sent.context} />}
+          {sent.raw && sent.context && contextTake === "chip" && <ContextChip raw={sent.raw} context={sent.context} />}
           {sent.raw && contextTake === "row" && <ContextRow raw={sent.raw} />}
           {ev.edited && (
             <span className="text-micro text-faint" title="revised by a later message">
