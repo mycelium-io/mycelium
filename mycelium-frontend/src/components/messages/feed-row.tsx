@@ -54,6 +54,8 @@ import { EventIconMark } from "@/components/event-icon";
 import { Monogram } from "@/components/ui/monogram";
 import { AskCard } from "@/components/approval-card";
 import { ReactionChips } from "@/components/messages/reactions";
+import { MessageContextChip } from "@/components/messages/message-context-chip";
+import { splitContext } from "@/lib/message-context";
 import {
   ContextMenu,
   ContextMenuContent,
@@ -713,6 +715,9 @@ export function MessageRow({
   // name, from the hub's record, which outlasts the subagent.
   const subagent = ctx.subagents?.get(ev.sender.toLowerCase());
   const isAgent = agentHandles.has(ev.sender) || Boolean(subagent);
+  // A tool's context block is for agents: the message reads without it, and
+  // the block shows as a chip under it.
+  const sent = useMemo(() => splitContext(ev.content), [ev.content]);
   // Match the members panel so one sender isn't two colors in two places: an
   // agent wears its own stable tint (Monogram's default), a human the neutral seat.
   const color = isAgent ? undefined : "var(--avatar-neutral)";
@@ -791,7 +796,7 @@ export function MessageRow({
             <AskCard roomName={roomName} ask={ev.ask} onOpenMemory={ctx.onOpenMemory} />
           ) : (
           <MessageBody
-            content={ev.content}
+            content={sent.prose}
             hit={hit}
             claims={flags ? claimNeedles(ev.content, flags.flatMap((f) => f.quotes)) : undefined}
             onOpenMemory={ctx.onOpenMemory}
@@ -801,6 +806,7 @@ export function MessageRow({
             linkStatus={linkStatus}
           />
           )}
+          {sent.block && sent.context && <MessageContextChip block={sent.block} context={sent.context} />}
           {ev.edited && (
             <span className="text-micro text-faint" title="revised by a later message">
               (edited)
