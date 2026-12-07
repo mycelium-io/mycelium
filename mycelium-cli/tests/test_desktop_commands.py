@@ -59,6 +59,8 @@ OWN_UI |= {
     # Saving an address a message's context brought to [links], after a yes
     # on the machine (confirmed_here).
     "save_link",
+    # The title bar and window background follow the UI's resolved theme.
+    "set_window_theme",
     # Copy path and Show in Finder for a memory or upload on a hub on this
     # computer, only inside its data folder.
     "hub_files",

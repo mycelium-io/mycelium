@@ -35,6 +35,7 @@ const COMMANDS: &[&str] = &[
     "open_widgets_config",
     "links",
     "save_link",
+    "set_window_theme",
     "hub_files",
     "hub_file_path",
     "reveal_hub_file",

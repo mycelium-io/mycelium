@@ -33,6 +33,7 @@
     "allow-open-widgets-config",
     "allow-links",
     "allow-save-link",
+    "allow-set-window-theme",
     "allow-hub-files",
     "allow-hub-file-path",
     "allow-reveal-hub-file",
