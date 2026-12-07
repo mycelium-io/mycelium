@@ -1,0 +1,99 @@
+{
+  "_comment": [
+    "Frozen contract for message context: where a message was sent from, which a",
+    "tool posting as its person attaches so an agent can go there. It rides in the",
+    "message's text as one fenced block, named `fence`, with one `key: value` per",
+    "line:",
+    "",
+    "  ```mycelium-context",
+    "  ref: geumul:furniture-studio/scene/kitchen",
+    "  label: Kitchen scene",
+    "  change: 14",
+    "  ```",
+    "",
+    "The first such block in a message is its context; a later one is ordinary",
+    "code. The keys in `reserved` are Mycelium's, each with its rule below; every",
+    "other key is the tool's own, kept and shown raw but never acted on. A block",
+    "with no `ref` that's a `scheme:id` is not context: it stays a code block.",
+    "",
+    "Agents read the message text as written, block and all. The app takes the",
+    "block out of the drawn text and shows it as a chip under the message",
+    "(mycelium-frontend/src/lib/message-context.ts). The wake digest keeps the",
+    "block whole when it cuts a long message (fastapi-backend/app/services/",
+    "message_context.py, wake_digest.py). The guide is mycelium-cli/src/",
+    "mycelium/docs/guides/message-context.md, and its example must parse.",
+    "",
+    "Asserted by message-context.contract.test.ts, test_message_context.py and",
+    "the CLI's test_message_context_docs.py."
+  ],
+  "version": 1,
+  "fence": "mycelium-context",
+  "reserved": {
+    "ref": "Required. A scheme:id naming the place, the same form a message's references take.",
+    "label": "The place's name as the tool calls it. Without one, the last part of the ref's id.",
+    "url": "The place's address, http or https. Any other address is ignored. The person's own [links] entry for the scheme comes first.",
+    "agents": "A hint for agents. People see it only in the raw block."
+  },
+  "cases": [
+    {
+      "name": "a full block",
+      "text": "the push-in drifts left\n\n```mycelium-context\nref: geumul:furniture-studio/scene/kitchen\nlabel: Kitchen scene\nurl: https://geumul.example/scene/kitchen\nchange: 14\nagents: run geumul ref on this ref\n```",
+      "prose": "the push-in drifts left",
+      "context": {
+        "ref": "geumul:furniture-studio/scene/kitchen",
+        "scheme": "geumul",
+        "id": "furniture-studio/scene/kitchen",
+        "label": "Kitchen scene",
+        "url": "https://geumul.example/scene/kitchen",
+        "agents": "run geumul ref on this ref",
+        "fields": [{ "key": "change", "value": "14" }]
+      }
+    },
+    {
+      "name": "no label falls back to the id's last part, and a non-web url is dropped",
+      "text": "notes are up\n```mycelium-context\nref: notebook:week-49/pricing-call\nurl: javascript:alert(1)\n```",
+      "prose": "notes are up",
+      "context": {
+        "ref": "notebook:week-49/pricing-call",
+        "scheme": "notebook",
+        "id": "week-49/pricing-call",
+        "label": "pricing-call",
+        "url": null,
+        "agents": null,
+        "fields": []
+      }
+    },
+    {
+      "name": "no ref is not context",
+      "text": "see\n```mycelium-context\nlabel: Kitchen scene\n```",
+      "prose": "see\n```mycelium-context\nlabel: Kitchen scene\n```",
+      "context": null
+    },
+    {
+      "name": "a ref that isn't a scheme:id is not context",
+      "text": "```mycelium-context\nref: just words\n```",
+      "prose": "```mycelium-context\nref: just words\n```",
+      "context": null
+    },
+    {
+      "name": "a block quoted inside a longer fence is code",
+      "text": "````md\n```mycelium-context\nref: geumul:a\n```\n````",
+      "prose": "````md\n```mycelium-context\nref: geumul:a\n```\n````",
+      "context": null
+    },
+    {
+      "name": "the text around the block stays, a block in the middle included",
+      "text": "before\n\n```mycelium-context\nref: sketchpad:checkout-v4/frame/cart\n```\n\nafter",
+      "prose": "before\n\nafter",
+      "context": {
+        "ref": "sketchpad:checkout-v4/frame/cart",
+        "scheme": "sketchpad",
+        "id": "checkout-v4/frame/cart",
+        "label": "cart",
+        "url": null,
+        "agents": null,
+        "fields": []
+      }
+    }
+  ]
+}

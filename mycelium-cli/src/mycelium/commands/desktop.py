@@ -253,6 +253,40 @@ def model(
 
 
 @doc_ref(
+    usage="mycelium desktop link <scheme> <address>",
+    desc="Save where a scheme's references open, as a [links] entry in config.toml.",
+    group="agent",
+)
+@app.command("link")
+def link(
+    scheme: str = typer.Argument(..., help="The scheme, a lowercase word like geumul"),
+    address: str = typer.Argument(..., help="An http or https address with {id} where the id goes"),
+) -> None:
+    """Save ``scheme = address`` under ``[links]`` in config.toml.
+
+    What the desktop app runs when someone uses the address a message's
+    context brought for a scheme they had no link for. The entry is checked
+    the way the app reads ``[links]``, so one it would leave out isn't saved.
+
+    Examples:
+        mycelium desktop link geumul "https://geumul.example/scene/{id}"
+    """
+    from mycelium.config import MyceliumConfig
+    from mycelium.desktop.links import problem
+
+    why = problem(scheme, address)
+    if why:
+        console.print(f"[red]{scheme}: {why}[/]")
+        raise typer.Exit(2)
+    config = MyceliumConfig.load()
+    links = dict(config.links) if isinstance(config.links, dict) else {}
+    links[scheme] = address
+    config.links = links
+    config.save()
+    sys.stdout.write(json.dumps({"scheme": scheme, "address": address}) + "\n")
+
+
+@doc_ref(
     usage="mycelium desktop restart-herdr [--yes]",
     desc="Restart herdr's server when it's from before Mycelium was updated, so its terminals can read protected folders again.",
     group="agent",

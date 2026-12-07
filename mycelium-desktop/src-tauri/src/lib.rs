@@ -1280,6 +1280,42 @@ fn links(app: AppHandle, webview: Webview) -> Result<Option<Value>, String> {
     Ok(app.state::<Supervisor>().links())
 }
 
+/// `mycelium desktop link <scheme> <address>`: save a `[links]` entry. The app
+/// offers it for an address a message's context brought, so the address came
+/// from someone in a room: the person sees it in full and says yes here, in a
+/// dialog no page can answer. The CLI checks the entry the way `[links]` is
+/// read, and the supervisor sends the new links once the file changes.
+#[tauri::command]
+async fn save_link(app: AppHandle, webview: Webview, scheme: String, address: String) -> Result<Value, String> {
+    local_only(&app, &webview).or_else(|_| own_ui_only(&app, &webview))?;
+    if scheme.len() > 32 || address.len() > 2048 {
+        return Err("That link is too long to save.".into());
+    }
+    confirmed_here(
+        &app,
+        &webview,
+        format!("Use this address for {scheme} links?"),
+        format!("{address}\n\n{scheme} references in messages open here. It's saved to [links] in config.toml."),
+        "Use it",
+    )
+    .await?;
+    let bin = paths::resolve("mycelium").ok_or("The mycelium program isn't available.")?;
+    let out = tauri::async_runtime::spawn_blocking(move || {
+        paths::command(bin)
+            .args(["desktop", "link", &scheme, &address])
+            .env("PATH", paths::shell_path())
+            .output()
+    })
+    .await
+    .map_err(|e| e.to_string())?
+    .map_err(|e| e.to_string())?;
+    if !out.status.success() {
+        let err = String::from_utf8_lossy(&out.stderr);
+        return Err(err.lines().last().unwrap_or("Couldn't save the link.").trim().to_string());
+    }
+    serde_json::from_slice(&out.stdout).map_err(|_| "The saved link came back unreadable.".into())
+}
+
 /// The data folder of the hub the app uses, when its files are on this
 /// computer (the supervisor's `files_dir`); `None` otherwise.
 fn files_dir(app: &AppHandle) -> Option<std::path::PathBuf> {
@@ -1806,6 +1842,7 @@ pub fn run() {
             widgets,
             open_widgets_config,
             links,
+            save_link,
             hub_files,
             hub_file_path,
             reveal_hub_file,
