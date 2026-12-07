@@ -19,6 +19,9 @@ vi.mock("@/lib/room-data", () => ({
     ],
     loading: false,
   }),
+  // A memory link's menu reads the room's memories and refreshes them after a delete.
+  useRoomMemories: () => ({ memories: [], loading: false, refresh: () => {} }),
+  useRoomRevalidate: () => () => {},
 }));
 
 // The frame loads mermaid in a sandbox; here it's a box the test places.

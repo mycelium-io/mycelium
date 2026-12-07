@@ -56,6 +56,7 @@ import { usePrincipal } from "@/components/current-user";
 import {
   ContextMenu,
   ContextMenuContent,
+  ContextMenuGroups,
   ContextMenuItem,
   ContextMenuRadioGroup,
   ContextMenuRadioItem,
@@ -953,23 +954,29 @@ function FolderHeader({
         </button>
       </ContextMenuTrigger>
       <ContextMenuContent>
-        <ContextMenuItem icon={Plus} onClick={onNewRoom}>
-          New room in this folder
-        </ContextMenuItem>
-        <ContextMenuItem icon={Pencil} onClick={onStartRename}>
-          Rename
-        </ContextMenuItem>
-        <ContextMenuSeparator />
-        <ContextMenuItem icon={ArrowUp} onClick={() => onMove(-1)}>
-          Move up
-        </ContextMenuItem>
-        <ContextMenuItem icon={ArrowDown} onClick={() => onMove(1)}>
-          Move down
-        </ContextMenuItem>
-        <ContextMenuSeparator />
-        <ContextMenuItem icon={FolderMinus} destructive onClick={onDelete}>
-          Delete folder (keeps its rooms)
-        </ContextMenuItem>
+        <ContextMenuGroups
+          change={
+            <>
+              <ContextMenuItem icon={Plus} onClick={onNewRoom}>
+                New room in this folder
+              </ContextMenuItem>
+              <ContextMenuItem icon={Pencil} onClick={onStartRename}>
+                Rename
+              </ContextMenuItem>
+              <ContextMenuItem icon={ArrowUp} onClick={() => onMove(-1)}>
+                Move up
+              </ContextMenuItem>
+              <ContextMenuItem icon={ArrowDown} onClick={() => onMove(1)}>
+                Move down
+              </ContextMenuItem>
+            </>
+          }
+          remove={
+            <ContextMenuItem icon={FolderMinus} destructive hint="Its rooms stay in your list." onClick={onDelete}>
+              Delete
+            </ContextMenuItem>
+          }
+        />
       </ContextMenuContent>
     </ContextMenu>
   );
@@ -1009,60 +1016,74 @@ function RoomContextMenu({
     <ContextMenu>
       <ContextMenuTrigger>{children}</ContextMenuTrigger>
       <ContextMenuContent>
-        <ContextMenuItem icon={ArrowRight} onClick={onOpen}>
-          Open
-        </ContextMenuItem>
-        {!desktop && (
-          <ContextMenuItem icon={ExternalLink} onClick={() => window.open(path, "_blank", "noopener")}>
-            Open in new tab
-          </ContextMenuItem>
-        )}
-        <ContextMenuSub label="Notifications" icon={Bell}>
-          <ContextMenuRadioGroup value={level} onValueChange={(value) => onSetLevel(room.name, value as RoomLevel)}>
-            {LEVEL_OPTIONS.map(({ level: l, label }) => (
-              <ContextMenuRadioItem key={l} value={l}>
-                {label}
-              </ContextMenuRadioItem>
-            ))}
-          </ContextMenuRadioGroup>
-        </ContextMenuSub>
-        <ContextMenuSub label="Move to folder" icon={FolderInput}>
-          {folders.map(f => (
-            <ContextMenuItem
-              key={f.id}
-              icon={f.id === current ? Check : Folder}
-              disabled={f.id === current}
-              onClick={() => onMove(room.name, f.id)}
-            >
-              {f.name}
+        <ContextMenuGroups
+          open={
+            <>
+              <ContextMenuItem icon={ArrowRight} onClick={onOpen}>
+                Open
+              </ContextMenuItem>
+              {!desktop && (
+                <ContextMenuItem icon={ExternalLink} onClick={() => window.open(path, "_blank", "noopener")}>
+                  Open in new tab
+                </ContextMenuItem>
+              )}
+            </>
+          }
+          copy={
+            <>
+              <ContextMenuItem icon={Link2} onClick={() => void copyText(absoluteUrl(path))}>
+                Copy link
+              </ContextMenuItem>
+              {room.mas_id && (
+                <ContextMenuItem icon={Copy} onClick={() => void copyText(room.mas_id ?? "")}>
+                  Copy ID
+                </ContextMenuItem>
+              )}
+              <ContextMenuItem icon={SquareTerminal} onClick={() => void copyText(roomCommand(room.name))}>
+                Copy command for an agent
+              </ContextMenuItem>
+            </>
+          }
+          change={
+            <>
+              <ContextMenuSub label="Notifications" icon={Bell}>
+                <ContextMenuRadioGroup value={level} onValueChange={(value) => onSetLevel(room.name, value as RoomLevel)}>
+                  {LEVEL_OPTIONS.map(({ level: l, label }) => (
+                    <ContextMenuRadioItem key={l} value={l}>
+                      {label}
+                    </ContextMenuRadioItem>
+                  ))}
+                </ContextMenuRadioGroup>
+              </ContextMenuSub>
+              <ContextMenuSub label="Move to folder" icon={FolderInput}>
+                {folders.map(f => (
+                  <ContextMenuItem
+                    key={f.id}
+                    icon={f.id === current ? Check : Folder}
+                    disabled={f.id === current}
+                    onClick={() => onMove(room.name, f.id)}
+                  >
+                    {f.name}
+                  </ContextMenuItem>
+                ))}
+                {folders.length > 0 && <ContextMenuSeparator />}
+                <ContextMenuItem icon={FolderPlus} onClick={() => onNewFolder(room.name)}>
+                  New folder…
+                </ContextMenuItem>
+                {current && (
+                  <ContextMenuItem icon={FolderMinus} onClick={() => onMove(room.name, null)}>
+                    Take out of folder
+                  </ContextMenuItem>
+                )}
+              </ContextMenuSub>
+            </>
+          }
+          remove={
+            <ContextMenuItem icon={Trash2} destructive onClick={onDelete}>
+              Delete…
             </ContextMenuItem>
-          ))}
-          {folders.length > 0 && <ContextMenuSeparator />}
-          <ContextMenuItem icon={FolderPlus} onClick={() => onNewFolder(room.name)}>
-            New folder…
-          </ContextMenuItem>
-          {current && (
-            <ContextMenuItem icon={FolderMinus} onClick={() => onMove(room.name, null)}>
-              Take out of folder
-            </ContextMenuItem>
-          )}
-        </ContextMenuSub>
-        <ContextMenuSeparator />
-        <ContextMenuItem icon={Link2} onClick={() => void copyText(absoluteUrl(path))}>
-          Copy link
-        </ContextMenuItem>
-        {room.mas_id && (
-          <ContextMenuItem icon={Copy} onClick={() => void copyText(room.mas_id ?? "")}>
-            Copy room ID
-          </ContextMenuItem>
-        )}
-        <ContextMenuItem icon={SquareTerminal} onClick={() => void copyText(roomCommand(room.name))}>
-          Copy command for an agent
-        </ContextMenuItem>
-        <ContextMenuSeparator />
-        <ContextMenuItem icon={Trash2} destructive onClick={onDelete}>
-          Delete room…
-        </ContextMenuItem>
+          }
+        />
       </ContextMenuContent>
     </ContextMenu>
   );

@@ -2,8 +2,9 @@
 // Copyright 2026 Mycelium Contributors
 
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from "./context-menu";
+import { ContextMenu, ContextMenuContent, ContextMenuGroups, ContextMenuItem, ContextMenuTrigger } from "./context-menu";
 
 function Row({ onRename = () => {} }: { onRename?: () => void }) {
   return (
@@ -86,5 +87,51 @@ describe("<ContextMenu />", () => {
     select(row);
     fireEvent.contextMenu(row, { clientX: 10, clientY: 10 });
     expect(await screen.findByText("Rename")).toBeInTheDocument();
+  });
+});
+
+describe("<ContextMenuGroups />", () => {
+  it("keeps one order, open to delete, with a line only between groups that have items", async () => {
+    render(
+      <ContextMenu>
+        <ContextMenuTrigger>
+          <div data-testid="row">checkout</div>
+        </ContextMenuTrigger>
+        <ContextMenuContent>
+          {/* Given out of order, and with an empty group. */}
+          <ContextMenuGroups
+            remove={<ContextMenuItem>Delete…</ContextMenuItem>}
+            change={<>{false}</>}
+            copy={<ContextMenuItem>Copy link</ContextMenuItem>}
+            open={<ContextMenuItem>Open</ContextMenuItem>}
+          />
+        </ContextMenuContent>
+      </ContextMenu>,
+    );
+    fireEvent.contextMenu(screen.getByTestId("row"), { clientX: 10, clientY: 10 });
+    const menu = await screen.findByRole("menu");
+    const drawn = [...menu.querySelectorAll('[role="menuitem"], [role="separator"]')].map((el) =>
+      el.getAttribute("role") === "separator" ? "—" : el.textContent,
+    );
+    expect(drawn).toEqual(["Open", "—", "Copy link", "—", "Delete…"]);
+  });
+
+  it("says an item's hint on hover, even when the item is disabled", async () => {
+    render(
+      <ContextMenu>
+        <ContextMenuTrigger>
+          <div data-testid="row">checkout</div>
+        </ContextMenuTrigger>
+        <ContextMenuContent>
+          <ContextMenuItem disabled hint="Not here.">
+            Copy path
+          </ContextMenuItem>
+        </ContextMenuContent>
+      </ContextMenu>,
+    );
+    fireEvent.contextMenu(screen.getByTestId("row"), { clientX: 10, clientY: 10 });
+    const item = await screen.findByRole("menuitem", { name: "Copy path" });
+    await userEvent.hover(item.parentElement as HTMLElement);
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("Not here.");
   });
 });

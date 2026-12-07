@@ -4,16 +4,8 @@
 "use client";
 
 import React from "react";
-import { Copy, FileText, Link2, MessageSquareText } from "lucide-react";
-import {
-  ContextMenu,
-  ContextMenuContent,
-  ContextMenuItem,
-  ContextMenuSeparator,
-  ContextMenuTrigger,
-} from "@/components/ui/context-menu";
-import { HubFileItems } from "@/components/hub-file-items";
-import { copyText } from "@/lib/clipboard";
+import { MessageSquareText } from "lucide-react";
+import { MemoryMenu } from "@/components/menus/memory-menu";
 import ReactMarkdown, { defaultUrlTransform } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import remarkBreaks from "remark-breaks";
@@ -212,27 +204,11 @@ function MemoryLinkChip({ link, broken, onClick, room }: LinkProps) {
       </span>
   );
   if (!room) return <Tooltip content={action}>{chip}</Tooltip>;
-  // In a room, a right-click gives what the Memory rail's menu gives for it.
+  // In a room, a right-click gives the memory's own menu, as in the Memory rail.
   return (
-    <ContextMenu>
-      <Tooltip content={action}>
-        <ContextMenuTrigger>{chip}</ContextMenuTrigger>
-      </Tooltip>
-      <ContextMenuContent>
-        <ContextMenuItem icon={FileText} onClick={open}>
-          Open
-        </ContextMenuItem>
-        <ContextMenuSeparator />
-        <ContextMenuItem icon={Copy} onClick={() => void copyText(link.target)}>
-          Copy key
-        </ContextMenuItem>
-        <ContextMenuItem icon={Link2} onClick={() => void copyText(`[[${link.target}]]`)}>
-          Copy as [[link]]
-        </ContextMenuItem>
-        <ContextMenuSeparator />
-        <HubFileItems file={{ kind: "memory", room, key: link.target }} />
-      </ContextMenuContent>
-    </ContextMenu>
+    <MemoryMenu room={room} memoryKey={link.target} onOpen={open} hint={action}>
+      {chip}
+    </MemoryMenu>
   );
 }
 

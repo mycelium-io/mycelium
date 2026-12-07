@@ -5,7 +5,6 @@
 
 import { FolderOpen, FileCode2 } from "lucide-react";
 import { ContextMenuItem } from "@/components/ui/context-menu";
-import { Tooltip } from "@/components/ui/tooltip";
 import { copyText } from "@/lib/clipboard";
 import { hubFilePath, revealHubFile, useHubFileActions, type HubFile } from "@/lib/hub-files";
 
@@ -23,7 +22,7 @@ function failure(e: unknown, fallback: string): string {
  * the desktop app.
  */
 export function HubFileItems({ file, onNotice }: { file: HubFile; onNotice?: HubFileNotice }) {
-  const { fileManager, unavailable } = useHubFileActions();
+  const { fileManager, ready, unavailable } = useHubFileActions();
   const items = [
     {
       label: "Copy path",
@@ -44,22 +43,17 @@ export function HubFileItems({ file, onNotice }: { file: HubFile; onNotice?: Hub
   ];
   return (
     <>
-      {items.map((item) =>
-        unavailable ? (
-          // A disabled item takes no pointer, so the tooltip sits on a wrapper.
-          <Tooltip key={item.label} content={unavailable} side="right">
-            <span className="block">
-              <ContextMenuItem icon={item.icon} disabled>
-                {item.label}
-              </ContextMenuItem>
-            </span>
-          </Tooltip>
-        ) : (
-          <ContextMenuItem key={item.label} icon={item.icon} onClick={() => void item.run()}>
-            {item.label}
-          </ContextMenuItem>
-        ),
-      )}
+      {items.map((item) => (
+        <ContextMenuItem
+          key={item.label}
+          icon={item.icon}
+          disabled={!ready}
+          hint={unavailable}
+          onClick={() => void item.run()}
+        >
+          {item.label}
+        </ContextMenuItem>
+      ))}
     </>
   );
 }

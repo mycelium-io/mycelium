@@ -21,8 +21,8 @@ import {
 import {
   ContextMenu,
   ContextMenuContent,
+  ContextMenuGroups,
   ContextMenuItem,
-  ContextMenuSeparator,
   ContextMenuTrigger,
 } from "@/components/ui/context-menu";
 import { copyText } from "@/lib/clipboard";
@@ -88,7 +88,7 @@ function MemberMenu({
   paused = false,
   onUnregister,
   onRemove,
-  removeLabel = "Remove from room",
+  removeHint,
   children,
 }: {
   handle: string;
@@ -108,8 +108,8 @@ function MemberMenu({
   onUnregister?: () => void;
   /** People only: takes them out of the room until they join again. */
   onRemove?: () => void;
-  /** What the remove item says: in a shared room, posting rejoins them. */
-  removeLabel?: string;
+  /** Said on hover over Remove: in a shared room, posting rejoins them. */
+  removeHint?: string;
   children: React.ReactNode;
 }) {
   return (
@@ -118,59 +118,66 @@ function MemberMenu({
         <div className="contents">{children}</div>
       </ContextMenuTrigger>
       <ContextMenuContent>
-        {agent && onOpenMemory && (
-          <ContextMenuItem icon={FileText} onClick={() => onOpenMemory(`agents/${handle}`)}>
-            Open profile
-          </ContextMenuItem>
-        )}
-        {agent && onWatch && (
-          <ContextMenuItem icon={SquareTerminal} onClick={onWatch}>
-            Watch terminal
-          </ContextMenuItem>
-        )}
-        <ContextMenuItem icon={AtSign} onClick={() => void copyText(`@${handle}`)}>
-          Copy @{handle}
-        </ContextMenuItem>
-        {agent && onRename && (
-          <ContextMenuItem icon={Pencil} onClick={onRename}>
-            Rename…
-          </ContextMenuItem>
-        )}
-        {agent && onControl && (
-          <>
-            <ContextMenuSeparator />
-            {paused ? (
-              <ContextMenuItem icon={Play} onClick={() => onControl("resume")}>
-                Resume
-              </ContextMenuItem>
-            ) : (
-              <ContextMenuItem icon={Pause} onClick={() => onControl("pause")}>
-                Pause
-              </ContextMenuItem>
-            )}
-            {canStop && (
-              <ContextMenuItem icon={Square} onClick={() => onControl("stop")}>
-                Stop…
-              </ContextMenuItem>
-            )}
-          </>
-        )}
-        {agent && onUnregister && (
-          <>
-            <ContextMenuSeparator />
-            <ContextMenuItem icon={UserMinus} destructive onClick={onUnregister}>
-              Unregister…
+        <ContextMenuGroups
+          open={
+            <>
+              {agent && onOpenMemory && (
+                <ContextMenuItem icon={FileText} onClick={() => onOpenMemory(`agents/${handle}`)}>
+                  Open profile
+                </ContextMenuItem>
+              )}
+              {agent && onWatch && (
+                <ContextMenuItem icon={SquareTerminal} onClick={onWatch}>
+                  Watch terminal
+                </ContextMenuItem>
+              )}
+            </>
+          }
+          copy={
+            <ContextMenuItem icon={AtSign} onClick={() => void copyText(`@${handle}`)}>
+              Copy @{handle}
             </ContextMenuItem>
-          </>
-        )}
-        {!agent && onRemove && (
-          <>
-            <ContextMenuSeparator />
-            <ContextMenuItem icon={UserMinus} destructive onClick={onRemove}>
-              {removeLabel}
-            </ContextMenuItem>
-          </>
-        )}
+          }
+          change={
+            <>
+              {agent && onRename && (
+                <ContextMenuItem icon={Pencil} onClick={onRename}>
+                  Rename…
+                </ContextMenuItem>
+              )}
+              {agent &&
+                onControl &&
+                (paused ? (
+                  <ContextMenuItem icon={Play} onClick={() => onControl("resume")}>
+                    Resume
+                  </ContextMenuItem>
+                ) : (
+                  <ContextMenuItem icon={Pause} onClick={() => onControl("pause")}>
+                    Pause
+                  </ContextMenuItem>
+                ))}
+              {agent && onControl && canStop && (
+                <ContextMenuItem icon={Square} onClick={() => onControl("stop")}>
+                  Stop…
+                </ContextMenuItem>
+              )}
+            </>
+          }
+          remove={
+            <>
+              {agent && onUnregister && (
+                <ContextMenuItem icon={UserMinus} destructive onClick={onUnregister}>
+                  Unregister…
+                </ContextMenuItem>
+              )}
+              {!agent && onRemove && (
+                <ContextMenuItem icon={UserMinus} destructive hint={removeHint} onClick={onRemove}>
+                  Remove from room
+                </ContextMenuItem>
+              )}
+            </>
+          }
+        />
       </ContextMenuContent>
     </ContextMenu>
   );
@@ -431,9 +438,7 @@ export function AgentsPanel({
                   handle={p.handle}
                   agent={false}
                   onRemove={() => removePerson(p.handle)}
-                  removeLabel={
-                    room?.is_public === false ? "Remove from room" : "Remove (they rejoin if they post)"
-                  }
+                  removeHint={room?.is_public === false ? undefined : "They rejoin if they post here."}
                 >
                   <PersonRow
                     person={p}
