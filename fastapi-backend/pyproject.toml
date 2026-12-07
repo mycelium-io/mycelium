@@ -15,7 +15,7 @@ dependencies = [
     "tiktoken>=0.12.0",
     "rapidfuzz>=3.14.5",
     "pyjwt[crypto]>=2.10,<3",
-    "a2a-sdk==1.3.1",
+    "a2a-sdk==1.4.0",
     "sse-starlette>=3.4.8",
     # Telemetry — OTel SDK (used only when TELEMETRY_ENABLED=true; all three are
     # conditional imports so they add no startup cost when telemetry is off).
