@@ -104,22 +104,33 @@ const menuOn = async (el: HTMLElement) => {
   return await screen.findByRole("menu");
 };
 
+/** Picks `name` under the menu's Copy as. */
+const copyAs = async (el: HTMLElement, name: string) => {
+  fireEvent.click(within(await menuOn(el)).getByText("Copy as"));
+  fireEvent.click(await screen.findByText(name));
+};
+
 describe("the preview's right-click menu", () => {
-  it("offers Copy image, Copy link, Copy path, Show in the file manager and Download on an image", async () => {
+  it("offers Copy link, Copy as (Image, Path), Show in the file manager and Download on an image", async () => {
     render(<Opened set={[file("shot.png")]} />);
     const menu = await menuOn(screen.getByTestId("zoom-frame"));
-    expect(within(menu).getAllByRole("menuitem").map((m) => m.textContent?.replace(/⌘C|Ctrl\+C/, "").trim())).toEqual([
-      "Copy image",
+    expect(within(menu).getAllByRole("menuitem").map((m) => m.textContent?.trim())).toEqual([
       "Copy link",
-      "Copy path",
+      "Copy as",
       expect.stringMatching(/^Show in (Finder|Explorer|File Manager)$/),
       "Download",
+    ]);
+    fireEvent.click(within(menu).getByText("Copy as"));
+    const sub = (await screen.findAllByRole("menu")).at(-1) as HTMLElement;
+    expect(within(sub).getAllByRole("menuitem").map((m) => m.textContent?.replace(/⌘C|Ctrl\+C/, "").trim())).toEqual([
+      "Image",
+      "Path",
     ]);
   });
 
   it("copies the image, and says so", async () => {
     render(<Opened set={[file("shot.png")]} />);
-    fireEvent.click(within(await menuOn(screen.getByTestId("zoom-frame"))).getByText("Copy image"));
+    await copyAs(screen.getByTestId("zoom-frame"), "Image");
     await waitFor(() => expect(clipboard.write).toHaveBeenCalledOnce());
     expect(await screen.findByText("Image copied")).toBeInTheDocument();
   });
@@ -146,7 +157,7 @@ describe("the preview's right-click menu", () => {
   it("says plainly when copying fails", async () => {
     clipboard.write.mockRejectedValueOnce(Object.assign(new Error("denied"), { name: "NotAllowedError" }));
     render(<Opened set={[file("shot.png")]} />);
-    fireEvent.click(within(await menuOn(screen.getByTestId("zoom-frame"))).getByText("Copy image"));
+    await copyAs(screen.getByTestId("zoom-frame"), "Image");
     expect(await screen.findByText("The browser didn't allow copying the image.")).toBeInTheDocument();
   });
 });

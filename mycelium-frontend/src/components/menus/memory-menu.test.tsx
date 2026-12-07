@@ -46,15 +46,29 @@ describe("a memory's menu", () => {
       "Edit",
       "Open full page",
       "—",
-      "Copy key",
-      "Copy as [[link]]",
       "Copy link",
-      "Copy command for an agent",
+      "Copy as",
       "—",
-      "Copy path",
       expect.stringMatching(/^Show in /),
       "—",
       "Delete…",
+    ]);
+  });
+
+  it("keeps every other copy under Copy as, the path among them", async () => {
+    render(
+      <MemoryMenu room="checkout" memoryKey="decisions/launch" onOpen={() => {}}>
+        <div>launch row</div>
+      </MemoryMenu>,
+    );
+    await itemsOn(screen.getByText("launch row"));
+    fireEvent.click(screen.getByText("Copy as"));
+    const sub = (await screen.findAllByRole("menu")).at(-1) as HTMLElement;
+    expect(within(sub).getAllByRole("menuitem").map((m) => m.textContent?.trim())).toEqual([
+      "Key",
+      "[[link]]",
+      "Path",
+      "Command for an agent",
     ]);
   });
 

@@ -17,6 +17,7 @@ import {
   ChevronRight,
   Copy,
   ExternalLink,
+  Hash,
   Folder,
   FolderInput,
   FolderMinus,
@@ -1034,14 +1035,16 @@ function RoomContextMenu({
               <ContextMenuItem icon={Link2} onClick={() => void copyText(absoluteUrl(path))}>
                 Copy link
               </ContextMenuItem>
-              {room.mas_id && (
-                <ContextMenuItem icon={Copy} onClick={() => void copyText(room.mas_id ?? "")}>
-                  Copy ID
+              <ContextMenuSub label="Copy as" icon={Copy}>
+                {room.mas_id && (
+                  <ContextMenuItem icon={Hash} onClick={() => void copyText(room.mas_id ?? "")}>
+                    ID
+                  </ContextMenuItem>
+                )}
+                <ContextMenuItem icon={SquareTerminal} onClick={() => void copyText(roomCommand(room.name))}>
+                  Command for an agent
                 </ContextMenuItem>
-              )}
-              <ContextMenuItem icon={SquareTerminal} onClick={() => void copyText(roomCommand(room.name))}>
-                Copy command for an agent
-              </ContextMenuItem>
+              </ContextMenuSub>
             </>
           }
           change={

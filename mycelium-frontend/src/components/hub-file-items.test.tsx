@@ -9,7 +9,7 @@ import userEvent from "@testing-library/user-event";
 import { SWRConfig } from "swr";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { HubFileItems } from "@/components/hub-file-items";
+import { CopyPathItem, ShowInFileManagerItem } from "@/components/hub-file-items";
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from "@/components/ui/context-menu";
 import { NO_ANSWER_HINT, NOT_HERE_HINT, OUTSIDE_APP_HINT, uploadFile, type HubFile } from "@/lib/hub-files";
 
@@ -35,7 +35,8 @@ async function openMenu() {
           <div>work/add-search</div>
         </ContextMenuTrigger>
         <ContextMenuContent>
-          <HubFileItems file={memory} />
+          <CopyPathItem file={memory} />
+          <ShowInFileManagerItem file={memory} />
         </ContextMenuContent>
       </ContextMenu>
     </SWRConfig>,
@@ -55,7 +56,7 @@ describe("Copy path and Show in Finder", () => {
     const invoke = app(true);
     await openMenu();
     await waitFor(() => expect(screen.getByRole("menuitem", { name: "Show in Finder" })).not.toHaveAttribute("data-disabled"));
-    fireEvent.click(screen.getByRole("menuitem", { name: "Copy path" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Path" }));
     await waitFor(() => expect(writeText).toHaveBeenCalledWith("/Users/me/.mycelium/rooms/checkout/work/add-search.md"));
     expect(invoke).toHaveBeenCalledWith("hub_file_path", { file: memory });
 
@@ -67,7 +68,7 @@ describe("Copy path and Show in Finder", () => {
   it("disables both when the hub's files aren't on this computer, and says why on hover", async () => {
     const invoke = app(false);
     await openMenu();
-    const copy = () => screen.getByRole("menuitem", { name: "Copy path" });
+    const copy = () => screen.getByRole("menuitem", { name: "Path" });
     // Once the app has answered, the item sits in the hint's wrapper.
     await waitFor(() => expect(copy().parentElement?.tagName).toBe("SPAN"));
     expect(copy()).toHaveAttribute("data-disabled");
@@ -80,7 +81,7 @@ describe("Copy path and Show in Finder", () => {
   it("disables both and says nothing while the app hasn't answered", async () => {
     vi.stubGlobal("__TAURI_INTERNALS__", { invoke: () => new Promise(() => {}) });
     await openMenu();
-    const copy = screen.getByRole("menuitem", { name: "Copy path" });
+    const copy = screen.getByRole("menuitem", { name: "Path" });
     expect(copy).toHaveAttribute("data-disabled");
     expect(copy.parentElement?.tagName).not.toBe("SPAN");
   });
@@ -88,7 +89,7 @@ describe("Copy path and Show in Finder", () => {
   it("says the app didn't answer when asking it failed", async () => {
     vi.stubGlobal("__TAURI_INTERNALS__", { invoke: async () => Promise.reject(new Error("refused")) });
     await openMenu();
-    const copy = () => screen.getByRole("menuitem", { name: "Copy path" });
+    const copy = () => screen.getByRole("menuitem", { name: "Path" });
     await waitFor(() => expect(copy().parentElement?.tagName).toBe("SPAN"));
     await userEvent.hover(copy().parentElement as HTMLElement);
     expect(await screen.findByRole("tooltip")).toHaveTextContent(NO_ANSWER_HINT);
@@ -96,7 +97,7 @@ describe("Copy path and Show in Finder", () => {
 
   it("disables both outside the desktop app", async () => {
     await openMenu();
-    const copy = screen.getByRole("menuitem", { name: "Copy path" });
+    const copy = screen.getByRole("menuitem", { name: "Path" });
     expect(copy).toHaveAttribute("data-disabled");
     await userEvent.hover(copy.parentElement as HTMLElement);
     expect(await screen.findByRole("tooltip")).toHaveTextContent(OUTSIDE_APP_HINT);

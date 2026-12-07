@@ -164,13 +164,16 @@ describe("<RoomFiles />", () => {
       const menu = await screen.findByRole("menu");
       return within(menu).getAllByRole("menuitem").map((m) => m.textContent?.replace(/⌘C|Ctrl\+C/, "").trim());
     };
-    const fileItems = ["Copy path", expect.stringMatching(/^Show in /), "Download"];
-    expect(await items("spec.pdf")).toEqual(["Open", "Copy link", ...fileItems]);
+    // Copy image, where there is one, sits under Copy as with the path.
+    const rest = ["Copy link", "Copy as", expect.stringMatching(/^Show in /), "Download"];
+    expect(await items("spec.pdf")).toEqual(["Open", ...rest]);
     fireEvent.click(screen.getByText("Copy link"));
     await vi.waitFor(() => expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/api/rooms/r/uploads/spec.pdf/raw`));
     expect(await screen.findByText("Link copied")).toBeInTheDocument();
     fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
-    expect(await items("shot-1.png")).toEqual(["Open", "Copy image", "Copy link", ...fileItems]);
+    expect(await items("shot-1.png")).toEqual(["Open", ...rest]);
+    fireEvent.click(screen.getByText("Copy as"));
+    expect(await screen.findByRole("menuitem", { name: /^Image/ })).toBeInTheDocument();
   });
 });
 

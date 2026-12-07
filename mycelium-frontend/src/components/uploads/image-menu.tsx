@@ -10,9 +10,10 @@ import {
   ContextMenuContent,
   ContextMenuGroups,
   ContextMenuItem,
+  ContextMenuSub,
   ContextMenuTrigger,
 } from "@/components/ui/context-menu";
-import { HubFileItems } from "@/components/hub-file-items";
+import { CopyPathItem, ShowInFileManagerItem } from "@/components/hub-file-items";
 import type { Upload } from "@/lib/api";
 import { uploadFile } from "@/lib/hub-files";
 import { absoluteUrl, copyImage, copyText } from "@/lib/clipboard";
@@ -67,8 +68,8 @@ export function downloadFile(upload: Upload): void {
 /**
  * A file's right-click menu, the same wherever the file appears: in the Files
  * pane, the preview, and under a message. Open it (where it isn't already
- * open), copy the image (an image only) or its link, then Copy path, Show in
- * Finder and Download. It's the app's own menu, so it looks the same
+ * open), Copy link, Copy as (the image itself, for an image, and its path),
+ * then Show in Finder and Download. It's the app's own menu, so it looks the same
  * everywhere and is there in the desktop app, whose webview has no browser
  * menu of its own. The child is rendered in place.
  */
@@ -99,23 +100,28 @@ export function FileMenu({
           }
           copy={
             <>
-              {upload.kind === "image" && (
-                <ContextMenuItem
-                  icon={ImageIcon}
-                  keys={isMacPlatform() ? "⌘C" : "Ctrl+C"}
-                  onClick={() => copy.image(upload)}
-                >
-                  Copy image
-                </ContextMenuItem>
-              )}
               <ContextMenuItem icon={Link2} onClick={() => copy.link(upload)}>
                 Copy link
               </ContextMenuItem>
+              {(upload.kind === "image" || file) && (
+                <ContextMenuSub label="Copy as" icon={Copy}>
+                  {upload.kind === "image" && (
+                    <ContextMenuItem
+                      icon={ImageIcon}
+                      keys={isMacPlatform() ? "⌘C" : "Ctrl+C"}
+                      onClick={() => copy.image(upload)}
+                    >
+                      Image
+                    </ContextMenuItem>
+                  )}
+                  {file && <CopyPathItem file={file} onNotice={copy.say} />}
+                </ContextMenuSub>
+              )}
             </>
           }
           file={
             <>
-              {file && <HubFileItems file={file} onNotice={copy.say} />}
+              {file && <ShowInFileManagerItem file={file} onNotice={copy.say} />}
               <ContextMenuItem icon={Download} onClick={() => downloadFile(upload)}>
                 Download
               </ContextMenuItem>

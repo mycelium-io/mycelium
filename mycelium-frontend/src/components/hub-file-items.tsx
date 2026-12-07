@@ -16,44 +16,34 @@ function failure(e: unknown, fallback: string): string {
 }
 
 /**
- * Copy path and Show in Finder (Explorer, the file manager) for a file the
- * hub keeps, as two items in a right-click menu. Both are disabled, saying why
- * on hover, when the hub's files aren't on this computer or the page isn't in
- * the desktop app.
+ * Copies the path of a file the hub keeps: "Path", under a menu's Copy as.
+ * Disabled, saying why on hover, when the hub's files aren't on this computer
+ * or the page isn't in the desktop app.
  */
-export function HubFileItems({ file, onNotice }: { file: HubFile; onNotice?: HubFileNotice }) {
-  const { fileManager, ready, unavailable } = useHubFileActions();
-  const items = [
-    {
-      label: "Copy path",
-      icon: FileCode2,
-      run: () =>
-        hubFilePath(file)
-          .then((path) => copyText(path))
-          .then(
-            () => onNotice?.("Path copied", false),
-            (e: unknown) => onNotice?.(failure(e, "Couldn't copy the path."), true),
-          ),
-    },
-    {
-      label: `Show in ${fileManager}`,
-      icon: FolderOpen,
-      run: () => revealHubFile(file).catch((e: unknown) => onNotice?.(failure(e, `Couldn't show it in ${fileManager}.`), true)),
-    },
-  ];
+export function CopyPathItem({ file, onNotice }: { file: HubFile; onNotice?: HubFileNotice }) {
+  const { ready, unavailable } = useHubFileActions();
+  const copy = () =>
+    hubFilePath(file)
+      .then((path) => copyText(path))
+      .then(
+        () => onNotice?.("Path copied", false),
+        (e: unknown) => onNotice?.(failure(e, "Couldn't copy the path."), true),
+      );
   return (
-    <>
-      {items.map((item) => (
-        <ContextMenuItem
-          key={item.label}
-          icon={item.icon}
-          disabled={!ready}
-          hint={unavailable}
-          onClick={() => void item.run()}
-        >
-          {item.label}
-        </ContextMenuItem>
-      ))}
-    </>
+    <ContextMenuItem icon={FileCode2} disabled={!ready} hint={unavailable} onClick={() => void copy()}>
+      Path
+    </ContextMenuItem>
+  );
+}
+
+/** Show in Finder (Explorer, the file manager) for a file the hub keeps, disabled the same way. */
+export function ShowInFileManagerItem({ file, onNotice }: { file: HubFile; onNotice?: HubFileNotice }) {
+  const { fileManager, ready, unavailable } = useHubFileActions();
+  const reveal = () =>
+    revealHubFile(file).catch((e: unknown) => onNotice?.(failure(e, `Couldn't show it in ${fileManager}.`), true));
+  return (
+    <ContextMenuItem icon={FolderOpen} disabled={!ready} hint={unavailable} onClick={() => void reveal()}>
+      Show in {fileManager}
+    </ContextMenuItem>
   );
 }

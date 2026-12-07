@@ -59,6 +59,7 @@ import {
   ContextMenuContent,
   ContextMenuGroups,
   ContextMenuItem,
+  ContextMenuSub,
   ContextMenuTrigger,
 } from "@/components/ui/context-menu";
 
@@ -333,17 +334,19 @@ export function MessageMenu({
                 <ContextMenuItem icon={Copy} action="message.copy" onClick={() => void copyText(content)}>
                   Copy text
                 </ContextMenuItem>
-                {messageId && (
-                  <ContextMenuItem
-                    icon={Link2}
-                    onClick={() => void copyText(absoluteUrl(messagePath(roomName, messageId)))}
-                  >
-                    Copy link
+                <ContextMenuSub label="Copy as" icon={Copy}>
+                  {messageId && (
+                    <ContextMenuItem
+                      icon={Link2}
+                      onClick={() => void copyText(absoluteUrl(messagePath(roomName, messageId)))}
+                    >
+                      Link
+                    </ContextMenuItem>
+                  )}
+                  <ContextMenuItem icon={AtSign} onClick={() => void copyText(`@${sender}`)}>
+                    @{sender}
                   </ContextMenuItem>
-                )}
-                <ContextMenuItem icon={AtSign} onClick={() => void copyText(`@${sender}`)}>
-                  Copy @{sender}
-                </ContextMenuItem>
+                </ContextMenuSub>
               </>
             }
           />

@@ -5,8 +5,19 @@
 
 import { useState, type ReactElement, type ReactNode } from "react";
 import Link from "next/link";
-import { Copy, FileText, Link2, Loader2, Maximize2, Pencil, SquareTerminal, Trash2 } from "lucide-react";
-import { HubFileItems } from "@/components/hub-file-items";
+import {
+  Brackets,
+  Copy,
+  FileText,
+  KeyRound,
+  Link2,
+  Loader2,
+  Maximize2,
+  Pencil,
+  SquareTerminal,
+  Trash2,
+} from "lucide-react";
+import { CopyPathItem, ShowInFileManagerItem } from "@/components/hub-file-items";
 import { Button } from "@/components/ui/button";
 import { Tooltip } from "@/components/ui/tooltip";
 import {
@@ -15,6 +26,7 @@ import {
   ContextMenuGroups,
   ContextMenuItem,
   ContextMenuSeparator,
+  ContextMenuSub,
   ContextMenuTrigger,
 } from "@/components/ui/context-menu";
 import {
@@ -38,9 +50,10 @@ import { useRoomMemories, useRoomRevalidate } from "@/lib/room-data";
  * Memory rail, as a `[[link]]` in a message, and as a tab in the dock.
  *
  * Open it (and Edit it, where it can be edited here), or open its full page.
- * Copy its key, a `[[link]]` to it, a link to its page, or the command an agent
- * runs to read it. Copy path and Show in Finder reach its file. Delete asks
- * first. `before` is what the place adds above, like a tab's Close.
+ * Copy link copies its page's link, and Copy as holds the other copies: its
+ * key, a `[[link]]`, its file's path and the command an agent runs to read it.
+ * Show in Finder shows its file. Delete asks first. `before` is what the place
+ * adds above, like a tab's Close.
  */
 export function MemoryMenu({
   room,
@@ -70,6 +83,7 @@ export function MemoryMenu({
   // A memory with a thread is a task: an agent reads its conversation too.
   const command = summary?.episode ? taskCommand(room, memoryKey) : memoryCommand(room, memoryKey);
   const editable = notEditable(kindOf(memoryKey)) === null;
+  const file = { kind: "memory" as const, room, key: memoryKey };
   return (
     <>
       <ContextMenu>
@@ -116,21 +130,24 @@ export function MemoryMenu({
             }
             copy={
               <>
-                <ContextMenuItem icon={Copy} onClick={() => void copyText(memoryKey)}>
-                  Copy key
-                </ContextMenuItem>
-                <ContextMenuItem icon={Link2} onClick={() => void copyText(`[[${memoryKey}]]`)}>
-                  Copy as [[link]]
-                </ContextMenuItem>
                 <ContextMenuItem icon={Link2} onClick={() => void copyText(absoluteUrl(href))}>
                   Copy link
                 </ContextMenuItem>
-                <ContextMenuItem icon={SquareTerminal} onClick={() => void copyText(command)}>
-                  Copy command for an agent
-                </ContextMenuItem>
+                <ContextMenuSub label="Copy as" icon={Copy}>
+                  <ContextMenuItem icon={KeyRound} onClick={() => void copyText(memoryKey)}>
+                    Key
+                  </ContextMenuItem>
+                  <ContextMenuItem icon={Brackets} onClick={() => void copyText(`[[${memoryKey}]]`)}>
+                    [[link]]
+                  </ContextMenuItem>
+                  <CopyPathItem file={file} />
+                  <ContextMenuItem icon={SquareTerminal} onClick={() => void copyText(command)}>
+                    Command for an agent
+                  </ContextMenuItem>
+                </ContextMenuSub>
               </>
             }
-            file={<HubFileItems file={{ kind: "memory", room, key: memoryKey }} />}
+            file={<ShowInFileManagerItem file={file} />}
             remove={
               <ContextMenuItem icon={Trash2} destructive onClick={() => setDeleting(true)}>
                 Delete…
