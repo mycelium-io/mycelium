@@ -10,6 +10,8 @@ import ReactMarkdown, { defaultUrlTransform } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import remarkBreaks from "remark-breaks";
 import { MermaidFrame } from "@/components/mermaid-frame";
+import { ContextStrip } from "@/components/context-strip";
+import { CONTEXT_FENCE } from "@/lib/context-fence";
 import { Tooltip } from "@/components/ui/tooltip";
 import { MarkdownTable } from "@/components/markdown-table";
 import { useHighlighter, type Highlight } from "@/components/ui/highlight-text";
@@ -274,6 +276,7 @@ function fencedCode(children: React.ReactNode): { lang: string; source: string }
 function BlockPre({ children }: { children?: React.ReactNode }) {
   const fence = fencedCode(children);
   if (fence?.lang === "mermaid") return <MermaidFrame source={fence.source} />;
+  if (fence?.lang === CONTEXT_FENCE) return <ContextStrip source={fence.source} />;
   return <pre>{children}</pre>;
 }
 
