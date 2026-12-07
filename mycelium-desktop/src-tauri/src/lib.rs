@@ -15,6 +15,7 @@ mod close;
 mod download;
 mod hub_check;
 mod hub_files;
+mod window_theme;
 mod paths;
 mod session;
 mod settings;
@@ -1280,6 +1281,25 @@ fn links(app: AppHandle, webview: Webview) -> Result<Option<Value>, String> {
     Ok(app.state::<Supervisor>().links())
 }
 
+/// What the room UI's theme resolves to: `light` or `dark`, and its page color
+/// as `#rrggbb`. The title bar and the window's background follow it, and so
+/// does the update window, and it's written down for the next launch. Only the
+/// app's own UI may say it.
+#[tauri::command]
+fn set_window_theme(app: AppHandle, webview: Webview, appearance: String, background: String) -> Result<(), String> {
+    own_ui_only(&app, &webview)?;
+    let theme = window_theme::WindowTheme::parse(&appearance, &background)?;
+    for label in ["main", "update"] {
+        if let Some(window) = app.get_webview_window(label) {
+            theme.apply(&window);
+        }
+    }
+    if window_theme::load() != Some(theme) {
+        window_theme::save(theme)?;
+    }
+    Ok(())
+}
+
 /// The data folder of the hub the app uses, when its files are on this
 /// computer (the supervisor's `files_dir`); `None` otherwise.
 fn files_dir(app: &AppHandle) -> Option<std::path::PathBuf> {
@@ -1681,13 +1701,18 @@ fn main_window(app: &AppHandle) -> tauri::Result<tauri::WebviewWindow> {
     let builder = builder
         .initialization_script(zoom::keys_script())
         .initialization_script(close::keys_script());
+    // The title bar and background in the theme the UI last had, so a light
+    // theme opens light; the computer's appearance before it ever said.
+    let saved = window_theme::load();
+    let builder = builder.initialization_script(window_theme::page_script(saved));
+    let builder = match saved {
+        Some(theme) => theme.build(builder),
+        None => builder,
+    };
     builder
         .title("Mycelium")
         .inner_size(1320.0, 860.0)
         .min_inner_size(720.0, 520.0)
-        .background_color(tauri::webview::Color(12, 14, 17, 255))
-        // A dark title bar, to match the app, whatever the system appearance.
-        .theme(Some(tauri::Theme::Dark))
         .user_agent(&ua)
         // Tauri's own drop handler (for files dropped from Finder) takes every
         // drag in the window, so the page's HTML5 drag and drop (board cards,
@@ -1753,6 +1778,11 @@ fn main_window(app: &AppHandle) -> tauri::Result<tauri::WebviewWindow> {
             tauri::webview::NewWindowResponse::Deny
         })
         .build()
+        .inspect(|window| {
+            if saved.is_none() {
+                window_theme::follow_system(window);
+            }
+        })
 }
 
 pub fn run() {
@@ -1806,6 +1836,7 @@ pub fn run() {
             widgets,
             open_widgets_config,
             links,
+            set_window_theme,
             hub_files,
             hub_file_path,
             reveal_hub_file,

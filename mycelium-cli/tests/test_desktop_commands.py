@@ -56,6 +56,8 @@ OWN_UI |= {
     "open_widgets_config",
     # A message draws the person's own scheme:id links from [links].
     "links",
+    # The title bar and window background follow the UI's resolved theme.
+    "set_window_theme",
     # Copy path and Show in Finder for a memory or upload on a hub on this
     # computer, only inside its data folder.
     "hub_files",

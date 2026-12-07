@@ -373,17 +373,20 @@ fn open_window(app: &AppHandle) {
             let _ = window.set_focus();
             return;
         }
-        let built = WebviewWindowBuilder::new(&handle, "update", WebviewUrl::App("update.html".into()))
+        // In the look the room UI last had, like the main window.
+        let saved = crate::window_theme::load();
+        let builder = WebviewWindowBuilder::new(&handle, "update", WebviewUrl::App("update.html".into()))
+            .initialization_script(crate::window_theme::page_script(saved))
             .title("Updating Mycelium")
             .inner_size(380.0, 360.0)
             .resizable(false)
             .maximizable(false)
             .minimizable(false)
-            .center()
-            .background_color(tauri::webview::Color(12, 14, 17, 255))
-            // A dark title bar, to match the app, whatever the system appearance.
-            .theme(Some(tauri::Theme::Dark))
-            .build();
+            .center();
+        let built = match saved {
+            Some(theme) => theme.build(builder).build(),
+            None => builder.build().inspect(crate::window_theme::follow_system),
+        };
         if let Err(e) = built {
             eprintln!("[mycelium] could not open the update window: {e}");
         }
