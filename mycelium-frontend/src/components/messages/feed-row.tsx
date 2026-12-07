@@ -791,7 +791,7 @@ export function MessageRow({
               )}
               <Ago at={ev.at} className="flex-shrink-0 whitespace-nowrap text-micro tabular text-faint" />
               {ev.messageId && <InterruptMark marks={interrupted} />}
-              {sent.raw && contextTake === "mark" && <ContextMark raw={sent.raw} />}
+              {sent.raw && contextTake === "mark" && <ContextMark raw={sent.raw} context={sent.context} />}
             </div>
           )}
           {/* An ask's text is its question, which the card leads with. */}
