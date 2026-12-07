@@ -9,16 +9,16 @@
  *
  * - `ContextMark`, a `{ }` beside the time that opens the fence as sent, with
  *   Copy (take B), or `ContextRow`, a disclosure row under the message (take A);
- * - `ContextOpen`, one quiet link under the message when the fence's `ref`
- *   has an address under `[links]`.
+ * - `ContextPlace`, one quiet line under the message naming where it was
+ *   sent from, linked when there's an address for it.
  */
 
 import { useEffect, useState } from "react";
-import { ArrowUpRight, Braces, Check, ChevronRight, Copy } from "lucide-react";
+import { Braces, Check, ChevronRight, Copy } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Tooltip } from "@/components/ui/tooltip";
 import { linkHref, useLinks, type Links } from "@/lib/autolinks";
-import type { MessageContext } from "@/lib/context-fence";
+import { placeName, type MessageContext } from "@/lib/context-fence";
 import { cn } from "@/lib/utils";
 
 // MOCK: the browser has no `[links]`, so the mock stands in for this
@@ -109,7 +109,7 @@ function RawFence({ raw }: { raw: string }) {
  *  scheme: one click makes it yours, and from then on it's the trusted link. */
 function UseAddress({ context }: { context: MessageContext }) {
   const [links, save] = useAddresses();
-  const template = context.open ? asTemplate(context.open, context.id) : null;
+  const template = context.url ? asTemplate(context.url, context.id) : null;
   if (!template || linkHref(links, context.ref)) return null;
   return (
     <div className="flex items-center gap-2 border-t border-border px-3 py-2 text-micro">
@@ -171,27 +171,31 @@ export function ContextRow({ raw }: { raw: string }) {
 }
 
 /**
- * The one thing a person can use: back to that place. Your own `[links]`
- * address gets the tool's tile and name, the trusted look. An address the
- * fence brought gets a plain link that says where it goes, since anyone in
- * the room could have written it.
+ * Where the message was sent from: the place's name, passive, like where a
+ * photo was taken. Your own `[links]` address puts the tool's tile beside it,
+ * the trusted look. An address the fence brought links the name without the
+ * tile, since anyone in the room could have written it. With no address, it's
+ * the name alone.
  */
-export function ContextOpen({ context }: { context: MessageContext }) {
+export function ContextPlace({ context }: { context: MessageContext }) {
   const [links] = useAddresses();
-  const href = linkHref(links, context.ref);
+  const trusted = linkHref(links, context.ref);
+  const href = trusted ?? context.url;
+  const name = placeName(context);
+  const tile = trusted && (
+    <span
+      aria-hidden
+      className="grid size-4 shrink-0 place-items-center rounded border border-border bg-elevated text-[9px] font-medium uppercase text-muted-foreground"
+    >
+      {context.scheme[0]}
+    </span>
+  );
+  const look = "mt-1 inline-flex max-w-full items-center gap-1.5 text-micro text-muted-foreground";
   if (!href) {
-    if (!context.open) return null;
     return (
-      <a
-        href={context.open}
-        target="_blank"
-        rel="noreferrer noopener"
-        title={context.open}
-        className="mt-1 inline-flex items-center gap-1 text-micro text-muted-foreground hover:text-text hover:underline"
-      >
-        Open {hostOf(context.open)}
-        <ArrowUpRight className="size-3" />
-      </a>
+      <span className={look} title={context.scheme}>
+        <span className="truncate">{name}</span>
+      </span>
     );
   }
   return (
@@ -199,16 +203,11 @@ export function ContextOpen({ context }: { context: MessageContext }) {
       href={href}
       target="_blank"
       rel="noreferrer noopener"
-      className="mt-1 inline-flex items-center gap-1.5 rounded-md text-micro text-accent hover:underline"
+      title={trusted ? context.scheme : hostOf(href)}
+      className={cn(look, "hover:text-text hover:underline")}
     >
-      <span
-        aria-hidden
-        className="grid size-4 place-items-center rounded border border-border bg-elevated text-[9px] font-medium uppercase text-muted-foreground"
-      >
-        {context.scheme[0]}
-      </span>
-      {context.label ?? `Open in ${context.scheme}`}
-      <ArrowUpRight className="size-3" />
+      {tile}
+      <span className="truncate">{name}</span>
     </a>
   );
 }

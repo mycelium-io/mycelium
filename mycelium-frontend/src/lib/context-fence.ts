@@ -29,11 +29,16 @@ export interface MessageContext {
   fields: ContextField[];
   /** What the tool asks agents to do with it, if it says. */
   agents: string | null;
-  /** What the open link says, if the tool names it. */
+  /** The place's name, as the tool calls it. */
   label: string | null;
-  /** Where the tool says it opens, http or https only. This computer's
-   *  `[links]` entry for the scheme comes first. */
-  open: string | null;
+  /** The place's address, http or https only. This computer's `[links]`
+   *  entry for the scheme comes first. */
+  url: string | null;
+}
+
+/** What to call the place: the tool's label, or the last part of the ref. */
+export function placeName(context: MessageContext): string {
+  return context.label ?? context.id.split("/").filter(Boolean).pop() ?? context.id;
 }
 
 /** An http(s) address, or null. */
@@ -54,7 +59,7 @@ export function parseContext(source: string): MessageContext | null {
   let ref: string | null = null;
   let agents: string | null = null;
   let label: string | null = null;
-  let open: string | null = null;
+  let url: string | null = null;
   const fields: ContextField[] = [];
   for (const raw of source.split("\n")) {
     const m = LINE.exec(raw.trim());
@@ -65,12 +70,12 @@ export function parseContext(source: string): MessageContext | null {
     if (key === "ref") ref = value;
     else if (key === "agents") agents = value;
     else if (key === "label") label = value;
-    else if (key === "open") open = webAddress(value);
+    else if (key === "url") url = webAddress(value);
     else fields.push({ key: m[1], value });
   }
   const r = ref ? REF.exec(ref) : null;
   if (!ref || !r) return null;
-  return { ref, scheme: r[1], id: r[2], fields, agents, label, open };
+  return { ref, scheme: r[1], id: r[2], fields, agents, label, url };
 }
 
 /** Short enough to sit in a chip; a longer value waits behind More. */

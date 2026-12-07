@@ -54,7 +54,7 @@ import { EventIconMark } from "@/components/event-icon";
 import { Monogram } from "@/components/ui/monogram";
 import { AskCard } from "@/components/approval-card";
 import { ReactionChips } from "@/components/messages/reactions";
-import { ContextMark, ContextOpen, ContextRow } from "@/components/context-strip";
+import { ContextMark, ContextPlace, ContextRow } from "@/components/context-strip";
 import { splitContext } from "@/lib/context-fence";
 import {
   ContextMenu,
@@ -809,7 +809,7 @@ export function MessageRow({
             linkStatus={linkStatus}
           />
           )}
-          {sent.context && <ContextOpen context={sent.context} />}
+          {sent.context && <ContextPlace context={sent.context} />}
           {sent.raw && contextTake === "row" && <ContextRow raw={sent.raw} />}
           {ev.edited && (
             <span className="text-micro text-faint" title="revised by a later message">
