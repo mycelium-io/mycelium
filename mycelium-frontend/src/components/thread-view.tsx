@@ -150,6 +150,8 @@ export function ThreadView({ roomName, target, onClose, showClose = true, onOpen
   const latest = useConversationFollow(scroller, {
     startAt: listed || memoriesLoading ? "start" : "end",
     resetKey: target.episode,
+    // Opened again after switching rooms and back, it's where the reader left it.
+    remember: `thread\n${roomName}\n${target.episode}`,
   });
 
   // Esc closes: the pane is transient, so leaving it must be as cheap as
