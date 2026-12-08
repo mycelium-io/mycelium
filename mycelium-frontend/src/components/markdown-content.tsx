@@ -12,6 +12,7 @@ import remarkBreaks from "remark-breaks";
 import { MermaidFrame } from "@/components/mermaid-frame";
 import { Tooltip } from "@/components/ui/tooltip";
 import { MarkdownTable } from "@/components/markdown-table";
+import { CodeBlock, InlineCode } from "@/components/code-copy";
 import { useHighlighter, type Highlight } from "@/components/ui/highlight-text";
 import { HANDLE_PATTERN, INTERRUPT_MENTION_SIGIL, SILENT_MENTION_SIGIL } from "@/lib/mentions";
 import { typeset } from "@/lib/typeset";
@@ -274,7 +275,9 @@ function fencedCode(children: React.ReactNode): { lang: string; source: string }
 function BlockPre({ children }: { children?: React.ReactNode }) {
   const fence = fencedCode(children);
   if (fence?.lang === "mermaid") return <MermaidFrame source={fence.source} />;
-  return <pre>{children}</pre>;
+  // Any other code block gets its Copy button. A diagram never does: its frame
+  // has its own large view.
+  return <CodeBlock>{children}</CodeBlock>;
 }
 
 function PlainPre({ children }: { children?: React.ReactNode }) {
@@ -445,6 +448,9 @@ export function MarkdownContent({
           const target = typeof text === "string" && THREAD_ID.test(text) ? threads?.get(text) : undefined;
           if (target) return <ThreadIdLink id={text as string} target={target} onOpen={onOpenThread} code />;
         }
+        // A code span copies on a click, except in a link's text or a one-line preview.
+        if (node.type === "code" && linkThreads && !inline)
+          return <InlineCode>{(node.props as { children?: React.ReactNode }).children}</InlineCode>;
         if (node.type === "code" || node.type === "pre") return node;
         const props = node.props as { children?: React.ReactNode; href?: string };
         return React.cloneElement(
@@ -456,7 +462,7 @@ export function MarkdownContent({
       }
       return node;
     },
-    [renderText, threads, onOpenThread],
+    [renderText, threads, onOpenThread, inline],
   );
 
   // `[label](myc://key)` is an ordinary markdown link whose scheme no browser
