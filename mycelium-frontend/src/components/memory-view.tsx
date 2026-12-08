@@ -74,7 +74,12 @@ export function MemoryView({
   // bottom, and offers Jump to latest once you've scrolled up. Another memory
   // in the same view starts over.
   const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
-  const latest = useConversationFollow(scroller, { startAt: "start", resetKey: memoryKey });
+  // Opened again after switching rooms and back, it's where the reader left it.
+  const latest = useConversationFollow(scroller, {
+    startAt: "start",
+    resetKey: memoryKey,
+    remember: `memory\n${roomName}\n${memoryKey}`,
+  });
 
   // The room's memories revalidate on every write in the room, so a new
   // version of this one (saved here or anywhere else) shows without a reload.
