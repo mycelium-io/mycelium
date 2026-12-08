@@ -178,21 +178,28 @@ function ContextMenuSub({
  * is its main action, like Reply), then what copies it, then what reaches its
  * file, then what changes it, then what deletes or removes it. A group with
  * nothing in it is left out, and a line separates the ones shown.
+ *
+ * `first` is the one exception, on purpose: an action people reach for on this
+ * kind of thing before anything else, by habit from every other app. Today
+ * that's only Copy image on an image (right-click, Copy). Don't move it back
+ * into `copy`.
  */
 function ContextMenuGroups({
+  first,
   open,
   copy,
   file,
   change,
   remove,
 }: {
+  first?: React.ReactNode
   open?: React.ReactNode
   copy?: React.ReactNode
   file?: React.ReactNode
   change?: React.ReactNode
   remove?: React.ReactNode
 }) {
-  const shown = [open, copy, file, change, remove].filter(hasItems)
+  const shown = [first, open, copy, file, change, remove].filter(hasItems)
   return (
     <>
       {shown.map((group, i) => (

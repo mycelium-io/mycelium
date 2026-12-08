@@ -65,11 +65,20 @@ export function downloadFile(upload: Upload): void {
   a.remove();
 }
 
+/** Copy image: the first item of an image's menu, wherever the image is. */
+export function CopyImageItem({ onCopy }: { onCopy: () => void }) {
+  return (
+    <ContextMenuItem icon={ImageIcon} keys={isMacPlatform() ? "⌘C" : "Ctrl+C"} onClick={onCopy}>
+      Copy image
+    </ContextMenuItem>
+  );
+}
+
 /**
  * A file's right-click menu, the same wherever the file appears: in the Files
- * pane, the preview, and under a message. Open it (where it isn't already
- * open), Copy link, Copy as (the image itself, for an image, and its path),
- * then Show in Finder and Download. It's the app's own menu, so it looks the same
+ * pane, the preview, and under a message. Copy image first, for an image. Then
+ * Open (where it isn't already open), Copy link, Copy as (its path), then
+ * Show in Finder and Download. It's the app's own menu, so it looks the same
  * everywhere and is there in the desktop app, whose webview has no browser
  * menu of its own. The child is rendered in place.
  */
@@ -91,6 +100,8 @@ export function FileMenu({
       <ContextMenuTrigger>{children}</ContextMenuTrigger>
       <ContextMenuContent>
         <ContextMenuGroups
+          // An image's menu starts with Copy image, as it does in every other app.
+          first={upload.kind === "image" && <CopyImageItem onCopy={() => copy.image(upload)} />}
           open={
             onOpen && (
               <ContextMenuItem icon={Eye} onClick={() => onOpen(upload)}>
@@ -103,18 +114,9 @@ export function FileMenu({
               <ContextMenuItem icon={Link2} onClick={() => copy.link(upload)}>
                 Copy link
               </ContextMenuItem>
-              {(upload.kind === "image" || file) && (
+              {file && (
                 <ContextMenuSub label="Copy as" icon={Copy}>
-                  {upload.kind === "image" && (
-                    <ContextMenuItem
-                      icon={ImageIcon}
-                      keys={isMacPlatform() ? "⌘C" : "Ctrl+C"}
-                      onClick={() => copy.image(upload)}
-                    >
-                      Image
-                    </ContextMenuItem>
-                  )}
-                  {file && <CopyPathItem file={file} onNotice={copy.say} />}
+                  <CopyPathItem file={file} onNotice={copy.say} />
                 </ContextMenuSub>
               )}
             </>
