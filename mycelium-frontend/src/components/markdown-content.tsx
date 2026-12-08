@@ -275,7 +275,9 @@ function fencedCode(children: React.ReactNode): { lang: string; source: string }
 function BlockPre({ children }: { children?: React.ReactNode }) {
   const fence = fencedCode(children);
   if (fence?.lang === "mermaid") return <MermaidFrame source={fence.source} />;
-  return <pre>{children}</pre>;
+  // Any other code block gets its Copy button. A diagram never does: its frame
+  // has its own large view.
+  return <CodeBlock>{children}</CodeBlock>;
 }
 
 function PlainPre({ children }: { children?: React.ReactNode }) {
@@ -518,7 +520,6 @@ export function MarkdownContent({
           li: ({ children }) => <li>{processNode(children)}</li>,
           strong: ({ children }) => <strong>{processNode(children)}</strong>,
           em: ({ children }) => <em>{processNode(children)}</em>,
-          pre: ({ children }) => <CodeBlock>{children}</CodeBlock>,
           // The table's own Markdown, sliced from the source by its position,
           // so Copy keeps links, code and emphasis in the cells as written.
           table: ({ children: rows, node }) => {

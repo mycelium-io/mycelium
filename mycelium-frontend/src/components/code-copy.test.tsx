@@ -52,4 +52,10 @@ describe("copying code in a message", () => {
     fireEvent.click(screen.getByText("mycelium await"));
     expect(writeText).not.toHaveBeenCalled();
   });
+
+  it("gives a Mermaid diagram no Copy button, since it's drawn, not shown as code", () => {
+    render(<MarkdownContent>{"Path:\n\n```mermaid\nflowchart LR\n  a --> b\n```\n\n```bash\nls\n```"}</MarkdownContent>);
+    // Only the bash block has one.
+    expect(screen.getAllByRole("button", { name: "Copy code" })).toHaveLength(1);
+  });
 });
