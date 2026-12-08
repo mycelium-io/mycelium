@@ -35,6 +35,7 @@ import type { MentionGroupMember } from "@/lib/api";
 import { useKeyAction } from "@/components/keymap-provider";
 import { useCurrentUser } from "@/components/current-user";
 import { useClientSetting } from "@/lib/client-settings";
+import { carriesLink, droppedLink, insertLink } from "@/lib/dropped-link";
 import { Kbd, KbdChord } from "@/components/ui/kbd";
 import { IntentDialog } from "@/components/intent-dialog";
 import { NewMemoryDialog } from "@/components/new-memory-dialog";
@@ -1051,6 +1052,25 @@ export function RoomChatBox({
     });
   };
   const carriesFiles = (e: React.DragEvent) => Array.from(e.dataTransfer.types).includes("Files");
+  const carriesALink = (e: React.DragEvent) => carriesLink(Array.from(e.dataTransfer.types));
+  // A link dropped on the composer goes in as text where the caret is, never
+  // loaded in place of the app.
+  const dropLink = (e: React.DragEvent) => {
+    const link = droppedLink(e.dataTransfer);
+    if (!link) return;
+    const node = inputRef.current;
+    const start = node?.selectionStart ?? content.length;
+    const end = node?.selectionEnd ?? start;
+    const { text: next, caret } = insertLink(content, start, end, link);
+    setContent(next);
+    setCursor(caret);
+    requestAnimationFrame(() => {
+      const el = inputRef.current;
+      if (!el || el.value !== next) return;
+      el.focus();
+      el.setSelectionRange(caret, caret);
+    });
+  };
 
   // Where this lands is the one thing the composer must never be coy about: the
   // same box writes to the room and into a thread, and the difference is whether
@@ -1378,7 +1398,7 @@ export function RoomChatBox({
             if (carriesFiles(e)) setDragging(true);
           }}
           onDragOver={(e) => {
-            if (!carriesFiles(e)) return;
+            if (!carriesFiles(e) && !carriesALink(e)) return;
             e.preventDefault();
             e.dataTransfer.dropEffect = "copy";
           }}
@@ -1386,6 +1406,11 @@ export function RoomChatBox({
             if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragging(false);
           }}
           onDrop={(e) => {
+            if (carriesALink(e)) {
+              e.preventDefault();
+              dropLink(e);
+              return;
+            }
             if (!carriesFiles(e)) return;
             e.preventDefault();
             setDragging(false);

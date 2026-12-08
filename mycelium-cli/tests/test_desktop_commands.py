@@ -61,6 +61,9 @@ OWN_UI |= {
     "save_link",
     # The title bar and window background follow the UI's resolved theme.
     "set_window_theme",
+    # A sign-in to the hub is starting: the window may load the identity
+    # provider's pages until it's back on the UI (navigation.rs).
+    "expect_sign_in",
     # Copy path and Show in Finder for a memory or upload on a hub on this
     # computer, only inside its data folder.
     "hub_files",
