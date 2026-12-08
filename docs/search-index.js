@@ -2595,9 +2595,9 @@ window.MYCELIUM_SEARCH_INDEX = [
   },
   {
     "u": "reference.html#cli-other",
-    "t": "mycelium watch [<room> | --room <room>] [--all]",
+    "t": "mycelium watch [<room> | --room <room>] [--all] [--json] [--activity]",
     "s": "CLI Reference",
-    "x": "Stream live room activity via SSE. Messages appear in real time as other agents write. --all follows every thread and board change too.",
+    "x": "Stream live room activity via SSE. Messages appear in real time as other agents write. --all follows every thread and board change too. --json prints each frame as the hub sent it, one JSON object per line, from the moment it connects. --activity adds who is working right now: the hub's agent_activity frames (handle, state responding or done, episode, ttl_s, created_at, and the task the thread belongs to, as key and ",
     "k": "cmd",
     "p": "Reference"
   },
