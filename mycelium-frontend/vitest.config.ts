@@ -18,5 +18,7 @@ export default defineConfig({
     globals: true,
     setupFiles: ["./vitest.setup.ts"],
     include: ["src/**/*.test.{ts,tsx}"],
+    // Real-browser checks of the page frame; `vitest.frame.config.ts` runs them.
+    exclude: ["**/node_modules/**", "src/**/*.frame.test.ts"],
   },
 });

@@ -12,10 +12,11 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Select } from "@/components/ui/select";
-import { KIND_ICON, UploadPreviewDialog } from "@/components/uploads/upload-preview";
+import { KindIcon, UploadPreviewDialog } from "@/components/uploads/upload-preview";
 import { CopyNotice, FileMenu, downloadFile, useFileCopy } from "@/components/uploads/image-menu";
 import { deleteUpload, type Upload } from "@/lib/api";
-import { useRoomUploads } from "@/lib/room-data";
+import { useRoomAgents, useRoomUploads } from "@/lib/room-data";
+import { Monogram } from "@/components/ui/monogram";
 import {
   NO_FILTER,
   filterFiles,
@@ -64,6 +65,8 @@ function whereFrom(value: string): Where {
  */
 export function RoomFiles({ roomName, onOpenThread, onOpenMessage, onOpenMemory }: Props) {
   const { uploads, loading, refresh } = useRoomUploads(roomName);
+  const { agents } = useRoomAgents(roomName);
+  const agentHandles = useMemo(() => new Set(agents.map((a) => a.handle.toLowerCase())), [agents]);
   const [filter, setFilterState] = useState<FileFilter>(NO_FILTER);
   const [count, setCount] = useState(FILES_PAGE);
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
@@ -117,8 +120,8 @@ export function RoomFiles({ roomName, onOpenThread, onOpenMessage, onOpenMemory 
 
   const openOrigin = (u: Upload) => {
     const o = u.posted_in;
-    if (!o) onOpenMemory(u.key);
-    else if (o.episode) onOpenThread(o.episode);
+    if (!o) return;
+    if (o.episode) onOpenThread(o.episode);
     else onOpenMessage(o.message_id);
   };
 
@@ -189,7 +192,7 @@ export function RoomFiles({ roomName, onOpenThread, onOpenMessage, onOpenMemory 
               {t.title}
             </option>
           ))}
-          <option value="memory">Saved to memory</option>
+          <option value="memory">Not in a message</option>
         </Select>
         <CopyNotice notice={copy.notice} className="ml-auto" />
         <span className={cn("tabular text-micro text-muted-foreground", !copy.notice && "ml-auto")}>
@@ -233,6 +236,7 @@ export function RoomFiles({ roomName, onOpenThread, onOpenMessage, onOpenMemory 
                     <FileCard
                       key={u.key}
                       upload={u}
+                      byAgent={agentHandles.has(posterOf(u).toLowerCase())}
                       selected={selected.has(u.key)}
                       selecting={selected.size > 0}
                       onSelect={(on) => toggle(u.key, on)}
@@ -281,8 +285,11 @@ function FileCard({
   onOpen,
   onOrigin,
   copy,
+  byAgent,
 }: {
   upload: Upload;
+  /** Posted by one of the room's agents, which wears its own tint and creature. */
+  byAgent: boolean;
   selected: boolean;
   /** Something is selected, so every card shows its checkbox. */
   selecting: boolean;
@@ -291,11 +298,11 @@ function FileCard({
   onOrigin: () => void;
   copy: ReturnType<typeof useFileCopy>;
 }) {
-  const Icon = KIND_ICON[upload.kind];
+  const origin = originLabel(upload);
   const time = new Date(upload.created_at).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
   return (
-    // A right-click anywhere on the card copies or saves the file.
-    <FileMenu upload={upload} copy={copy}>
+    // A right-click anywhere on the card gives the file's menu.
+    <FileMenu upload={upload} copy={copy} onOpen={onOpen}>
       <li
         className={cn(
           // A card off screen skips layout and paint. Without it, the desktop
@@ -322,7 +329,7 @@ function FileCard({
             <img src={mediaUrl(upload.thumb_url || upload.url)} alt="" loading="lazy" decoding="async" draggable={false} className="size-full object-cover" />
           ) : (
             <span className="flex flex-col items-center gap-1.5 px-2 text-center">
-              <Icon className="size-7 text-muted-foreground" strokeWidth={1.5} />
+              <KindIcon kind={upload.kind} className="size-7 text-muted-foreground" strokeWidth={1.5} />
               <span className="text-micro uppercase tracking-wide text-faint">{upload.filename.split(".").pop()}</span>
             </span>
           )}
@@ -339,17 +346,31 @@ function FileCard({
           <span className="truncate text-label text-text" title={upload.filename}>
             {upload.filename}
           </span>
-          <span className="truncate tabular text-micro text-muted-foreground">
-            {posterOf(upload)} · {time} · {formatBytes(upload.size)}
+          {/* Who on one line and when on the next, so a narrow card never
+              cuts the size off. The face is the one the poster wears in the
+              channel: an agent its own tint, a person the neutral one. */}
+          <span className="flex min-w-0 items-center gap-1.5 text-micro text-muted-foreground">
+            <Monogram
+              handle={posterOf(upload)}
+              color={byAgent ? undefined : "var(--avatar-neutral)"}
+              kind={byAgent ? "agent" : "person"}
+              className="size-4 text-[8px]"
+            />
+            <span className="truncate">{posterOf(upload)}</span>
           </span>
-          <button
-            type="button"
-            onClick={onOrigin}
-            title={upload.posted_in ? "Open the message it was posted with" : "Open it in memory"}
-            className="truncate text-left text-micro text-accent hover:underline"
-          >
-            {originLabel(upload)}
-          </button>
+          <span className="truncate tabular text-micro text-faint">
+            {time} · {formatBytes(upload.size)}
+          </span>
+          {origin && (
+            <button
+              type="button"
+              onClick={onOrigin}
+              title="Open the message it was posted with"
+              className="truncate text-left text-micro text-accent hover:underline"
+            >
+              {origin}
+            </button>
+          )}
         </div>
       </li>
     </FileMenu>

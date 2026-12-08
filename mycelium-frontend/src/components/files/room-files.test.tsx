@@ -10,7 +10,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Upload } from "@/lib/api";
 
-const THREAD = "urn:ioc:mycelium:episode:r:t1";
+const THREAD = "urn:mycelium:episode:r:t1";
 // Hours before noon today, local time, so "today" holds whatever the clock says.
 const noon = new Date();
 noon.setHours(12, 0, 0, 0);
@@ -39,6 +39,7 @@ const deleteUpload = vi.fn<(room: string, name: string) => Promise<void>>(async 
 
 vi.mock("@/lib/room-data", () => ({
   useRoomUploads: () => ({ uploads: FILES, loading: false, refresh, accepted: [], max_bytes: 0, total: FILES.length }),
+  useRoomAgents: () => ({ agents: [{ handle: "builder" }], loading: false, refresh }),
 }));
 vi.mock("@/lib/api", async (importActual) => ({
   ...(await importActual<typeof import("@/lib/api")>()),
@@ -118,8 +119,15 @@ describe("<RoomFiles />", () => {
     expect(handlers.onOpenMessage).toHaveBeenCalledWith("m1");
     await user.click(within(card("shot-2.png")).getByRole("button", { name: "In Fix settings" }));
     expect(handlers.onOpenThread).toHaveBeenCalledWith(THREAD);
-    await user.click(within(card("notes.pdf")).getByRole("button", { name: "Saved to memory" }));
-    expect(handlers.onOpenMemory).toHaveBeenCalledWith("uploads/notes.pdf");
+    // A file uploaded on its own, not with a message, has no link.
+    expect(within(card("notes.pdf")).queryByRole("button", { name: /^In / })).toBeNull();
+  });
+
+  it("shows each card's poster, time and size in full", () => {
+    renderFiles();
+    const card = screen.getByRole("button", { name: "Preview notes.pdf" }).closest("li")!;
+    expect(within(card).getByText("julia")).toBeInTheDocument();
+    expect(within(card).getByText(/·/)).toHaveTextContent(/\d.*·.*B$/);
   });
 
   it("deletes the selected files only after asking, naming how many", async () => {
@@ -156,12 +164,16 @@ describe("<RoomFiles />", () => {
       const menu = await screen.findByRole("menu");
       return within(menu).getAllByRole("menuitem").map((m) => m.textContent?.replace(/⌘C|Ctrl\+C/, "").trim());
     };
-    expect(await items("spec.pdf")).toEqual(["Copy link", "Download"]);
+    // Copy image, where there is one, sits under Copy as with the path.
+    const rest = ["Copy link", "Copy as", expect.stringMatching(/^Show in /), "Download"];
+    expect(await items("spec.pdf")).toEqual(["Open", ...rest]);
     fireEvent.click(screen.getByText("Copy link"));
     await vi.waitFor(() => expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/api/rooms/r/uploads/spec.pdf/raw`));
     expect(await screen.findByText("Link copied")).toBeInTheDocument();
     fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" });
-    expect(await items("shot-1.png")).toEqual(["Copy image", "Copy link", "Download"]);
+    expect(await items("shot-1.png")).toEqual(["Open", ...rest]);
+    fireEvent.click(screen.getByText("Copy as"));
+    expect(await screen.findByRole("menuitem", { name: /^Image/ })).toBeInTheDocument();
   });
 });
 

@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import type { Upload } from "@/lib/api";
 import { NO_FILTER, dayLabel, filterFiles, groupByDay, originLabel, postersIn, tasksIn } from "@/lib/room-files";
 
-const THREAD = "urn:ioc:mycelium:episode:r:t1";
+const THREAD = "urn:mycelium:episode:r:t1";
 
 function file(name: string, at: string, extra: Partial<Upload> = {}): Upload {
   return {
@@ -82,6 +82,6 @@ describe("originLabel", () => {
   it("says where a file was posted", () => {
     expect(originLabel(FILES[1])).toBe("In the channel");
     expect(originLabel(FILES[2])).toBe("In Fix settings");
-    expect(originLabel(FILES[0])).toBe("Saved to memory");
+    expect(originLabel(FILES[0])).toBeNull();
   });
 });

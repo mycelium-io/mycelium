@@ -4,10 +4,12 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { ArrowUpRight, Check, Copy, CornerDownLeft, Download, FileImage, FileText } from "lucide-react";
+import { ArrowUpRight, Braces, Check, Code, Copy, CornerDownLeft, Download, FileImage, FileText } from "lucide-react";
 import { copyText } from "@/lib/clipboard";
 import { highlightJson } from "@/lib/json-highlight";
 import { MarkdownContent } from "@/components/markdown-content";
+import { MemoryPageView } from "@/components/memory-page-view";
+import { viewOf } from "@/lib/view-page";
 import { Expandable } from "@/components/ui/expandable";
 import { fetchMemoryLinks, type MemoryLink } from "@/lib/api";
 import { isJsonRawText, prettyPrintJsonRawText } from "@/lib/json-text";
@@ -16,8 +18,10 @@ import { fmtAgo } from "@/lib/metrics-format";
 import { useRoomUploads } from "@/lib/room-data";
 import { downloadUrl, formatBytes, isUploadKey, kindLabel } from "@/lib/uploads";
 import { cn } from "@/lib/utils";
-import { Button, buttonVariants } from "@/components/ui/button";
 import { Tooltip } from "@/components/ui/tooltip";
+import { DiagramCap } from "@/components/mermaid-frame";
+import { DIAGRAM_CAP } from "@/lib/view-page";
+import { TOOL_BUTTON, ToolButton } from "@/components/ui/tool-button";
 import { UploadPreview, UploadPreviewDialog } from "@/components/uploads/upload-preview";
 
 export interface MemoryLike {
@@ -30,6 +34,8 @@ export interface MemoryLike {
   updated_at?: string;
   file_path?: string;
   tags?: string[];
+  /** Frontmatter the store doesn't own; `view: html` makes the memory a page. */
+  meta?: Record<string, unknown> | null;
 }
 
 function formatValue(v: unknown): string {
@@ -239,6 +245,22 @@ export function MemoryKey({
   );
 }
 
+/** Copies the memory's whole body as stored, with no frontmatter: what
+ *  `mycelium memory get <key> --body` prints. It says Copied for a moment. */
+function CopyMemory({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    await copyText(text);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
+  };
+  return (
+    <ToolButton label={copied ? "Copied" : "Copy memory"} onClick={() => void copy()}>
+      {copied ? <Check className="size-3.5 text-green" /> : <Copy className="size-3.5" />}
+    </ToolButton>
+  );
+}
+
 /** The body without its first line when that line is the title shown above it. */
 function withoutTitle(body: string, title: string): string {
   const lines = body.split("\n");
@@ -247,25 +269,12 @@ function withoutTitle(body: string, title: string): string {
   return lines.slice(first + 1).join("\n").replace(/^\s+/, "");
 }
 
-/** Rendered or Raw, as one control rather than two words. */
+/** Raw markdown, as a toggle that stays pressed while it's on. */
 function ViewToggle({ raw, onChange }: { raw: boolean; onChange: (raw: boolean) => void }) {
   return (
-    <div className="flex items-center rounded-md bg-hairline/60 p-0.5">
-      {([["Rendered", false], ["Raw", true]] as const).map(([label, on]) => (
-        <button
-          key={label}
-          type="button"
-          aria-pressed={raw === on}
-          onClick={() => onChange(on)}
-          className={cn(
-            "flex h-5 items-center rounded px-2 text-micro transition-colors",
-            raw === on ? "bg-bg text-text shadow-sm" : "text-muted-foreground hover:text-text",
-          )}
-        >
-          {label}
-        </button>
-      ))}
-    </div>
+    <ToolButton label="Raw" pressed={raw} onClick={() => onChange(!raw)}>
+      <Code className="size-3.5" />
+    </ToolButton>
   );
 }
 
@@ -300,6 +309,8 @@ export function MemoryDetail({
   const shownBody = !raw && renderedBody ? renderedBody : text;
   const displayText = !raw && title ? withoutTitle(shownBody, title) : shownBody;
   const rawIsJson = useMemo(() => isJsonRawText(text), [text]);
+  // A `view: html` memory renders as its page; Raw still shows the markdown.
+  const page = useMemo(() => viewOf(memory.meta, text), [memory.meta, text]);
   // jsonView only means anything in raw mode.
   const effectiveJsonView = raw && jsonView;
   const rawDisplay =
@@ -374,28 +385,16 @@ export function MemoryDetail({
   const controls = (
     <div className="ml-auto flex flex-shrink-0 items-center gap-1">
       {raw && rawIsJson && (
-        <Button
-          variant="ghost"
-          size="xs"
-          aria-pressed={effectiveJsonView}
-          aria-label="Pretty-print JSON"
-          onClick={() => setJsonView(on => !on)}
-          className={effectiveJsonView ? "text-accent" : undefined}
-        >
-          Format JSON
-        </Button>
+        <ToolButton label="Pretty-print JSON" pressed={effectiveJsonView} onClick={() => setJsonView(on => !on)}>
+          <Braces className="size-3.5" />
+        </ToolButton>
       )}
       <ViewToggle raw={raw} onChange={setRaw} />
+      {!upload && <CopyMemory text={text} />}
       {upload && (
         <Tooltip content={`Download ${upload.filename}`}>
-          <a
-            href={downloadUrl(upload)}
-            download={upload.filename}
-            aria-label="Download"
-            className={cn(buttonVariants({ variant: "ghost", size: "xs" }), "gap-1")}
-          >
+          <a href={downloadUrl(upload)} download={upload.filename} aria-label="Download" className={TOOL_BUTTON}>
             <Download className="size-3.5" />
-            <span className="hidden @2xl:inline">Download</span>
           </a>
         </Tooltip>
       )}
@@ -492,14 +491,30 @@ export function MemoryDetail({
             <pre className="overflow-x-auto rounded-lg border border-border bg-surface p-3 font-mono text-micro leading-relaxed text-text whitespace-pre-wrap break-words">
               {effectiveJsonView ? highlightJson(rawDisplay) : rawDisplay}
             </pre>
+          ) : page ? (
+            <>
+              {page.description && (
+                <MarkdownContent
+                  className="contrast mb-3 text-body leading-relaxed text-muted-foreground"
+                  onLinkClick={onNavigate}
+                  brokenLinks={broken}
+                >
+                  {page.description}
+                </MarkdownContent>
+              )}
+              <MemoryPageView memory={memory} spec={page} roomName={roomName} onNavigate={onNavigate} />
+            </>
           ) : (
-            <MarkdownContent
-              className={`contrast leading-relaxed ${variant === "page" ? "text-body max-w-prose" : "text-body"}`}
-              onLinkClick={onNavigate}
-              brokenLinks={broken}
-            >
-              {displayText}
-            </MarkdownContent>
+            // A memory is read as a page, so its diagrams may run taller.
+            <DiagramCap height={DIAGRAM_CAP.memory}>
+              <MarkdownContent
+                className={`contrast leading-relaxed ${variant === "page" ? "text-body max-w-prose" : "text-body"}`}
+                onLinkClick={onNavigate}
+                brokenLinks={broken}
+              >
+                {displayText}
+              </MarkdownContent>
+            </DiagramCap>
           )}
         </MaybeExpandable>
       </div>

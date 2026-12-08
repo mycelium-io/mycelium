@@ -78,6 +78,36 @@ def test_an_older_claude_without_auto_mode_starts_as_before(
     assert claude.launch_args() == ["--allowedTools", "Bash(mycelium:*)"]
 
 
+AGY_HELP = (
+    "  --dangerously-skip-permissions  Auto-approve all tool permission requests without prompting\n"
+    "  --mode                          Set the agent execution mode for this session "
+    "(accept-edits, auto, plan)\n"
+    "  --settings                      Settings for this session only, never saved: a JSON "
+    "object of settings.json keys, inline or as a file path"
+)
+
+
+def test_agy_is_started_allowed_mycelium_in_its_auto_mode(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    _installed(tmp_path, monkeypatch, agy=AGY_HELP)
+    args = agents.of_kind("agy").launch_args()
+    assert args == [
+        "--settings",
+        '{"permissions":{"allow":["command(mycelium)"]}}',
+        "--mode",
+        "auto",
+    ]
+    assert not any("dangerously" in a for a in args)
+
+
+def test_an_older_agy_starts_without_the_flags_it_lacks(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    _installed(tmp_path, monkeypatch, agy="  --model   Model for the current CLI session")
+    assert agents.of_kind("agy").launch_args() == []
+
+
 def test_codex_sandbox_lets_mycelium_reach_the_hub_and_write_only_its_agent_state(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ):

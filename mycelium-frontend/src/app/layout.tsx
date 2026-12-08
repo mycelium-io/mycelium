@@ -5,6 +5,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
 import { CustomThemeStyle, ThemeFileSync } from "@/components/custom-theme";
+import { WindowThemeSync } from "@/components/window-theme-sync";
 import { THEME_CLASSES, THEME_IDS } from "@/lib/themes";
 import { CurrentUserProvider } from "@/components/current-user";
 import { MachineFromUrl } from "@/components/machine-from-url";
@@ -54,6 +55,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 theme files, and the app follows the one picked there. */}
             <CustomThemeStyle />
             <ThemeFileSync />
+            {/* In the desktop app, the title bar follows the theme. */}
+            <WindowThemeSync />
             {/* A file dropped outside the composer is ignored, not opened in
                 place of the app. */}
             <StrayDropGuard />

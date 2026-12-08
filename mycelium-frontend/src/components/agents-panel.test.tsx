@@ -2,9 +2,10 @@
 // Copyright 2026 Mycelium Contributors
 
 import { fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { AgentRow } from "@/components/agents-panel";
-import type { AgentSummary } from "@/lib/api";
+import type { AgentSummary, RoomSubscription } from "@/lib/api";
 
 const builder = { handle: "builder", adapter: "claude" } as unknown as AgentSummary;
 
@@ -29,5 +30,25 @@ describe("an agent's row in Members", () => {
     fireEvent.contextMenu(el);
     fireEvent.click(el, { button: 0 });
     expect(onOpen).not.toHaveBeenCalled();
+  });
+
+  it("says what its eye means and what it subscribed to when the eye is hovered", async () => {
+    const subscriptions: RoomSubscription[] = [
+      { id: "s1", handle: "builder", kind: "task", target: "work/add-search", describe: "work/add-search and its parts", until: null },
+      {
+        id: "s2",
+        handle: "builder",
+        kind: "notice",
+        target: "resolved",
+        describe: "resolved notices",
+        until: "2026-12-09T12:00:00Z",
+      },
+    ];
+    render(<AgentRow agent={builder} groupOwner={null} marked={false} subscriptions={subscriptions} />);
+    await userEvent.hover(screen.getByLabelText("subscribed to 2 things"));
+    const tip = await screen.findByRole("tooltip");
+    expect(tip).toHaveTextContent("@builder is woken when any of these happen:");
+    expect(tip).toHaveTextContent("work/add-search and its parts");
+    expect(tip).toHaveTextContent(/resolved notices until Dec 9/);
   });
 });

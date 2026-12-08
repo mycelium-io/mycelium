@@ -115,6 +115,16 @@ import {
 } from "@/lib/emoji";
 import { COMPOSER_INSERT_EVENT, appendToDraft, type ComposerInsert } from "@/lib/message-actions";
 import { cn } from "@/lib/utils";
+import { isMacPlatform } from "@/lib/keymap";
+import {
+  applyQuoteEdit,
+  backspaceInQuote,
+  isQuoteChord,
+  newlineInQuote,
+  quoteMarkerAt,
+  quotePaste,
+  toggleQuote,
+} from "@/lib/composer-quotes";
 
 interface Props {
   roomName: string;
@@ -148,7 +158,7 @@ const SCHEDULED = "Scheduled.";
 
 /** The composer's text box metrics, shared by the textarea and the layer that
  *  colors its mentions, which must lay the text out identically. */
-const COMPOSER_TEXT = "px-3 pb-1 pt-2.5 text-body font-[430] leading-relaxed";
+const COMPOSER_TEXT = "px-4 pb-2 pt-3.5 text-body font-[430] leading-relaxed";
 
 /** How tall the composer grows before its text scrolls. */
 const COMPOSER_MAX_ROWS = 10;
@@ -577,7 +587,7 @@ export function RoomChatBox({
       ...people.map((p) => ({
         handle: p.handle,
         name: nameOf(names, p.handle),
-        secondary: p.you ? "you" : p.presence?.kind === "slim" ? "person · here" : "person",
+        secondary: p.you ? "you" : "person",
         tertiary: undefined as string | undefined,
         engine: false,
         working: false,
@@ -1151,6 +1161,27 @@ export function RoomChatBox({
     }
     // Which key sends is the person's setting; the other makes a new line.
     const command = e.metaKey || e.ctrlKey;
+    const sends = e.key === "Enter" && !e.shiftKey && (sendKey === "mod-enter" ? command : !command);
+    // Block quotes (`lib/composer-quotes`): ⌘⇧. quotes the selected lines, a
+    // new line in a quote continues it, and a new line on an empty quoted
+    // line, or Backspace after a bare marker, leaves it.
+    if (!e.nativeEvent.isComposing) {
+      const box = e.currentTarget;
+      const edit = isQuoteChord(e, isMacPlatform())
+        ? toggleQuote(box.value, box.selectionStart, box.selectionEnd)
+        : e.key === "Enter" && !sends && !command && !e.altKey
+          ? newlineInQuote(box.value, box.selectionStart, box.selectionEnd)
+          : e.key === "Backspace" && !command && !e.altKey && !e.shiftKey
+            ? backspaceInQuote(box.value, box.selectionStart, box.selectionEnd)
+            : null;
+      if (edit) {
+        e.preventDefault();
+        applyQuoteEdit(box, edit);
+        return;
+      }
+    }
+    // An empty box's ⌘↵ is the Interrupt's while the line offers one.
+    if (e.key === "Enter" && command && toWorking && !content.trim()) return;
     if (e.key === "Enter" && !e.shiftKey && (sendKey === "mod-enter" ? command : !command)) {
       e.preventDefault();
       send();
@@ -1193,16 +1224,6 @@ export function RoomChatBox({
     </StatusLine>
   ) : launch ? (
     <LaunchStatus launch={launch} roomName={roomName} onDismiss={dismissLaunch} />
-  ) : toWorking ? (
-    <StatusLine onDismiss={dismissToWorking}>
-      <SentToWorking
-        roomName={roomName}
-        messageId={toWorking.messageId}
-        handles={toWorking.handles}
-        me={principal.trim() || "user"}
-        onDone={dismissToWorking}
-      />
-    </StatusLine>
   ) : notice ? (
     <StatusLine onDismiss={() => setNotice(null)}>
       {notice}
@@ -1241,15 +1262,43 @@ export function RoomChatBox({
     </StatusLine>
   ) : null;
 
+  const sigilHints = COMPOSER_SIGILS.map(([sigil, label], i) => (
+    <span key={sigil}>
+      {i > 0 && " · "}
+      <Kbd size="xs" tone="muted">
+        {sigil}
+      </Kbd>{" "}
+      {label}
+    </span>
+  ));
+  const keyHints = (
+    <>
+      {sendKey === "mod-enter" ? (
+        <>
+          <KbdChord size="xs" tone="muted" chord="mod+Enter" /> send
+        </>
+      ) : (
+        <>
+          <Kbd size="xs" tone="muted">⇧+Enter</Kbd> newline
+        </>
+      )}
+      <KbdChord size="xs" tone="muted" action="palette.open" /> commands
+    </>
+  );
+
   // The strip paints no background of its own: it sits on the channel, a
   // thread's pane or a task's page, and should match each.
   return (
     <div
       ref={rootRef}
       data-tour="composer"
-      className={cn("@container flex-shrink-0", inline ? "pt-2" : "border-t border-border px-4 py-3", className)}
+      className={cn(
+        "@container flex-shrink-0",
+        inline ? "pt-2" : "border-t border-border px-5 pt-4 pb-2",
+        className,
+      )}
     >
-      <div className="relative">
+      <div className="group/composer relative">
         {/* Always here, so a screen reader announces the mention mode the
             moment `@!` or `@~` turns it on. */}
         <span aria-live="polite" data-testid="mention-mode-announce" className="sr-only">
@@ -1258,6 +1307,21 @@ export function RoomChatBox({
         {/* Over the box, nearest it last: what the word being typed can be,
             the command's signature with that argument lit, then what the
             last command said. None of it moves the box. */}
+        {/* After a plain `@` went to someone working: its own row over the
+            box, on the right. It takes room rather than floating, so the
+            "is working" line above it and the stack over it never cover it. */}
+        {toWorking && (
+          <div className="mb-2 flex min-w-0 justify-end">
+            <SentToWorking
+              roomName={roomName}
+              messageId={toWorking.messageId}
+              handles={toWorking.handles}
+              me={principal.trim() || "user"}
+              onDone={dismissToWorking}
+              keyLive={!content.trim()}
+            />
+          </div>
+        )}
         {(showCandidates || parsed || summon || status || shownGroup || bigSend) && (
         <div
           className={cn(
@@ -1307,7 +1371,7 @@ export function RoomChatBox({
             where the first one did. */}
         <div
           className={cn(
-            "group/composer relative rounded-xl border border-border bg-surface transition-colors focus-within:border-border2 focus-within:bg-bg",
+            "relative rounded-2xl border border-border bg-surface transition-colors focus-within:border-border2 focus-within:bg-bg",
             dragging && "border-accent bg-accent-soft/30",
           )}
           onDragEnter={(e) => {
@@ -1366,11 +1430,22 @@ export function RoomChatBox({
                 if (longPaste > 0 && text.length > longPaste) {
                   e.preventDefault();
                   attachPaste(text);
+                  return;
+                }
+                // On a quoted line, every line pasted is quoted too, so a
+                // paste of several paragraphs stays one quote.
+                const box = e.currentTarget;
+                const marker = quoteMarkerAt(box.value, box.selectionStart);
+                if (marker && text.includes("\n")) {
+                  e.preventDefault();
+                  const quoted = quotePaste(text, marker);
+                  const at = box.selectionStart + quoted.length;
+                  applyQuoteEdit(box, { start: box.selectionStart, end: box.selectionEnd, text: quoted, selStart: at, selEnd: at });
                 }
               }}
               onSelect={(e) => setCursor(e.currentTarget.selectionStart ?? 0)}
               placeholder={placeholder}
-              minRows={1}
+              minRows={2}
               maxRows={COMPOSER_MAX_ROWS}
               onScrollsChange={setScrolls}
               className={cn(
@@ -1385,7 +1460,7 @@ export function RoomChatBox({
               disabled={sending}
             />
           </div>
-          <div className="flex items-center gap-2 px-1.5 pb-1.5">
+          <div className="flex items-center gap-2 px-2 pb-2">
             {/* Add what a message or a room holds, without knowing which verb
                 does it: files to the message, and in the room's own composer a
                 task or flow, a memory or a member. */}
@@ -1437,24 +1512,7 @@ export function RoomChatBox({
                 e.currentTarget.value = "";
               }}
             />
-            {/* What the composer answers to, said only while you're in it. The
-                sigils are typed, so they hold at every width; the keycaps name
-                keys a phone does not have, so they appear only when the box
-                is wide enough (measured against the composer, not the window:
-                it is this narrow on a phone and in a room with both rails open). */}
-            {mic.state === "off" ? (
-              <span className="min-w-0 truncate text-micro text-faint opacity-0 transition-opacity group-focus-within/composer:opacity-100">
-                {COMPOSER_SIGILS.map(([sigil, label], i) => (
-                  <span key={sigil}>
-                    {i > 0 && " · "}
-                    <Kbd size="xs" tone="muted">
-                      {sigil}
-                    </Kbd>{" "}
-                    {label}
-                  </span>
-                ))}
-              </span>
-            ) : (
+            {mic.state !== "off" && (
               // While the mic is on, the row says so, whether or not the box has focus.
               <span role="status" className="min-w-0 truncate text-micro text-accent">
                 {mic.state === "starting"
@@ -1465,18 +1523,6 @@ export function RoomChatBox({
               </span>
             )}
             <div className="ml-auto flex shrink-0 items-center gap-2">
-            <span className="hidden items-center gap-1.5 text-micro text-faint opacity-0 transition-opacity group-focus-within/composer:opacity-100 @[34rem]:flex">
-              {sendKey === "mod-enter" ? (
-                <>
-                  <KbdChord size="xs" tone="muted" chord="mod+Enter" /> send
-                </>
-              ) : (
-                <>
-                  <Kbd size="xs" tone="muted">⇧↵</Kbd> newline
-                </>
-              )}
-              <KbdChord size="xs" tone="muted" action="palette.open" /> commands
-            </span>
             {mic.available && <MicToggle state={mic.state} speaking={mic.speaking} onToggle={mic.toggle} />}
             <button
               type="button"
@@ -1495,6 +1541,19 @@ export function RoomChatBox({
             </button>
             </div>
           </div>
+        </div>
+        {/* What the composer answers to, under the box and only while you're
+            in it, so the box holds just the text and its buttons. It keeps its
+            line when hidden, so focusing the box moves nothing. The sigils are
+            typed, so they hold at every width; the keycaps name keys a phone
+            does not have, so they appear only when the composer is wide enough
+            (measured against the composer, not the window: it is this narrow
+            on a phone and in a room with both rails open). */}
+        <div
+          className="mt-1.5 flex items-center gap-3 px-2 text-micro text-faint opacity-0 transition-opacity group-focus-within/composer:opacity-100"
+        >
+          <span className="min-w-0 truncate">{sigilHints}</span>
+          <span className="ml-auto hidden shrink-0 items-center gap-1.5 @[34rem]:flex">{keyHints}</span>
         </div>
       </div>
       {starting && <IntentDialog roomName={roomName} initial="task" onClose={() => setStarting(false)} />}

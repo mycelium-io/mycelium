@@ -6,6 +6,7 @@ import { Check, ChevronRight, type LucideIcon } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 import { Kbd, KbdChord } from "@/components/ui/kbd"
+import { Tooltip } from "@/components/ui/tooltip"
 
 /**
  * The right-click menu, one look everywhere it appears. A menu only gathers
@@ -84,9 +85,23 @@ interface ItemProps extends Omit<Primitive.Item.Props, "children"> {
   keys?: string
   /** Red, for deleting or removing. */
   destructive?: boolean
+  /** Said on hover, beside the item: why it's disabled, or what it leaves alone. */
+  hint?: string | null
 }
 
-function ContextMenuItem({ children, icon: Icon, action, keys, destructive, className, ...props }: ItemProps) {
+function ContextMenuItem({ hint, ...props }: ItemProps) {
+  if (!hint) return <MenuItem {...props} />
+  // A disabled item takes no pointer, so the tooltip sits on a wrapper.
+  return (
+    <Tooltip content={hint} side="right">
+      <span className="block">
+        <MenuItem {...props} />
+      </span>
+    </Tooltip>
+  )
+}
+
+function MenuItem({ children, icon: Icon, action, keys, destructive, className, ...props }: Omit<ItemProps, "hint">) {
   return (
     <Primitive.Item
       data-slot="context-menu-item"
@@ -158,8 +173,51 @@ function ContextMenuSub({
   )
 }
 
+/**
+ * A menu's items in the one order every menu keeps: what opens the thing (or
+ * is its main action, like Reply), then what copies it, then what reaches its
+ * file, then what changes it, then what deletes or removes it. A group with
+ * nothing in it is left out, and a line separates the ones shown.
+ */
+function ContextMenuGroups({
+  open,
+  copy,
+  file,
+  change,
+  remove,
+}: {
+  open?: React.ReactNode
+  copy?: React.ReactNode
+  file?: React.ReactNode
+  change?: React.ReactNode
+  remove?: React.ReactNode
+}) {
+  const shown = [open, copy, file, change, remove].filter(hasItems)
+  return (
+    <>
+      {shown.map((group, i) => (
+        <React.Fragment key={i}>
+          {i > 0 && <ContextMenuSeparator />}
+          {group}
+        </React.Fragment>
+      ))}
+    </>
+  )
+}
+
+/** Whether a group holds anything to draw: not empty, and not only `false` or `null`. */
+function hasItems(node: React.ReactNode): boolean {
+  if (node === null || node === undefined || typeof node === "boolean") return false
+  if (Array.isArray(node)) return node.some(hasItems)
+  if (React.isValidElement(node) && node.type === React.Fragment) {
+    return hasItems((node.props as { children?: React.ReactNode }).children)
+  }
+  return true
+}
+
 export {
   ContextMenu,
+  ContextMenuGroups,
   ContextMenuTrigger,
   ContextMenuContent,
   ContextMenuItem,

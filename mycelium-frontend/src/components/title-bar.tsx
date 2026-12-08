@@ -7,9 +7,11 @@ import type { ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Settings } from "lucide-react";
+import { Search, Settings } from "lucide-react";
 import { AccountMenu } from "@/components/account-menu";
 import { KeyBadge } from "@/components/key-badge";
+import { useOpenSearch } from "@/components/global-search";
+import { KbdChord } from "@/components/ui/kbd";
 import { NotificationBell } from "@/components/notification-bell";
 import { iconButtonClass } from "@/components/ui/icon-button";
 import { Tooltip } from "@/components/ui/tooltip";
@@ -52,6 +54,29 @@ function SettingsButton() {
 }
 
 /**
+ * Drawn like a text field in the middle of the title bar, so search is where
+ * people look for it. It is a button: clicking it opens the search palette
+ * (the same as `/`), which is where typing happens. Hidden where the bar is too
+ * narrow to hold it beside the breadcrumb, and outside the app's search.
+ */
+function SearchBar() {
+  const openSearch = useOpenSearch();
+  if (!openSearch) return null;
+  return (
+    <button
+      type="button"
+      onClick={openSearch}
+      aria-label="Search"
+      className="absolute left-1/2 top-1/2 hidden h-6 w-[min(26rem,34vw)] -translate-x-1/2 -translate-y-1/2 items-center gap-2 rounded-md border border-border bg-bg px-2 text-left text-faint transition-colors hover:border-border2 hover:text-muted-foreground lg:flex"
+    >
+      <Search className="size-3.5 flex-shrink-0" />
+      <span className="min-w-0 flex-1 truncate">Search</span>
+      <KbdChord size="xs" tone="muted" action="search.open" />
+    </button>
+  );
+}
+
+/**
  * The strip across the top of every screen, the way an editor draws one:
  * where you are on the left (the hub, then the page), and who you are on the
  * right. Thin, and the same in a browser and in the desktop app.
@@ -59,7 +84,7 @@ function SettingsButton() {
 export function TitleBar({ crumb, right }: { crumb?: ReactNode; right?: ReactNode }) {
   const hub = useHubLabel();
   return (
-    <header className="flex h-9 flex-shrink-0 items-center gap-1 border-b border-border bg-surface px-2 text-label">
+    <header className="relative flex h-9 flex-shrink-0 items-center gap-1 border-b border-border bg-surface px-2 text-label">
       <Link
         href="/"
         className="relative flex min-w-0 items-center gap-2 rounded-md px-1.5 py-1 text-muted-foreground transition-colors hover:bg-hairline hover:text-text"
@@ -76,6 +101,7 @@ export function TitleBar({ crumb, right }: { crumb?: ReactNode; right?: ReactNod
           <div className="flex min-w-0 items-center gap-1 text-text">{crumb}</div>
         </>
       )}
+      <SearchBar />
       <div className="ml-auto flex flex-shrink-0 items-center gap-0.5">
         {right}
         <SettingsButton />

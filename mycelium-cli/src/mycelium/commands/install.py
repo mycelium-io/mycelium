@@ -373,7 +373,8 @@ def _image_exists(image: str) -> bool:
 
 # Containers `mycelium up` creates with no profile flag. A stale copy of any of
 # them fails `compose up --force-recreate` on a name conflict, so install clears
-# them first.
+# them first. ``mycelium-slim`` is the messaging node an older install may have
+# left running; compose no longer declares it, so install removes it here.
 _KNOWN_CONTAINERS = [
     "mycelium-slim",
     "mycelium-backend",
@@ -643,7 +644,7 @@ def _run_telemetry_disclosure(api_url: str, *, compose_path: Path) -> None:  # n
     # so the running backend picks up the user's opt-in.
     from mycelium.docker_utils import write_env_file
 
-    env_path, _ = write_env_file(config)
+    env_path = write_env_file(config)
     typer.echo(f"  ✓ Regenerated {env_path} from config.toml")
 
     if consent:
@@ -697,10 +698,8 @@ def _write_mycelium_config(
     config.save(config_path)
 
     # Derive .env from the canonical config.toml
-    env_path, secret_assigned = write_env_file(config)
+    env_path = write_env_file(config)
     typer.echo(f"  ✓ Regenerated {env_path} from config.toml")
-    if secret_assigned:
-        typer.echo("  ✓ Generated [slim].master_secret (hub SLIM PSK)")
 
 
 # ── Main ─────────────────────────────────────────────────────────────────────
@@ -1159,6 +1158,49 @@ def _get_latest_release_tag() -> str | None:
         return None
 
 
+_INSTALL_SH = "curl -fsSL https://mycelium-io.github.io/mycelium/install.sh | bash"
+
+
+def _install_release_wheel(tag: str, version: str) -> None:
+    """Install the release's own wheel from GitHub, or exit 1 saying why.
+
+    The release wheel is the only source, as in ``install.sh``: the name
+    ``mycelium-cli`` on PyPI is someone else's package, so nothing is ever
+    installed by that name.
+    """
+    import urllib.request
+
+    wheel_name = f"mycelium_cli-{version}-py3-none-any.whl"
+    wheel_url = f"https://github.com/{_GITHUB_REPO}/releases/download/{tag}/{wheel_name}"
+    retry = f"mycelium upgrade --version {version}"
+    with tempfile.TemporaryDirectory() as tmp:
+        wheel = Path(tmp) / wheel_name
+        try:
+            urllib.request.urlretrieve(wheel_url, str(wheel))  # noqa: S310
+        except Exception as exc:
+            typer.secho(
+                "  ✗ Upgrade failed: couldn't download the release wheel", fg=typer.colors.RED
+            )
+            typer.echo(f"    {wheel_url}")
+            typer.echo(f"    {exc}")
+            typer.echo(f"    Try again with '{retry}', or reinstall with: {_INSTALL_SH}")
+            raise typer.Exit(1) from exc
+        result = subprocess.run(
+            ["uv", "tool", "install", str(wheel), "--force"],
+            capture_output=True,
+            text=True,
+        )
+    if result.returncode != 0:
+        typer.secho(
+            "  ✗ Upgrade failed: uv couldn't install the release wheel", fg=typer.colors.RED
+        )
+        typer.echo(f"    {wheel_url}")
+        if result.stderr.strip():
+            typer.echo(f"    {result.stderr.strip()}")
+        typer.echo(f"    Try again with '{retry}', or reinstall with: {_INSTALL_SH}")
+        raise typer.Exit(1)
+
+
 def _parse_version(tag: str) -> tuple[int, ...]:
     """Parse a version tag like 'v0.2.0' or '0.2.0' into a comparable tuple."""
     clean = tag.lstrip("v")
@@ -1260,45 +1302,7 @@ def upgrade(
 
             typer.echo("  Upgrading CLI...")
 
-        # Try wheel from GitHub first, fall back to PyPI
-        wheel_name = f"mycelium_cli-{latest_version}-py3-none-any.whl"
-        wheel_url = f"https://github.com/{_GITHUB_REPO}/releases/download/{latest_tag}/{wheel_name}"
-        wheel_tmp = Path(tempfile.gettempdir()) / wheel_name
-
-        installed = False
-
-        # Try GitHub wheel
-        try:
-            import urllib.request
-
-            urllib.request.urlretrieve(wheel_url, str(wheel_tmp))  # noqa: S310
-            result = subprocess.run(
-                ["uv", "tool", "install", str(wheel_tmp), "--force"],
-                capture_output=True,
-                text=True,
-            )
-            wheel_tmp.unlink(missing_ok=True)
-            if result.returncode == 0:
-                installed = True
-        except Exception:
-            wheel_tmp.unlink(missing_ok=True)
-
-        # Fall back to PyPI
-        if not installed:
-            typer.echo("    (GitHub wheel unavailable, trying PyPI...)")
-            result = subprocess.run(
-                ["uv", "tool", "install", f"mycelium-cli=={latest_version}", "--force"],
-                capture_output=True,
-                text=True,
-            )
-            if result.returncode == 0:
-                installed = True
-
-        if not installed:
-            typer.secho("  ✗ Upgrade failed", fg=typer.colors.RED)
-            if result.stderr:
-                typer.echo(f"    {result.stderr.strip()}")
-            raise typer.Exit(1)
+        _install_release_wheel(latest_tag, latest_version)
 
         typer.secho(f"  ✓ CLI updated to {latest_tag}", fg=typer.colors.GREEN)
 

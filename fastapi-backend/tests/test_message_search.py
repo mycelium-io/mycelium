@@ -15,8 +15,8 @@ from httpx import AsyncClient
 
 from app.services import facet_query, message_format, message_search, persister, tasks
 from app.services.filesystem import get_room_dir
+from app.services.message_format import serialize_content
 from app.services.message_models import Kind
-from app.services.message_slim import serialize_content
 
 NOW = datetime(2026, 9, 10, 12, 0, tzinfo=UTC)
 ROOM = "checkout"
@@ -156,7 +156,7 @@ def _say(
         episode=episode or message_format.live_episode_urn(ROOM),
         sender=sender,
         recipients=recipients or [message_format.SYSTEM_ACTOR_ID],
-        topic=f"urn:concept:mycelium:{ROOM}",
+        topic=f"urn:mycelium:topic:{ROOM}",
         message_id=message_id,
         payload_type="reply",
         payload_data={"action": stance} if stance else None,
@@ -282,6 +282,66 @@ async def test_context_brings_the_neighbors_from_the_same_thread(client, seeded)
     hit = body["hits"][0]
     assert [m["content"][:6] for m in hit["context_before"]] == ["Wallet"]
     assert hit["context_after"] == []
+
+
+@pytest.mark.parametrize(
+    ("text", "refs"),
+    [
+        (
+            "New take: `geumul:chair@v3`, and shotkit:take-12.",
+            ("geumul:chair@v3", "shotkit:take-12"),
+        ),
+        ("Compare geumul:chair@v2 with geumul:chair@v3", ("geumul:chair@v2", "geumul:chair@v3")),
+        ("(see geumul:lamp/base)", ("geumul:lamp/base",)),
+        ("meet at 10:30 or 9:15", ()),
+        ("read https://example.com/a:b and myc://context/stack", ()),
+        ("the thread is urn:ioc:episode:1234", ()),
+        ("great work :tada: everyone", ()),
+        ("Note: nothing here", ()),
+    ],
+)
+def test_references_are_scheme_id_words_and_nothing_else_with_a_colon(text, refs):
+    assert message_search.references(text) == refs
+
+
+@pytest.mark.asyncio
+async def test_ref_finds_a_reference_any_version_or_any_of_its_scheme(client, seeded):
+    later = datetime.now(UTC) - timedelta(minutes=10)
+    _say("r1", sender="builder", text="Chair v2 is up: geumul:chair@v2", at=later)
+    _say("r2", sender="builder", text="Chair v3: geumul:chair@v3", at=later, episode=seeded)
+    _say("r3", sender="julia", text="And the lamp, geumul:lamp", at=later)
+    _say("r4", sender="julia", text="Take shotkit:take-12 at 10:30", at=later)
+
+    def said(body: dict) -> set[str]:
+        return {h["message"]["content"].split(":")[0] for h in body["hits"]}
+
+    every_chair = await _search(client, "ref:geumul:chair")
+    assert said(every_chair) == {"Chair v2 is up", "Chair v3"}
+    assert said(await _search(client, "ref:geumul:chair@v3")) == {"Chair v3"}
+    assert said(await _search(client, "ref:GEUMUL:")) == {
+        "Chair v2 is up",
+        "Chair v3",
+        "And the lamp, geumul",
+    }
+    assert said(await _search(client, "-ref:geumul: ref:shotkit:")) == {"Take shotkit"}
+    # `has:ref` is every message that names one, for the app's Links view.
+    assert said(await _search(client, "has:ref")) == {
+        "Chair v2 is up",
+        "Chair v3",
+        "And the lamp, geumul",
+        "Take shotkit",
+    }
+    hit = next(h for h in every_chair["hits"] if h["message"]["content"].startswith("Chair v3"))
+    assert hit["thread"] == seeded
+    assert hit["message"]["sender_handle"] == "builder"
+
+    facets = (await _search(client, ""))["facets"]["ref"]
+    assert {b["value"]: b["count"] for b in facets} == {
+        "geumul:chair@v2": 1,
+        "geumul:chair@v3": 1,
+        "geumul:lamp": 1,
+        "shotkit:take-12": 1,
+    }
 
 
 @pytest.mark.asyncio

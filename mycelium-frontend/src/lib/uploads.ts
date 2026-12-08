@@ -69,7 +69,7 @@ export function refusalFor(
 ): string | null {
   const ext = extensionOf(file.name);
   if (accepted.length && !accepted.includes(ext)) {
-    return ext ? `.${ext} files can't be previewed, so they can't be uploaded` : "Files without an extension can't be uploaded";
+    return ext ? `.${ext} files can't be uploaded` : "Files without an extension can't be uploaded";
   }
   if (maxBytes && file.size > maxBytes) return `Larger than ${formatBytes(maxBytes)}`;
   if (file.size === 0) return "This file is empty";
@@ -140,8 +140,19 @@ export function parseDelimited(text: string, delimiter: string, maxRows = 500): 
   return rows;
 }
 
-export function kindLabel(kind: UploadKind): string {
-  return { image: "Image", pdf: "PDF", text: "Text", audio: "Audio", video: "Video" }[kind];
+/** What a file of `kind` is called; "File" for a kind this app doesn't know. */
+export function kindLabel(kind: string): string {
+  const labels: Record<UploadKind, string> = {
+    image: "Image",
+    pdf: "PDF",
+    text: "Text",
+    audio: "Audio",
+    video: "Video",
+    archive: "ZIP archive",
+    document: "Word document",
+    model: "3D model",
+  };
+  return labels[kind as UploadKind] ?? "File";
 }
 
 export function downloadUrl(upload: Pick<Upload, "url">): string {

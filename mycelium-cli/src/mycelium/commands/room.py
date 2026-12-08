@@ -27,17 +27,18 @@ from typing import TYPE_CHECKING
 import typer
 from rich.markup import escape
 
-from mycelium import chat
+from mycelium import chat, rooms
+from mycelium import memory as room_memory
 from mycelium.cli_options import acts_as, confirms, emits_json, in_room, paged
-from mycelium.client import answered, hub_client, hub_error_detail
+from mycelium.client import hub_client, hub_error_detail
 from mycelium.client import typed_client as _typed_client
 from mycelium.config import MyceliumConfig
 from mycelium.doc_ref import doc_ref
 from mycelium.error_handler import print_error
 from mycelium.exceptions import MyceliumError
 from mycelium.identity import resolve_actor
+from mycelium.message_format import envelope_of, frame_kind, is_room_episode
 from mycelium.names import who
-from mycelium.slim.message_format import room_episode
 from mycelium.text_input import takes_text
 from mycelium_backend_client.errors import UnexpectedStatus
 
@@ -58,7 +59,7 @@ RAISE_UP_TYPES = frozenset(
     {
         "coordination_join",
         "coordination_consensus",
-        "l9_knowledge",
+        "envelope_knowledge",
     }
 )
 
@@ -90,21 +91,14 @@ def room_main(ctx: typer.Context) -> None:
                 typer.echo("Set a room with: mycelium room use <name>")
             raise typer.Exit(1)
 
-        from mycelium_backend_client.api.rooms import list_rooms_api_rooms_get as list_api
-
         with _typed_client(config) as client:
-            rooms = answered(
-                list_api.sync_detailed(
-                    client=client, name=active_room, limit=1, viewer=_viewer(config)
-                ),
-                list,
-            )
+            found = rooms.list_rooms(client, name=active_room, limit=1, viewer=_viewer(config))
 
-        if not rooms:
+        if not found:
             typer.secho(f"Active room '{active_room}' not found on server.", fg=typer.colors.RED)
             raise typer.Exit(1)
 
-        room = rooms[0]
+        room = found[0]
         if json_output:
             typer.echo(json_module.dumps(room.to_dict(), indent=2, default=str))
         else:
@@ -142,33 +136,22 @@ def list_rooms(
 
         config = MyceliumConfig.load()
 
-        params: dict[str, str | int] = {"limit": limit}
-        if name:
-            params["name"] = name
-
-        from mycelium_backend_client.api.rooms import list_rooms_api_rooms_get as list_api
-
         with _typed_client(config) as client:
-            rooms = answered(
-                list_api.sync_detailed(
-                    client=client, name=name, limit=limit, viewer=_viewer(config)
-                ),
-                list,
-            )
+            found = rooms.list_rooms(client, name=name, limit=limit, viewer=_viewer(config))
 
         if json_output:
-            typer.echo(json_module.dumps([r.to_dict() for r in rooms], indent=2, default=str))
+            typer.echo(json_module.dumps([r.to_dict() for r in found], indent=2, default=str))
         else:
-            if not rooms:
+            if not found:
                 typer.echo("No rooms found.")
                 typer.echo("Create a room with: mycelium room create <name>")
                 return
 
             active_room = config.get_active_room()
-            typer.secho(f"Rooms ({len(rooms)})", bold=True)
+            typer.secho(f"Rooms ({len(found)})", bold=True)
             typer.echo("")
 
-            for room in rooms:
+            for room in found:
                 is_active = room.name == active_room
                 created_at = room.created_at.isoformat()[:10]
                 private = ", private" if room.is_public is False else ""
@@ -217,14 +200,10 @@ def create(
         if name is None:
             name = typer.prompt("Room name")
 
-        from mycelium_backend_client.api.rooms import create_room_api_rooms_post as create_api
-        from mycelium_backend_client.models import RoomCreate, RoomRead
-
         with _typed_client(config) as client:
             # A private room is listed for its owner, so it needs one; the hub
             # says so plainly when nobody could be named.
-            body = RoomCreate(name=name, is_public=public, owner=None if public else owner)
-            created = answered(create_api.sync_detailed(client=client, body=body), RoomRead)
+            created = rooms.create_room(client, name, public=public, owner=owner)
 
         # The hub owns the room dir + store; a spoke keeps no local copy. Any
         # local dir an agent needs (e.g. agents/ for a manifest) is created
@@ -264,12 +243,8 @@ def use(
 
         config = MyceliumConfig.load()
 
-        from mycelium_backend_client.api.rooms import list_rooms_api_rooms_get as list_api
-
         with _typed_client(config) as client:
-            rooms = answered(list_api.sync_detailed(client=client, name=room_name, limit=1), list)
-
-            if not rooms:
+            if not rooms.list_rooms(client, name=room_name, limit=1):
                 raise MyceliumError(
                     f"Room '{room_name}' not found",
                     suggestion=f"Create it first with: mycelium room create {room_name}",
@@ -319,15 +294,9 @@ def delete(
                 typer.echo("Canceled.")
                 raise typer.Exit(0)
 
-        from mycelium_backend_client.api.rooms import (
-            delete_room_api_rooms_room_name_delete as delete_api,
-        )
-
         for room_name in room_names:
             with _typed_client(config) as client:
-                resp = delete_api.sync_detailed(room_name=room_name, client=client)
-            if resp.status_code >= 400:  # noqa: PLR2004
-                raise UnexpectedStatus(resp.status_code, resp.content)
+                rooms.delete_room(client, room_name)
 
             typer.secho(f"Room '{room_name}' deleted.", fg=typer.colors.GREEN)
 
@@ -378,17 +347,12 @@ def clone_room(
 
         typer.echo(f"Cloning {room_name} from {api_url}...")
 
-        from mycelium_backend_client.api.memory import (
-            list_memories_api_rooms_room_name_memory_get as list_api,
-        )
-
-        with _typed_client(config, base_url=api_url, timeout=60) as client:
-            resp = list_api.sync_detailed(room_name, client=client, limit=1000)
         try:
-            memories = answered(resp, list)
-        except UnexpectedStatus:
+            with _typed_client(config, base_url=api_url, timeout=60) as client:
+                memories = room_memory.list_memories(client, room_name, limit=1000)
+        except UnexpectedStatus as e:
             raise MyceliumError(
-                hub_error_detail(resp.content) or f"the hub answered {resp.status_code}"
+                hub_error_detail(e.content) or f"the hub answered {e.status_code}"
             ) from None
 
         ensure_room_structure(target)
@@ -405,15 +369,11 @@ def clone_room(
         # Reindex local copy against the configured backend
         typer.echo("Re-indexing...")
         try:
-            from mycelium_backend_client.api.rooms import (
-                reindex_room_api_rooms_room_name_reindex_post as reindex_api,
-            )
-            from mycelium_backend_client.models import RoomReindexRead
-
             with _typed_client(config, timeout=120) as client:
-                stats = answered(
-                    reindex_api.sync_detailed(room_name, client=client), RoomReindexRead
-                )
+                stats = rooms.reindex(client, room_name)
+            if stats is None:
+                msg = "reindex refused"
+                raise MyceliumError(msg)  # noqa: TRY301
             typer.echo(f"  Indexed {stats.indexed} memories")
         except Exception:
             typer.echo(
@@ -452,28 +412,6 @@ def _resolve_room(config: MyceliumConfig, channel: str | None = None) -> str:
     return resolve_room(config, channel)
 
 
-def _fmt_metric(value: object) -> str:
-    """Format a metric value: 2 decimals for numbers, str() otherwise."""
-    if isinstance(value, (int, float)) and not isinstance(value, bool):
-        return f"{value:.2f}"
-    return str(value)
-
-
-def _consensus_quality_line(data: dict, indent: str) -> str | None:
-    """Render the optional consensus ``metrics`` block as a human-readable line.
-
-    Example: ``quality: MPC 0.82 · GAR 0.75 · SCR 0.25``
-    """
-    metrics = data.get("metrics")
-    if not isinstance(metrics, dict):
-        return None
-    return (
-        f"{indent}quality: MPC {_fmt_metric(metrics.get('mpc'))} "
-        f"· GAR {_fmt_metric(metrics.get('gar'))} "
-        f"· SCR {_fmt_metric(metrics.get('scr'))}"
-    )
-
-
 def _agent_owner_map(room_name: str) -> dict[str, str]:
     """Map each agent handle to its owner, for agents that declare one.
 
@@ -481,9 +419,9 @@ def _agent_owner_map(room_name: str) -> dict[str, str]:
     ownership, not a value stamped on the message.
     """
     try:
-        from mycelium.commands.agent import _room_manifests
+        from mycelium.agents import room_manifests
 
-        return {m.handle: m.owner for m in _room_manifests(room_name) if m.owner}
+        return {m.handle: m.owner for m in room_manifests(room_name) if m.owner}
     except Exception:  # noqa: BLE001, attribution is best-effort, never fatal
         return {}
 
@@ -496,8 +434,9 @@ def frame_episode(mtype: str, msg: dict, data: dict) -> str | None:
     carries it in the header — so the question "which conversation is this?" has
     to be asked of both shapes to be worth asking at all.
     """
-    if mtype == "l9_exchange":
-        episode = ((data.get("l9", {}).get("header", {})).get("message", {})).get("episode")
+    if frame_kind(mtype) == "exchange":
+        header = envelope_of(data).get("header") or {}
+        episode = (header.get("message") or {}).get("episode")
     else:
         episode = msg.get("episode") or data.get("episode")
     return episode if isinstance(episode, str) and episode else None
@@ -514,7 +453,7 @@ def in_a_thread(room: str, mtype: str, msg: dict, data: dict) -> bool:
     A frame with no episode at all predates threading and is the room's.
     """
     episode = frame_episode(mtype, msg, data)
-    return episode is not None and episode != room_episode(room)
+    return episode is not None and not is_room_episode(room, episode)
 
 
 def _ping_line(data: dict, stamp: str) -> str | None:
@@ -529,7 +468,7 @@ def _ping_line(data: dict, stamp: str) -> str | None:
     a line that has already scrolled past is what this surface declines to do
     for an amendment too.
     """
-    from mycelium.slim.message_format import ping_of
+    from mycelium.message_format import ping_of
 
     ping = ping_of(data)
     if ping is None:
@@ -552,13 +491,13 @@ def chat_line(mtype: str, msg: dict, data: dict, sender: str, stamp: str, own: s
     tail is a tail: it shows the amendment as it lands rather than rewriting a line
     that already scrolled past, but marks it an edit and names what it revises.
     """
-    if mtype == "l9_exchange":
+    if frame_kind(mtype) == "exchange":
         if ping := _ping_line(data, stamp):
             return ping
         content = data.get("content", "")
         if not content:
             return None  # presence/control payloads carry no prose
-        header = data.get("l9", {}).get("header", {})
+        header = envelope_of(data).get("header") or {}
         if header.get("subkind") == "amend":
             parents = header.get("message", {}).get("parents") or []
             revises = f" [dim]{parents[0][:8]}[/]" if parents else ""
@@ -589,26 +528,91 @@ def _thread_line(view: "LiveView", msg: dict, data: dict) -> str | None:
     """A thread's message or a board notice, as ``view`` draws it. A message
     read back from history carries its text bare, where the stream carries the
     whole envelope, so it's handed over the way the stream would."""
-    streamed = data is not msg and msg.get("message_type") == "l9_exchange"
+    streamed = data is not msg and frame_kind(str(msg.get("message_type") or "")) == "exchange"
     frame = (
         msg
         if streamed
         else {
             **msg,
-            "message_type": "l9_exchange",
+            "message_type": "envelope_exchange",
             "content": json_module.dumps({"content": str(msg.get("content") or "")}),
         }
     )
     return view.render(frame)
 
 
+#: The hub's "is working" frame (``app.services.activity``): carried only on
+#: the live stream, never saved in the room.
+ACTIVITY_TYPE = "agent_activity"
+
+#: How often, at most, the board is read again for a thread no task was known
+#: for (one filed after the watch started).
+TASKS_REFRESH_S = 60
+
+
+class _ActivityTasks:
+    """Which task an activity frame's thread belongs to, read from the board
+    once and again (at most every ``TASKS_REFRESH_S``) for a thread it doesn't
+    know yet."""
+
+    def __init__(self, config: MyceliumConfig, room_name: str) -> None:
+        self.config = config
+        self.room_name = room_name
+        self.tasks: dict[str, tuple[str, str]] = {}
+        self.read_at: float | None = None
+
+    def _read(self) -> None:
+        import time
+
+        from mycelium.chat import thread_tasks
+
+        self.read_at = time.monotonic()
+        try:
+            self.tasks = thread_tasks(self.config, self.room_name)
+        except Exception:  # noqa: BLE001 - a task's name is a nicety, never a failure
+            pass
+
+    def of(self, episode: object) -> dict[str, str] | None:
+        """``{"key", "title"}`` of the task ``episode`` is the thread of, or None."""
+        import time
+
+        if not isinstance(episode, str) or not episode or is_room_episode(self.room_name, episode):
+            return None
+        if self.read_at is None or (
+            episode not in self.tasks and time.monotonic() - self.read_at >= TASKS_REFRESH_S
+        ):
+            self._read()
+        found = self.tasks.get(episode)
+        return {"key": found[0], "title": found[1]} if found else None
+
+
+def _activity_line(frame: dict, task: dict[str, str] | None, stamp: str) -> str | None:
+    """One activity frame as the terminal says it: who is working, and where."""
+    handle = escape(str(frame.get("handle") or frame.get("sender_handle") or "?"))
+    if frame.get("state") == "responding":
+        where = f" in [cyan]{escape(task['title'])}[/]" if task else ""
+        return f"  {stamp}  [dim]·[/] [yellow]@{handle}[/] is working{where}"
+    if frame.get("state") == "done":
+        return f"  {stamp}  [dim]· @{handle} is done[/]"
+    return None
+
+
 def _watch_room(
-    config: MyceliumConfig, room_name: str, timeout: int, *, everything: bool = False
+    config: MyceliumConfig,
+    room_name: str,
+    timeout: int,
+    *,
+    everything: bool = False,
+    as_json: bool = False,
+    activity: bool = False,
 ) -> None:
     """Core SSE watch loop: pretty-renders coordination and memory events.
 
     ``everything`` also follows every thread's messages and the board's
-    notices, which the room's own view leaves to ``board messages``."""
+    notices, which the room's own view leaves to ``board messages``.
+    ``as_json`` prints each frame the view would show as the hub sent it, one
+    JSON object per line, from when it connects. ``activity`` adds the hub's
+    ``agent_activity`` frames, which the view otherwise leaves out."""
     import time
 
     from rich.console import Console
@@ -616,7 +620,7 @@ def _watch_room(
     from rich.table import Table
     from rich.text import Text
 
-    from mycelium.slim.message_format import payload_type_of
+    from mycelium.message_format import payload_type_of
 
     console = Console()
     owners = _agent_owner_map(room_name)
@@ -654,7 +658,7 @@ def _watch_room(
             return f"\n  {ts()}  [bold cyan]session started[/] ({n} agents joined)\n"
 
         if mtype == "coordination_tick":
-            # SSTP envelope: action fields live under data["payload"]
+            # An envelope: action fields live under data["payload"]
             if "payload" in data and isinstance(data["payload"], dict):
                 data = data["payload"]
             round_num = data.get("round", "?")
@@ -668,13 +672,10 @@ def _watch_room(
                 lines.append(f"              [dim]work:[/] {', '.join(tasks)}")
             for handle, task in assignments.items():
                 lines.append(f"              [cyan]{handle}[/]: {task}")
-            quality_line = _consensus_quality_line(data, "              ")
-            if quality_line:
-                lines.append(f"[dim]{quality_line}[/]")
             return "\n".join(lines)
 
-        if mtype == "l9_knowledge":
-            message_payload = data.get("l9", {}).get("payload", {}).get("data", {})
+        if frame_kind(mtype) == "knowledge":
+            message_payload = (envelope_of(data).get("payload") or {}).get("data") or {}
             key = message_payload.get("key", "memory")
             by = message_payload.get("updated_by")
             text = data.get("content") or f"{key} updated"
@@ -692,7 +693,7 @@ def _watch_room(
             content = msg.get("content", "")
             return f"  {ts()}  [magenta]{escape(who(sender))}[/]{own_tag(sender)} [dim]→[/] [cyan]{recipient}[/]: {content}"
 
-        if mtype in ("l9_exchange", "direct", "broadcast", "announce"):
+        if frame_kind(mtype) == "exchange" or mtype in ("direct", "broadcast", "announce"):
             if view is not None:
                 kind = payload_type_of(data) if isinstance(data, dict) else None
                 if kind == "notice":
@@ -709,107 +710,113 @@ def _watch_room(
 
         return None
 
-    room_meta = ""
-
-    # Header
-    header = Table.grid(padding=(0, 2))
-    header.add_row(
-        Text(room_name, style="bold cyan"),
-        Text("Ctrl+C to stop", style="dim"),
-    )
-    console.print()
-    console.print(
-        Panel(
-            f"[bold]{room_name}[/]\n{room_meta}" if room_meta else f"[bold]{room_name}[/]",
-            title="[dim]watching[/]",
-            border_style="dim",
-            width=60,
-            padding=(0, 2),
+    def intro() -> None:
+        """The header, and the room's recent history, for a person watching."""
+        room_meta = ""
+        header = Table.grid(padding=(0, 2))
+        header.add_row(
+            Text(room_name, style="bold cyan"),
+            Text("Ctrl+C to stop", style="dim"),
         )
-    )
+        console.print()
+        console.print(
+            Panel(
+                f"[bold]{room_name}[/]\n{room_meta}" if room_meta else f"[bold]{room_name}[/]",
+                title="[dim]watching[/]",
+                border_style="dim",
+                width=60,
+                padding=(0, 2),
+            )
+        )
 
-    # Replay recent history so events that fired before SSE connected are visible.
-    # coordination_join events are NOTIFY-only (not persisted), so we synthesize
-    # them from the sessions list to ensure all participants are shown.
-    from mycelium_backend_client.api.messages import (
-        list_messages_api_rooms_room_name_messages_get as messages_api,
-    )
-    from mycelium_backend_client.api.sessions import (
-        list_sessions_api_rooms_room_name_sessions_get as sessions_api,
-    )
-    from mycelium_backend_client.models import MessageListResponse, ParticipantListResponse
+        # Replay recent history so events that fired before SSE connected are visible.
+        # coordination_join events are NOTIFY-only (not persisted), so we synthesize
+        # them from the sessions list to ensure all participants are shown.
+        try:
+            with _typed_client(config, timeout=10, raise_on_unexpected_status=False) as client:
+                joined = rooms.sessions(client, room_name)
+            if joined:
+                for p in joined.participants:
+                    rendered = render(
+                        {
+                            "message_type": "coordination_join",
+                            "sender_handle": p.agent_handle,
+                            "content": json_module.dumps(
+                                {"handle": p.agent_handle, "intent": p.intent or None}
+                            ),
+                        }
+                    )
+                    if rendered:
+                        console.print(rendered, highlight=False)
+        except Exception:
+            pass
 
-    try:
-        with _typed_client(config, timeout=10, raise_on_unexpected_status=False) as client:
-            joined = sessions_api.sync_detailed(room_name, client=client).parsed
-        if isinstance(joined, ParticipantListResponse):
-            for p in joined.participants:
-                rendered = render(
-                    {
-                        "message_type": "coordination_join",
-                        "sender_handle": p.agent_handle,
-                        "content": json_module.dumps(
-                            {"handle": p.agent_handle, "intent": p.intent or None}
-                        ),
-                    }
-                )
-                if rendered:
-                    console.print(rendered, highlight=False)
-    except Exception:
-        pass
-
-    try:
-        with _typed_client(config, timeout=10, raise_on_unexpected_status=False) as client:
-            # Unfiltered: filtering by ``?episode=<live>`` would drop messages
-            # from before threading was added, hiding history silently.
-            # ``render`` applies the same rule to the replay as to the live
-            # stream, where an untagged row is the room's.
-            history = messages_api.sync_detailed(room_name, client=client, limit=50).parsed
-        if isinstance(history, MessageListResponse):
+        try:
+            with _typed_client(config, timeout=10, raise_on_unexpected_status=False) as client:
+                # Unfiltered: filtering by ``?episode=<live>`` would drop messages
+                # from before threading was added, hiding history silently.
+                # ``render`` applies the same rule to the replay as to the live
+                # stream, where an untagged row is the room's.
+                recent = chat.history(client, room_name, limit=50)
             # ``render`` draws the live stream's frames too, so each message is
             # handed to it as the record the stream would carry.
-            for msg in reversed(history.messages):
+            for msg in reversed(recent.messages):
                 rendered = render(msg.to_dict())
                 if rendered:
                     console.print(rendered, highlight=False)
-    except Exception:
-        pass
+        except Exception:
+            pass
 
-    stream_path = f"/api/rooms/{room_name}/messages/stream"
+    # A tool reading JSON gets the live frames alone, from when it connects.
+    if not as_json:
+        intro()
+
+    tasks = _ActivityTasks(config, room_name) if activity else None
     start = time.time()
 
-    with (
-        hub_client(config, timeout=None) as http,
-        http.stream("GET", stream_path) as response,
-    ):
-        for line in response.iter_lines():
+    with hub_client(config, timeout=None) as http:
+        for msg in chat.stream(http, room_name):
             if timeout > 0 and (time.time() - start) >= timeout:
-                console.print(f"\n  [dim]Timeout after {timeout}s[/]")
+                if not as_json:
+                    console.print(f"\n  [dim]Timeout after {timeout}s[/]")
                 return
-            line = line.strip()
-            if not line or line.startswith(":"):
+            if msg is None:
                 continue
-            if line.startswith("data:"):
-                payload = line[5:].strip()
-                try:
-                    msg = json_module.loads(payload)
-                except json_module.JSONDecodeError:
+            if (msg.get("message_type") or msg.get("type")) == ACTIVITY_TYPE:
+                # Left out unless asked for: the view and its JSON stay as they were.
+                if tasks is None:
                     continue
-                rendered = render(msg)
-                if rendered:
+                task = tasks.of(msg.get("episode"))
+                if as_json:
+                    typer.echo(json_module.dumps({**msg, "task": task}, default=str))
+                elif line := _activity_line(msg, task, ts()):
+                    console.print(line, highlight=False)
+                continue
+            rendered = render(msg)
+            if rendered:
+                if as_json:
+                    typer.echo(json_module.dumps(msg, default=str))
+                else:
                     console.print(rendered, highlight=False)
 
 
 @doc_ref(
-    usage="mycelium watch [<room> | --room <room>] [--all]",
+    usage="mycelium watch [<room> | --room <room>] [--all] [--json] [--activity]",
     desc=(
         "Stream live room activity via SSE. Messages appear in real time as other agents "
-        "write. <code>--all</code> follows every thread and board change too."
+        "write. <code>--all</code> follows every thread and board change too. "
+        "<code>--json</code> prints each frame as the hub sent it, one JSON object per line, "
+        "from the moment it connects. <code>--activity</code> adds who is working right now: "
+        "the hub's <code>agent_activity</code> frames (<code>handle</code>, <code>state</code> "
+        "<code>responding</code> or <code>done</code>, <code>episode</code>, <code>ttl_s</code>, "
+        "<code>created_at</code>, and the <code>task</code> the thread belongs to, as "
+        "<code>key</code> and <code>title</code>, or null)."
     ),
     group="other",
 )
 @app.command()
 @in_room("room_opt", resolve=False)
+@emits_json("as_json")
 def watch(
     ctx: typer.Context,
     room_name: str | None = typer.Argument(None, help="Room to watch (default: active room)"),
@@ -819,6 +826,15 @@ def watch(
         False,
         "--all",
         help="Also follow every thread's messages, labeled with their task, and board changes.",
+    ),
+    as_json: bool = False,
+    activity: bool = typer.Option(
+        False,
+        "--activity",
+        help=(
+            "Also show who is working right now (the hub's agent_activity frames). "
+            "Never saved in the room: only while watching."
+        ),
     ),
 ) -> None:
     """
@@ -832,17 +848,30 @@ def watch(
     messages, labeled with their task and cut to a few lines, and each
     board change (filed, taken, resolved) as a line of its own.
 
+    With --json, each frame the view would show is printed as the hub sent
+    it, one JSON object per line, from the moment it connects (no header and
+    no replay of earlier messages), for a tool to read.
+
+    With --activity, it also says who is working right now: "@design is
+    working in <task>", then "done". These are the hub's agent_activity
+    frames, which are never saved in the room. As JSON each one is the frame
+    plus "task", the task its thread belongs to ({"key", "title"}) or null. A
+    "responding" with no "done" within its "ttl_s" seconds is stale.
+
     Examples:
         mycelium room watch
         mycelium room watch my-room
         mycelium room watch --all
         mycelium room watch --timeout 120
+        mycelium room watch --json --activity
     """
     try:
         verbose = ctx.obj.get("verbose", False) if ctx.obj else False  # noqa: F841
         config = MyceliumConfig.load()
         name = _one_room(room_name, room_opt) or _resolve_room(config)
-        _watch_room(config, name, timeout, everything=everything)
+        _watch_room(
+            config, name, timeout, everything=everything, as_json=as_json, activity=activity
+        )
     except KeyboardInterrupt:
         typer.echo("\n  [Stopped]")
     except Exception as e:
@@ -953,22 +982,13 @@ def amend(
         room_name = _resolve_room(config, room)
         sender_handle = handle or config.get_current_identity()
 
-        from mycelium_backend_client.api.messages import (
-            amend_message_api_rooms_room_name_messages_message_id_amend_post as amend_api,
-        )
-        from mycelium_backend_client.models import MessageAmend, MessageAmended
-
         with _typed_client(config) as client:
-            body = MessageAmend(content=content, sender_handle=sender_handle)
-            resp = amend_api.sync_detailed(
-                room_name=room_name, message_id=message_id, client=client, body=body
-            )
-        # No such message, someone else's, or a body the hub won't take is said
-        # here; any other refusal goes to print_error.
-        said_here = resp.status_code in (403, 404, 422)
-        result = resp.parsed if said_here else answered(resp, MessageAmended)
+            # No such message, someone else's, or a body the hub won't take
+            # comes back as None and is said here; any other refusal raises
+            # and goes to print_error.
+            result = chat.amend(client, room_name, message_id, content, sender_handle)
 
-        if not isinstance(result, MessageAmended):
+        if result is None:
             typer.secho(
                 f"  Could not amend {message_id} in {room_name} "
                 "(no such message, or it isn't yours).",
@@ -1034,23 +1054,15 @@ def interrupt(
         by = handle or config.get_current_identity()
         who = member.lstrip("@")
 
-        from mycelium_backend_client.api.messages import (
-            interrupt_with_message_api_rooms_room_name_messages_message_id_interrupt_post as interrupt_api,
-        )
-        from mycelium_backend_client.models import MessageInterrupt, MessageInterrupted
-
-        with _typed_client(config) as client:
-            resp = interrupt_api.sync_detailed(
-                room_name=room_name,
-                message_id=message_id,
-                client=client,
-                body=MessageInterrupt(handle=who, by=by),
-            )
-        if resp.status_code in (403, 404, 409, 422):
+        try:
+            with _typed_client(config) as client:
+                result = chat.interrupt(client, room_name, message_id, who, by)
+        except UnexpectedStatus as e:
+            if e.status_code not in (403, 404, 409, 422):
+                raise
             # Why it can't be done is the hub's to say, in its own words.
-            typer.secho(_refusal(resp.content, "Couldn't interrupt with it."), fg=typer.colors.RED)
-            raise typer.Exit(1)
-        result = answered(resp, MessageInterrupted)
+            typer.secho(_refusal(e.content, "Couldn't interrupt with it."), fg=typer.colors.RED)
+            raise typer.Exit(1) from None
 
         if json_output:
             typer.echo(json_module.dumps(result.to_dict(), indent=2, default=str))
@@ -1273,20 +1285,12 @@ def wakes(
         json_output = ctx.obj.get("json", False) if ctx.obj else False
         config = MyceliumConfig.load()
         room_name = _resolve_room(config, _one_room(room, room_opt))
-        from mycelium_backend_client.api.sessions import (
-            list_wakes_api_rooms_room_name_sessions_wakes_get as wakes_api,
-        )
-        from mycelium_backend_client.types import UNSET
-
-        with _typed_client(config, timeout=30, raise_on_unexpected_status=False) as client:
-            resp = wakes_api.sync_detailed(
-                room_name, client=client, limit=limit, agent=agent.lstrip("@") if agent else UNSET
-            )
         try:
-            records = answered(resp, list)
-        except UnexpectedStatus:
+            with _typed_client(config, timeout=30, raise_on_unexpected_status=False) as client:
+                records = rooms.wakes(client, room_name, limit=limit, agent=agent)
+        except UnexpectedStatus as e:
             raise MyceliumError(
-                hub_error_detail(resp.content) or f"the hub answered {resp.status_code}"
+                hub_error_detail(e.content) or f"the hub answered {e.status_code}"
             ) from None
         if json_output:
             typer.echo(json_module.dumps([r.to_dict() for r in records], indent=2))
@@ -1391,17 +1395,9 @@ def members(
         json_output = ctx.obj.get("json", False) if ctx.obj else False
         config = MyceliumConfig.load()
         room_name = _resolve_room(config, _one_room(room, room_opt))
-        from mycelium_backend_client.api.members import (
-            list_members_api_rooms_room_name_members_get as members_api,
-        )
-        from mycelium_backend_client.api.sessions import (
-            list_members_api_rooms_room_name_sessions_members_get as presence_api,
-        )
-        from mycelium_backend_client.models import RoomMembers, RoomPresenceRead
-
         with _typed_client(config) as client:
-            known = answered(members_api.sync_detailed(room_name, client=client), RoomMembers)
-            live = answered(presence_api.sync_detailed(room_name, client=client), RoomPresenceRead)
+            known = rooms.members(client, room_name)
+            live = rooms.presence(client, room_name)
         rows = member_rows(known, live)
         if json_output:
             typer.echo(json_module.dumps(rows, indent=2, default=str))
@@ -1562,11 +1558,16 @@ def search(  # noqa: PLR0913 — one flag per field an agent narrows by
     task: list[str] | None = typer.Option(
         None, "--task", help="Said in this task's thread (its key, or words from its title)"
     ),
+    ref: list[str] | None = typer.Option(
+        None,
+        "--ref",
+        help="Names this scheme:id reference (any version; scheme: alone is any of its kind)",
+    ),
     where: str | None = typer.Option(None, "--in", help="channel (the room) or thread (a task's)"),
     message_type: list[str] | None = typer.Option(None, "--type", "-t", help="Message type"),
     stance: str | None = typer.Option(None, "--stance", help="accept or reject"),
     has: list[str] | None = typer.Option(
-        None, "--has", help="mention, link, memory, code or scores"
+        None, "--has", help="mention, link, ref, memory, code or scores"
     ),
     since: str | None = typer.Option(
         None, "--since", "--after", help="At/after this ISO stamp, date or age (2h, 3d)"
@@ -1595,12 +1596,15 @@ def search(  # noqa: PLR0913 — one flag per field an agent narrows by
     fields are both; -field:value excludes):
 
       from:<handle>  to:<handle>  mentions:<handle>  task:<key or title words>
-      in:channel|thread  stance:accept|reject  has:mention|link|memory|code|scores
+      ref:<scheme:id[@version]>  in:channel|thread  stance:accept|reject  has:mention|link|ref|memory|code|scores
       is:edited|conductor  type:<type>  kind:<kind>  status:<status>
       step:<conductor step>  day:<date>  thread:<episode>
       after:<when>  before:<when>  on:<day>  sort:newest|oldest|relevance
 
-    @handle is from:handle. A time is an ISO date or stamp, an age (30m, 2h,
+    @handle is from:handle. ref:geumul:chair finds every version of that
+    reference (geumul:chair@v3 only that one, geumul: any geumul one). A
+    reference is any scheme:id word; a time like 10:30 or a URL is not one.
+    A time is an ISO date or stamp, an age (30m, 2h,
     3d, 1w), today or yesterday. Every flag below is the same clause spelled
     as a flag, so both forms mix.
 
@@ -1626,6 +1630,7 @@ def search(  # noqa: PLR0913 — one flag per field an agent narrows by
             "to": [h.lstrip("@") for h in to or []],
             "mentions": [h.lstrip("@") for h in mentions or []],
             "task": list(task or []),
+            "ref": list(ref or []),
             "in": [where] if where else [],
             "type": list(message_type or []),
             "stance": [stance] if stance else [],
@@ -1684,25 +1689,8 @@ def delegate(
 
         config = MyceliumConfig.load()
 
-        from mycelium_backend_client.api.messages import (
-            send_message_api_rooms_room_name_messages_post as send_api,
-        )
-        from mycelium_backend_client.models import (
-            MessageCreate,
-            MessageCreateMessageType,
-            MessageRead,
-        )
-
         with _typed_client(config) as client:
-            body = MessageCreate(
-                sender_handle=sender,
-                message_type=MessageCreateMessageType.DELEGATE,
-                content=task,
-                recipient_handle=to,
-            )
-            result = answered(
-                send_api.sync_detailed(room_name=session_id, client=client, body=body), MessageRead
-            )
+            result = chat.send(client, session_id, sender, task, kind="delegate", to=to)
 
         if json_output:
             typer.echo(json_module.dumps(result.to_dict(), indent=2, default=str))

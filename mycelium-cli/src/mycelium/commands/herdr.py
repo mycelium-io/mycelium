@@ -93,9 +93,9 @@ _unknown_rooms: dict[str, float] = {}
 ROOM_NOT_FOUND = "Room not found"
 
 
-def _not_on_hub(room: str, resp: Response[Any] | httpx.Response) -> bool:
-    """Whether ``resp`` is the hub saying it has no such room; if so, leave it out
-    for a while.
+def _not_on_hub(room: str, resp: Response[Any] | httpx.Response | UnexpectedStatus) -> bool:
+    """Whether ``resp`` (or a refusal) is the hub saying it has no such room; if
+    so, leave it out for a while.
 
     Only the hub's own answer counts: a proxy or the app's address can answer
     404 for a path it isn't routing during a redeploy, and taking that for a
@@ -252,12 +252,9 @@ def herdr_enroll(
     """
     import os
 
+    from mycelium import agents
     from mycelium.client import typed_client
-    from mycelium.commands.agent import (
-        _load_manifest_remote,
-        _remote_memory_text,
-        _write_manifest,
-    )
+    from mycelium.commands.agent import _write_manifest
 
     def member(name: str) -> bool:
         """Whether the hub has anything at ``agents/<name>``, readable or not.
@@ -266,7 +263,7 @@ def herdr_enroll(
         the handle as free or as taken.
         """
         with typed_client(config, timeout=HUB_TIMEOUT_S) as client:
-            return _remote_memory_text(client, room_name, f"agents/{name}") is not None
+            return agents.memory_text(client, room_name, f"agents/{name}") is not None
 
     try:
         room_name = str(room)
@@ -299,7 +296,7 @@ def herdr_enroll(
                 _write_manifest(config, room_name, manifest, created_by=writer)
             elif description or owner:
                 with typed_client(config, timeout=HUB_TIMEOUT_S) as client:
-                    current = _load_manifest_remote(client, room_name, here.handle)
+                    current = agents.load_manifest(client, room_name, here.handle)
                 if current is None:
                     console.print(
                         f"[red]agents/{escape(here.handle)} in {escape(room_name)} isn't a "
@@ -394,23 +391,18 @@ def _next_step(room: str) -> str:
 
 
 def _room_members(config: MyceliumConfig, room_name: str) -> dict[str, str] | None:
-    """The backend's live presence for a room: ``{handle: kind}`` (``slim``/``lease``).
+    """The backend's live presence for a room: ``{handle: kind}`` (``lease``/``herdr``).
 
     ``None`` if the backend is unreachable — so ``ls`` can distinguish "no lease"
     from "couldn't ask." Best-effort, mirrors ``agent._is_resident``.
     """
     from mycelium.client import typed_client
-    from mycelium_backend_client.api.sessions import (
-        list_members_api_rooms_room_name_sessions_members_get as members_api,
-    )
-    from mycelium_backend_client.models import RoomPresenceRead
+    from mycelium.rooms import presence
 
     try:
         with typed_client(config, timeout=5.0, raise_on_unexpected_status=False) as client:
-            present = members_api.sync(room_name, client=client)
-    except Exception:
-        return None
-    if not isinstance(present, RoomPresenceRead):
+            present = presence(client, room_name)
+    except Exception:  # noqa: BLE001
         return None
     return {m.handle.lstrip("@").lower(): m.kind or "?" for m in present.members}
 
@@ -418,18 +410,18 @@ def _room_members(config: MyceliumConfig, room_name: str) -> dict[str, str] | No
 def _reconcile_note(mycelium_kind: str | None, herdr_status: str | None) -> tuple[str, str]:
     """The three-way verdict for one binding → ``(text, color)``.
 
-    ``mycelium_kind`` is the backend presence kind (``slim``/``lease``/``None``);
+    ``mycelium_kind`` is the backend presence kind (``lease``/``herdr``/``None``);
     ``herdr_status`` is the live pane state (``None`` = pane empty / herdr blind).
     Flags the two disagreements that matter: a lease with no live pane (stale
     lease — the Finding-2 false positive) and a live pane the backend doesn't
     list (a herdr agent that isn't participating).
     """
     herdr_live = herdr_status in {"idle", "working", "blocked", "done"}
-    if mycelium_kind in {"slim", "lease"} and not herdr_live:
+    if mycelium_kind == "lease" and not herdr_live:
         return ("⚠ stale lease", "red")
     if mycelium_kind is None and herdr_live:
         return ("herdr-only (not joined)", "yellow")
-    if mycelium_kind in {"slim", "lease"} and herdr_live:
+    if mycelium_kind == "lease" and herdr_live:
         return ("✓ in sync", "green")
     return ("-", "dim")
 
@@ -447,7 +439,7 @@ def herdr_ls(
     room: str | None = None,
 ) -> None:
     """Reconcile each binding across three views: the registry, the backend's
-    presence (``slim``/``lease``), and herdr's live agent list.
+    presence (``lease``/``herdr``), and herdr's live agent list.
 
     The backend runs containerized and is herdr-blind, so its presence lease can
     outlive an agent that has stopped looping ``await``. This is the one place
@@ -686,13 +678,13 @@ def _manifest_on_hub(config: MyceliumConfig, room: str, handle: str) -> bool | N
     """
     import httpx
 
+    from mycelium import agents
     from mycelium.client import typed_client
-    from mycelium.commands.agent import _remote_memory_text
     from mycelium_backend_client.errors import UnexpectedStatus
 
     try:
         with typed_client(config, timeout=HUB_TIMEOUT_S) as client:
-            return _remote_memory_text(client, room, f"agents/{handle}") is not None
+            return agents.memory_text(client, room, f"agents/{handle}") is not None
     except (httpx.HTTPError, UnexpectedStatus):
         return None
 
@@ -739,6 +731,45 @@ def _retire_one(config: MyceliumConfig, bridge: HerdrBridge, mapping: HerdrPaneM
     bridge.registry.remove(mapping.room, mapping.handle)
 
 
+class _HerdrLists:
+    """herdr's agent and pane lists, each read at most once.
+
+    Each read is a herdr process listing the whole machine, so a sync pass
+    reads them once and every binding filters the same lists, rather than
+    asking herdr again per workspace. A read that fails fails the same way for
+    every binding that asks.
+    """
+
+    def __init__(self, bridge: HerdrBridge) -> None:
+        self._bridge = bridge
+        self._agents: list[dict] | None = None
+        self._agents_error: Exception | None = None
+        self._panes: set[str] | None = None
+        self._panes_read = False
+
+    def agents(self) -> list[dict]:
+        if self._agents_error is not None:
+            raise self._agents_error
+        if self._agents is None:
+            try:
+                self._agents = self._bridge.list_agents()
+            except Exception as e:
+                self._agents_error = e
+                raise
+        return self._agents
+
+    def open_panes(self) -> set[str] | None:
+        """Every open pane's id, or ``None`` when herdr can't say."""
+        if not self._panes_read:
+            self._panes_read = True
+            try:
+                panes = self._bridge.list_panes()
+            except HerdrError:
+                return None
+            self._panes = {str(p["pane_id"]) for p in panes if p.get("pane_id")}
+        return self._panes
+
+
 def _reconcile_workspace(
     config: MyceliumConfig,
     bridge: HerdrBridge,
@@ -748,6 +779,7 @@ def _reconcile_workspace(
     name_from: str,
     prefix: str,
     kind: str | None,
+    lists: _HerdrLists | None = None,
 ) -> tuple[list[str], list[str]]:
     """Make ``room``'s membership equal the live agents in ``workspace``.
 
@@ -756,9 +788,10 @@ def _reconcile_workspace(
     it, which only stopped). Returns ``(enrolled, retired)`` handles for
     logging. Hand-mapped (non-``managed``) bindings are never retired here.
     """
+    lists = lists or _HerdrLists(bridge)
     agents = [
         a
-        for a in bridge.list_agents()
+        for a in lists.agents()
         if a.get("workspace_id") == workspace
         and a.get("pane_id")
         and (kind is None or a.get("agent") == kind)
@@ -795,9 +828,8 @@ def _reconcile_workspace(
     # to several workspaces, and each one's pass sees the others' members in the
     # registry. Counting only this workspace's panes, two bindings retired and
     # re-enrolled each other's members on every pass.
-    try:
-        open_panes = {str(p["pane_id"]) for p in bridge.list_panes() if p.get("pane_id")}
-    except HerdrError:
+    open_panes = lists.open_panes()
+    if open_panes is None:
         return enrolled, []  # can't tell which panes are open: retire nothing
     retired: list[str] = []
     for m in bridge.registry.all():
@@ -919,7 +951,7 @@ _WORKED_STATES = frozenset({"working"})
 
 
 def _collect_presence(
-    bridge: HerdrBridge, room_filter: str | None
+    bridge: HerdrBridge, room_filter: str | None, lists: _HerdrLists | None = None
 ) -> dict[str, dict[str, dict[str, str | None]]]:
     """Current herdr liveness for every mapped handle →
     ``{room: {handle: {"status": ..., "title": ...}}}``.
@@ -929,7 +961,7 @@ def _collect_presence(
     handles whose pane currently hosts a live agent are included; an unmapped/dead
     pane is omitted so its backend entry lapses on its TTL.
     """
-    agents = [a for a in bridge.list_agents() if a.get("pane_id")]
+    agents = [a for a in (lists or _HerdrLists(bridge)).agents() if a.get("pane_id")]
     live: dict[str, dict[str, str | None]] = {
         str(a["pane_id"]): {
             "status": str(a.get("agent_status") or "unknown"),
@@ -998,10 +1030,7 @@ def _push_presence(
     http: Client | None = None,
 ) -> bool:
     """POST one room's herdr liveness to the backend. Best-effort → ``bool`` ok."""
-    from mycelium_backend_client.api.sessions import (
-        push_herdr_presence_api_rooms_room_name_sessions_herdr_presence_post as presence_api,
-    )
-    from mycelium_backend_client.models import HerdrPresenceBody
+    from mycelium import rooms
 
     what = f"hub presence for {room}"
     started = time.monotonic()
@@ -1009,14 +1038,13 @@ def _push_presence(
     if (source := sync_source()) is not None:
         body["source"] = source
     try:
-        with _calling(config, http) as client:
-            resp = presence_api.sync_detailed(
-                room, client=client, body=HerdrPresenceBody.from_dict(body)
-            )
-        if _not_on_hub(room, resp):
-            return False
-        if resp.status_code >= 400:  # noqa: PLR2004
-            raise UnexpectedStatus(resp.status_code, resp.content)
+        try:
+            with _calling(config, http) as client:
+                rooms.push_herdr_presence(client, room, body)
+        except UnexpectedStatus as refused:
+            if _not_on_hub(room, refused):
+                return False
+            raise
     except Exception as e:  # noqa: BLE001 - presence is best-effort; the next pass renews it
         failing(_hub, what, f"{what} failed after {ms(started)}ms: {e}")
         return False
@@ -1053,28 +1081,19 @@ def fetch_wakes(
     asks only for the wakes of the agents its own push reported
     (:func:`sync_source`), so another machine's wakes wait for that machine.
     """
-    from mycelium.client import sent_unparsed
-    from mycelium_backend_client.api.sessions import (
-        drain_herdr_wakes_api_rooms_room_name_sessions_herdr_wakes_get as wakes_api,
-    )
+    from mycelium import rooms
     from mycelium_backend_client.models import HerdrWakeRead
-    from mycelium_backend_client.types import UNSET
 
     what = f"hub wakes for {room}"
     started = time.monotonic()
-    source = sync_source()
     try:
-        with _calling(config, http) as client:
-            # Unparsed as a whole: draining empties the queue, so a wake this
-            # machine's model can't read must cost only that wake, not the rest.
-            resp = sent_unparsed(
-                wakes_api, client, room, source=source if source is not None else UNSET
-            )
-        if _not_on_hub(room, resp):
-            return []
-        if resp.status_code >= 400:  # noqa: PLR2004
-            raise UnexpectedStatus(resp.status_code, resp.content)
-        drained = resp.json().get("wakes") or []
+        try:
+            with _calling(config, http) as client:
+                drained = rooms.drain_herdr_wakes(client, room, sync_source())
+        except UnexpectedStatus as refused:
+            if _not_on_hub(room, refused):
+                return []
+            raise
     except Exception as e:  # noqa: BLE001 - the queue keeps them for the next pass
         failing(_hub, what, f"{what} failed after {ms(started)}ms: {e}")
         return []
@@ -1114,22 +1133,14 @@ def report_wakes(
     Best-effort: a hub that can't be reached, or is from before the log, just
     records them as handed without a word from here.
     """
-    from mycelium_backend_client.api.sessions import (
-        report_herdr_wakes_api_rooms_room_name_sessions_herdr_wakes_outcomes_post as report_api,
-    )
-    from mycelium_backend_client.models import WakeOutcomes
+    from mycelium import rooms
 
     said = [o for o in outcomes if o]
     if not said:
         return
-    from mycelium.client import sent_unparsed
-
     try:
         with _calling(config, http) as client:
-            # Told once the hub takes it; what it counts back isn't read.
-            resp = sent_unparsed(report_api, client, room, body=WakeOutcomes(outcomes=said))
-        if resp.status_code >= 400:  # noqa: PLR2004
-            raise UnexpectedStatus(resp.status_code, resp.content)
+            rooms.report_wake_outcomes(client, room, said)
     except Exception as e:  # noqa: BLE001 - the log says "handed" without it
         _sync.info("couldn't report %d wake outcome(s) in %s: %s", len(said), room, e)
 
@@ -1243,13 +1254,14 @@ def sync_pass(
     out = log if log is not None else console
     enrolled = retired = 0
     failed: dict[str, tuple[str, str]] = {}
+    lists = _HerdrLists(bridge)
     for ws, r in targets:
         if _left_out(r):
             continue
         what = f"binding {ws} -> {r}"
         try:
             e, x = _reconcile_workspace(
-                config, bridge, ws, r, name_from=name_from, prefix=prefix, kind=kind
+                config, bridge, ws, r, name_from=name_from, prefix=prefix, kind=kind, lists=lists
             )
         except Exception as err:  # noqa: BLE001 - one binding must not stop the others
             failed[ws] = (r, _reason(err))
@@ -1265,7 +1277,7 @@ def sync_pass(
             out.print(f"[yellow]－ retired[/yellow] @{h} [dim](pane closed in {r})[/dim]")
         enrolled += len(e)
         retired += len(x)
-    view = _collect_presence(bridge, room_filter)
+    view = _collect_presence(bridge, room_filter, lists)
     rooms = sorted(r for r in {r for _, r in targets} | set(view) if not _left_out(r))
     _sync_rooms(config, bridge, rooms, view, ttl_s=ttl_s, log=out, wait=wait)
     return SyncResult(enrolled, retired, sum(len(v) for v in view.values()), failed)

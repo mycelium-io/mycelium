@@ -21,6 +21,45 @@ function toBottom(node: HTMLElement) {
   node.scrollTo({ top: node.scrollHeight, behavior: "instant" });
 }
 
+/** The row at the top of the view, and how far below the view's top it starts
+ *  (negative when it starts above). */
+interface Anchor {
+  id: string;
+  offset: number;
+}
+
+/** The row the reader is looking at the top of: the first whose bottom is
+ *  below the view's top. Rows are in order down the page, so it's a binary
+ *  search, cheap enough for every scroll event. Null when no row is there
+ *  (the reader is on what sits above the rows, such as a task's body). */
+function rowAtTop(el: HTMLElement): Anchor | null {
+  const rows = el.querySelectorAll<HTMLElement>("[data-event-id]");
+  const top = el.getBoundingClientRect().top;
+  let lo = 0;
+  let hi = rows.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (rows[mid].getBoundingClientRect().bottom > top) hi = mid;
+    else lo = mid + 1;
+  }
+  const row = rows[lo];
+  const id = row?.dataset.eventId;
+  if (!row || !id) return null;
+  const offset = row.getBoundingClientRect().top - top;
+  if (offset >= el.clientHeight) return null;
+  return { id, offset };
+}
+
+/** Puts the anchor row back where the reader had it. False when it isn't drawn
+ *  any more. */
+function restore(el: HTMLElement, anchor: Anchor): boolean {
+  const row = el.querySelector<HTMLElement>(`[data-event-id="${CSS.escape(anchor.id)}"]`);
+  if (!row) return false;
+  const drift = row.getBoundingClientRect().top - el.getBoundingClientRect().top - anchor.offset;
+  if (Math.abs(drift) >= 1) el.scrollTop += drift;
+  return true;
+}
+
 export interface FollowOptions {
   /** Every row the list draws, oldest first, by a stable id; `null` until the
    *  first page has loaded, so loading never reads as messages arriving. */
@@ -139,6 +178,12 @@ export function useFollowLatest(
   // is what a page landing above changes, so it is what puts them back.
   const fromBottom = useRef(0);
   const firstRow = useRef<string | null>(null);
+  // Scrolled up, the row the reader is looking at stays where it is when
+  // anything above it changes height: a message clamping behind Show more, an
+  // image loading, the oldest row of a full window dropping off the top.
+  // Chrome does this itself (scroll anchoring); WebKit, which the desktop app
+  // draws with, doesn't, and the view slid away from what was being read.
+  const anchor = useRef<Anchor | null>(null);
   // Set while a jump to the latest scrolls down, until it gets there (or gives
   // up: a reader who scrolls during it has stopped the animation).
   const arriving = useRef(false);
@@ -151,6 +196,7 @@ export function useFollowLatest(
     if (!el) return;
     const measure = () => {
       fromBottom.current = el.scrollHeight - el.scrollTop;
+      anchor.current = rowAtTop(el);
       if (el.scrollTop <= NEAR_TOP_PX) onNearTopRef.current?.();
       const pinned = el.scrollHeight - el.scrollTop - el.clientHeight <= AT_BOTTOM_PX;
       // Jumping to the latest is still on its way down: its own scroll events
@@ -167,6 +213,7 @@ export function useFollowLatest(
     // Neither scrolls, so without this the newest line slides out of view.
     const stick = () => {
       if (atBottomRef.current && !holdingRef.current) el.scrollTop = el.scrollHeight;
+      else if (anchor.current && !restore(el, anchor.current)) anchor.current = rowAtTop(el);
       fromBottom.current = el.scrollHeight - el.scrollTop;
     };
     if (typeof ResizeObserver === "undefined") return () => el.removeEventListener("scroll", measure);
@@ -216,12 +263,13 @@ export function useFollowLatest(
       return;
     }
     const prepended = before !== null && first !== before && rows.includes(before);
-    if (prepended && !atBottomRef.current) {
-      node.scrollTop = node.scrollHeight - fromBottom.current;
-    } else if (atBottomRef.current && !holdingRef.current) {
+    if (atBottomRef.current && !holdingRef.current) {
       toBottom(node);
+    } else if (!atBottomRef.current && !(anchor.current && restore(node, anchor.current)) && prepended) {
+      node.scrollTop = node.scrollHeight - fromBottom.current;
     }
     fromBottom.current = node.scrollHeight - node.scrollTop;
+    anchor.current = atBottomRef.current ? null : rowAtTop(node);
   }, [el, rows, startsAtEnd, detach]);
 
   // What has loaded doesn't fill the view: there is no scrolling up to ask for

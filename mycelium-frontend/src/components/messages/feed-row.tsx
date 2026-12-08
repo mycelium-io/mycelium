@@ -36,6 +36,8 @@ import {
   type EventIcon,
 } from "@/lib/event-icons";
 import { MessageBody } from "@/components/message-body";
+import { drawnAs, linkStatusFor } from "@/components/messages/upstream-chip";
+import type { UpstreamRef } from "@/lib/board/upstream";
 import type { ThreadTarget } from "@/components/markdown-content";
 import { MessageActions } from "@/components/message-actions";
 import { RawMessageDialog } from "@/components/raw-message-dialog";
@@ -43,22 +45,23 @@ import { SenderName } from "@/components/sender-name";
 import { VerifierLines } from "@/components/verifier-line";
 import { ConductorRow } from "@/components/task/conductor-row";
 import { AgentCardHover } from "@/components/agent-card";
-import { ReplyValues, type ReplyContext } from "@/components/task/reply-values";
-import { conductorLineOf, type PickRecord, type RunProgress } from "@/lib/conductor-line";
-import { RunDoneLine, RunStartLine } from "@/components/messages/run-line";
+import type { RunProgress } from "@/lib/conductor-line";
+import { RunStartLine } from "@/components/messages/run-line";
 import { InterruptMark, type Interrupted } from "@/components/messages/mention-wakes";
 import { ThreadReplies } from "@/components/messages/thread-replies";
 import { EpisodeTag } from "@/components/episode-tag";
 import { EventIconMark } from "@/components/event-icon";
 import { Monogram } from "@/components/ui/monogram";
-import { Tooltip } from "@/components/ui/tooltip";
 import { AskCard } from "@/components/approval-card";
 import { ReactionChips } from "@/components/messages/reactions";
+import { MessageContextChip } from "@/components/messages/message-context-chip";
+import { splitContext } from "@/lib/message-context";
 import {
   ContextMenu,
   ContextMenuContent,
+  ContextMenuGroups,
   ContextMenuItem,
-  ContextMenuSeparator,
+  ContextMenuSub,
   ContextMenuTrigger,
 } from "@/components/ui/context-menu";
 
@@ -80,14 +83,14 @@ import {
 export const RAISE_UP_TYPES = [
   "coordination_join",
   "coordination_consensus",
-  "l9_knowledge",
+  "envelope_knowledge",
 ];
 
 /**
  * Lifecycle events that render as slim system notices (not chat rows). A chat
  * message only groups under the sender above it when no notice interrupts the
  * run. A ping is a system notice too, but is not on the shared raise-up list:
- * it is an `l9_exchange` already on the chat path, renamed by `parseEvent`.
+ * it is an `envelope_exchange` already on the chat path, renamed by `parseEvent`.
  */
 export const SYSTEM_TYPES = new Set([...RAISE_UP_TYPES, PING_TYPE, NOTICE_TYPE]);
 
@@ -308,33 +311,47 @@ export function MessageMenu({
           {children}
         </ContextMenuTrigger>
         <ContextMenuContent>
-          <ContextMenuItem icon={Reply} action="message.reply" onClick={() => insert(replyText(sender))}>
-            Reply
-          </ContextMenuItem>
-          <ContextMenuItem
-            icon={TextQuote}
-            action="message.quote"
-            onClick={() => insert(quoteText(content, sender))}
-          >
-            Quote
-          </ContextMenuItem>
-          <ContextMenuSeparator />
-          <ContextMenuItem icon={Copy} action="message.copy" onClick={() => void copyText(content)}>
-            Copy text
-          </ContextMenuItem>
-          {messageId && (
-            <ContextMenuItem icon={Link2} onClick={() => void copyText(absoluteUrl(messagePath(roomName, messageId)))}>
-              Copy link to message
-            </ContextMenuItem>
-          )}
-          <ContextMenuItem icon={AtSign} onClick={() => void copyText(`@${sender}`)}>
-            Copy @{sender}
-          </ContextMenuItem>
-          {wire && (
-            <ContextMenuItem icon={Braces} onClick={() => setRawOpen(true)}>
-              View raw message
-            </ContextMenuItem>
-          )}
+          <ContextMenuGroups
+            open={
+              <>
+                <ContextMenuItem icon={Reply} action="message.reply" onClick={() => insert(replyText(sender))}>
+                  Reply
+                </ContextMenuItem>
+                <ContextMenuItem
+                  icon={TextQuote}
+                  action="message.quote"
+                  onClick={() => insert(quoteText(content, sender))}
+                >
+                  Quote
+                </ContextMenuItem>
+                {wire && (
+                  <ContextMenuItem icon={Braces} onClick={() => setRawOpen(true)}>
+                    View raw message
+                  </ContextMenuItem>
+                )}
+              </>
+            }
+            copy={
+              <>
+                <ContextMenuItem icon={Copy} action="message.copy" onClick={() => void copyText(content)}>
+                  Copy text
+                </ContextMenuItem>
+                <ContextMenuSub label="Copy as" icon={Copy}>
+                  {messageId && (
+                    <ContextMenuItem
+                      icon={Link2}
+                      onClick={() => void copyText(absoluteUrl(messagePath(roomName, messageId)))}
+                    >
+                      Link
+                    </ContextMenuItem>
+                  )}
+                  <ContextMenuItem icon={AtSign} onClick={() => void copyText(`@${sender}`)}>
+                    @{sender}
+                  </ContextMenuItem>
+                </ContextMenuSub>
+              </>
+            }
+          />
         </ContextMenuContent>
       </ContextMenu>
     </>
@@ -363,23 +380,23 @@ interface FeedRowProps {
   /** A conductor turn put to several members at once (`turnRuns`): everyone it
    *  went to, on the run's first turn, and `null` on the turns it folds in. */
   turnMembers?: string[] | null;
-  /** In a conductor run's thread, what a member's reply is drawn against. */
-  replyContext?: ReplyContext;
   /** In the channel, a run in this event's thread and where it stands: its
-   *  start and its end draw as lines about the run. */
+   *  start draws as a line about the run. */
   run?: RunProgress | null;
   /** Who the message's sender interrupted with it, marked on the message. */
   interrupted?: Interrupted[];
+  /** Where the things the message links stand (`useUpstreamByMessage`). */
+  upstream?: UpstreamRef[];
 }
 
-/** Whether a row would draw the same: every prop the same, a reply's context by
- *  what it holds, since a thread passes a new one each time it draws. */
+/** Whether a row would draw the same: every prop the same, a find's hit and
+ *  the links' answers by what they hold. */
 function sameRow(a: FeedRowProps, b: FeedRowProps): boolean {
   for (const key of Object.keys({ ...a, ...b }) as (keyof FeedRowProps)[]) {
-    if (key === "replyContext") {
-      if (a.replyContext?.rated !== b.replyContext?.rated) return false;
-    } else if (key === "hit") {
+    if (key === "hit") {
       if (a.hit?.active !== b.hit?.active || a.hit?.query !== b.hit?.query) return false;
+    } else if (key === "upstream") {
+      if (drawnAs(a.upstream) !== drawnAs(b.upstream)) return false;
     } else if (!Object.is(a[key], b[key])) {
       return false;
     }
@@ -402,39 +419,24 @@ function FeedRowView({
   rowRef,
   hit,
   turnMembers,
-  replyContext,
   run,
   interrupted,
+  upstream,
 }: FeedRowProps) {
   const { threads, rowNames, onOpenThread, onOpenMemory } = ctx;
 
-  // A run seen from the channel: its start and its end, each one line named by
-  // its task, opening the thread.
+  // A run seen from the channel: its start, one line named by its task,
+  // opening the thread. Its end is the plain Done line below.
   const runThread = (ev.raw.episode as string | undefined) ?? ev.episode;
-  if (run !== undefined && runThread) {
+  if (run !== undefined && runThread && ev.conductor?.event === "open") {
     const episode = runThread;
     const title = threads.get(episode)?.title ?? threadShortId(episode) ?? "thread";
     const onOpen = onOpenThread ? () => onOpenThread(episode) : undefined;
-    if (ev.conductor?.event === "open") {
-      return (
-        <div data-event-id={ev.id}>
-          <RunStartLine time={ev.time} at={ev.at} open={ev.conductor} progress={run} title={title} onOpen={onOpen} />
-        </div>
-      );
-    }
-    const close = conductorLineOf({ metadata: { conductor: ev.raw.conductor } });
-    if (ev.type === "coordination_consensus" && close?.event === "close") {
-      const pick = (ev.raw.select as PickRecord | undefined) ?? null;
-      // A run that picked or saved a summary says what; any other falls
-      // through to the plain Done line below.
-      if (close.pick || run?.lock?.outcome === "locked") {
-        return (
-          <div data-event-id={ev.id}>
-            <RunDoneLine time={ev.time} at={ev.at} close={close} pick={pick} progress={run} title={title} onOpen={onOpen} />
-          </div>
-        );
-      }
-    }
+    return (
+      <div data-event-id={ev.id}>
+        <RunStartLine time={ev.time} at={ev.at} open={ev.conductor} progress={run} title={title} onOpen={onOpen} />
+      </div>
+    );
   }
 
   if (ev.type === PING_TYPE) {
@@ -523,7 +525,7 @@ function FeedRowView({
     );
   }
 
-  if (ev.type === "l9_knowledge") {
+  if (ev.type === "envelope_knowledge") {
     const key = ev.raw.key as string | undefined;
     const updatedBy = ev.raw.updated_by as string | undefined;
     const version = ev.raw.version;
@@ -567,10 +569,6 @@ function FeedRowView({
     const planFile = ev.raw.plan_file as string | undefined;
     const assignments = ev.raw.assignments as Record<string, string> | undefined;
     const issueCount = assignments ? Object.keys(assignments).length : 0;
-    const metrics =
-      ev.raw.metrics && typeof ev.raw.metrics === "object" ? (ev.raw.metrics as Record<string, unknown>) : undefined;
-    const garRaw = metrics ? metrics.gar : undefined;
-    const gar = typeof garRaw === "number" && Number.isFinite(garRaw) ? garRaw : undefined;
     const tone = broken ? "var(--yellow)" : "var(--green)";
     const openEpisode = onOpenThread && episodeUrn ? () => onOpenThread(episodeUrn) : undefined;
     const where = shortId ? (
@@ -578,21 +576,17 @@ function FeedRowView({
     ) : (
       <span className="px-1 font-mono">episode</span>
     );
-    // A conductor run ends `resolved`, or `converged` when a pick certified an
-    // agreement: a flow walked to its end, so it says which flow and how far
-    // (and what it agreed on).
-    const flowDone = ev.raw.outcome === "resolved" || ev.raw.outcome === "converged";
-    const flow = flowDone ? (ev.raw.protocol as string | undefined) : undefined;
+    // A conductor run that ends `resolved` walked its flow to the end, so it
+    // says which flow and how far.
+    const flow = ev.raw.outcome === "resolved" ? (ev.raw.protocol as string | undefined) : undefined;
     if (flow) {
       const steps = typeof ev.raw.steps === "number" ? ev.raw.steps : undefined;
-      const agreed =
-        ev.raw.outcome === "converged" ? ((ev.raw.select as { pick?: string } | undefined)?.pick ?? null) : null;
       return (
         <SystemNotice
           time={ev.time}
           at={ev.at}
-          icon={agreed ? AGREED_ICON : DONE_ICON}
-          label={agreed ? "Agreed" : "Done"}
+          icon={DONE_ICON}
+          label="Done"
           labelColor={tone}
           strong
           task={where}
@@ -600,7 +594,6 @@ function FeedRowView({
           <span className="truncate">
             {flow} flow
             {steps !== undefined ? `, ${steps} step${steps === 1 ? "" : "s"}` : ""}
-            {agreed ? `, going with ${agreed}` : ""}
           </span>
         </SystemNotice>
       );
@@ -622,16 +615,6 @@ function FeedRowView({
             <span>
               {issueCount} issue{issueCount === 1 ? "" : "s"} agreed
             </span>
-            {gar !== undefined ? (
-              <Tooltip content="Genuine agreement ratio: how many agents actually moved toward the outcome">
-                <span
-                  className="font-mono"
-                  aria-description="Genuine agreement ratio: how many agents actually moved toward the outcome"
-                >
-                  · GAR {gar.toFixed(2)}
-                </span>
-              </Tooltip>
-            ) : null}
             {planFile ? (
               <span>
                 → <span className="font-mono text-accent">{planFile}</span>
@@ -700,14 +683,11 @@ function FeedRowView({
       marked={marked}
       rowRef={rowRef}
       hit={hit}
-      replyContext={replyContext}
       interrupted={interrupted}
+      upstream={upstream}
     />
   );
 }
-
-/** How far a reply drawn as values folds its prose: about two lines. */
-const REPLY_FOLD_PX = 44;
 
 /** A chat message: who said it (once per run), what they said, the verifier's
  *  lines under it, its hover actions and its right-click menu. */
@@ -718,8 +698,8 @@ export function MessageRow({
   marked = false,
   rowRef,
   hit,
-  replyContext,
   interrupted,
+  upstream,
 }: {
   ev: Event;
   grouped: boolean;
@@ -727,15 +707,17 @@ export function MessageRow({
   marked?: boolean;
   rowRef?: React.Ref<HTMLDivElement>;
   hit?: { query: string[]; active: boolean };
-  replyContext?: ReplyContext;
   interrupted?: Interrupted[];
+  upstream?: UpstreamRef[];
 }) {
   const { roomName, agentHandles, engineHandles, agentTags, agentOwners, flagsByMessage, refreshFlags } = ctx;
-  const drawsValues = Boolean(replyContext?.rated);
   // A message from an agent's subagent wears its parent's face, by its own
   // name, from the hub's record, which outlasts the subagent.
   const subagent = ctx.subagents?.get(ev.sender.toLowerCase());
   const isAgent = agentHandles.has(ev.sender) || Boolean(subagent);
+  // A tool's context block is for agents: the message reads without it, and
+  // the block shows as a chip under it.
+  const sent = useMemo(() => splitContext(ev.content), [ev.content]);
   // Match the members panel so one sender isn't two colors in two places: an
   // agent wears its own stable tint (Monogram's default), a human the neutral seat.
   const color = isAgent ? undefined : "var(--avatar-neutral)";
@@ -744,6 +726,8 @@ export function MessageRow({
   // A thread started from this message, in the channel; inside a thread it's
   // the thread's own message, so nothing is drawn under it there.
   const startedThread = ev.messageId && !ctx.episode ? ctx.messageThreads?.get(ev.messageId) : undefined;
+  // Where each pull request this message links stands, beside its link.
+  const linkStatus = useMemo(() => linkStatusFor(upstream), [upstream]);
   return (
     <MessageMenu
       roomName={roomName}
@@ -807,24 +791,22 @@ export function MessageRow({
               {ev.messageId && <InterruptMark marks={interrupted} />}
             </div>
           )}
-          {/* A rating reply leads with its ratings as bars; its prose says the
-              same, so it folds to a couple of lines under them. */}
-          {drawsValues && <ReplyValues context={replyContext} />}
           {/* An ask's text is its question, which the card leads with. */}
           {ev.ask ? (
             <AskCard roomName={roomName} ask={ev.ask} onOpenMemory={ctx.onOpenMemory} />
           ) : (
           <MessageBody
-            content={ev.content}
+            content={sent.prose}
             hit={hit}
             claims={flags ? claimNeedles(ev.content, flags.flatMap((f) => f.quotes)) : undefined}
             onOpenMemory={ctx.onOpenMemory}
             roomName={roomName}
             threads={ctx.threadIds}
             onOpenThread={ctx.onOpenThread}
-            foldTo={drawsValues ? REPLY_FOLD_PX : undefined}
+            linkStatus={linkStatus}
           />
           )}
+          {sent.block && sent.context && <MessageContextChip block={sent.block} context={sent.context} />}
           {ev.edited && (
             <span className="text-micro text-faint" title="revised by a later message">
               (edited)

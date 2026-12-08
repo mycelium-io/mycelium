@@ -22,17 +22,18 @@ fields a message has:
 ``kind:``      an event's kind, or the message subkind it rode (``amend`` …)
 ``status:``    an event's ledger status
 ``task:``      the board row whose thread it was said in, by key or title
+``ref:``       a ``scheme:id`` reference it names, like ``geumul:chair@v3``
 ``thread:``    the episode URN, or its short id
 ``in:``        ``channel`` (said in the room) or ``thread`` (inside a task)
 ``stance:``    ``accept`` / ``reject`` as the message stated it
 ``step:``      the conductor step it belongs to
 ``is:``        ``edited``, ``conductor``
-``has:``       ``mention``, ``link``, ``memory``, ``code``, ``scores``
+``has:``       ``mention``, ``link``, ``ref``, ``memory``, ``code``
 ``day:``       the UTC day it was said (``2026-09-03``)
 =============  ================================================================
 
 By default the search covers what was *said* (the prose message types); the
-structured frames the feed also carries (``l9_*``, coordination lifecycle)
+structured frames the feed also carries (``envelope_*``, coordination lifecycle)
 hold serialized envelopes rather than text, so they come in only when a
 ``type:`` names them.
 """
@@ -57,6 +58,7 @@ FIELDS: tuple[str, ...] = (
     "to",
     "mentions",
     "task",
+    "ref",
     "in",
     "type",
     "kind",
@@ -86,12 +88,47 @@ ALIASES: dict[str, str] = {
 CLOSED_VALUES: dict[str, tuple[str, ...]] = {
     "in": ("channel", "thread"),
     "is": ("edited", "conductor"),
-    "has": ("mention", "link", "memory", "code", "scores"),
+    "has": ("mention", "link", "ref", "memory", "code"),
     "stance": ("accept", "reject"),
 }
 
 _LINK = re.compile(r"https?://\S+")
 _MEMORY_LINK = re.compile(r"\[\[[^\]]+\]\]|myc://\S+")
+
+#: A reference to something outside the room: ``scheme:id``, optionally
+#: ``@version`` (``geumul:chair@v3``, ``shotkit:take-12``). No scheme is known
+#: by name; the shape is what counts:
+#:
+#: - the scheme starts with a letter, so a time (``10:30``) is not one;
+#: - the id starts with a letter or digit, so a URL (``https://…``,
+#:   ``myc://…``) is not one;
+#: - exactly one colon, with nothing word-like either side, so a URN
+#:   (``urn:ioc:episode:…``), an emoji code (``:smile:``) or a piece of a
+#:   longer token is not one;
+#: - the id and version end on a letter or digit, so a full stop or comma
+#:   after it in a sentence is not part of it.
+_REF = re.compile(
+    r"(?<![\w:/.@-])"
+    r"([A-Za-z][\w-]*:[A-Za-z0-9](?:[\w./-]*[A-Za-z0-9])?(?:@[\w.-]*[A-Za-z0-9])?)"
+    r"(?![\w:/@-])"
+)
+
+
+def references(text: str) -> tuple[str, ...]:
+    """The ``scheme:id[@version]`` references ``text`` names, first-seen."""
+    return tuple(dict.fromkeys(m.group(1) for m in _REF.finditer(text or "")))
+
+
+def _ref_matches(typed: str, value: str) -> bool:
+    """``scheme:`` is any of the scheme's references, ``scheme:id`` any version
+    of that one, and ``scheme:id@version`` exactly it."""
+    typed = typed.lower()
+    value = value.lower()
+    if typed.endswith(":"):
+        return value.startswith(typed)
+    if "@" in typed:
+        return value == typed
+    return value == typed or value.startswith(f"{typed}@")
 
 
 @dataclass(frozen=True)
@@ -101,7 +138,6 @@ class Side:
     recipients: tuple[str, ...] = ()
     stance: str | None = None
     subkind: str | None = None
-    scored: bool = False
 
 
 @dataclass
@@ -113,6 +149,7 @@ class Doc:
     mentions: tuple[str, ...]
     task: str | None
     thread: str | None
+    refs: tuple[str, ...] = ()
 
 
 @dataclass
@@ -141,7 +178,7 @@ _side_cache: dict[str, tuple[tuple[int, int], dict[str, Side]]] = {}
 
 
 def _side_of(record: persister.TranscriptRecord) -> Side:
-    header = (record.content.get("l9") or {}).get("header") or {}
+    header = message_format.envelope_of(record.content).get("header") or {}
     actors = ((header.get("participants") or {}).get("actors")) or []
     ids = [a.get("id") for a in actors if isinstance(a, dict) and isinstance(a.get("id"), str)]
     recipients = tuple(h for h in ids[1:] if h and h != message_format.SYSTEM_ACTOR_ID)
@@ -149,7 +186,6 @@ def _side_of(record: persister.TranscriptRecord) -> Side:
         recipients=recipients,
         stance=markers.stance_of(record.content),
         subkind=record.subkind,
-        scored=bool(markers.scores_of(record.content)),
     )
 
 
@@ -212,12 +248,12 @@ def _has(doc: Doc) -> list[str]:
         out.append("mention")
     if _LINK.search(text):
         out.append("link")
+    if doc.refs:
+        out.append("ref")
     if _MEMORY_LINK.search(text):
         out.append("memory")
     if "```" in text or "`" in text:
         out.append("code")
-    if doc.side.scored:
-        out.append("scores")
     return out
 
 
@@ -277,6 +313,7 @@ def fields(titles: dict[str, str]) -> list[Field[Doc]]:
             task_matches,
             label=lambda k: titles.get(k, k),
         ),
+        Field("ref", lambda d: list(d.refs), _ref_matches),
         Field("in", lambda d: ["thread" if d.thread else "channel"]),
         Field("type", lambda d: [d.message.message_type]),
         Field("kind", _kind),
@@ -352,7 +389,6 @@ def search(
     sides = transcript_sides(room)
     rows = thread_rows(room)
     titles = {key: title for key, title in rows.values()}
-    live = message_format.live_episode_urn(room)
 
     named_types = {c.value.lower() for c in query.clauses if c.field == "type" and not c.negate}
     timeline = sorted(
@@ -363,7 +399,7 @@ def search(
     for m in timeline:
         if m.message_type not in PROSE_MESSAGE_TYPES and m.message_type.lower() not in named_types:
             continue
-        thread = m.episode if m.episode and m.episode != live else None
+        thread = m.episode if not message_format.is_live_episode(room, m.episode) else None
         row = rows.get(thread) if thread else None
         docs.append(
             Doc(
@@ -372,6 +408,7 @@ def search(
                 mentions=_mentioned(m.content or ""),
                 task=row[0] if row else None,
                 thread=thread,
+                refs=references(m.content or ""),
             )
         )
 

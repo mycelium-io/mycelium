@@ -8049,7 +8049,7 @@
           "sessions"
         ],
         "summary": "List Members",
-        "description": "Live presence: SLIM-socket members and server-held lease members.\n\nReturns every handle currently present in the room and how it's connected \u2014\n``\"slim\"`` for an active SLIM socket subscription, ``\"lease\"`` for a\nturn-based agent using ``await``/``reply`` (no persistent socket). Both\nkinds are first-class room members; the distinction surfaces liveness in the\nUI so you can tell a live connector from a polling agent at a glance.",
+        "description": "Live presence: every handle present in the room and how.\n\n``\"lease\"`` for a turn-based agent using ``await``/``reply``, ``\"herdr\"``\nfor one alive in a herdr pane that hasn't joined since, with herdr's state\nfor either when a pane reports it.",
         "operationId": "list_members_api_rooms__room_name__sessions_members_get",
         "parameters": [
           {
@@ -8476,7 +8476,7 @@
           "sessions"
         ],
         "summary": "Leave Room",
-        "description": "Remove a participant (agent leaves the room + the SLIM channel).",
+        "description": "Remove a participant (the agent leaves the room).",
         "operationId": "leave_room_api_rooms__room_name__sessions__session_id__delete",
         "parameters": [
           {
@@ -9532,7 +9532,7 @@
           "memory"
         ],
         "summary": "Delete Memory",
-        "description": "Delete a memory by key. Removes the file and its search-index entry.\n\nAn ``uploads/`` record takes its file's bytes with it once no other upload\nin the room names them. An agent's manifest is its owner's to remove.",
+        "description": "Delete a memory by key. Removes the file and its search-index entry.\n\nIts last version is retained in the room's history, so ``POST\n/rooms/{room}/memory-history/restore`` can bring it back. An ``uploads/`` record\ntakes its file's bytes with it once no other upload in the room names\nthem. An agent's manifest is its owner's to remove.",
         "operationId": "delete_memory_api_rooms__room_name__memory__key__delete",
         "parameters": [
           {
@@ -9552,6 +9552,24 @@
               "type": "string",
               "title": "Key"
             }
+          },
+          {
+            "name": "by",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Who is deleting it, for the memory's history",
+              "title": "By"
+            },
+            "description": "Who is deleting it, for the memory's history"
           }
         ],
         "responses": {
@@ -9580,6 +9598,289 @@
           },
           "400": {
             "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/rooms/{room_name}/memory-history": {
+      "get": {
+        "tags": [
+          "memory"
+        ],
+        "summary": "Get History",
+        "description": "A memory's versions, oldest first: who wrote each, when, and its size.",
+        "operationId": "get_history_api_rooms__room_name__memory_history_get",
+        "parameters": [
+          {
+            "name": "room_name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Room Name"
+            }
+          },
+          {
+            "name": "key",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The memory's key",
+              "title": "Key"
+            },
+            "description": "The memory's key"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemoryHistoryRead"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/rooms/{room_name}/memory-history/version": {
+      "get": {
+        "tags": [
+          "memory"
+        ],
+        "summary": "Get Version",
+        "description": "One version of a memory, read the way ``GET /memory/{key}`` reads the current one.",
+        "operationId": "get_version_api_rooms__room_name__memory_history_version_get",
+        "parameters": [
+          {
+            "name": "room_name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Room Name"
+            }
+          },
+          {
+            "name": "key",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The memory's key",
+              "title": "Key"
+            },
+            "description": "The memory's key"
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Which version",
+              "title": "Version"
+            },
+            "description": "Which version"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemoryRead"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/rooms/{room_name}/memory-history/restore": {
+      "post": {
+        "tags": [
+          "memory"
+        ],
+        "summary": "Restore Version",
+        "description": "Write a version's text back as the memory's newest version.\n\nHistory is never rewritten: the version being replaced is retained like\nany other. A memory that was deleted comes back with the frontmatter and\nthread it had; one that exists has its own left as is, and only its text\nchanges.",
+        "operationId": "restore_version_api_rooms__room_name__memory_history_restore_post",
+        "parameters": [
+          {
+            "name": "room_name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Room Name"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MemoryRestore"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemoryRead"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
             "content": {
               "application/json": {
                 "schema": {
@@ -11992,7 +12293,7 @@
           "uploads"
         ],
         "summary": "Create Upload",
-        "description": "Add a file to the room. Refused (415) unless the app can preview it.",
+        "description": "Add a file to the room. Refused (415) unless it's a type the room takes.",
         "operationId": "create_upload_api_rooms__room_name__uploads_post",
         "parameters": [
           {
@@ -14572,7 +14873,7 @@
           "handle"
         ],
         "title": "A2aBridgedAgentRead",
-        "description": "A room member reached over A2A rather than the room's SLIM channel."
+        "description": "A room member reached over A2A, proxied by the hub."
       },
       "A2aExchangeRead": {
         "properties": {
@@ -17929,16 +18230,6 @@
             "type": "array",
             "title": "Participants"
           },
-          "metrics": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/EpisodeMetricsRead"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
           "assignments": {
             "anyOf": [
               {
@@ -18050,68 +18341,6 @@
         ],
         "title": "EpisodeListResponse"
       },
-      "EpisodeMetricsRead": {
-        "properties": {
-          "mpc": {
-            "type": "number",
-            "title": "Mpc",
-            "default": 0.0
-          },
-          "gar": {
-            "type": "number",
-            "title": "Gar",
-            "default": 0.0
-          },
-          "scr": {
-            "type": "number",
-            "title": "Scr",
-            "default": 0.0
-          },
-          "provenance_weight": {
-            "type": "number",
-            "title": "Provenance Weight",
-            "default": 0.0
-          },
-          "participants": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Participants"
-          },
-          "satisfaction": {
-            "anyOf": [
-              {
-                "additionalProperties": {
-                  "type": "number"
-                },
-                "type": "object"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Satisfaction"
-          },
-          "min_satisfaction": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Min Satisfaction"
-          }
-        },
-        "type": "object",
-        "title": "EpisodeMetricsRead"
-      },
       "EpisodeSummaryRead": {
         "properties": {
           "short_id": {
@@ -18147,16 +18376,6 @@
             },
             "type": "array",
             "title": "Participants"
-          },
-          "metrics": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/EpisodeMetricsRead"
-              },
-              {
-                "type": "null"
-              }
-            ]
           },
           "assignments": {
             "anyOf": [
@@ -18685,131 +18904,6 @@
         "title": "HealthAuth",
         "description": "The HTTP gate as configured (``app/services/auth.py``)."
       },
-      "HealthCoordination": {
-        "properties": {
-          "endpoint": {
-            "type": "string",
-            "title": "Endpoint",
-            "description": "The SLIM node the hub dials"
-          },
-          "slim_enabled": {
-            "type": "boolean",
-            "title": "Slim Enabled"
-          },
-          "channels_live": {
-            "type": "integer",
-            "title": "Channels Live"
-          },
-          "provisions_ok": {
-            "type": "integer",
-            "title": "Provisions Ok"
-          },
-          "provisions_failed": {
-            "type": "integer",
-            "title": "Provisions Failed"
-          },
-          "invite_failures": {
-            "type": "integer",
-            "title": "Invite Failures"
-          },
-          "rooms": {
-            "items": {
-              "$ref": "#/components/schemas/HealthCoordinationRoom"
-            },
-            "type": "array",
-            "title": "Rooms"
-          }
-        },
-        "type": "object",
-        "required": [
-          "endpoint",
-          "slim_enabled",
-          "channels_live",
-          "provisions_ok",
-          "provisions_failed",
-          "invite_failures",
-          "rooms"
-        ],
-        "title": "HealthCoordination",
-        "description": "The room channels this hub moderates, and its process counters."
-      },
-      "HealthCoordinationRoom": {
-        "properties": {
-          "room": {
-            "type": "string",
-            "title": "Room"
-          },
-          "provisioned": {
-            "type": "boolean",
-            "title": "Provisioned"
-          },
-          "persister_alive": {
-            "type": "boolean",
-            "title": "Persister Alive"
-          },
-          "members": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Members",
-            "description": "SLIM members and live `await` leases"
-          },
-          "deferred_invites": {
-            "type": "integer",
-            "title": "Deferred Invites"
-          },
-          "episode_active": {
-            "type": "boolean",
-            "title": "Episode Active"
-          },
-          "reserves": {
-            "type": "integer",
-            "title": "Reserves"
-          },
-          "reserve_failures": {
-            "type": "integer",
-            "title": "Reserve Failures"
-          },
-          "reserve_skipped": {
-            "type": "integer",
-            "title": "Reserve Skipped"
-          },
-          "receive_errors": {
-            "type": "integer",
-            "title": "Receive Errors"
-          },
-          "transient_errors": {
-            "type": "integer",
-            "title": "Transient Errors"
-          },
-          "knowledge_applied": {
-            "type": "integer",
-            "title": "Knowledge Applied"
-          },
-          "knowledge_conflicts": {
-            "type": "integer",
-            "title": "Knowledge Conflicts"
-          }
-        },
-        "type": "object",
-        "required": [
-          "room",
-          "provisioned",
-          "persister_alive",
-          "members",
-          "deferred_invites",
-          "episode_active",
-          "reserves",
-          "reserve_failures",
-          "reserve_skipped",
-          "receive_errors",
-          "transient_errors",
-          "knowledge_applied",
-          "knowledge_conflicts"
-        ],
-        "title": "HealthCoordinationRoom"
-      },
       "HealthEmbedding": {
         "properties": {
           "status": {
@@ -18833,30 +18927,6 @@
           "message"
         ],
         "title": "HealthEmbedding"
-      },
-      "HealthIdentity": {
-        "properties": {
-          "status": {
-            "type": "string",
-            "title": "Status"
-          },
-          "mode": {
-            "type": "string",
-            "title": "Mode",
-            "description": "The SLIM identity tier: psk or signerjwt"
-          },
-          "message": {
-            "type": "string",
-            "title": "Message"
-          }
-        },
-        "type": "object",
-        "required": [
-          "status",
-          "mode",
-          "message"
-        ],
-        "title": "HealthIdentity"
       },
       "HealthLLM": {
         "properties": {
@@ -18988,16 +19058,6 @@
               }
             ]
           },
-          "identity": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/HealthIdentity"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
           "embedding": {
             "anyOf": [
               {
@@ -19012,16 +19072,6 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/HealthLLM"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "coordination": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/HealthCoordination"
               },
               {
                 "type": "null"
@@ -19051,7 +19101,7 @@
               }
             ],
             "title": "Issues",
-            "description": "What makes it degraded (storage, llm, coordination, latency)"
+            "description": "What makes it degraded (storage, llm, latency)"
           }
         },
         "type": "object",
@@ -20794,6 +20844,40 @@
         ],
         "title": "MemoryCreate"
       },
+      "MemoryHistoryRead": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "current_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Version",
+            "description": "Null when the memory is deleted"
+          },
+          "versions": {
+            "items": {
+              "$ref": "#/components/schemas/MemoryVersionRead"
+            },
+            "type": "array",
+            "title": "Versions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "versions"
+        ],
+        "title": "MemoryHistoryRead",
+        "description": "Every version of a memory the room retained, oldest first."
+      },
       "MemoryLinksRead": {
         "properties": {
           "key": {
@@ -20960,6 +21044,35 @@
           "updated_at"
         ],
         "title": "MemoryRead"
+      },
+      "MemoryRestore": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "maxLength": 512,
+            "minLength": 1,
+            "title": "Key"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version",
+            "description": "The version whose text to write back"
+          },
+          "created_by": {
+            "type": "string",
+            "title": "Created By",
+            "description": "Who is restoring it"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "version",
+          "created_by"
+        ],
+        "title": "MemoryRestore",
+        "description": "Write an earlier version of a memory back as its newest one."
       },
       "MemorySearchRequest": {
         "properties": {
@@ -21154,6 +21267,88 @@
         ],
         "title": "MemorySummaryRead",
         "description": "A memory as a list shows it: what it's called and its frontmatter, not its text.\n\nRead one memory for its value; this is for lists of many, where the text\nof every one would be most of what's sent."
+      },
+      "MemoryVersionRead": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "By",
+            "description": "Who wrote this version"
+          },
+          "at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "At",
+            "description": "When this version was written"
+          },
+          "state": {
+            "type": "string",
+            "title": "State",
+            "description": "``current`` for the memory as it is now; ``replaced`` for a version a later write replaced; ``deleted`` for the last version before it was removed. A client shows a state it doesn't know as it is."
+          },
+          "ended_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended By",
+            "description": "Who replaced or deleted it"
+          },
+          "ended_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended At",
+            "description": "When it was replaced or deleted"
+          },
+          "bytes": {
+            "type": "integer",
+            "title": "Bytes",
+            "description": "The size of its body"
+          },
+          "lines": {
+            "type": "integer",
+            "title": "Lines",
+            "description": "How many lines its body has"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version",
+          "state",
+          "bytes",
+          "lines"
+        ],
+        "title": "MemoryVersionRead",
+        "description": "One version of a memory, as its history lists it, without its text."
       },
       "MentionGroup": {
         "properties": {
@@ -22717,7 +22912,7 @@
           "kind": {
             "type": "string",
             "title": "Kind",
-            "description": "slim (a live socket), lease (an await/reply poll) or herdr (a pane only)"
+            "description": "lease (an await/reply poll) or herdr (a pane only)"
           },
           "last_seen": {
             "anyOf": [
@@ -22729,7 +22924,7 @@
               }
             ],
             "title": "Last Seen",
-            "description": "When a lease member last polled (ISO); none for a SLIM member"
+            "description": "When the member last polled or synced (ISO)"
           },
           "status": {
             "anyOf": [
@@ -23689,7 +23884,7 @@
             },
             "type": "object",
             "title": "Rows",
-            "description": "Row id to the ref keys it mentions. A row may mention several."
+            "description": "Row or message id (an origin) to the ref keys it mentions. One may mention several."
           },
           "refreshing": {
             "type": "boolean",
@@ -26069,14 +26264,8 @@
           },
           "kind": {
             "type": "string",
-            "enum": [
-              "image",
-              "pdf",
-              "text",
-              "audio",
-              "video"
-            ],
-            "title": "Kind"
+            "title": "Kind",
+            "description": "What the file is: image, pdf, text, audio, video, archive, document or model. More may be added; show a kind you don't know as a plain file."
           },
           "content_type": {
             "type": "string",
@@ -26270,7 +26459,7 @@
             },
             "type": "array",
             "title": "Origins",
-            "description": "Board row ids whose text mentions this ref (plan:<id>, memory:<key>)"
+            "description": "Where the room mentions this ref: board rows (plan:<id>, memory:<key>) and messages (message:<id>, the id the room's history read gives it)"
           }
         },
         "type": "object",

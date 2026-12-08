@@ -19,7 +19,7 @@ from typing import Any
 import pytest
 
 from app.services import message_format, wake_digest
-from app.services.persister import TranscriptRecord
+from app.services.persister import TranscriptRecord, read_id
 from app.services.status import watch
 from app.services.status.providers.github import changes, first
 from app.services.status.runtime import StatusRuntime
@@ -33,7 +33,7 @@ from app.services.status.types import (
 
 NOW = datetime(2026, 10, 10, 9, 0, tzinfo=UTC)
 ROOM = "shop"
-THREAD = "urn:ioc:mycelium:episode:shop:t1"
+THREAD = "urn:mycelium:episode:shop:t1"
 
 
 # ── what GitHub changes read as ──────────────────────────────────────────────
@@ -289,9 +289,9 @@ def test_a_link_said_in_the_rows_thread_counts(shop, monkeypatch):
         "work/refunds",
         "# Refunds\n\nNo link here.",
         created_by="hay",
-        extra_meta={"episode": "urn:ioc:mycelium:episode:shop:t2"},
+        extra_meta={"episode": "urn:mycelium:episode:shop:t2"},
     )
-    said = _record("builder", "PR is up: PR-7", "urn:ioc:mycelium:episode:shop:t2")
+    said = _record("builder", "PR is up: PR-7", "urn:mycelium:episode:shop:t2")
     log = SimpleNamespace(records=[said])
     monkeypatch.setattr(
         manager, "get", lambda room: SimpleNamespace(persister=SimpleNamespace(log=log))
@@ -300,9 +300,11 @@ def test_a_link_said_in_the_rows_thread_counts(shop, monkeypatch):
     from app.services.status import discovery
 
     found = {
-        str(d.ref): d.origins for d in discovery.discover(ROOM, StatusRuntime({"toy": Pulls()}))
+        str(d.ref): d.origins
+        for d in discovery.discover(ROOM, StatusRuntime({"toy": Pulls()}), NOW)
     }
-    assert found["toy:pull_request:PR-7"] == ("memory:work/refunds",)
+    # The row's, and the message's own: the answer can be shown on either.
+    assert found["toy:pull_request:PR-7"] == ("memory:work/refunds", f"message:{read_id(said)}")
 
 
 def test_a_link_written_as_code_in_the_thread_does_not_count(shop, monkeypatch):
@@ -316,12 +318,12 @@ def test_a_link_written_as_code_in_the_thread_does_not_count(shop, monkeypatch):
         "work/refunds",
         "# Refunds\n\nShipped in `see PR-3 here`",
         created_by="hay",
-        extra_meta={"episode": "urn:ioc:mycelium:episode:shop:t2"},
+        extra_meta={"episode": "urn:mycelium:episode:shop:t2"},
     )
     said = _record(
         "reviewer",
         "Rendered as `CI went red on PR-8 4m ago`\n\n```\nPR-9\n```\nPR is up: PR-7",
-        "urn:ioc:mycelium:episode:shop:t2",
+        "urn:mycelium:episode:shop:t2",
     )
     log = SimpleNamespace(records=[said])
     monkeypatch.setattr(
@@ -330,7 +332,7 @@ def test_a_link_written_as_code_in_the_thread_does_not_count(shop, monkeypatch):
 
     from app.services.status import discovery
 
-    found = {str(d.ref) for d in discovery.discover(ROOM, StatusRuntime({"toy": Pulls()}))}
+    found = {str(d.ref) for d in discovery.discover(ROOM, StatusRuntime({"toy": Pulls()}), NOW)}
     # Prose in the thread counts; code in it doesn't. The row's own text is
     # read whole, code and all.
     assert "toy:pull_request:PR-7" in found
@@ -350,7 +352,7 @@ def _record(sender: str, text: str, episode: str, minutes_ago: int = 1) -> Trans
         subkind=None,
         content={
             "content": text,
-            "l9": {
+            "envelope": {
                 "header": {"kind": "exchange", "message": {"episode": episode}},
                 "payload": {"type": "message"},
             },
@@ -363,7 +365,7 @@ def _upstream(
     key: str, title: str, change: str, minutes_ago: int, **extra: str
 ) -> TranscriptRecord:
     record = _record("system", "", message_format.live_episode_urn(ROOM), minutes_ago)
-    record.content["l9"]["payload"] = {
+    record.content["envelope"]["payload"] = {
         "type": message_format.NOTICE_PAYLOAD_TYPE,
         "data": {"subkind": "upstream", "key": key, "title": title, "change": change,
                  "ref": "acme/shop#12", **extra},
@@ -415,3 +417,79 @@ def test_a_room_deleted_before_it_is_read_is_not_made_again(shop):
     shutil.rmtree(room_path(ROOM))
     assert discovery.discover(ROOM, StatusRuntime(providers={"toy": Pulls()})) == []
     assert not room_exists(ROOM)
+
+
+# ── links said in the channel ────────────────────────────────────────────────
+
+CHANNEL = message_format.live_episode_urn(ROOM)
+
+
+def _said(monkeypatch: pytest.MonkeyPatch, *records: TranscriptRecord) -> None:
+    """The room's transcript, as discovery reads it from the live channel."""
+    from types import SimpleNamespace
+
+    from app.services.room_channels import manager
+
+    log = SimpleNamespace(records=list(records))
+    monkeypatch.setattr(
+        manager, "get", lambda room: SimpleNamespace(persister=SimpleNamespace(log=log))
+    )
+
+
+def _found(now: datetime = NOW) -> dict[str, tuple[str, ...]]:
+    from app.services.status import discovery
+
+    runtime = StatusRuntime({"toy": Pulls()})
+    return {str(d.ref): d.origins for d in discovery.discover(ROOM, runtime, now)}
+
+
+def test_a_link_said_in_the_channel_is_followed_from_its_message(shop, monkeypatch):
+    said = _record("julia", "Can someone look at PR-5 today", CHANNEL)
+    code = _record("julia", "Shown as `PR-6` in the docs", CHANNEL, minutes_ago=2)
+    _said(monkeypatch, code, said)
+    found = _found()
+    assert found["toy:pull_request:PR-5"] == (f"message:{read_id(said)}",)
+    assert "toy:pull_request:PR-6" not in found
+
+
+def test_a_message_in_a_thread_no_row_carries_is_its_own_origin(shop, monkeypatch):
+    said = _record("builder", "PR is up: PR-5", "urn:mycelium:episode:shop:loose")
+    _said(monkeypatch, said)
+    assert _found()["toy:pull_request:PR-5"] == (f"message:{read_id(said)}",)
+
+
+def test_only_the_recent_window_of_the_room_is_read(shop, monkeypatch):
+    old = _record("julia", "Back then: PR-5", CHANNEL, minutes_ago=60 * 24 * 40)
+    recent = _record("julia", "Now: PR-6", CHANNEL, minutes_ago=5)
+    _said(monkeypatch, old, recent)
+    found = _found()
+    assert "toy:pull_request:PR-5" not in found
+    assert "toy:pull_request:PR-6" in found
+
+
+def test_a_change_to_a_link_only_the_channel_mentions_is_told_in_the_channel(shop, monkeypatch):
+    _said(monkeypatch, _record("julia", "Can someone look at PR-5 today", CHANNEL))
+    pulls = Pulls()
+    assert _sweep(pulls) == []
+
+    pulls.answers["PR-5"] = _pr(ci="FAILURE", title="Faster refunds")
+    assert _sweep(pulls) == [(ROOM, "PR-5", "ci_failed")]
+    (notice,) = shop
+    assert notice["subkind"] == "upstream"
+    assert notice["change"] == "ci_failed"
+    assert notice["key"] == "PR-5"
+    assert notice["title"] == "Faster refunds"
+    assert "episode" not in notice
+    assert notice["url"] == "https://toy.example/PR-5"
+
+
+def test_a_link_on_a_row_and_in_the_channel_is_told_once_on_the_row(shop, monkeypatch):
+    _said(monkeypatch, _record("julia", "PR-1 is the one to watch", CHANNEL))
+    pulls = Pulls()
+    _sweep(pulls)
+
+    pulls.answers["PR-1"] = _pr(ci="FAILURE")
+    assert _sweep(pulls) == [(ROOM, "work/apple-pay", "ci_failed")]
+    (notice,) = shop
+    assert notice["key"] == "work/apple-pay"
+    assert notice["episode"] == THREAD

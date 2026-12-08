@@ -12,6 +12,7 @@ import { useRoomMemories, useRoomRevalidate } from "@/lib/room-data";
 import { isLiveEpisode } from "@/lib/threads";
 import { EmptyState } from "@/components/empty-state";
 import { MemoryDetail } from "@/components/memory-detail";
+import { ToolButton } from "@/components/ui/tool-button";
 import { MemoryEditor } from "@/components/memory-editor";
 import { JumpToLatest } from "@/components/jump-to-latest";
 import { useConversationFollow } from "@/components/messages/use-follow-latest";
@@ -21,7 +22,6 @@ import { memoryTitle } from "@/lib/memory-preview";
 import { useCurrentUser } from "@/components/current-user";
 import { useUnsavedGuard } from "@/components/unsaved-changes";
 import { memoryEditPending, onMemoryEditRequest, takeMemoryEdit } from "@/lib/memory-edit-request";
-import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip } from "@/components/ui/tooltip";
 
@@ -148,28 +148,21 @@ export function MemoryView({
   // A board task leads with its title, where it stands, and what to do with it.
   const isTask = memory.key.startsWith("work/");
 
-  // At the end of the memory's header, the same quiet button as its view
-  // toggle.
+  // At the end of the memory's header, in the same icon style as the rest of
+  // its toolbar.
   const actions = readOnly ? (
     <Tooltip content={readOnly}>
-      <span className="inline-flex items-center gap-1 text-micro text-muted-foreground" aria-label={readOnly}>
+      <span className="grid size-6 place-items-center text-faint" aria-label={readOnly}>
         <Lock className="size-3.5" />
-        <span className="hidden @2xl:inline">Can&apos;t be edited</span>
       </span>
     </Tooltip>
   ) : (
-    <Tooltip content={editing ? "Back to the rendered memory" : "Edit this memory"}>
-      <Button
-        variant="ghost"
-        size="xs"
-        className="gap-1"
-        aria-label={editing ? "View" : "Edit"}
-        onClick={() => (editing ? guard(() => setEditing(false)) : setEditing(true))}
-      >
-        {editing ? <Eye className="size-3.5" /> : <Pencil className="size-3.5" />}
-        <span className="hidden @2xl:inline">{editing ? "View" : "Edit"}</span>
-      </Button>
-    </Tooltip>
+    <ToolButton
+      label={editing ? "View" : "Edit"}
+      onClick={() => (editing ? guard(() => setEditing(false)) : setEditing(true))}
+    >
+      {editing ? <Eye className="size-3.5" /> : <Pencil className="size-3.5" />}
+    </ToolButton>
   );
 
   return (

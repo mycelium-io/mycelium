@@ -6,9 +6,9 @@
 /**
  * The Widgets card at the foot of the rooms sidebar: the person's own widgets,
  * from `[statusline]` in this computer's config file, as the desktop app last
- * ran them (`lib/widgets.ts`). One tile each, two to a line: its icon, label
- * and dot along the top, its value under them as inline markdown in its color,
- * and a bar when it has a meter. A long value takes a whole line. What a run
+ * ran them (`lib/widgets.ts`). One tile each, a whole line wide: its icon,
+ * label and dot along the top, its value under them as inline markdown in its
+ * color, and a bar when it has a meter. What a run
  * printed as JSON is drawn over the config's fields. One that failed or hung
  * shows that dot instead and says so; hovering any tile says the command, the
  * widget's own tooltip, when it ran, and how it failed. There's no heading:
@@ -24,7 +24,7 @@ import { Tooltip } from "@/components/ui/tooltip";
 import { InlineMarkdown } from "@/components/inline-markdown";
 import { WidgetIcon } from "@/components/widget-icon";
 import { relativeTime, useNow } from "@/lib/relative-time";
-import { keptRunning, lookOf, useWidgets, widgetState, type Widget, type WidgetColor } from "@/lib/widgets";
+import { groupsOf, keptRunning, lookOf, useWidgets, widgetState, type Widget, type WidgetColor } from "@/lib/widgets";
 import { cn } from "@/lib/utils";
 
 export const WIDGETS_SETTINGS = settingHref("widgets");
@@ -156,10 +156,6 @@ export function WidgetValue({ widget, className }: { widget: Widget; className?:
   );
 }
 
-/** A value this long or longer gets the card's whole width rather than half,
- *  so a sentence wraps to a second line instead of being cut at once. */
-const WIDE_AT = 10;
-
 /** One widget, as a tile: its label above, its value below it at full size,
  *  and its bar under that. The value wraps to two lines before it's cut. The
  *  tile's one dot sits in its corner: a failed or hung run's, else its own.
@@ -171,9 +167,8 @@ function WidgetTile({ widget }: { widget: Widget }) {
   const tone = failed ? (state.kind === "hung" ? "warn" : "bad") : look.state;
   const failure = state.kind === "hung" ? "Hung" : state.kind === "stopped" ? (state.reason ?? "Stopped") : "Failed";
   const color = look.color ? WIDGET_COLOR[look.color] : null;
-  const wide = state.kind === "value" && state.value.replace(/[*`_]/g, "").length >= WIDE_AT;
   return (
-    <li className={cn("min-w-0", wide && "col-span-2")}>
+    <li className="min-w-0">
       <Tooltip side="right" content={<RunDetail widget={widget} />}>
         <Link
           href={WIDGETS_SETTINGS}
@@ -204,13 +199,19 @@ export function WidgetsCard() {
   const data = useWidgets();
   if (!data || data.widgets.length === 0) return null;
   return (
-    // Only the tiles, with no heading: a line above them sets them off from the rooms.
-    <div className="flex-shrink-0 border-t border-border pt-2">
-      <ul aria-label="Widgets" className="grid grid-cols-2 gap-1.5 px-2 pb-2">
-        {data.widgets.map((w, i) => (
-          <WidgetTile key={`${i}-${w.label}`} widget={w} />
-        ))}
-      </ul>
+    // A line above sets the card off from the rooms. Ungrouped widgets have no
+    // heading; each group has its name over its tiles.
+    <div className="flex flex-shrink-0 flex-col gap-2.5 border-t border-border px-2 pt-2 pb-2">
+      {groupsOf(data.widgets).map((g) => (
+        <section key={g.name ?? ""} aria-label={g.name ?? "Widgets"} className="flex flex-col gap-1">
+          {g.name && <h3 className="truncate px-0.5 text-micro font-medium text-muted-foreground">{g.name}</h3>}
+          <ul className="flex flex-col gap-1.5">
+            {g.widgets.map(({ widget, n }) => (
+              <WidgetTile key={`${n}-${widget.label}`} widget={widget} />
+            ))}
+          </ul>
+        </section>
+      ))}
     </div>
   );
 }

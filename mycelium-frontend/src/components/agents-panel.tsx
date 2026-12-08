@@ -21,8 +21,8 @@ import {
 import {
   ContextMenu,
   ContextMenuContent,
+  ContextMenuGroups,
   ContextMenuItem,
-  ContextMenuSeparator,
   ContextMenuTrigger,
 } from "@/components/ui/context-menu";
 import { copyText } from "@/lib/clipboard";
@@ -41,6 +41,7 @@ import {
 import { floorLabel } from "@/lib/floors";
 import { useRoom, useRoomRoster, useRoomSubagents, useScheduledHandles } from "@/lib/room-data";
 import { cn } from "@/lib/utils";
+import { formatDate } from "@/lib/date-format";
 import { runnerName, useRunners } from "@/lib/runners";
 import { AddMemberDialog, type MemberKind } from "@/components/add-member-dialog";
 import { UnregisterAgentDialog, type UnregisterTarget } from "@/components/unregister-agent-dialog";
@@ -87,7 +88,7 @@ function MemberMenu({
   paused = false,
   onUnregister,
   onRemove,
-  removeLabel = "Remove from room",
+  removeHint,
   children,
 }: {
   handle: string;
@@ -107,8 +108,8 @@ function MemberMenu({
   onUnregister?: () => void;
   /** People only: takes them out of the room until they join again. */
   onRemove?: () => void;
-  /** What the remove item says: in a shared room, posting rejoins them. */
-  removeLabel?: string;
+  /** Said on hover over Remove: in a shared room, posting rejoins them. */
+  removeHint?: string;
   children: React.ReactNode;
 }) {
   return (
@@ -117,59 +118,66 @@ function MemberMenu({
         <div className="contents">{children}</div>
       </ContextMenuTrigger>
       <ContextMenuContent>
-        {agent && onOpenMemory && (
-          <ContextMenuItem icon={FileText} onClick={() => onOpenMemory(`agents/${handle}`)}>
-            Open profile
-          </ContextMenuItem>
-        )}
-        {agent && onWatch && (
-          <ContextMenuItem icon={SquareTerminal} onClick={onWatch}>
-            Watch terminal
-          </ContextMenuItem>
-        )}
-        <ContextMenuItem icon={AtSign} onClick={() => void copyText(`@${handle}`)}>
-          Copy @{handle}
-        </ContextMenuItem>
-        {agent && onRename && (
-          <ContextMenuItem icon={Pencil} onClick={onRename}>
-            Rename…
-          </ContextMenuItem>
-        )}
-        {agent && onControl && (
-          <>
-            <ContextMenuSeparator />
-            {paused ? (
-              <ContextMenuItem icon={Play} onClick={() => onControl("resume")}>
-                Resume
-              </ContextMenuItem>
-            ) : (
-              <ContextMenuItem icon={Pause} onClick={() => onControl("pause")}>
-                Pause
-              </ContextMenuItem>
-            )}
-            {canStop && (
-              <ContextMenuItem icon={Square} onClick={() => onControl("stop")}>
-                Stop…
-              </ContextMenuItem>
-            )}
-          </>
-        )}
-        {agent && onUnregister && (
-          <>
-            <ContextMenuSeparator />
-            <ContextMenuItem icon={UserMinus} destructive onClick={onUnregister}>
-              Unregister…
+        <ContextMenuGroups
+          open={
+            <>
+              {agent && onOpenMemory && (
+                <ContextMenuItem icon={FileText} onClick={() => onOpenMemory(`agents/${handle}`)}>
+                  Open profile
+                </ContextMenuItem>
+              )}
+              {agent && onWatch && (
+                <ContextMenuItem icon={SquareTerminal} onClick={onWatch}>
+                  Watch terminal
+                </ContextMenuItem>
+              )}
+            </>
+          }
+          copy={
+            <ContextMenuItem icon={AtSign} onClick={() => void copyText(`@${handle}`)}>
+              Copy @{handle}
             </ContextMenuItem>
-          </>
-        )}
-        {!agent && onRemove && (
-          <>
-            <ContextMenuSeparator />
-            <ContextMenuItem icon={UserMinus} destructive onClick={onRemove}>
-              {removeLabel}
-            </ContextMenuItem>
-          </>
-        )}
+          }
+          change={
+            <>
+              {agent && onRename && (
+                <ContextMenuItem icon={Pencil} onClick={onRename}>
+                  Rename…
+                </ContextMenuItem>
+              )}
+              {agent &&
+                onControl &&
+                (paused ? (
+                  <ContextMenuItem icon={Play} onClick={() => onControl("resume")}>
+                    Resume
+                  </ContextMenuItem>
+                ) : (
+                  <ContextMenuItem icon={Pause} onClick={() => onControl("pause")}>
+                    Pause
+                  </ContextMenuItem>
+                ))}
+              {agent && onControl && canStop && (
+                <ContextMenuItem icon={Square} onClick={() => onControl("stop")}>
+                  Stop…
+                </ContextMenuItem>
+              )}
+            </>
+          }
+          remove={
+            <>
+              {agent && onUnregister && (
+                <ContextMenuItem icon={UserMinus} destructive onClick={onUnregister}>
+                  Unregister…
+                </ContextMenuItem>
+              )}
+              {!agent && onRemove && (
+                <ContextMenuItem icon={UserMinus} destructive hint={removeHint} onClick={onRemove}>
+                  Remove from room
+                </ContextMenuItem>
+              )}
+            </>
+          }
+        />
       </ContextMenuContent>
     </ContextMenu>
   );
@@ -225,8 +233,8 @@ export function AgentsPanel({
 
   // Who's here, shared with the composer's `@` popover: agents from the room's
   // manifests, people from the hub's record of who joined, others who hold a
-  // task or are present, and a presence entry for whoever holds a SLIM socket
-  // or an `await` lease.
+  // task or are present, and a presence entry for whoever holds an `await`
+  // lease or a herdr pane.
   const { agents, people, others: listed, presence, floors, subscriptions, paused, loading, refresh } =
     useRoomRoster(roomName);
   // An agent's subagents, from the hub's record: the running ones under their
@@ -430,9 +438,7 @@ export function AgentsPanel({
                   handle={p.handle}
                   agent={false}
                   onRemove={() => removePerson(p.handle)}
-                  removeLabel={
-                    room?.is_public === false ? "Remove from room" : "Remove (they rejoin if they post)"
-                  }
+                  removeHint={room?.is_public === false ? undefined : "They rejoin if they post here."}
                 >
                   <PersonRow
                     person={p}
@@ -650,11 +656,9 @@ function PersonRow({
     ? floorLabel(p.handle, floor)
     : memberPresence && isHerdr(memberPresence)
       ? (memberPresence.status ?? "alive")
-      : memberPresence?.kind === "slim"
-        ? "live"
-        : memberPresence?.kind === "lease"
-          ? "awaiting"
-          : null;
+      : memberPresence?.kind === "lease"
+        ? "awaiting"
+        : null;
   return (
     <AgentCardHover handle={p.handle} side="left">
       <div
@@ -696,7 +700,6 @@ function rowMeta(
   // An agent that can't reply needs a person, whatever else it's doing; its card says why.
   if (presence?.can_reply === false) return "can't reply";
   if (presence && isHerdr(presence)) return presence.status === "blocked" ? "waiting for input" : (presence.status ?? "alive");
-  if (presence?.kind === "slim") return "live";
   if (presence?.kind === "lease") return "awaiting";
   if (machine) return `on ${machine}`;
   return null;
@@ -704,6 +707,27 @@ function rowMeta(
 
 /** How soon after a row's menu opens a click is taken as part of the same right-click. */
 const MENU_CLICK_MS = 500;
+
+/** What the eye on an agent's row means, then each thing it subscribed to,
+ *  with the day it ends when it was given one. */
+export function SubscriptionsTip({ handle, subscriptions }: { handle: string; subscriptions: RoomSubscription[] }) {
+  return (
+    <span className="block whitespace-normal">
+      <span className="block text-muted-foreground">@{handle} is woken when any of these happen:</span>
+      {subscriptions.map((s) => (
+        <span key={s.id} className="block">
+          {s.describe}
+          {s.until && (
+            <span className="text-muted-foreground">
+              {" "}
+              until {formatDate(new Date(s.until), { month: "short", day: "numeric" })}
+            </span>
+          )}
+        </span>
+      ))}
+    </span>
+  );
+}
 
 /**
  * One agent, one line. The dense roster reads as a scannable column of handles,
@@ -787,10 +811,13 @@ export function AgentRow({
             />
           )}
           {/* Subscribed to something: woken when it happens, without being
-              asked. What it subscribed to is in the icon's tooltip. */}
+              asked. What it subscribed to is in the icon's tooltip, and the
+              member's card stays shut while the pointer is on it
+              (`data-own-tooltip`), so the two don't open together. */}
           {subscriptions?.length ? (
-            <Tooltip content={subscriptions.map((s) => s.describe).join("\n")} className="whitespace-pre-line">
+            <Tooltip content={<SubscriptionsTip handle={a.handle} subscriptions={subscriptions} />} className="max-w-72">
               <Eye
+                data-own-tooltip
                 aria-label={`subscribed to ${subscriptions.length} thing${subscriptions.length === 1 ? "" : "s"}`}
                 className="size-3 shrink-0 text-faint"
                 strokeWidth={2}

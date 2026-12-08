@@ -15,7 +15,7 @@ import {
   type IDockviewPanelHeaderProps,
   type IDockviewPanelProps,
 } from "dockview-react";
-import { ChevronDown, Copy, FileText, Link2, MessageSquare, X } from "lucide-react";
+import { ChevronDown, FileText, MessageSquare, X } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -27,17 +27,17 @@ import { RoomBoard } from "@/components/board/room-board";
 import { RoomSchedules } from "@/components/schedules/room-schedules";
 import { RoomStream } from "@/components/stream/room-stream";
 import { RoomFiles } from "@/components/files/room-files";
+import { RoomLinks } from "@/components/links/room-links";
 import { RoomChatBox } from "@/components/room-chat-box";
 import { MemoryView, type GuardHandle } from "@/components/memory-view";
 import { ThreadView } from "@/components/thread-view";
+import { MemoryMenu } from "@/components/menus/memory-menu";
 import {
   ContextMenu,
   ContextMenuContent,
   ContextMenuItem,
-  ContextMenuSeparator,
   ContextMenuTrigger,
 } from "@/components/ui/context-menu";
-import { copyText } from "@/lib/clipboard";
 import { clearOnScreen, setOnScreen } from "@/lib/on-screen";
 import { useRoomThreads } from "@/lib/room-data";
 import { threadShortId } from "@/lib/threads";
@@ -128,6 +128,7 @@ const FIND_LABELS: Record<Exclude<View, "channel">, string> = {
   stream: "Find in the stream",
   board: "Find on the board",
   files: "Find in the files",
+  links: "Find in the links",
   schedules: "Find in the schedules",
 };
 
@@ -149,6 +150,8 @@ function OtherView({ view }: { view: Exclude<View, "channel"> }) {
           onOpenMessage={d.onOpenMessage}
           onOpenMemory={d.onOpenMemory}
         />
+      ) : view === "links" ? (
+        <RoomLinks roomName={d.roomName} onOpenThread={d.onOpenThread} onOpenMessage={d.onOpenMessage} />
       ) : view === "board" ? (
         <div className="h-full min-h-0">
           <RoomBoard roomName={d.roomName} onOpenThread={d.onOpenThread} onOpenMessage={d.onOpenMessage} />
@@ -300,9 +303,22 @@ function DockTab({ api, containerApi }: IDockviewPanelHeaderProps) {
 
   const others = () => api.group.panels.filter(p => p.id !== api.id && isClosable(p.id)).map(p => p.id);
 
-  return (
-    <ContextMenu>
-      <ContextMenuTrigger>
+  // What every tab's menu starts with.
+  const tabItems = (
+    <>
+      <ContextMenuItem icon={X} onClick={close}>
+        Close
+      </ContextMenuItem>
+      <ContextMenuItem disabled={others().length === 0} onClick={() => others().forEach(d.requestClose)}>
+        Close others
+      </ContextMenuItem>
+      <ContextMenuItem onClick={() => splitRight(containerApi, api.id)} disabled={api.group.panels.length < 2}>
+        Split right
+      </ContextMenuItem>
+    </>
+  );
+
+  const tab = (
         <div
           role="tab"
           aria-selected={shown}
@@ -336,29 +352,20 @@ function DockTab({ api, containerApi }: IDockviewPanelHeaderProps) {
             <X className="size-3" />
           </button>
         </div>
-      </ContextMenuTrigger>
-      <ContextMenuContent>
-        <ContextMenuItem icon={X} onClick={close}>
-          Close
-        </ContextMenuItem>
-        <ContextMenuItem disabled={others().length === 0} onClick={() => others().forEach(d.requestClose)}>
-          Close others
-        </ContextMenuItem>
-        <ContextMenuItem onClick={() => splitRight(containerApi, api.id)} disabled={api.group.panels.length < 2}>
-          Split right
-        </ContextMenuItem>
-        {parsed?.kind === "memory" && (
-          <>
-            <ContextMenuSeparator />
-            <ContextMenuItem icon={Copy} onClick={() => void copyText(parsed.key)}>
-              Copy key
-            </ContextMenuItem>
-            <ContextMenuItem icon={Link2} onClick={() => void copyText(`[[${parsed.key}]]`)}>
-              Copy as [[link]]
-            </ContextMenuItem>
-          </>
-        )}
-      </ContextMenuContent>
+  );
+
+  // A memory's tab has the memory's own menu, under the tab's.
+  if (parsed?.kind === "memory") {
+    return (
+      <MemoryMenu room={d.roomName} memoryKey={parsed.key} before={tabItems}>
+        {tab}
+      </MemoryMenu>
+    );
+  }
+  return (
+    <ContextMenu>
+      <ContextMenuTrigger>{tab}</ContextMenuTrigger>
+      <ContextMenuContent>{tabItems}</ContextMenuContent>
     </ContextMenu>
   );
 }

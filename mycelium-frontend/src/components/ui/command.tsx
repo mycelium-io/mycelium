@@ -20,13 +20,18 @@ import { cn } from "@/lib/utils";
  *  Radix dialog it pulls in, which this app doesn't otherwise use — stays out.
  *
  *  cmdk writes `data-selected="false"` on unselected items, so selected styling
- *  must test for the value, never the attribute's presence. */
+ *  must test for the value, never the attribute's presence.
+ *
+ *  The root sizes to what it holds, never to a percentage of its box: in a
+ *  modal `<dialog>` that is as tall as its content, the system WebKit the
+ *  desktop app renders with resolves `height: 100%` to nothing, and the
+ *  palette showed only its footer. */
 
 function Command({ className, ...props }: React.ComponentProps<typeof CommandPrimitive>) {
   return (
     <CommandPrimitive
       data-slot="command"
-      className={cn("flex size-full flex-col overflow-hidden text-text", className)}
+      className={cn("flex w-full flex-col overflow-hidden text-text", className)}
       {...props}
     />
   );

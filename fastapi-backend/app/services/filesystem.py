@@ -33,6 +33,8 @@ from typing import Any
 
 import yaml
 
+from app.services import memory_history
+
 logger = logging.getLogger(__name__)
 
 # Room metadata sidecar. Rooms are folders; this file holds room attributes
@@ -381,9 +383,27 @@ def write_memory_file(
     updated_at: datetime | None = None,
     extra_meta: dict[str, Any] | None = None,
 ) -> Path:
-    """Write a memory as a markdown file. Creates parent directories as needed."""
+    """Write a memory as a markdown file. Creates parent directories as needed.
+
+    The version it replaces is retained in the folder's history first
+    (``memory_history``), unless this write changes neither its text nor its
+    version (a lease re-dated, say).
+    """
     file_path = contained(base_dir, _sanitize_filename(key))
     file_path.parent.mkdir(parents=True, exist_ok=True)
+    if file_path.exists():
+        old_text = file_path.read_text(encoding="utf-8")
+        old_meta, old_body = parse_memory(old_text)
+        if old_body != content.strip() or old_meta.get("version") != version:
+            memory_history.record(
+                base_dir,
+                key,
+                meta=old_meta,
+                body=old_body,
+                text=old_text,
+                event=memory_history.REPLACED,
+                replaced_by=updated_by or created_by,
+            )
 
     text = serialize_memory(
         content,
@@ -413,13 +433,25 @@ def read_memory_file(base_dir: Path, key: str) -> tuple[dict[str, Any], str] | N
     return parse_memory_file(file_path)
 
 
-def delete_memory_file(base_dir: Path, key: str) -> bool:
-    """Delete a memory file by key. Returns True if the file existed."""
+def delete_memory_file(base_dir: Path, key: str, *, by: str | None = None) -> bool:
+    """Delete a memory file by key, retaining its last version in the folder's
+    history so it can be restored. Returns True if the file existed."""
     try:
         file_path = contained(base_dir, _sanitize_filename(key))
     except UnsafePathError:
         return False
     if file_path.exists():
+        old_text = file_path.read_text(encoding="utf-8")
+        old_meta, old_body = parse_memory(old_text)
+        memory_history.record(
+            base_dir,
+            key,
+            meta=old_meta,
+            body=old_body,
+            text=old_text,
+            event=memory_history.DELETED,
+            replaced_by=by,
+        )
         file_path.unlink()
         note_change(base_dir)
         # Clean up empty parent directories

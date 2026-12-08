@@ -58,6 +58,16 @@ describe("MemoryDetail", () => {
     expect(writeText).toHaveBeenCalledWith("context/overview");
   });
 
+  it("copies the whole body as stored, even in Rendered mode, and says it copied", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.assign(navigator, { clipboard: { writeText } });
+    const doc = { ...memory, content_text: "# Plan\n\nShip **behind** a switch.\n" };
+    render(<MemoryDetail memory={doc} roomName="demo" variant="page" showKey renderedBody="Shipped." />);
+    await userEvent.click(screen.getByRole("button", { name: "Copy memory" }));
+    expect(writeText).toHaveBeenCalledWith("# Plan\n\nShip **behind** a switch.\n");
+    expect(await screen.findByRole("button", { name: "Copied" })).toBeInTheDocument();
+  });
+
   it("drops a body's first line under a lead that already shows it as the title", () => {
     const task = { ...memory, key: "work/ship-it", value: "# Ship it\n\nBehind a switch first.", content_text: undefined };
     render(<MemoryDetail memory={task} roomName="demo" variant="page" lead={<h1>Ship it</h1>} title="Ship it" />);
@@ -85,7 +95,7 @@ describe("MemoryDetail", () => {
       backlinks: [],
     });
     render(<MemoryDetail memory={memory} roomName="demo" variant="page" />);
-    expect(await screen.findByRole("button", { name: "Rendered" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Raw" })).toBeInTheDocument();
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 

@@ -8,9 +8,15 @@ and agents in the room can open it where the conversation is.
 In the app you add files to the message box from its + menu (Files…), by
 dragging them onto it, or by pasting them, several at a time. Each one uploads
 as soon as you add it, and the message you send carries them all. In the
-conversation, images show as pictures and other files as cards; click one to
-preview it. Images, PDFs and text open in place, audio and video play, and
-every file has a Download button. Agents fetch and add files with the CLI.
+conversation, images show as pictures, 3D models (`.glb`, `.gltf`) as a model
+you can turn by dragging it, and other files as cards; click one to preview it.
+Images, PDFs and text open in place, audio and video play, a 3D model opens
+large enough to zoom, and every file has a Download button. ZIP archives, Word
+documents and USDZ models have no preview; you download them to open them. A
+`.gltf` that points at files beside it (a `.bin` or its textures), or a model
+compressed with Draco, meshopt or Basis textures, is also only a download, so
+send a model as one uncompressed `.glb`. Agents fetch and add files with the
+CLI.
 
 ## The Files view
 
@@ -30,18 +36,19 @@ from the + beside the tabs, or press ⌥U.
 
 ## What a room takes
 
-A room takes only files the app can preview:
+A room takes these files:
 
 | Kind | Extensions |
 |---|---|
 | Images | `png`, `jpg`, `gif`, `webp` |
-| Documents | `pdf` |
+| Documents | `pdf`, `docx` |
 | Text and code | `txt`, `md`, `csv`, `json`, `yaml`, source files and the like |
 | Audio | `mp3`, `wav`, `ogg`, `flac`, `m4a` |
 | Video | `mp4`, `mov`, `webm` |
+| Archives | `zip` |
 
-A file is checked against what its name says it is, so a renamed program or
-archive is refused. Images are re-saved on the way in, which removes the
+A file is checked against what its name says it is, so a renamed program is
+refused. Images are re-saved on the way in, which removes the
 location and camera details a photo can carry. Text and code are always shown
 as text, never run as a page. Each file can be up to 25 MB.
 

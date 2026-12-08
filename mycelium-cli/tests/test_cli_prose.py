@@ -115,12 +115,11 @@ _REAL = tree()
         (
             'mycelium room search "frm:avery"',
             "mycelium room search query: frm:avery: no field 'frm' (fields: from, to, "
-            "mentions, task, in, type, kind, status, stance, step, is, has, day, thread)",
+            "mentions, task, ref, in, type, kind, status, stance, step, is, has, day, thread)",
         ),
         (
             "mycelium room search has:links",
-            "mycelium room search query: has:links: has is one of "
-            "mention, link, memory, code, scores",
+            "mycelium room search query: has:links: has is one of mention, link, ref, memory, code",
         ),
         (
             "mycelium room search apple --stance maybe",

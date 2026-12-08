@@ -27,6 +27,7 @@ vi.mock("@/lib/api", () => ({
   fetchUsers: vi.fn().mockResolvedValue([]),
   fetchWireHistory: vi.fn().mockResolvedValue([]),
   fetchVerifierFlags: vi.fn().mockResolvedValue([]),
+  fetchRoomStatus: vi.fn().mockResolvedValue({ refs: [], rows: {} }),
   fetchMemorySummaries: vi.fn().mockResolvedValue([]),
   fetchRoomAgents: vi.fn().mockResolvedValue([]),
   fetchRoomSettings: vi.fn().mockResolvedValue([]),
@@ -39,7 +40,7 @@ vi.mock("@/lib/report-to-app", () => ({ reportToApp: (line: string) => reported(
 import { fetchMessages, sendRoomMessage } from "@/lib/api";
 import { EventStream } from "@/components/event-stream";
 
-const LIVE = "urn:ioc:mycelium:episode:sprint:live";
+const LIVE = "urn:mycelium:episode:sprint:live";
 
 function at(minute: number): string {
   return new Date(Date.UTC(2026, 7, 20, 9, minute)).toISOString();
@@ -56,7 +57,7 @@ function live(readId: string, text: string, stamp: string, sender = "julia") {
   return {
     id: `frame-${readId}`,
     read_id: readId,
-    message_type: "l9_exchange",
+    message_type: "envelope_exchange",
     sender_handle: sender,
     content: JSON.stringify({ content: text }),
     created_at: stamp.replace("Z", "+00:00"),

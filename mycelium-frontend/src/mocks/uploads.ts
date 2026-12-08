@@ -23,6 +23,11 @@ const KINDS: Record<string, [UploadKind, string]> = {
   m4a: ["audio", "audio/mp4"],
   mp4: ["video", "video/mp4"],
   webm: ["video", "video/webm"],
+  zip: ["archive", "application/zip"],
+  docx: ["document", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"],
+  glb: ["model", "model/gltf-binary"],
+  gltf: ["model", "model/gltf+json"],
+  usdz: ["model", "model/vnd.usdz+zip"],
 };
 const TEXT = "txt md markdown csv tsv json yaml yml toml log py ts tsx js go rs sh sql css html".split(" ");
 for (const ext of TEXT) KINDS[ext] = ["text", "text/plain; charset=utf-8"];
@@ -156,7 +161,7 @@ export async function handleUploads(
     const who = String(form.get("created_by") ?? "user");
     if (!(file instanceof File)) return json({ detail: "file is required" }, 422);
     if (!KINDS[extensionOf(file.name)])
-      return json({ detail: `${file.name}: .${extensionOf(file.name)} files can't be previewed, so they can't be uploaded` }, 415);
+      return json({ detail: `${file.name}: .${extensionOf(file.name)} files can't be uploaded` }, 415);
     if (file.size > MAX_BYTES) return json({ detail: `${file.name} is larger than 25.0 MB` }, 413);
     return json(addUpload(room, fx, file.name, await file.arrayBuffer(), who), 201);
   }

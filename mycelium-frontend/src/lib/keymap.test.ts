@@ -87,9 +87,11 @@ describe("keymap", () => {
   });
 
   it("renders modifiers per platform", () => {
-    expect(formatChord("alt+c", true)).toBe("⌥C");
+    // A plus between the keys on every platform, and Enter spelled out.
+    expect(formatChord("alt+c", true)).toBe("⌥+C");
     expect(formatChord("alt+c", false)).toBe("Alt+C");
-    expect(formatChord("mod+k", true)).toBe("⌘K");
+    expect(formatChord("mod+k", true)).toBe("⌘+K");
+    expect(formatChord("mod+Enter", true)).toBe("⌘+Enter");
     expect(formatChord("Escape", false)).toBe("Esc");
     expect(chordKey("alt+1")).toBe("1");
   });
@@ -157,7 +159,7 @@ describe("eventToChord", () => {
     expect(chordFor("composer.mic")).toBe(mic);
     // A ⌘ chord, so it still fires while the message box has focus.
     expect(isCommandChord(mic)).toBe(true);
-    expect(formatChord(mic, true)).toBe("⌘⌥V");
+    expect(formatChord(mic, true)).toBe("⌘+⌥+V");
     expect(formatChord(mic, false)).toBe("Ctrl+Alt+V");
   });
 });

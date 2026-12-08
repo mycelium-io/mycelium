@@ -11,7 +11,7 @@
  * memories by what came from what.
  */
 
-import { Ban, Info, Lightbulb, Network, Vote, type LucideIcon } from "lucide-react";
+import { Ban, Info, Lightbulb, Network, type LucideIcon } from "lucide-react";
 import { openCount, type Knowledge, type KnowledgeKind } from "@/lib/knowledge";
 import { relativeTime, useNow } from "@/lib/relative-time";
 import { cn } from "@/lib/utils";
@@ -20,7 +20,6 @@ const ICON: Record<KnowledgeKind, { icon: LucideIcon; tone: string }> = {
   fact: { icon: Info, tone: "text-muted-foreground" },
   finding: { icon: Lightbulb, tone: "text-accent" },
   "dead-end": { icon: Ban, tone: "text-red" },
-  decision: { icon: Vote, tone: "text-green" },
 };
 
 export function TaskMemories({
@@ -71,6 +70,7 @@ export function KnowledgeRows({
   compact?: boolean;
 }) {
   const now = useNow();
+  const anyOpen = memories.some((m) => m.open);
   return (
     <ul>
       {memories.map((m) => {
@@ -92,11 +92,15 @@ export function KnowledgeRows({
               >
                 {m.title}
               </span>
-              {m.open && <span className="flex-shrink-0 text-micro text-accent">open</span>}
+              {/* Fixed columns, so the tags line up down the list: the "open"
+                  slot is kept on every row when any row is open. */}
+              {anyOpen && (
+                <span className="w-7 flex-shrink-0 text-micro text-accent">{m.open ? "open" : ""}</span>
+              )}
               <span
                 className={cn(
-                  "flex-shrink-0 truncate text-right text-micro text-faint",
-                  compact ? "max-w-20" : "w-24",
+                  "flex-shrink-0 truncate text-micro text-faint",
+                  compact ? "w-20" : "w-24 text-right",
                 )}
               >
                 {m.by}

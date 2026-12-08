@@ -148,7 +148,8 @@ def test_memory_set_file_value_round_trips(monkeypatch: pytest.MonkeyPatch, tmp_
         memory_cmd.app, ["set", "reference/spec", "--file", str(spec), "--room", "demo"]
     )
     assert result.exit_code == 0, result.output
-    assert captured[0].items[0].value == spec.read_text(encoding="utf-8")
+    # Verbatim but for the newline the file ends with, which isn't the memory's.
+    assert captured[0].items[0].value == spec.read_text(encoding="utf-8").rstrip("\n")
 
 
 def test_memory_set_file_dash_reads_stdin(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -161,7 +162,7 @@ def test_memory_set_file_dash_reads_stdin(monkeypatch: pytest.MonkeyPatch) -> No
     )
     assert result.exit_code == 0, result.output
     # context/ is a structured category, so the piped text lands in the value's text field
-    assert captured[0].items[0].value["text"] == "piped body\n"
+    assert captured[0].items[0].value["text"] == "piped body"
 
 
 def test_memory_set_writes_a_nested_context_key(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -250,7 +251,7 @@ def test_memory_set_takes_a_multiline_body(monkeypatch: pytest.MonkeyPatch) -> N
         memory_cmd.app, ["set", "reference/notes", "--body", body, "--room", "demo"]
     )
     assert result.exit_code == 0, result.output
-    assert captured[0].items[0].value == body
+    assert captured[0].items[0].value == body.rstrip("\n")
 
 
 def test_memory_set_missing_file_errors(tmp_path: Path) -> None:
@@ -307,7 +308,7 @@ def test_memory_get_names_the_thread_and_the_verb_that_reaches_it(
         _memory_read(
             "context/api-shape",
             "the v1 routes",
-            episode="urn:ioc:mycelium:episode:demo:c0ffee42",
+            episode="urn:mycelium:episode:demo:c0ffee42",
         ),
     )
 

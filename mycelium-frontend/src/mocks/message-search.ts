@@ -12,6 +12,7 @@
  */
 
 import type { MockMessage, RoomFixture } from "./fixtures";
+import { referencesIn } from "@/lib/room-links";
 import { CLOSED_VALUES, canonical, type FacetBucket, type MessageSearchResponse, type SortOrder } from "@/lib/message-search";
 
 const PROSE = new Set(["broadcast", "direct", "announce", "delegate"]);
@@ -124,6 +125,7 @@ export function mockMessageSearch(fx: RoomFixture, raw: string, limit: number): 
       const has: string[] = [];
       if (mentions.length) has.push("mention");
       if (/https?:\/\//.test(m.content)) has.push("link");
+      if (referencesIn(m.content).length) has.push("ref");
       if (/\[\[[^\]]+\]\]|myc:\/\//.test(m.content)) has.push("memory");
       if (m.content.includes("`")) has.push("code");
       return {
@@ -139,6 +141,7 @@ export function mockMessageSearch(fx: RoomFixture, raw: string, limit: number): 
           in: [thread ? "thread" : "channel"],
           type: [m.message_type],
           has,
+          ref: referencesIn(m.content),
           day: [m.created_at.slice(0, 10)],
         },
       };
@@ -148,6 +151,9 @@ export function mockMessageSearch(fx: RoomFixture, raw: string, limit: number): 
     const t = typed.toLowerCase().replace(/^@/, "");
     const v = value.toLowerCase();
     if (field === "task") return t === v || v.endsWith(`/${t}`) || (t.length > 2 && (titles.get(value) ?? "").toLowerCase().includes(t));
+    // As `message_search._ref_matches`: `scheme:` is any of the scheme's, a bare
+    // id any version of it, and `id@version` exactly that one.
+    if (field === "ref") return t.endsWith(":") ? v.startsWith(t) : t.includes("@") ? v === t : v === t || v.startsWith(`${t}@`);
     return t === v;
   };
   const passes = (doc: Doc, field: string) => {
@@ -158,7 +164,7 @@ export function mockMessageSearch(fx: RoomFixture, raw: string, limit: number): 
     return wanted.length === 0 || wanted.some((c) => vals.some((v) => matches(field, c.value, v)));
   };
 
-  const facetFields = ["from", "to", "mentions", "task", "in", "type", "has", "day"];
+  const facetFields = ["from", "to", "mentions", "task", "ref", "in", "type", "has", "day"];
   const counts: Record<string, Map<string, number>> = Object.fromEntries(facetFields.map((f) => [f, new Map()]));
   const hits: { doc: Doc; score: number }[] = [];
   const clauseFields = [...new Set(clauses.map((c) => c.field))];

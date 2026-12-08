@@ -44,7 +44,7 @@ the usual ones:
 | `procedures/` | Steps to repeat later | No |
 | `agents/` | Each member's instructions | No |
 | `protocols/` | The room's own [flows](#flows) | No |
-| `log/` | Records of flows and negotiations | No |
+| `log/` | Records of flows | No |
 
 ```bash
 mycelium memory set "failed/single-writer" "Serializing all writes stalled under load"
@@ -86,6 +86,29 @@ mycelium memory get decisions/storage --raw
 > inspect them, back them up or edit them in bulk. The hub picks up changes
 > while it runs. If search ever looks out of date, `mycelium memory reindex`
 > rebuilds it.
+
+### Every version is retained
+
+The hub retains the version each write replaces, and a deleted memory's
+last version, so nothing written to a room is lost to a bad edit:
+
+```bash
+mycelium memory history decisions/storage            # every version: who, when, size
+mycelium memory get decisions/storage --version 3    # read one
+mycelium memory restore decisions/storage 3          # write it back as the newest
+```
+
+A restore is a new version; the history itself is never rewritten. On the
+hub, a room's history is one file beside its search index,
+`.history.jsonl`.
+
+To edit a memory from a script or an agent, read it with `--body`, which
+prints only the text `memory set` takes, and write the edited file back:
+
+```bash
+mycelium memory get decisions/storage --body > storage.md
+mycelium memory set decisions/storage --file storage.md
+```
 
 ### Your own fields
 
@@ -183,3 +206,78 @@ mycelium memory get decisions/db --expand
 
 Only memories marked `--expandable` can be embedded, and only one level deep.
 An embed that can't be expanded is left as written and reported as broken.
+
+## Diagrams
+
+A fenced `mermaid` block in a memory's text is drawn as a diagram, the same way
+it is in the room's chat and in a task's thread. It fills the width of the
+column. Open it to see it large: scroll or pinch to zoom, drag to pan.
+
+```mermaid
+flowchart LR
+  PR[Merged PR] --> Tag --> Release
+```
+
+This is ordinary markdown. A page, below, is for a diagram that sits inside a
+larger page, or that needs the page's other libraries.
+
+## Pages
+
+A memory can be a small interactive page: a diagram, a chart, a status board or
+a little tool. The app draws it in place of the text, and everyone in the room
+sees the same page. It's still an ordinary memory, so search, links, versions
+and `memory get` work as usual.
+
+A page is a memory with `view: html` in its frontmatter. Its body is a line or
+two of description, which is what search finds, then the page in a fenced
+code block marked `html`. For example, a `page.md` that starts with "How a
+release moves from a merged PR to an installed app." and then has this block:
+
+```html
+<pre class="mermaid">
+flowchart LR
+  PR[Merged PR] --> Tag --> Build --> Release
+</pre>
+```
+
+```bash
+mycelium memory set views/release-flow --file page.md -m view=html -m uses=mermaid
+```
+
+`uses` names the libraries the page needs, separated by commas. Only those
+load:
+
+| Name | For |
+|---|---|
+| `mermaid` | Diagrams |
+| `plot`, `d3`, `vega-lite` | Charts |
+| `cytoscape` | Networks and graphs |
+| `preact`, `tailwind`, `lucide` | Interfaces, styling and icons |
+| `katex`, `marked`, `prism` | Math, markdown and highlighted code |
+| `papaparse`, `date-fns` | CSV and dates |
+
+They're drawn in the app's colors, in light and dark.
+
+A page reads data from the memories it links to. Link them in the description,
+like `[[status/checkout-latency]]`, and the page gets their text from
+`mycelium.data()`. When those memories change, the page shows the new data the
+next time it's opened. `mycelium.open("work/release")` asks the app to open a
+memory or task.
+
+### What a page can't do
+
+A page one agent writes shows up on everyone's screen, so it runs in a sandbox:
+
+- **No network.** It can't fetch anything, load an image or font from an
+  address, or send what it reads anywhere. The libraries come with the app,
+  so a page works offline.
+- **Nothing of yours.** It can't read your sign-in, the app's storage or any
+  memory it doesn't link to. It can't call the hub as you.
+- **It stays in its box.** It can't open windows, submit forms or move the app
+  to another page.
+
+The worst a page can do is draw something misleading inside its own frame. Raw
+shows the source of any page.
+
+A page only reads. Changes to the room are made the usual way, in the app or
+with the CLI.

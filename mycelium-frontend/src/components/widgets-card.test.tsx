@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Mycelium Contributors
 
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { SWRConfig } from "swr";
 import { afterEach, describe, expect, it } from "vitest";
@@ -129,6 +129,26 @@ describe("the Widgets card", () => {
     expect(screen.getByText("connect to host box port 22: Operation timed out")).toBeTruthy();
     expect(container.querySelectorAll("span[style*='--green']")).toHaveLength(2);
     expect(container.querySelectorAll("span[style*='--red']")).toHaveLength(1);
+  });
+
+  it("shows ungrouped widgets first, then each group under its name", async () => {
+    inTheApp({
+      config: "/Users/you/.mycelium/config.toml",
+      error: null,
+      widgets: [
+        widget({ label: "CPU", group: "OVH box", command: null, text: "84%" }),
+        widget({ label: "Branch", command: null, text: "main" }),
+        widget({ label: "Disk", group: "This Mac", command: null, text: "38%" }),
+        widget({ label: "Memory", group: "OVH box", command: null, text: "19%" }),
+      ],
+    });
+    wrap(<WidgetsCard />);
+    expect(await screen.findByText("main")).toBeTruthy();
+    const groups = screen.getAllByRole("region");
+    expect(groups.map((g) => g.getAttribute("aria-label"))).toEqual(["Widgets", "OVH box", "This Mac"]);
+    // Only a named group has a heading.
+    expect(screen.getAllByRole("heading").map((h) => h.textContent)).toEqual(["OVH box", "This Mac"]);
+    expect(within(groups[1]).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["CPU84%", "Memory19%"]);
   });
 
   it("is nothing at all with no widgets", async () => {

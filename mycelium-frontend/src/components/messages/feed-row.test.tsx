@@ -12,7 +12,7 @@ import { NOTICE_TYPE, PING_TYPE } from "@/lib/threads";
 import { FeedRow, type FeedContext } from "./feed-row";
 
 const AT = "2026-10-18T20:30:00.000Z";
-const THREAD = "urn:ioc:mycelium:episode:stick-fighter:a1b2c3d4";
+const THREAD = "urn:mycelium:episode:stick-fighter:a1b2c3d4";
 
 function event(over: Partial<Event>): Event {
   return {
@@ -193,5 +193,25 @@ describe("an agent's ask", () => {
     expect(line).toHaveTextContent("Approved");
     expect(line).toHaveTextContent("Flip it Friday?");
     expect(screen.getAllByText(/Flip it Friday\?/)).toHaveLength(1);
+  });
+});
+
+describe("a message with context", () => {
+  it("reads without its context block, which shows as a chip under it", () => {
+    const ev = event({
+      id: "m9",
+      messageId: "m9",
+      sender: "ada",
+      content:
+        "the push-in drifts left\n\n```mycelium-context\nref: geumul:furniture-studio/scene/kitchen\nlabel: Kitchen scene\nchange: 14\n```",
+    });
+    renderWithSWR(
+      <KeymapProvider>
+        <FeedRow ev={ev} ctx={ctx} />
+      </KeymapProvider>,
+    );
+    expect(screen.getByText("the push-in drifts left")).toBeInTheDocument();
+    expect(screen.queryByText(/change: 14/)).toBeNull();
+    expect(screen.getByTestId("message-context")).toHaveTextContent("Kitchen scene");
   });
 });

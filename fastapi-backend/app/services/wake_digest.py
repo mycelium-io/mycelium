@@ -34,7 +34,7 @@ from collections import Counter
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from app.services import assignments, message_format
+from app.services import assignments, message_context, message_format
 from app.services.agent_registry import norm_handle
 from app.services.persister import (
     _conversational_text,
@@ -209,7 +209,7 @@ def _short(title: str, limit: int) -> str:
 
 def _board_notice(record: Any) -> dict[str, Any] | None:
     """The notice ``record`` carries, when it is one about a task on the board."""
-    payload = (record.content.get("l9") or {}).get("payload") or {}
+    payload = message_format.envelope_of(record.content).get("payload") or {}
     if payload.get("type") != message_format.NOTICE_PAYLOAD_TYPE:
         return None
     data = payload.get("data") or {}
@@ -321,7 +321,7 @@ def upstream_line(data: dict[str, Any], when: datetime | None, now: datetime) ->
 
 def _upstream_notice(record: Any) -> dict[str, Any] | None:
     """The notice ``record`` carries, when it says a row's pull request changed."""
-    payload = (record.content.get("l9") or {}).get("payload") or {}
+    payload = message_format.envelope_of(record.content).get("payload") or {}
     if payload.get("type") != message_format.NOTICE_PAYLOAD_TYPE:
         return None
     data = payload.get("data") or {}
@@ -634,15 +634,24 @@ def _ask_box(
     working = _working_others(room, record, me)
     if len(text) <= limit:
         return box(header, text, working)
-    head = text[:limit]
+    # The message's context block is where its sender was, and an agent can't
+    # act on half of one. So the cut falls on the prose around it, and the
+    # block follows whole (``message_context``).
+    parts = message_context.split(text)
+    prose, block = (parts.prose, parts.block) if parts.block else (text, "")
+    room_left = max(limit - len(block), limit // 4) if block else limit
+    head = prose[:room_left]
     # On a line's end where there is one near the limit, so a table or a code
     # block isn't left with half a row.
     newline = head.rfind("\n")
-    if newline > limit * 0.6:
+    if newline > room_left * 0.6:
         head = head[:newline]
     head = head.rstrip()
+    shown = len(head) + len(block)
+    if block:
+        head = f"{head}\n\n{block}" if head else block
     footer = (
-        f"cut at {len(head):,} of {len(text):,} characters · read it all: "
+        f"cut at {shown:,} of {len(text):,} characters · read it all: "
         f"mycelium room messages {room} --id {rid}"
     )
     return box(header, head, " · ".join(p for p in (working, footer) if p))
@@ -784,7 +793,7 @@ def _reactions_to(me: str, reacted: list[Any]) -> list[Any]:
     names nobody, and takes its earlier one with it."""
     latest: dict[tuple[str, str, str], Any] = {}
     for record in reacted:
-        header = record.content.get("l9", {}).get("header", {})
+        header = message_format.envelope_of(record.content).get("header") or {}
         found = reaction_of(
             record.subkind, header.get("message", {}).get("parents"), record.content
         )
@@ -801,7 +810,7 @@ def _reactions_to(me: str, reacted: list[Any]) -> list[Any]:
 
 def _reaction_line(room: str, record: Any, window: list[Any], now: datetime) -> str:
     """``@julia reacted 👍 · 2m · in the room, to: <the message's first line>``."""
-    header = record.content.get("l9", {}).get("header", {})
+    header = message_format.envelope_of(record.content).get("header") or {}
     target, emoji, _ = reaction_of(
         record.subkind, header.get("message", {}).get("parents"), record.content
     ) or ("", "", True)
@@ -1179,17 +1188,6 @@ def build(
         lines.append(f"         open now: {tally}")
     else:
         lines.append(f"Board:   {tally}")
-    # What the team agreed for the task it's about, so it works to that.
-    task_key = (
-        wake.get("key") if reason in ("assigned", "handback") else (where[0] if where else None)
-    )
-    if task_key:
-        from app.services import agreed
-
-        pointers = agreed.pointer(room, str(task_key))
-        if pointers:
-            lines.append(f"Agreed:  {pointers[0]}")
-            lines.extend(f"         {p}" for p in pointers[1:])
     # Who else is busy right now and on what, so it doesn't act across them:
     # a small members pane, set off on its own.
     if pane := members(room, me, now):
