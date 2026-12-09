@@ -19,6 +19,7 @@ from enum import StrEnum
 from types import MappingProxyType
 
 from mycelium.tui.state import events as ev
+from mycelium.tui.state.board import Board
 from mycelium.tui.state.model import (
     Activity,
     Entry,
@@ -62,7 +63,8 @@ class RoomState:
     settings: RoomSettings = field(default_factory=RoomSettings)
     working: Mapping[Handle, Activity] = field(default_factory=_frozen)
     feed_up: bool = False
-    waiting: int | None = None
+    #: The board and what waits on the person; None until it's been read.
+    board: Board | None = None
     #: A draft a failed send handed back, for the composer to take once.
     returned_draft: str | None = None
 
@@ -103,8 +105,10 @@ def reduce(state: RoomState, event: ev.Event) -> RoomState:  # noqa: PLR0911
                 names=_frozen({n.episode: n for n in event.names}),
                 message_threads=_frozen({t.episode: t for t in event.message_threads}),
                 settings=event.settings,
-                waiting=event.waiting,
+                board=event.board,
             )
+        case ev.BoardLoaded():
+            return state if event.room != state.room else replace(state, board=event.board)
         case ev.LoadFailed():
             if event.room != state.room:
                 return state
@@ -129,6 +133,8 @@ def reduce(state: RoomState, event: ev.Event) -> RoomState:  # noqa: PLR0911
             return replace(state, working=_without(state.working, event.handle))
         case ev.FeedChanged():
             return replace(state, feed_up=event.up)
+        case ev.BoardMoved():
+            return state
         case ev.Problem():
             return replace(state, problem=event.reason)
         case ev.SendFailed():

@@ -1,4 +1,169 @@
 {
+ "GET /api/rooms/checkout/board": {
+  "body": {
+   "epics": [
+    {
+     "assignee": "builder",
+     "blocked_by": null,
+     "done": 1,
+     "episode": "urn:mycelium:episode:checkout:e0a2c4",
+     "holder": "builder",
+     "key": "work/apple-pay-for-everyone",
+     "latest": null,
+     "lead": "builder",
+     "parts": 5,
+     "parts_done": 1,
+     "path": [
+      {
+       "assignee": "builder",
+       "blocked_by": null,
+       "episode": "urn:mycelium:episode:checkout:f1a5c7",
+       "holder": "builder",
+       "key": "work/turn-on-apple-pay",
+       "latest": {
+        "at": "2026-12-09T22:05:30.521Z",
+        "sender": "builder",
+        "text": "Turn Apple Pay on for everyone on Friday at 9:00"
+       },
+       "parts": 0,
+       "parts_done": 0,
+       "state": "waiting",
+       "title": "Turn on Apple Pay for everyone",
+       "updated_at": "2026-12-09T21:29:30.521Z",
+       "waiting_on": [
+        "work/add-apple-pay",
+        "work/review-double-charge-fix",
+        "failed/test-on-real-iphone"
+       ]
+      },
+      {
+       "assignee": null,
+       "blocked_by": "#502",
+       "episode": "urn:mycelium:episode:checkout:b4d6f8",
+       "holder": "operator",
+       "key": "failed/test-on-real-iphone",
+       "latest": null,
+       "parts": 0,
+       "parts_done": 0,
+       "state": "blocked",
+       "title": "Test Apple Pay on a real iPhone",
+       "updated_at": "2026-12-09T21:29:30.521Z",
+       "waiting_on": [
+        "work/add-apple-pay"
+       ]
+      },
+      {
+       "assignee": null,
+       "blocked_by": null,
+       "episode": "urn:mycelium:episode:checkout:c5e7a9",
+       "holder": "reviewer",
+       "key": "work/review-double-charge-fix",
+       "latest": {
+        "at": "2026-12-09T22:00:30.521Z",
+        "sender": "reviewer",
+        "text": "reading #504 now. the refund path looks right, checking the retry case."
+       },
+       "parts": 0,
+       "parts_done": 0,
+       "state": "working",
+       "title": "Review the double-charge fix (PR #504)",
+       "updated_at": "2026-12-09T21:57:30.521Z",
+       "waiting_on": []
+      },
+      {
+       "assignee": null,
+       "blocked_by": null,
+       "episode": "urn:mycelium:episode:checkout:d6f8b0",
+       "holder": "builder",
+       "key": "work/add-apple-pay",
+       "latest": {
+        "at": "2026-12-09T21:51:30.521Z",
+        "sender": "reviewer",
+        "text": "approved #502. ci is green, so it can go to staging."
+       },
+       "parts": 0,
+       "parts_done": 0,
+       "state": "working",
+       "title": "Add Apple Pay to checkout",
+       "updated_at": "2026-12-09T21:57:30.521Z",
+       "waiting_on": []
+      },
+      {
+       "assignee": null,
+       "blocked_by": null,
+       "episode": "urn:mycelium:episode:checkout:a9c1e3",
+       "holder": "builder",
+       "key": "work/stripe-payments",
+       "latest": null,
+       "parts": 0,
+       "parts_done": 0,
+       "state": "done",
+       "title": "Move card payments to Stripe",
+       "updated_at": "2026-12-09T21:07:30.521Z",
+       "waiting_on": []
+      }
+     ],
+     "state": "working",
+     "steps": [
+      [
+       "work/stripe-payments"
+      ],
+      [
+       "work/review-double-charge-fix",
+       "work/add-apple-pay"
+      ],
+      [
+       "failed/test-on-real-iphone"
+      ],
+      [
+       "work/turn-on-apple-pay"
+      ]
+     ],
+     "title": "Apple Pay for everyone",
+     "total": 5,
+     "updated_at": "2026-12-08T21:09:30.521Z",
+     "waiting_on": []
+    }
+   ],
+   "tasks": [
+    {
+     "assignee": "builder",
+     "blocked_by": null,
+     "episode": "urn:mycelium:episode:checkout:d2b8e0",
+     "holder": "builder",
+     "key": "work/remove-old-card-form",
+     "latest": {
+      "at": "2026-12-09T21:54:30.521Z",
+      "sender": "builder",
+      "text": "cleared the cache. every order today went through stripe."
+     },
+     "parts": 0,
+     "parts_done": 0,
+     "state": "waiting",
+     "title": "Remove the old card form after the sale",
+     "updated_at": "2026-12-09T21:29:30.521Z",
+     "waiting_on": [
+      "work/turn-on-apple-pay"
+     ]
+    },
+    {
+     "assignee": null,
+     "blocked_by": null,
+     "episode": "urn:mycelium:episode:checkout:e7a9c1",
+     "holder": "operator",
+     "key": "work/payment-alerts",
+     "latest": null,
+     "parts": 0,
+     "parts_done": 0,
+     "state": "working",
+     "title": "Alert us when payments start failing",
+     "updated_at": "2026-12-09T22:06:30.521Z",
+     "waiting_on": []
+    }
+   ]
+  },
+  "status": 200
+ },
  "GET /api/rooms/checkout/members": {
   "body": {
    "agents": [
@@ -1948,6 +2113,30 @@
   ],
   "status": 200
  },
+ "GET /api/rooms/checkout/messages?episode=urn%3Amycelium%3Aepisode%3Acheckout%3Ad2b8e0&limit=500&offset=0": {
+  "body": {
+   "messages": [
+    {
+     "content": "cleared the cache. every order today went through stripe.",
+     "created_at": "2026-08-28T17:15:00.000Z",
+     "episode": "urn:mycelium:episode:checkout:d2b8e0",
+     "id": "b0dababf-1a3d-5335-adf2-fa7f47fa9278",
+     "message_type": "broadcast",
+     "sender_handle": "builder"
+    },
+    {
+     "content": "12 orders last week still used the old card form after stripe went live. all from one cached page.",
+     "created_at": "2026-08-28T17:14:00.000Z",
+     "episode": "urn:mycelium:episode:checkout:d2b8e0",
+     "id": "10af56fc-42c5-5265-97f8-e47feb912b5c",
+     "message_type": "broadcast",
+     "sender_handle": "builder"
+    }
+   ],
+   "total": 2
+  },
+  "status": 200
+ },
  "GET /api/rooms/checkout/messages?episode=urn%3Amycelium%3Aepisode%3Acheckout%3Ae7a1c3&limit=500&offset=0": {
   "body": {
    "messages": [
@@ -2679,7 +2868,7 @@
    "items": [
     {
      "ask_kind": "approve",
-     "at": "2026-12-09T21:45:48.273Z",
+     "at": "2026-12-09T22:08:30.526Z",
      "count": 1,
      "epic": null,
      "epic_title": null,
@@ -2693,7 +2882,7 @@
     },
     {
      "ask_kind": "question",
-     "at": "2026-12-09T21:44:48.273Z",
+     "at": "2026-12-09T22:07:30.527Z",
      "count": 1,
      "epic": null,
      "epic_title": null,
@@ -2707,7 +2896,7 @@
     },
     {
      "ask_kind": "choose",
-     "at": "2026-12-09T21:43:48.273Z",
+     "at": "2026-12-09T22:06:30.527Z",
      "count": 1,
      "epic": null,
      "epic_title": null,
@@ -2721,7 +2910,7 @@
     },
     {
      "ask_kind": "approve",
-     "at": "2026-12-09T21:42:48.273Z",
+     "at": "2026-12-09T22:05:30.527Z",
      "count": 1,
      "epic": "work/apple-pay-for-everyone",
      "epic_title": "Apple Pay for everyone",
@@ -2734,7 +2923,7 @@
      "title": "Turn on Apple Pay for everyone"
     },
     {
-     "at": "2026-12-09T21:44:48.273Z",
+     "at": "2026-12-09T22:07:30.527Z",
      "count": 1,
      "epic": null,
      "epic_title": null,
@@ -2747,7 +2936,7 @@
      "title": "Double charges: refund automatically, or send to support first?"
     },
     {
-     "at": "2026-12-09T21:40:48.273Z",
+     "at": "2026-12-09T22:03:30.527Z",
      "count": 1,
      "epic": null,
      "epic_title": null,
@@ -2760,7 +2949,7 @@
      "title": "Remove the old card form after the sale"
     },
     {
-     "at": "2026-12-09T21:43:48.273Z",
+     "at": "2026-12-09T22:06:30.527Z",
      "count": 1,
      "epic": null,
      "epic_title": null,
@@ -2773,6 +2962,13 @@
      "title": "Alert us when payments start failing"
     }
    ]
+  },
+  "status": 200
+ },
+ "GET /api/rooms/scratch/board": {
+  "body": {
+   "epics": [],
+   "tasks": []
   },
   "status": 200
  },

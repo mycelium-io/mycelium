@@ -43,3 +43,7 @@ class FocusTimeline(Message):
 
 class ShowKeys(Message):
     """Show every key."""
+
+
+class ClosePeek(Message):
+    """Close the peek beside the chat."""

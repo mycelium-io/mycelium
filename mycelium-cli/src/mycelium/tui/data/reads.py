@@ -11,10 +11,20 @@ meets the spec; a frame off the wire, which has no schema, is
 from __future__ import annotations
 
 from collections import defaultdict
+from datetime import datetime
 from typing import TYPE_CHECKING, Any
 
 from mycelium import message_context
 from mycelium.tui.data.frames import conductor_line, episode_in
+from mycelium.tui.state.board import (
+    Board,
+    Epic,
+    Latest,
+    Part,
+    PartState,
+    Waiting,
+    WaitingKind,
+)
 from mycelium.tui.state.model import (
     Episode,
     Handle,
@@ -31,10 +41,16 @@ from mycelium.tui.state.model import (
 
 if TYPE_CHECKING:
     from mycelium_backend_client.models import (
+        BoardEpic,
+        BoardPart,
+        BoardRead,
+        LatestLine,
         MemorySummaryRead,
         MessageRead,
         RoomMembers,
         RoomSettingRead,
+        WaitingItem,
+        WaitingRead,
     )
 
 #: Where a thread started from a message keeps its memory.
@@ -142,3 +158,72 @@ def _dict(model: Any) -> dict[str, Any]:
 
 def _owner(value: str | None) -> Handle | None:
     return Handle(value) if value else None
+
+
+def board(read: BoardRead, waiting: WaitingRead | None) -> Board:
+    """The board as the hub worked it out, with what waits on the person."""
+    return Board(
+        epics=tuple(_epic(e) for e in read.epics),
+        tasks=tuple(_part(t) for t in read.tasks),
+        waiting=tuple(_waiting(w) for w in waiting.items) if waiting else (),
+    )
+
+
+def _part(part: BoardPart | BoardEpic) -> Part:
+    episode = unset(part.episode)
+    return Part(
+        key=part.key,
+        title=part.title,
+        state=PartState(str(part.state)),
+        episode=Episode(episode) if episode else None,
+        holder=_owner(_bare(unset(part.holder))),
+        assignee=_owner(_bare(unset(part.assignee))),
+        waiting_on=tuple(unset(part.waiting_on) or ()),
+        blocked_by=unset(part.blocked_by),
+        latest=_latest(unset(part.latest)),
+        updated_at=_stamp(unset(part.updated_at)),
+    )
+
+
+def _epic(epic: BoardEpic) -> Epic:
+    return Epic(
+        part=_part(epic),
+        done=epic.done,
+        total=epic.total,
+        lead=_owner(_bare(unset(epic.lead))),
+        path=tuple(_part(p) for p in unset(epic.path) or ()),
+        steps=tuple(tuple(step) for step in unset(epic.steps) or ()),
+    )
+
+
+def _waiting(item: WaitingItem) -> Waiting:
+    episode, sender = unset(item.episode), unset(item.sender)
+    ask_kind = unset(item.ask_kind)
+    return Waiting(
+        kind=WaitingKind(str(item.kind)),
+        key=unset(item.key),
+        title=unset(item.title),
+        episode=Episode(episode) if episode else None,
+        sender=_owner(_bare(sender)),
+        text=unset(item.text),
+        ask_kind=str(ask_kind) if ask_kind else None,
+    )
+
+
+def _latest(line: LatestLine | None) -> Latest | None:
+    if line is None:
+        return None
+    return Latest(Handle(_bare(line.sender) or line.sender), line.text, _stamp(unset(line.at)))
+
+
+def _stamp(value: str | None) -> datetime | None:
+    if not value:
+        return None
+    try:
+        return datetime.fromisoformat(value)
+    except ValueError:
+        return None
+
+
+def _bare(handle: str | None) -> str | None:
+    return handle.removeprefix("@") if handle else None

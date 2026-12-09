@@ -13,13 +13,15 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime
 
+from mycelium.tui.render import board as board_lines
 from mycelium.tui.render import tokens
 from mycelium.tui.render.palette import Palette
 from mycelium.tui.render.rows import Look
 from mycelium.tui.render.status import Here
 from mycelium.tui.state import timeline
+from mycelium.tui.state.board import sections
 from mycelium.tui.state.model import Handle, MemberKind
-from mycelium.tui.state.navigation import ThreadRoute, Trail
+from mycelium.tui.state.navigation import Peek, ThreadRoute, Trail
 from mycelium.tui.state.room import RoomState, Status
 from mycelium.tui.state.timeline import Row
 
@@ -32,6 +34,8 @@ class Frame:
     #: A line above the rows: loading, an empty room, how to leave a thread.
     note: str
     problem: str | None
+    #: The open peek's lines, or None when no peek is open.
+    peek: list[board_lines.Line] | None = None
 
 
 def frame(  # noqa: PLR0913 - everything a frame is drawn from
@@ -71,11 +75,23 @@ def frame(  # noqa: PLR0913 - everything a frame is drawn from
         room=state.room,
         thread=title,
         working=tuple(a.handle for a in state.responding(now)),
-        waiting=state.waiting,
+        waiting=len(state.board.waiting) if state.board else None,
         live=not following or state.feed_up or state.status is not Status.READY,
         handle=handle,
     )
-    return Frame(rows, look, here, _note(rows, loading=loading, in_thread=in_thread), state.problem)
+    note = _note(rows, loading=loading, in_thread=in_thread)
+    return Frame(rows, look, here, note, state.problem, _peek(state, trail, palette, handle, now))
+
+
+def _peek(
+    state: RoomState, trail: Trail, palette: Palette, handle: Handle | None, now: datetime
+) -> list[board_lines.Line] | None:
+    if trail.peek is not Peek.BOARD:
+        return None
+    if state.board is None:
+        quiet = "loading…" if state.status is Status.LOADING else "The hub didn't send the board."
+        return [board_lines.Line(quiet, selectable=False)]
+    return board_lines.lines(state.board, sections(state.board), palette, handle, now)
 
 
 def _note(rows: list[Row], *, loading: bool, in_thread: bool) -> str:

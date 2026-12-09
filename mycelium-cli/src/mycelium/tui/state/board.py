@@ -1,0 +1,145 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Mycelium Contributors
+
+"""The room's board as the TUI holds it, and how it splits into sections.
+
+The hub works the board out (``GET /rooms/{room}/board`` and ``/waiting``,
+frozen under ``epic`` in ``contracts/board-vocabulary.json``); this keeps what
+it said as values and splits it the way the app's board does
+(``components/board/room-board.tsx``): what waits on you first, then what's
+going on in the room (each epic with its parts, then the tasks someone is on),
+then what's up next. A task waiting on you is listed there and not again.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import datetime
+from enum import StrEnum
+
+from mycelium.tui.state.model import Episode, Handle
+
+
+class PartState(StrEnum):
+    """Where a task stands, as the hub says (``part_states``)."""
+
+    DONE = "done"
+    BLOCKED = "blocked"
+    WAITING = "waiting"
+    WORKING = "working"
+    OPEN = "open"
+
+
+class WaitingKind(StrEnum):
+    """Why something waits on the person (``waiting_kinds``)."""
+
+    APPROVE = "approve"
+    ASK = "ask"
+    TURN = "turn"
+    TASK = "task"
+
+
+@dataclass(frozen=True)
+class Latest:
+    """The newest thing a person or agent said in a task's thread."""
+
+    sender: Handle
+    text: str
+    at: datetime | None = None
+
+
+@dataclass(frozen=True)
+class Part:
+    """A task: one standing alone, or one step of an epic."""
+
+    key: str
+    title: str
+    state: PartState
+    episode: Episode | None = None
+    holder: Handle | None = None
+    assignee: Handle | None = None
+    #: The tasks it starts after, by key.
+    waiting_on: tuple[str, ...] = ()
+    blocked_by: str | None = None
+    latest: Latest | None = None
+    updated_at: datetime | None = None
+
+
+@dataclass(frozen=True)
+class Epic:
+    """A task other tasks are part of, with its parts in the order they run."""
+
+    part: Part
+    done: int
+    total: int
+    lead: Handle | None = None
+    #: Its parts, in no order of their own: :attr:`steps` orders them.
+    path: tuple[Part, ...] = ()
+    #: The order the parts run in, by key; parts in one step run side by side.
+    steps: tuple[tuple[str, ...], ...] = ()
+
+    def in_order(self) -> list[tuple[int, Part]]:
+        """Each part with the number of the step it runs in, first step first."""
+        parts = {p.key: p for p in self.path}
+        return [
+            (n, parts[k]) for n, step in enumerate(self.steps, start=1) for k in step if k in parts
+        ]
+
+
+@dataclass(frozen=True)
+class Waiting:
+    """Something waiting on the person: an ask, their turn, a task of theirs."""
+
+    kind: WaitingKind
+    key: str | None = None
+    title: str | None = None
+    episode: Episode | None = None
+    sender: Handle | None = None
+    text: str | None = None
+    #: For an approval: ``approve``, ``choose`` or ``question``.
+    ask_kind: str | None = None
+
+
+@dataclass(frozen=True)
+class Board:
+    epics: tuple[Epic, ...] = ()
+    #: Open tasks that are part of no open epic.
+    tasks: tuple[Part, ...] = ()
+    waiting: tuple[Waiting, ...] = ()
+
+    def titles(self) -> dict[str, str]:
+        """Every task the board names, key to title."""
+        named = {}
+        for epic in self.epics:
+            named[epic.part.key] = epic.part.title
+            named.update({p.key: p.title for p in epic.path})
+        named.update({t.key: t.title for t in self.tasks})
+        return named
+
+
+@dataclass(frozen=True)
+class Sections:
+    """The board in the order it reads."""
+
+    waiting: tuple[Waiting, ...]
+    epics: tuple[Epic, ...]
+    #: Standalone tasks someone is on, or that are stopped.
+    running: tuple[Part, ...]
+    #: Standalone tasks not started, or waiting on others.
+    next: tuple[Part, ...]
+
+    @property
+    def empty(self) -> bool:
+        return not (self.waiting or self.epics or self.running or self.next)
+
+
+def sections(board: Board) -> Sections:
+    """``board`` split as the app splits it (``splitTasks``)."""
+    yours = {w.key for w in board.waiting if w.key}
+    standalone = [t for t in board.tasks if t.key not in yours]
+    return Sections(
+        waiting=board.waiting,
+        epics=board.epics,
+        running=tuple(t for t in standalone if t.state in (PartState.WORKING, PartState.BLOCKED)),
+        next=tuple(t for t in standalone if t.state in (PartState.OPEN, PartState.WAITING)),
+    )

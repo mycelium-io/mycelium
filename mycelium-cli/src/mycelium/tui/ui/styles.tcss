@@ -26,6 +26,28 @@ RowView.line { margin-top: 1; }
 RowView.-run { margin-top: 0; }
 RowView.-cursor { background: $sel; }
 
+#body { height: 1fr; }
+#chat { width: 1fr; }
+
+/* ── A peek beside the chat ──────────────────────────────────────────── */
+Peek {
+    display: none;
+    width: 46%;
+    min-width: 40;
+    max-width: 64;
+    padding: 0 1;
+    background: $panel;
+    border-left: tall $rule-dim;
+    border-title-color: $foreground;
+    border-title-style: bold;
+    scrollbar-size-vertical: 1;
+    scrollbar-background: $panel;
+    scrollbar-color: $rule-dim;
+}
+Peek:focus { border-left: tall $accent; }
+Peek LineView { padding: 0 1; }
+Peek LineView.-cursor { background: $sel; }
+
 #problem { height: auto; padding: 0 3; color: $error; display: none; }
 
 /* ── The composer ────────────────────────────────────────────────────── */
@@ -54,11 +76,19 @@ Draft > .text-area--cursor-line { background: $background; }
 /* ── Overlays ────────────────────────────────────────────────────────── */
 KeysScreen { align: center middle; background: $background 60%; }
 KeysScreen > Static {
-    width: 64;
+    width: 96;
+    max-width: 100%;
     height: auto;
     padding: 1 2;
     background: $panel;
     border: round $rule;
+}
+LeaderScreen { align: center bottom; background: $background 0%; }
+LeaderScreen > Static {
+    width: 100%;
+    height: 1;
+    padding: 0 2;
+    background: $panel;
 }
 RoomsScreen { align: center top; background: $background 60%; }
 RoomsScreen > Vertical {

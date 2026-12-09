@@ -101,4 +101,7 @@ SCENES: tuple[Scene, ...] = (
     Scene("keys", steps=(keys("question_mark"),)),
     Scene("rooms", steps=(keys("ctrl+r"), keys(*"sc"))),
     Scene("empty-room", room=ROOMS[1]),
+    Scene("board", steps=(keys("ctrl+x", "b"),)),
+    Scene("board-light", dark=False, steps=(keys("ctrl+x", "b"),)),
+    Scene("board-open-row", steps=(keys("ctrl+x", "b"), keys(*["down"] * 5, "enter"))),
 )

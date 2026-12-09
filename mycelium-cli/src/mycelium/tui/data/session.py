@@ -24,6 +24,7 @@ from mycelium.board import tasks
 from mycelium.exceptions import HubError
 from mycelium.tui.data import frames, reads
 from mycelium.tui.state import events as ev
+from mycelium.tui.state.board import Board
 from mycelium.tui.state.model import Entry, Episode, Handle, RoomName
 
 if TYPE_CHECKING:
@@ -81,7 +82,7 @@ class Session:
             names=reads.names(summaries),
             message_threads=reads.message_threads(summaries),
             settings=reads.settings(settings),
-            waiting=self._waiting(room),
+            board=self._board(room),
         )
 
     def thread(self, room: RoomName, episode: Episode) -> ev.ThreadLoaded | ev.Problem:
@@ -113,15 +114,23 @@ class Session:
             for r in sorted(listed, key=lambda r: r.name)
         ]
 
-    def _waiting(self, room: RoomName) -> int | None:
-        """How many things wait on this person in the room, from the hub's
-        ``GET /waiting``; None when the hub won't say."""
-        if self.handle is None:
-            return None
+    def board(self, room: RoomName) -> ev.BoardLoaded | ev.Problem:
+        """The board read again, after something moved it."""
+        read = self._board(room)
+        if read is None:
+            return ev.Problem("Couldn't read the board")
+        return ev.BoardLoaded(room, read)
+
+    def _board(self, room: RoomName) -> Board | None:
+        """The board as the hub works it out, with what waits on this person
+        (``GET /waiting``, nothing for a reader with no handle). None when the
+        hub won't say: the chat works without it."""
         try:
-            return len(tasks.waiting_on(self.client, room, self.handle).items)
+            board = tasks.board(self.client, room)
+            waiting = tasks.waiting_on(self.client, room, self.handle) if self.handle else None
         except (HubError, httpx.HTTPError):
             return None
+        return reads.board(board, waiting)
 
 
 def _reason(err: Exception) -> str:
