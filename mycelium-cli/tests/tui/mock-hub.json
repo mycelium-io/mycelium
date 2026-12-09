@@ -21,7 +21,7 @@
        "holder": "builder",
        "key": "work/turn-on-apple-pay",
        "latest": {
-        "at": "2026-12-09T22:48:49.299Z",
+        "at": "2026-12-09T23:06:31.791Z",
         "sender": "builder",
         "text": "Turn Apple Pay on for everyone on Friday at 9:00"
        },
@@ -29,7 +29,7 @@
        "parts_done": 0,
        "state": "waiting",
        "title": "Turn on Apple Pay for everyone",
-       "updated_at": "2026-12-09T22:12:49.299Z",
+       "updated_at": "2026-12-09T22:30:31.792Z",
        "waiting_on": [
         "work/add-apple-pay",
         "work/review-double-charge-fix",
@@ -47,7 +47,7 @@
        "parts_done": 0,
        "state": "blocked",
        "title": "Test Apple Pay on a real iPhone",
-       "updated_at": "2026-12-09T22:12:49.299Z",
+       "updated_at": "2026-12-09T22:30:31.792Z",
        "waiting_on": [
         "work/add-apple-pay"
        ]
@@ -59,7 +59,7 @@
        "holder": "reviewer",
        "key": "work/review-double-charge-fix",
        "latest": {
-        "at": "2026-12-09T22:43:49.299Z",
+        "at": "2026-12-09T23:01:31.791Z",
         "sender": "reviewer",
         "text": "reading #504 now. the refund path looks right, checking the retry case."
        },
@@ -67,7 +67,7 @@
        "parts_done": 0,
        "state": "working",
        "title": "Review the double-charge fix (PR #504)",
-       "updated_at": "2026-12-09T22:40:49.299Z",
+       "updated_at": "2026-12-09T22:58:31.792Z",
        "waiting_on": []
       },
       {
@@ -77,7 +77,7 @@
        "holder": "builder",
        "key": "work/add-apple-pay",
        "latest": {
-        "at": "2026-12-09T22:34:49.299Z",
+        "at": "2026-12-09T22:52:31.791Z",
         "sender": "reviewer",
         "text": "approved #502. ci is green, so it can go to staging."
        },
@@ -85,7 +85,7 @@
        "parts_done": 0,
        "state": "working",
        "title": "Add Apple Pay to checkout",
-       "updated_at": "2026-12-09T22:40:49.299Z",
+       "updated_at": "2026-12-09T22:58:31.792Z",
        "waiting_on": []
       },
       {
@@ -99,7 +99,7 @@
        "parts_done": 0,
        "state": "done",
        "title": "Move card payments to Stripe",
-       "updated_at": "2026-12-09T21:50:49.299Z",
+       "updated_at": "2026-12-09T22:08:31.792Z",
        "waiting_on": []
       }
      ],
@@ -121,7 +121,7 @@
      ],
      "title": "Apple Pay for everyone",
      "total": 5,
-     "updated_at": "2026-12-08T21:52:49.299Z",
+     "updated_at": "2026-12-08T22:10:31.791Z",
      "waiting_on": []
     }
    ],
@@ -133,7 +133,7 @@
      "holder": "builder",
      "key": "work/remove-old-card-form",
      "latest": {
-      "at": "2026-12-09T22:37:49.299Z",
+      "at": "2026-12-09T22:55:31.791Z",
       "sender": "builder",
       "text": "cleared the cache. every order today went through stripe."
      },
@@ -141,7 +141,7 @@
      "parts_done": 0,
      "state": "waiting",
      "title": "Remove the old card form after the sale",
-     "updated_at": "2026-12-09T22:12:49.299Z",
+     "updated_at": "2026-12-09T22:30:31.792Z",
      "waiting_on": [
       "work/turn-on-apple-pay"
      ]
@@ -157,7 +157,7 @@
      "parts_done": 0,
      "state": "working",
      "title": "Alert us when payments start failing",
-     "updated_at": "2026-12-09T22:49:49.299Z",
+     "updated_at": "2026-12-09T23:07:31.792Z",
      "waiting_on": []
     }
    ]
@@ -310,6 +310,48 @@
  },
  "GET /api/rooms/checkout/memory/summaries?limit=500&offset=0": {
   "body": [
+   {
+    "created_at": "2026-12-09T23:08:57.464Z",
+    "created_by": "builder",
+    "episode": null,
+    "expandable": false,
+    "key": "uploads/checkout-before.png",
+    "meta": null,
+    "structured": false,
+    "tags": null,
+    "title": "image file `checkout-before.png`.",
+    "updated_at": "2026-12-09T23:08:57.464Z",
+    "updated_by": null,
+    "version": 1
+   },
+   {
+    "created_at": "2026-12-09T23:08:57.451Z",
+    "created_by": "conductor",
+    "episode": null,
+    "expandable": false,
+    "key": "uploads/launch-notes.markdown",
+    "meta": null,
+    "structured": false,
+    "tags": null,
+    "title": "Launch checklist",
+    "updated_at": "2026-12-09T23:08:57.451Z",
+    "updated_by": null,
+    "version": 1
+   },
+   {
+    "created_at": "2026-12-09T23:08:57.439Z",
+    "created_by": "reviewer",
+    "episode": null,
+    "expandable": false,
+    "key": "uploads/refunds-march.csv",
+    "meta": null,
+    "structured": false,
+    "tags": null,
+    "title": "order_id,amount",
+    "updated_at": "2026-12-09T23:08:57.439Z",
+    "updated_by": null,
+    "version": 1
+   },
    {
     "created_at": "2026-08-28T16:20:00.000Z",
     "created_by": "reviewer",
@@ -2977,13 +3019,105 @@
   ],
   "status": 200
  },
+ "GET /api/rooms/checkout/uploads": {
+  "body": {
+   "accepted": [
+    "css",
+    "csv",
+    "docx",
+    "gif",
+    "glb",
+    "gltf",
+    "go",
+    "html",
+    "jpeg",
+    "jpg",
+    "js",
+    "json",
+    "log",
+    "m4a",
+    "markdown",
+    "md",
+    "mp3",
+    "mp4",
+    "pdf",
+    "png",
+    "py",
+    "rs",
+    "sh",
+    "sql",
+    "toml",
+    "ts",
+    "tsv",
+    "tsx",
+    "txt",
+    "usdz",
+    "wav",
+    "webm",
+    "webp",
+    "yaml",
+    "yml",
+    "zip"
+   ],
+   "max_bytes": 26214400,
+   "total": 3,
+   "uploads": [
+    {
+     "content_type": "image/png",
+     "created_at": "2026-12-09T23:08:57.464Z",
+     "created_by": "builder",
+     "episode": null,
+     "filename": "checkout-before.png",
+     "key": "uploads/checkout-before.png",
+     "kind": "image",
+     "name": "checkout-before.png",
+     "posted_in": null,
+     "sha256": "1a25d1130f8e231aa75002eb0000000000000000000000000000000000000000",
+     "size": 518641,
+     "thumb_url": "/api/rooms/checkout/uploads/checkout-before.png/thumb",
+     "url": "/api/rooms/checkout/uploads/checkout-before.png/raw"
+    },
+    {
+     "content_type": "text/plain; charset=utf-8",
+     "created_at": "2026-12-09T23:08:57.451Z",
+     "created_by": "conductor",
+     "episode": null,
+     "filename": "launch-notes.md",
+     "key": "uploads/launch-notes.markdown",
+     "kind": "text",
+     "name": "launch-notes.markdown",
+     "posted_in": null,
+     "sha256": "1a25d1130ebb863210bcc2720000000000000000000000000000000000000000",
+     "size": 26,
+     "thumb_url": null,
+     "url": "/api/rooms/checkout/uploads/launch-notes.markdown/raw"
+    },
+    {
+     "content_type": "text/plain; charset=utf-8",
+     "created_at": "2026-12-09T23:08:57.439Z",
+     "created_by": "reviewer",
+     "episode": null,
+     "filename": "refunds-march.csv",
+     "key": "uploads/refunds-march.csv",
+     "kind": "text",
+     "name": "refunds-march.csv",
+     "posted_in": null,
+     "sha256": "1a25d1130df0cb1340230f228000000000000000000000000000000000000000",
+     "size": 21,
+     "thumb_url": null,
+     "url": "/api/rooms/checkout/uploads/refunds-march.csv/raw"
+    }
+   ]
+  },
+  "status": 200
+ },
  "GET /api/rooms/checkout/waiting?for=operator": {
   "body": {
    "handle": "operator",
    "items": [
     {
      "ask_kind": "approve",
-     "at": "2026-12-09T22:51:52.266Z",
+     "at": "2026-12-09T23:09:34.693Z",
      "count": 1,
      "epic": null,
      "epic_title": null,
@@ -2997,7 +3131,7 @@
     },
     {
      "ask_kind": "question",
-     "at": "2026-12-09T22:50:52.266Z",
+     "at": "2026-12-09T23:08:34.693Z",
      "count": 1,
      "epic": null,
      "epic_title": null,
@@ -3011,7 +3145,7 @@
     },
     {
      "ask_kind": "choose",
-     "at": "2026-12-09T22:49:52.266Z",
+     "at": "2026-12-09T23:07:34.693Z",
      "count": 1,
      "epic": null,
      "epic_title": null,
@@ -3025,7 +3159,7 @@
     },
     {
      "ask_kind": "approve",
-     "at": "2026-12-09T22:48:52.266Z",
+     "at": "2026-12-09T23:06:34.693Z",
      "count": 1,
      "epic": "work/apple-pay-for-everyone",
      "epic_title": "Apple Pay for everyone",
@@ -3038,7 +3172,7 @@
      "title": "Turn on Apple Pay for everyone"
     },
     {
-     "at": "2026-12-09T22:50:52.266Z",
+     "at": "2026-12-09T23:08:34.693Z",
      "count": 1,
      "epic": null,
      "epic_title": null,
@@ -3051,7 +3185,7 @@
      "title": "Double charges: refund automatically, or send to support first?"
     },
     {
-     "at": "2026-12-09T22:46:52.266Z",
+     "at": "2026-12-09T23:04:34.693Z",
      "count": 1,
      "epic": null,
      "epic_title": null,
@@ -3064,7 +3198,7 @@
      "title": "Remove the old card form after the sale"
     },
     {
-     "at": "2026-12-09T22:49:52.266Z",
+     "at": "2026-12-09T23:07:34.693Z",
      "count": 1,
      "epic": null,
      "epic_title": null,

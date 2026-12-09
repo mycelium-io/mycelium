@@ -13,7 +13,7 @@ import json
 from typing import TYPE_CHECKING
 
 from mycelium.tui.data.reads import unset
-from mycelium.tui.state.memory import Link, Listing, Page
+from mycelium.tui.state.memory import Link, Listing, Page, Upload
 from mycelium.tui.state.model import Handle, MemoryKey
 
 if TYPE_CHECKING:
@@ -22,6 +22,7 @@ if TYPE_CHECKING:
         MemoryLinksRead,
         MemoryRead,
         MemorySummaryRead,
+        UploadListResponse,
     )
 
 
@@ -37,6 +38,15 @@ def listings(summaries: list[MemorySummaryRead]) -> list[Listing]:
         for s in summaries
     ]
     return sorted(listed, key=lambda m: m.updated_at, reverse=True)
+
+
+def uploads(listed: UploadListResponse) -> list[Upload]:
+    """The room's files, the one put there last first."""
+    got = [
+        Upload(MemoryKey(u.key), u.filename, u.kind, u.size, _handle(u.created_by), u.created_at)
+        for u in listed.uploads
+    ]
+    return sorted(got, key=lambda u: u.at, reverse=True)
 
 
 def page(memory: MemoryRead, links: MemoryLinksRead | None) -> Page:

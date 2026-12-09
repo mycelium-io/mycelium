@@ -22,7 +22,7 @@ from typing import TYPE_CHECKING
 from textual import on, work
 from textual.app import App
 
-from mycelium.tui import view
+from mycelium.tui import choices
 from mycelium.tui.render.palette import Palette
 from mycelium.tui.render.palette import of as palette_of
 from mycelium.tui.state import events as ev
@@ -123,7 +123,7 @@ class Peeks(App[None]):
         if isinstance(listed, ev.Problem):
             self.call_from_thread(self.dispatch, listed)
             return
-        picker = PickScreen("Open a memory", view.memory_choices(listed), self.palette)
+        picker = PickScreen("Open a memory", choices.memory_choices(listed), self.palette)
         self.call_from_thread(self.push_screen, picker, self.read_page)
 
     # ── Opening and closing
@@ -165,8 +165,12 @@ class Peeks(App[None]):
 
     @on(intents.LinkInDraft)
     def linked(self, intent: intents.LinkInDraft) -> None:
+        self.into_draft(f"[[{intent.key}]] ")
+
+    def into_draft(self, text: str) -> None:
+        """``text`` into the draft where its cursor is, and back to writing."""
         draft = self.window.composer.draft
-        draft.insert(f"[[{intent.key}]] ")
+        draft.insert(text)
         draft.focus()
 
 

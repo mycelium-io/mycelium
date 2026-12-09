@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Mycelium Contributors
 
-"""The room's memory as the TUI holds it: what the picker lists, and a page
-as the peek shows it, with the memories it links to and those that link to it
+"""The room's memory as the TUI holds it: what the picker lists, the files
+put in the room, and a page as the peek shows it, with the memories it links to and those that link to it
 (``GET /memory/{key}`` and ``/links``, as the app's memory page reads them).
 """
 
@@ -49,3 +49,16 @@ class Page:
     outbound: tuple[Link, ...] = ()
     #: "Referenced by".
     backlinks: tuple[Link, ...] = ()
+
+
+@dataclass(frozen=True)
+class Upload:
+    """A file put in the room: a memory under ``uploads/``, linked as one."""
+
+    key: MemoryKey
+    filename: str
+    #: What the hub calls it: ``image``, ``pdf``, ``text``, ...
+    kind: str
+    size: int
+    by: Handle | None
+    at: datetime

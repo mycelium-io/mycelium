@@ -41,7 +41,11 @@ class PickScreen(ModalScreen[str | None]):
             yield OptionList(*self._options(""))
 
     def _options(self, query: str) -> list[Option]:
-        return [Option(self._line(c), id=c.id) for c in narrow(self.choices, query)]
+        found = [Option(self._line(c), id=c.id) for c in narrow(self.choices, query)]
+        if found:
+            return found
+        said = "Nothing matches." if self.choices else "Nothing here yet."
+        return [Option(Text(said, Style(color=self.palette.faint)), disabled=True)]
 
     def _line(self, choice: Choice) -> Table:
         """One line a choice: its label cut short to fit, its detail kept."""
@@ -56,14 +60,18 @@ class PickScreen(ModalScreen[str | None]):
         options = self.query_one(OptionList)
         options.clear_options()
         options.add_options(self._options(event.value))
-        if options.option_count:
-            options.highlighted = 0
+        options.highlighted = 0 if self._any(options) else None
 
     @on(Input.Submitted)
     def pick_highlighted(self) -> None:
         options = self.query_one(OptionList)
-        if options.option_count:
+        if self._any(options):
             self.dismiss(options.get_option_at_index(options.highlighted or 0).id)
+
+    @staticmethod
+    def _any(options: OptionList) -> bool:
+        """Whether there's a choice to pick, not only a line saying there isn't."""
+        return options.option_count > 0 and not options.get_option_at_index(0).disabled
 
     @on(OptionList.OptionSelected)
     def picked(self, event: OptionList.OptionSelected) -> None:

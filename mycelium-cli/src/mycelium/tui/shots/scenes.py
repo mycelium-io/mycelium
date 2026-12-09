@@ -109,15 +109,20 @@ def opening_page(key: str) -> Step:
     return step
 
 
-def picking() -> Step:
-    """Until the picker is up: it opens once its list is read, and keys
-    pressed before then would go to the draft."""
+def picking(placeholder: str | None = None) -> Step:
+    """Until a picker is up (the one saying ``placeholder``): it opens once its
+    list is read, and keys pressed before then would go to the draft."""
 
     async def step(app: MyceliumApp, pilot: Pilot) -> None:
         from mycelium.tui.shots.camera import until
         from mycelium.tui.ui.screens.pick import PickScreen
 
-        await until(pilot, lambda: isinstance(app.screen, PickScreen))
+        def up() -> bool:
+            screen = app.screen
+            return isinstance(screen, PickScreen) and placeholder in (None, screen.placeholder)
+
+        await until(pilot, up)
+        await pilot.pause()
 
     return step
 
@@ -160,6 +165,17 @@ SCENES: tuple[Scene, ...] = (
     Scene("board-light", dark=False, steps=(opening_board(),)),
     Scene("board-open-row", steps=(opening_board(), keys(*["down"] * 5, "enter"))),
     Scene("memory-picker", steps=(keys("ctrl+x", "m"), picking(), keys(*"apple"))),
+    Scene("palette", steps=(keys("ctrl+p"), picking())),
+    Scene("palette-light", dark=False, steps=(keys("ctrl+p"), picking())),
+    Scene("palette-narrowed", steps=(keys("ctrl+p"), picking(), keys(*"open"))),
+    # Chosen from the palette: the threads picker, read and open.
+    Scene(
+        "palette-to-threads",
+        steps=(keys("ctrl+p"), picking(), keys(*"task", "enter"), picking("Open a task's thread")),
+    ),
+    Scene("threads-picker", steps=(keys("ctrl+x", "t"), picking())),
+    Scene("files-picker", steps=(keys("ctrl+x", "f"), picking())),
+    Scene("people-picker", steps=(keys("ctrl+x", "at"), picking())),
     Scene("memory-page", steps=(opening_page(PAGE),)),
     Scene("memory-page-light", dark=False, steps=(opening_page(PAGE),)),
     # Enter on its first link: that page, with esc back to this one.

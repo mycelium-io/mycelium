@@ -22,10 +22,8 @@ from mycelium.tui.render.rows import Look
 from mycelium.tui.render.status import Here
 from mycelium.tui.state import timeline
 from mycelium.tui.state.board import sections
-from mycelium.tui.state.memory import Listing
-from mycelium.tui.state.model import Handle, MemberKind, RoomListing, RoomName
+from mycelium.tui.state.model import Handle, MemberKind
 from mycelium.tui.state.navigation import Peek, ThreadRoute, Trail
-from mycelium.tui.state.pick import Choice
 from mycelium.tui.state.room import RoomState, Status
 from mycelium.tui.state.timeline import Row
 
@@ -86,25 +84,6 @@ def frame(  # noqa: PLR0913 - everything a frame is drawn from
     note = _note(rows, loading=loading, in_thread=in_thread)
     side = _peek(state, trail, look, handle, now)
     return Frame(rows, look, here, note, state.problem, side)
-
-
-def room_choices(listed: list[RoomListing], here: RoomName) -> list[Choice]:
-    """The rooms the room picker lists, saying which is private and which is this one."""
-    return [
-        Choice(
-            room.name,
-            room.name,
-            "  ".join(
-                w for w, on in (("private", room.private), ("here", room.name == here)) if on
-            ),
-        )
-        for room in listed
-    ]
-
-
-def memory_choices(listed: list[Listing]) -> list[Choice]:
-    """The memories the memory picker lists: each by its title, with its key."""
-    return [Choice(m.key, m.title, m.key if m.title != m.key else "") for m in listed]
 
 
 def _peek(

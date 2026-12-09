@@ -22,7 +22,8 @@ from textual import on, work
 
 from mycelium.tui import keymap, view
 from mycelium.tui.data import feed
-from mycelium.tui.peeks import TITLES, Peeks
+from mycelium.tui.peeks import TITLES
+from mycelium.tui.pickers import Pickers
 from mycelium.tui.render.palette import DARK
 from mycelium.tui.state import events as ev
 from mycelium.tui.state.model import RoomName
@@ -31,7 +32,6 @@ from mycelium.tui.state.room import RoomState, draft_taken, reduce
 from mycelium.tui.ui import intents
 from mycelium.tui.ui.screens.keys import KeysScreen
 from mycelium.tui.ui.screens.leader import LeaderScreen
-from mycelium.tui.ui.screens.pick import PickScreen
 from mycelium.tui.ui.screens.room import RoomScreen
 from mycelium.tui.ui.theme import DARK_NAME, LIGHT_NAME, THEMES, variables
 
@@ -51,7 +51,7 @@ if TYPE_CHECKING:
 TICK_S = 5.0
 
 
-class MyceliumApp(Peeks):
+class MyceliumApp(Pickers):
     TITLE = "mycelium"
     CSS_PATH = Path(__file__).parent / "ui" / "styles.tcss"
     ENABLE_COMMAND_PALETTE = False
@@ -182,12 +182,6 @@ class MyceliumApp(Peeks):
         for event in feed.follow(self.connect, room, self.clock, stop):
             self.call_from_thread(self.heard, room, event)
 
-    @work(thread=True, exclusive=True, group="rooms")
-    def pick_room(self) -> None:
-        choices = view.room_choices(self.session.rooms(), self.state.room)
-        picker = PickScreen("Switch room", choices, self.palette)
-        self.call_from_thread(self.push_screen, picker, self.switch_to)
-
     def heard(self, room: RoomName, event: ev.Event) -> None:
         """An event off the live stream: dropped if it's for a room left behind."""
         if room != self.state.room:
@@ -249,9 +243,6 @@ class MyceliumApp(Peeks):
 
     def action_open_all(self) -> None:
         self.window.timeline.open_all()
-
-    def action_rooms(self) -> None:
-        self.pick_room()
 
     def action_toggle_theme(self) -> None:
         self.theme = LIGHT_NAME if self.current_theme.dark else DARK_NAME

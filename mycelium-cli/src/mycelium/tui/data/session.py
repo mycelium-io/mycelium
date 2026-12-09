@@ -19,13 +19,13 @@ from typing import TYPE_CHECKING
 
 import httpx
 
-from mycelium import chat, memory, rooms
+from mycelium import chat, files, memory, rooms
 from mycelium.board import tasks
 from mycelium.exceptions import HubError
 from mycelium.tui.data import clean, frames, pages, reads
 from mycelium.tui.state import events as ev
 from mycelium.tui.state.board import Waiting
-from mycelium.tui.state.memory import Listing
+from mycelium.tui.state.memory import Listing, Upload
 from mycelium.tui.state.model import Entry, Episode, Handle, MemoryKey, RoomListing, RoomName
 
 if TYPE_CHECKING:
@@ -102,8 +102,12 @@ class Session:
             return ev.SendFailed(_reason(err), text)
         return ev.Arrived(reads.said(sent, room))
 
-    def rooms(self) -> list[RoomListing]:
-        listed = rooms.list_rooms(self.client, viewer=self.handle)
+    def rooms(self) -> list[RoomListing] | ev.Problem:
+        """The rooms this person can open, by name."""
+        try:
+            listed = rooms.list_rooms(self.client, viewer=self.handle)
+        except (HubError, httpx.HTTPError) as err:
+            return ev.Problem(f"Couldn't list the rooms: {_reason(err)}")
         return [
             RoomListing(RoomName(r.name), not r.is_public)
             for r in sorted(listed, key=lambda r: r.name)
@@ -129,6 +133,13 @@ class Session:
             return pages.listings(memory.summaries(self.client, room))
         except (HubError, httpx.HTTPError) as err:
             return ev.Problem(f"Couldn't list the room's memories: {_reason(err)}")
+
+    def files(self, room: RoomName) -> list[Upload] | ev.Problem:
+        """The files put in the room, for the picker, the newest first."""
+        try:
+            return pages.uploads(files.list_files(self.client, room))
+        except (HubError, httpx.HTTPError) as err:
+            return ev.Problem(f"Couldn't list the room's files: {_reason(err)}")
 
     def page(self, room: RoomName, key: MemoryKey) -> ev.PageLoaded | ev.Problem:
         """One memory and its links. Its links are a second read the page
