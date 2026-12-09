@@ -13,22 +13,12 @@ from mycelium.cli_options import acts_as, in_room
 from mycelium.doc_ref import doc_ref
 
 
-def install_hint(version: str) -> str:
-    """How to add Textual: the running version's own release wheel with the
-    ``tui`` extra. Never the name ``mycelium-cli`` alone, which on PyPI is
-    someone else's package."""
-    from mycelium.commands.install import release_wheel_url
-
-    return (
-        "The TUI needs Textual, which the CLI leaves out to stay small. Add it with:\n"
-        f'  uv tool install --force "mycelium-cli[tui] @ {release_wheel_url(version)}"\n'
-        "or, in a checkout: uv sync --extra tui"
-    )
-
-
 @doc_ref(
     usage="mycelium tui [--room <room>] [--as <handle>] [--light]",
-    desc="Open a room's chat full screen in the terminal: threads, markdown and a composer.",
+    desc=(
+        "Open a room's chat full screen in the terminal: threads, markdown and a composer. "
+        "A bare `mycelium` in your own terminal opens it too."
+    ),
     group="room",
 )
 @in_room()
@@ -40,36 +30,71 @@ def tui(
         False, "--light", help="Start in the light theme (ctrl+t switches)."
     ),  # noqa: FBT001
 ) -> None:
-    """Open the room's chat full screen. `?` lists the keys."""
-    from mycelium import tui as package
+    """Open the room's chat full screen. `?` lists the keys.
 
-    if not package.available():
-        from mycelium import __version__
-
-        typer.echo(install_hint(__version__), err=True)
-        raise typer.Exit(1)
-    if not sys.stdin.isatty() or not sys.stdout.isatty():
+    A bare `mycelium` in your own terminal opens it too; piped, scripted or
+    in an agent's pane, a bare `mycelium` prints this help instead.
+    """
+    if not in_a_terminal():
         typer.echo(
             "The TUI needs a terminal. To follow a room in a pipe, use: mycelium room watch",
             err=True,
         )
         raise typer.Exit(2)
+    _open(room, handle, light=light)
 
+
+def in_a_terminal() -> bool:
+    """Whether a person is at this end: both stdin and stdout are a terminal."""
+    return sys.stdin.isatty() and sys.stdout.isatty()
+
+
+def opens_bare() -> bool:
+    """Whether a bare ``mycelium`` opens the TUI: in a person's terminal, and
+    never for an agent, even one with a terminal of its own. An agent is a
+    pane the runner or herdr marks, or anything acting as a handle through
+    ``MYCELIUM_AGENT_HANDLE``: a harness outside herdr can run its commands in
+    a pseudo-terminal and mark nothing else. A person who sets that in their
+    own shell gets the help, and ``mycelium tui`` still opens it for them."""
+    import os
+
+    from mycelium import caller
+
+    if os.environ.get(caller.HANDLE_ENV, "").strip():
+        return False
+    return in_a_terminal() and not caller.in_agent_pane()
+
+
+def open_bare() -> None:
+    """A bare ``mycelium`` in a person's terminal: the room it's in. Run
+    outside Typer's app, so its exit is said as a plain exit status."""
+    try:
+        _open(None, None, light=False)
+    except typer.Exit as done:
+        raise SystemExit(done.exit_code) from None
+
+
+def _open(room: str | None, handle: str | None, *, light: bool) -> None:
     from mycelium import caller
     from mycelium.client import hub_client, typed_client
     from mycelium.config import MyceliumConfig
     from mycelium.tui.app import MyceliumApp
+    from mycelium.tui.data import ready
     from mycelium.tui.data.session import Session
     from mycelium.tui.state.model import Handle, RoomName
 
     config = MyceliumConfig.load()
+    said = ready.check(config, room)
+    if isinstance(said, ready.NotReady):
+        typer.echo(said.said, err=True)
+        raise typer.Exit(1)
     # Who writes: the person running it, by the one rule (``caller.handle``).
     # With nobody to write as, the chat is read-only and says so.
     acting = caller.handle(config, handle).value
     with typed_client(config, handle=acting) as client:
         MyceliumApp(
             Session(client, Handle(acting) if acting else None),
-            RoomName(room),
+            RoomName(said.room),
             dark=not light,
             connect=lambda: hub_client(config, timeout=None, handle=acting),
         ).run()

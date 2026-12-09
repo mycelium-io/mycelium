@@ -3,7 +3,7 @@
 
 """Allow running mycelium as a module: python -m mycelium"""
 
-from mycelium.cli import app
+from mycelium.cli import run
 
 if __name__ == "__main__":
-    app()
+    run()

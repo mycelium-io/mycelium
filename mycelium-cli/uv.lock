@@ -706,6 +706,7 @@ dependencies = [
     { name = "questionary" },
     { name = "rapidfuzz" },
     { name = "rich" },
+    { name = "textual" },
     { name = "toml" },
     { name = "typer" },
 ]
@@ -720,9 +721,6 @@ dev = [
     { name = "ruff" },
     { name = "types-toml" },
 ]
-tui = [
-    { name = "textual" },
-]
 
 [package.dev-dependencies]
 dev = [
@@ -732,7 +730,6 @@ dev = [
     { name = "pytest-cov" },
     { name = "pytest-mock" },
     { name = "ruff" },
-    { name = "textual" },
     { name = "ty" },
     { name = "types-toml" },
 ]
@@ -762,12 +759,12 @@ requires-dist = [
     { name = "rapidfuzz", specifier = ">=3.14.5" },
     { name = "rich", specifier = ">=15.0.0" },
     { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.17.3" },
-    { name = "textual", marker = "extra == 'tui'", specifier = ">=8.2.8,<9" },
+    { name = "textual", specifier = ">=8.2.8,<9" },
     { name = "toml", specifier = ">=0.10.2" },
     { name = "typer", specifier = ">=0.27.3" },
     { name = "types-toml", marker = "extra == 'dev'", specifier = ">=0.10.8.20260518" },
 ]
-provides-extras = ["tui", "dev"]
+provides-extras = ["dev"]
 
 [package.metadata.requires-dev]
 dev = [
@@ -777,7 +774,6 @@ dev = [
     { name = "pytest-cov", specifier = ">=7.1.0" },
     { name = "pytest-mock", specifier = ">=3.17.0" },
     { name = "ruff", specifier = ">=0.17.3" },
-    { name = "textual", specifier = ">=8.2.8,<9" },
     { name = "ty", specifier = ">=0.0.33" },
     { name = "types-toml", specifier = ">=0.10.8.20260518" },
 ]
