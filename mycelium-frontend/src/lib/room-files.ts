@@ -76,7 +76,7 @@ export interface DayGroup {
   files: Upload[];
 }
 
-function localDay(d: Date): string {
+export function localDay(d: Date): string {
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
@@ -111,9 +111,9 @@ export function groupByDay(files: Upload[], now: Date = new Date()): DayGroup[] 
 }
 
 /** Where a file was posted, in words, for its card. */
-export function originLabel(u: Upload): string {
+export function originLabel(u: Upload): string | null {
   const o = u.posted_in;
-  if (!o) return "Saved to memory";
+  if (!o) return null;
   if (!o.episode) return "In the channel";
   return `In ${o.task_title || "a thread"}`;
 }

@@ -623,6 +623,7 @@ class Supervisor:
         requests_base: Path | None = None,
         started_path: Path | None = None,
         widgets: Any = None,
+        links: Any = None,
     ) -> None:
         if mode == "client" and not hub_url:
             raise ValueError("client mode needs the hub's URL")
@@ -690,6 +691,13 @@ class Supervisor:
 
             widgets = Widgets()
         self.widgets = widgets
+        #: The person's own links, from ``[links]`` in the same file, sent to
+        #: the app for its pages to draw (``desktop.links``).
+        if links is None:
+            from mycelium.desktop.links import Links
+
+            links = Links()
+        self.links = links
         #: The herdr server whose program was replaced after it started, as wire.
         self.stale_herdr: dict[str, Any] | None = None
         #: The program that stopped answering, by name, until it answers again.
@@ -962,7 +970,21 @@ class Supervisor:
             "existing_hub": self.adopted_hub,
             # A herdr server from before the app was updated.
             "stale_herdr": self.stale_herdr,
+            # Where the hub's files are on this computer, for Copy path and
+            # Show in Finder; null when they aren't here.
+            "files_dir": self.files_dir(),
         }
+
+    def files_dir(self) -> str | None:
+        """The data folder of the hub the app uses, when its files are on this
+        computer: the hub the app started, or one it found on its port that
+        writes to the app's own data folder. ``None`` in client mode, and for a
+        hub here that writes somewhere else, since the app can't tell where."""
+        if self.mode != "hub":
+            return None
+        if self.adopted_hub is not None and not self.adopted_hub.get("same_store"):
+            return None
+        return str(self.data_dir())
 
     def _publish(self) -> None:
         status = self.status()
@@ -1518,6 +1540,7 @@ class Supervisor:
                 self._tick_runner()
                 self._watch_herdr()
                 self._tick_widgets()
+                self._tick_links()
                 self._stop.wait(TICK_S)
         finally:
             self._shutdown()
@@ -1531,6 +1554,19 @@ class Supervisor:
                 self.emit(self.widgets.snapshot())
         except Exception as e:  # noqa: BLE001 - a widget never stops the supervisor
             self.emit({"type": "log", "component": "widgets", "line": f"widgets: {e}"})
+
+    def _tick_links(self) -> None:
+        """Send the app the person's links when the file's ``[links]`` changes."""
+        try:
+            if self.links.tick():
+                snapshot = self.links.snapshot()
+                self.emit(snapshot)
+                for problem in snapshot["problems"]:
+                    self.emit(
+                        {"type": "log", "component": "links", "line": f"[links] left out {problem}"}
+                    )
+        except Exception as e:  # noqa: BLE001 - a link never stops the supervisor
+            self.emit({"type": "log", "component": "links", "line": f"links: {e}"})
 
     def stop(self) -> None:
         self._stop.set()

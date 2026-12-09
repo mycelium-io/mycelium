@@ -231,7 +231,8 @@ describe("<MemoryPanel /> right-click", () => {
   it("copies the command an agent runs to read the memory", async () => {
     renderWithSWR(<MemoryPanel roomName="demo" onOpenMemory={vi.fn()} />);
     await openMenu();
-    fireEvent.click(await screen.findByText("Copy command for an agent"));
+    fireEvent.click(await screen.findByText("Copy as"));
+    fireEvent.click(await screen.findByText("Command for an agent"));
     expect(copyText).toHaveBeenCalledWith("mycelium memory get decisions/ship-it --room demo");
   });
 

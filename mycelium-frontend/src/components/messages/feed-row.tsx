@@ -36,6 +36,8 @@ import {
   type EventIcon,
 } from "@/lib/event-icons";
 import { MessageBody } from "@/components/message-body";
+import { drawnAs, linkStatusFor } from "@/components/messages/upstream-chip";
+import type { UpstreamRef } from "@/lib/board/upstream";
 import type { ThreadTarget } from "@/components/markdown-content";
 import { MessageActions } from "@/components/message-actions";
 import { RawMessageDialog } from "@/components/raw-message-dialog";
@@ -52,11 +54,14 @@ import { EventIconMark } from "@/components/event-icon";
 import { Monogram } from "@/components/ui/monogram";
 import { AskCard } from "@/components/approval-card";
 import { ReactionChips } from "@/components/messages/reactions";
+import { MessageContextChip } from "@/components/messages/message-context-chip";
+import { splitContext } from "@/lib/message-context";
 import {
   ContextMenu,
   ContextMenuContent,
+  ContextMenuGroups,
   ContextMenuItem,
-  ContextMenuSeparator,
+  ContextMenuSub,
   ContextMenuTrigger,
 } from "@/components/ui/context-menu";
 
@@ -306,33 +311,47 @@ export function MessageMenu({
           {children}
         </ContextMenuTrigger>
         <ContextMenuContent>
-          <ContextMenuItem icon={Reply} action="message.reply" onClick={() => insert(replyText(sender))}>
-            Reply
-          </ContextMenuItem>
-          <ContextMenuItem
-            icon={TextQuote}
-            action="message.quote"
-            onClick={() => insert(quoteText(content, sender))}
-          >
-            Quote
-          </ContextMenuItem>
-          <ContextMenuSeparator />
-          <ContextMenuItem icon={Copy} action="message.copy" onClick={() => void copyText(content)}>
-            Copy text
-          </ContextMenuItem>
-          {messageId && (
-            <ContextMenuItem icon={Link2} onClick={() => void copyText(absoluteUrl(messagePath(roomName, messageId)))}>
-              Copy link to message
-            </ContextMenuItem>
-          )}
-          <ContextMenuItem icon={AtSign} onClick={() => void copyText(`@${sender}`)}>
-            Copy @{sender}
-          </ContextMenuItem>
-          {wire && (
-            <ContextMenuItem icon={Braces} onClick={() => setRawOpen(true)}>
-              View raw message
-            </ContextMenuItem>
-          )}
+          <ContextMenuGroups
+            open={
+              <>
+                <ContextMenuItem icon={Reply} action="message.reply" onClick={() => insert(replyText(sender))}>
+                  Reply
+                </ContextMenuItem>
+                <ContextMenuItem
+                  icon={TextQuote}
+                  action="message.quote"
+                  onClick={() => insert(quoteText(content, sender))}
+                >
+                  Quote
+                </ContextMenuItem>
+                {wire && (
+                  <ContextMenuItem icon={Braces} onClick={() => setRawOpen(true)}>
+                    View raw message
+                  </ContextMenuItem>
+                )}
+              </>
+            }
+            copy={
+              <>
+                <ContextMenuItem icon={Copy} action="message.copy" onClick={() => void copyText(content)}>
+                  Copy text
+                </ContextMenuItem>
+                <ContextMenuSub label="Copy as" icon={Copy}>
+                  {messageId && (
+                    <ContextMenuItem
+                      icon={Link2}
+                      onClick={() => void copyText(absoluteUrl(messagePath(roomName, messageId)))}
+                    >
+                      Link
+                    </ContextMenuItem>
+                  )}
+                  <ContextMenuItem icon={AtSign} onClick={() => void copyText(`@${sender}`)}>
+                    @{sender}
+                  </ContextMenuItem>
+                </ContextMenuSub>
+              </>
+            }
+          />
         </ContextMenuContent>
       </ContextMenu>
     </>
@@ -366,14 +385,18 @@ interface FeedRowProps {
   run?: RunProgress | null;
   /** Who the message's sender interrupted with it, marked on the message. */
   interrupted?: Interrupted[];
+  /** Where the things the message links stand (`useUpstreamByMessage`). */
+  upstream?: UpstreamRef[];
 }
 
-/** Whether a row would draw the same: every prop the same, a find's hit by
- *  what it holds. */
+/** Whether a row would draw the same: every prop the same, a find's hit and
+ *  the links' answers by what they hold. */
 function sameRow(a: FeedRowProps, b: FeedRowProps): boolean {
   for (const key of Object.keys({ ...a, ...b }) as (keyof FeedRowProps)[]) {
     if (key === "hit") {
       if (a.hit?.active !== b.hit?.active || a.hit?.query !== b.hit?.query) return false;
+    } else if (key === "upstream") {
+      if (drawnAs(a.upstream) !== drawnAs(b.upstream)) return false;
     } else if (!Object.is(a[key], b[key])) {
       return false;
     }
@@ -398,6 +421,7 @@ function FeedRowView({
   turnMembers,
   run,
   interrupted,
+  upstream,
 }: FeedRowProps) {
   const { threads, rowNames, onOpenThread, onOpenMemory } = ctx;
 
@@ -660,6 +684,7 @@ function FeedRowView({
       rowRef={rowRef}
       hit={hit}
       interrupted={interrupted}
+      upstream={upstream}
     />
   );
 }
@@ -674,6 +699,7 @@ export function MessageRow({
   rowRef,
   hit,
   interrupted,
+  upstream,
 }: {
   ev: Event;
   grouped: boolean;
@@ -682,12 +708,16 @@ export function MessageRow({
   rowRef?: React.Ref<HTMLDivElement>;
   hit?: { query: string[]; active: boolean };
   interrupted?: Interrupted[];
+  upstream?: UpstreamRef[];
 }) {
   const { roomName, agentHandles, engineHandles, agentTags, agentOwners, flagsByMessage, refreshFlags } = ctx;
   // A message from an agent's subagent wears its parent's face, by its own
   // name, from the hub's record, which outlasts the subagent.
   const subagent = ctx.subagents?.get(ev.sender.toLowerCase());
   const isAgent = agentHandles.has(ev.sender) || Boolean(subagent);
+  // A tool's context block is for agents: the message reads without it, and
+  // the block shows as a chip under it.
+  const sent = useMemo(() => splitContext(ev.content), [ev.content]);
   // Match the members panel so one sender isn't two colors in two places: an
   // agent wears its own stable tint (Monogram's default), a human the neutral seat.
   const color = isAgent ? undefined : "var(--avatar-neutral)";
@@ -696,6 +726,8 @@ export function MessageRow({
   // A thread started from this message, in the channel; inside a thread it's
   // the thread's own message, so nothing is drawn under it there.
   const startedThread = ev.messageId && !ctx.episode ? ctx.messageThreads?.get(ev.messageId) : undefined;
+  // Where each pull request this message links stands, beside its link.
+  const linkStatus = useMemo(() => linkStatusFor(upstream), [upstream]);
   return (
     <MessageMenu
       roomName={roomName}
@@ -764,15 +796,17 @@ export function MessageRow({
             <AskCard roomName={roomName} ask={ev.ask} onOpenMemory={ctx.onOpenMemory} />
           ) : (
           <MessageBody
-            content={ev.content}
+            content={sent.prose}
             hit={hit}
             claims={flags ? claimNeedles(ev.content, flags.flatMap((f) => f.quotes)) : undefined}
             onOpenMemory={ctx.onOpenMemory}
             roomName={roomName}
             threads={ctx.threadIds}
             onOpenThread={ctx.onOpenThread}
+            linkStatus={linkStatus}
           />
           )}
+          {sent.block && sent.context && <MessageContextChip block={sent.block} context={sent.context} />}
           {ev.edited && (
             <span className="text-micro text-faint" title="revised by a later message">
               (edited)

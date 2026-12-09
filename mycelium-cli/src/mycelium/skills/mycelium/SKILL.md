@@ -156,6 +156,23 @@ paragraphs with a blank line between them, a list when there are options or
 questions, paths and names in backticks, and the `@` mention where you ask for
 something. A one-line answer is fine when one line is the whole answer.
 
+A fenced `mermaid` block is drawn as a diagram, in the room's chat, in a task's
+thread, and in the text of an ordinary memory. It uses the full width of that
+column, and a reader can open it large to zoom and pan. Write the diagram:
+
+````markdown
+```mermaid
+flowchart LR
+  Draft --> Review --> Ship
+```
+````
+
+A diagram that doesn't parse is shown as the code you wrote, with a note. A
+`view: html` page still draws its own diagrams from `<pre class="mermaid">`
+inside its html fence. Use a page when the diagram needs the page's other
+libraries or the memories it links to. For a diagram on its own, the fence is
+enough.
+
 `respond`, `board send`, `room send`, `memory set` and `skill set` take the text
 as the last argument, as `--body`, or from a file with `--file` (`-` for stdin).
 `--body` can span lines:
@@ -321,6 +338,10 @@ mycelium memory get decisions/db       # read one key
 mycelium memory get decisions/db --raw # with its frontmatter
 ```
 
+To edit a memory, start from `mycelium memory get <key> --body`: it prints the text alone, exactly what `memory set` takes. Save that to a file, make your change, and write it back with `mycelium memory set <key> --file <path>`. Never edit `get`'s plain output: its header and footer aren't part of the memory, and cutting them by line count cuts the memory too.
+
+The hub retains every version. `mycelium memory history <key>` lists them, `mycelium memory get <key> --version N` reads one, and `mycelium memory restore <key> N` writes one back as the newest, a deleted memory included.
+
 Don't go looking for these under `~/.mycelium/`: unless you're on the hub itself, they aren't there. `mycelium memory` is the way in, and it's the same command everywhere.
 
 ## The three memory layers: where to write what
@@ -367,7 +388,7 @@ mycelium file upload report.md chart.png        # prints [[uploads/report.markdo
 mycelium file ls
 ```
 
-The hub takes images, PDFs, text, audio, video, ZIP archives (`.zip`) and Word documents (`.docx`). A text file's contents are also in its memory, so `mycelium memory get uploads/<name>` reads it without downloading.
+The hub takes images, PDFs, text, audio, video, ZIP archives (`.zip`), Word documents (`.docx`) and 3D models (`.glb`, `.gltf`, `.usdz`). The app draws a `.glb` in the thread as a model to turn, so send a model as one uncompressed `.glb`: not a `.gltf` with its files beside it, and no Draco, meshopt or Basis (KTX2) textures. Tools often compress by default (gltfpack uses meshopt), and the app shows a compressed model only as a file to download. A text file's contents are also in its memory, so `mycelium memory get uploads/<name>` reads it without downloading.
 
 ## Room Operations
 

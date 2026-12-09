@@ -731,6 +731,45 @@ def _retire_one(config: MyceliumConfig, bridge: HerdrBridge, mapping: HerdrPaneM
     bridge.registry.remove(mapping.room, mapping.handle)
 
 
+class _HerdrLists:
+    """herdr's agent and pane lists, each read at most once.
+
+    Each read is a herdr process listing the whole machine, so a sync pass
+    reads them once and every binding filters the same lists, rather than
+    asking herdr again per workspace. A read that fails fails the same way for
+    every binding that asks.
+    """
+
+    def __init__(self, bridge: HerdrBridge) -> None:
+        self._bridge = bridge
+        self._agents: list[dict] | None = None
+        self._agents_error: Exception | None = None
+        self._panes: set[str] | None = None
+        self._panes_read = False
+
+    def agents(self) -> list[dict]:
+        if self._agents_error is not None:
+            raise self._agents_error
+        if self._agents is None:
+            try:
+                self._agents = self._bridge.list_agents()
+            except Exception as e:
+                self._agents_error = e
+                raise
+        return self._agents
+
+    def open_panes(self) -> set[str] | None:
+        """Every open pane's id, or ``None`` when herdr can't say."""
+        if not self._panes_read:
+            self._panes_read = True
+            try:
+                panes = self._bridge.list_panes()
+            except HerdrError:
+                return None
+            self._panes = {str(p["pane_id"]) for p in panes if p.get("pane_id")}
+        return self._panes
+
+
 def _reconcile_workspace(
     config: MyceliumConfig,
     bridge: HerdrBridge,
@@ -740,6 +779,7 @@ def _reconcile_workspace(
     name_from: str,
     prefix: str,
     kind: str | None,
+    lists: _HerdrLists | None = None,
 ) -> tuple[list[str], list[str]]:
     """Make ``room``'s membership equal the live agents in ``workspace``.
 
@@ -748,9 +788,10 @@ def _reconcile_workspace(
     it, which only stopped). Returns ``(enrolled, retired)`` handles for
     logging. Hand-mapped (non-``managed``) bindings are never retired here.
     """
+    lists = lists or _HerdrLists(bridge)
     agents = [
         a
-        for a in bridge.list_agents()
+        for a in lists.agents()
         if a.get("workspace_id") == workspace
         and a.get("pane_id")
         and (kind is None or a.get("agent") == kind)
@@ -787,9 +828,8 @@ def _reconcile_workspace(
     # to several workspaces, and each one's pass sees the others' members in the
     # registry. Counting only this workspace's panes, two bindings retired and
     # re-enrolled each other's members on every pass.
-    try:
-        open_panes = {str(p["pane_id"]) for p in bridge.list_panes() if p.get("pane_id")}
-    except HerdrError:
+    open_panes = lists.open_panes()
+    if open_panes is None:
         return enrolled, []  # can't tell which panes are open: retire nothing
     retired: list[str] = []
     for m in bridge.registry.all():
@@ -911,7 +951,7 @@ _WORKED_STATES = frozenset({"working"})
 
 
 def _collect_presence(
-    bridge: HerdrBridge, room_filter: str | None
+    bridge: HerdrBridge, room_filter: str | None, lists: _HerdrLists | None = None
 ) -> dict[str, dict[str, dict[str, str | None]]]:
     """Current herdr liveness for every mapped handle →
     ``{room: {handle: {"status": ..., "title": ...}}}``.
@@ -921,7 +961,7 @@ def _collect_presence(
     handles whose pane currently hosts a live agent are included; an unmapped/dead
     pane is omitted so its backend entry lapses on its TTL.
     """
-    agents = [a for a in bridge.list_agents() if a.get("pane_id")]
+    agents = [a for a in (lists or _HerdrLists(bridge)).agents() if a.get("pane_id")]
     live: dict[str, dict[str, str | None]] = {
         str(a["pane_id"]): {
             "status": str(a.get("agent_status") or "unknown"),
@@ -1214,13 +1254,14 @@ def sync_pass(
     out = log if log is not None else console
     enrolled = retired = 0
     failed: dict[str, tuple[str, str]] = {}
+    lists = _HerdrLists(bridge)
     for ws, r in targets:
         if _left_out(r):
             continue
         what = f"binding {ws} -> {r}"
         try:
             e, x = _reconcile_workspace(
-                config, bridge, ws, r, name_from=name_from, prefix=prefix, kind=kind
+                config, bridge, ws, r, name_from=name_from, prefix=prefix, kind=kind, lists=lists
             )
         except Exception as err:  # noqa: BLE001 - one binding must not stop the others
             failed[ws] = (r, _reason(err))
@@ -1236,7 +1277,7 @@ def sync_pass(
             out.print(f"[yellow]－ retired[/yellow] @{h} [dim](pane closed in {r})[/dim]")
         enrolled += len(e)
         retired += len(x)
-    view = _collect_presence(bridge, room_filter)
+    view = _collect_presence(bridge, room_filter, lists)
     rooms = sorted(r for r in {r for _, r in targets} | set(view) if not _left_out(r))
     _sync_rooms(config, bridge, rooms, view, ttl_s=ttl_s, log=out, wait=wait)
     return SyncResult(enrolled, retired, sum(len(v) for v in view.values()), failed)

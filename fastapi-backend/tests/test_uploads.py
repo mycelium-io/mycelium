@@ -161,6 +161,11 @@ async def test_the_same_file_twice_is_one_upload_and_a_new_file_gets_a_new_name(
         ("binary.txt", b"text\x00with a nul", 415),
         ("latin1.csv", "café".encode("latin-1"), 415),
         ("empty.txt", b"", 422),
+        ("fake.glb", b"PK\x03\x04 a zip, not a model", 415),
+        ("old.glb", b"glTF\x01\x00\x00\x00" + b"\x00" * 8, 415),
+        ("fake.gltf", b"not json", 415),
+        ("other.gltf", b'{"scenes": []}', 415),
+        ("plain.usdz", b"PK\x03\x04" + b"\x00" * 22 + b"\x09\x00\x00\x00notes.txt", 415),
     ],
 )
 async def test_files_the_room_does_not_take_are_refused(client, filename, data, status):
@@ -186,6 +191,16 @@ async def test_html_is_kept_as_text_and_served_as_text(client):
     assert up["kind"] == "text"
     raw = await client.get(up["url"])
     assert raw.headers["content-type"] == "text/plain; charset=utf-8"
+
+
+@pytest.mark.asyncio
+async def test_a_vtt_transcript_is_kept_as_searchable_text(client):
+    await _make_room(client)
+    vtt = b"WEBVTT\n\n00:00:01.000 --> 00:00:04.000\nWe ship on Friday.\n"
+    up = (await _upload(client, "standup.vtt", vtt)).json()
+    assert up["kind"] == "text"
+    mem = await client.get("/api/rooms/demo/memory/uploads/standup.vtt")
+    assert "We ship on Friday." in mem.json()["content_text"]
 
 
 @pytest.mark.asyncio
@@ -232,6 +247,44 @@ async def test_a_zip_and_a_word_document_are_kept_and_only_ever_downloaded(clien
         assert raw.headers["content-disposition"].startswith("attachment")
     raw = await client.get(kept["bundle.zip"]["url"])
     assert raw.headers["content-type"] == "application/zip"
+
+
+def _glb() -> bytes:
+    """The smallest binary glTF: a header and an empty scene as its JSON chunk."""
+    doc = b'{"asset":{"version":"2.0"}}  '  # padded to a multiple of four
+    chunk = len(doc).to_bytes(4, "little") + b"JSON" + doc
+    return b"glTF" + (2).to_bytes(4, "little") + (12 + len(chunk)).to_bytes(4, "little") + chunk
+
+
+def _usdz() -> bytes:
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_STORED) as z:
+        z.writestr("scene.usdc", b"PXR-USDC" + b"\x00" * 24)
+    return out.getvalue()
+
+
+@pytest.mark.asyncio
+async def test_3d_models_are_kept_as_models_with_their_own_types(client):
+    await _make_room(client)
+    gltf = b'{"asset": {"version": "2.0"}, "scenes": [{}]}'
+    expected = {
+        "chair.glb": (_glb(), "model/gltf-binary"),
+        "chair.gltf": (gltf, "model/gltf+json"),
+        "chair.usdz": (_usdz(), "model/vnd.usdz+zip"),
+    }
+    for filename, (data, content_type) in expected.items():
+        resp = await _upload(client, filename, data)
+        assert resp.status_code == 201, resp.text
+        up = resp.json()
+        assert up["kind"] == "model"
+        assert up["content_type"] == content_type
+        assert up["thumb_url"] is None
+        raw = await client.get(up["url"])
+        assert raw.content == data
+        assert raw.headers["content-type"] == content_type
+        assert "sandbox" in raw.headers["content-security-policy"]
+    accepted = (await client.get("/api/rooms/demo/uploads")).json()["accepted"]
+    assert {"glb", "gltf", "usdz"} <= set(accepted)
 
 
 @pytest.mark.asyncio

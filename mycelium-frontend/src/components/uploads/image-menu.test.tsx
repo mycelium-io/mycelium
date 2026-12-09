@@ -104,20 +104,30 @@ const menuOn = async (el: HTMLElement) => {
   return await screen.findByRole("menu");
 };
 
+/** Picks Copy image, the first item of an image's menu. */
+const copyImageFrom = async (el: HTMLElement) => {
+  fireEvent.click(within(await menuOn(el)).getByText("Copy image"));
+};
+
 describe("the preview's right-click menu", () => {
-  it("offers Copy image, Copy link and Download on an image", async () => {
+  it("starts with Copy image, then Copy link, Copy as (Path), Show in the file manager and Download", async () => {
     render(<Opened set={[file("shot.png")]} />);
     const menu = await menuOn(screen.getByTestId("zoom-frame"));
     expect(within(menu).getAllByRole("menuitem").map((m) => m.textContent?.replace(/⌘C|Ctrl\+C/, "").trim())).toEqual([
       "Copy image",
       "Copy link",
+      "Copy as",
+      expect.stringMatching(/^Show in (Finder|Explorer|File Manager)$/),
       "Download",
     ]);
+    fireEvent.click(within(menu).getByText("Copy as"));
+    const sub = (await screen.findAllByRole("menu")).at(-1) as HTMLElement;
+    expect(within(sub).getAllByRole("menuitem").map((m) => m.textContent?.trim())).toEqual(["Path"]);
   });
 
   it("copies the image, and says so", async () => {
     render(<Opened set={[file("shot.png")]} />);
-    fireEvent.click(within(await menuOn(screen.getByTestId("zoom-frame"))).getByText("Copy image"));
+    await copyImageFrom(screen.getByTestId("zoom-frame"));
     await waitFor(() => expect(clipboard.write).toHaveBeenCalledOnce());
     expect(await screen.findByText("Image copied")).toBeInTheDocument();
   });
@@ -144,7 +154,7 @@ describe("the preview's right-click menu", () => {
   it("says plainly when copying fails", async () => {
     clipboard.write.mockRejectedValueOnce(Object.assign(new Error("denied"), { name: "NotAllowedError" }));
     render(<Opened set={[file("shot.png")]} />);
-    fireEvent.click(within(await menuOn(screen.getByTestId("zoom-frame"))).getByText("Copy image"));
+    await copyImageFrom(screen.getByTestId("zoom-frame"));
     expect(await screen.findByText("The browser didn't allow copying the image.")).toBeInTheDocument();
   });
 });

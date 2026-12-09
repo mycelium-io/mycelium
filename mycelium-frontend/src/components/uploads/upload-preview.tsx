@@ -7,6 +7,7 @@ import dynamic from "next/dynamic";
 import { createElement, useEffect, useMemo, useRef, useState, type Ref } from "react";
 import useSWR from "swr";
 import {
+  Box,
   ChevronLeft,
   ChevronRight,
   Download,
@@ -25,6 +26,8 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { Button, buttonVariants } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import { ZoomableImage, type ZoomKeys } from "@/components/uploads/zoomable-image";
+import { ModelPreview } from "@/components/uploads/model-preview";
+import { modelViewFor } from "@/lib/model-file";
 import { CopyNotice, FileMenu, useFileCopy } from "@/components/uploads/image-menu";
 import { Ago } from "@/lib/relative-time";
 import { fetchUploadText, type Upload, type UploadKind } from "@/lib/api";
@@ -44,6 +47,7 @@ const KIND_ICON: Record<UploadKind, LucideIcon> = {
   video: FileVideo,
   archive: FileArchive,
   document: FileText,
+  model: Box,
 };
 
 /** The icon for a file of `kind`; a plain file for a kind this app doesn't know. */
@@ -57,7 +61,16 @@ export function KindIcon({ kind, ...props }: { kind: string } & LucideProps) {
 }
 
 /** The kinds drawn in the preview window; any other is offered as a download. */
-const PREVIEWED = new Set(["image", "pdf", "text", "audio", "video"]);
+const PREVIEWED = new Set(["image", "pdf", "text", "audio", "video", "model"]);
+
+/** Why a model isn't drawn, with the way to open it anyway. */
+function ModelUnavailable({ reason }: { reason: string }) {
+  return (
+    <p className="py-8 text-center text-ui text-muted-foreground">
+      {reason} Download the file to open it.
+    </p>
+  );
+}
 
 /** Text past this is cut in the preview; the download has all of it. */
 const TEXT_PREVIEW_CHARS = 200_000;
@@ -172,6 +185,16 @@ export function UploadPreview({
       {upload.kind === "video" && (
         <video controls preload="metadata" src={mediaUrl(upload.url)} className="mx-auto block max-h-[70vh] max-w-full rounded-md" />
       )}
+      {upload.kind === "model" &&
+        (modelViewFor(upload.filename) === "viewer" ? (
+          <ModelPreview
+            upload={upload}
+            className="h-full min-h-[50vh]"
+            fallback={(reason) => <ModelUnavailable reason={reason} />}
+          />
+        ) : (
+          <ModelUnavailable reason="The app can't show this kind of 3D model." />
+        ))}
       {!PREVIEWED.has(upload.kind) && (
         <p className="py-8 text-center text-ui text-muted-foreground">No preview. Download the file to open it.</p>
       )}
@@ -278,7 +301,9 @@ export function UploadPreviewDialog({
   const image = shown?.kind === "image";
   // Stepping through a set with an image in it keeps the window one size, so
   // the arrows don't make it jump between a PDF's size and an image's.
-  const large = image || (stepping && set.some((u) => u.kind === "image"));
+  // A model gets the room to turn it in, as an image does.
+  const model = shown?.kind === "model";
+  const large = image || model || (stepping && set.some((u) => u.kind === "image"));
   const at = shown ? set.findIndex((u) => u.key === shown.key) : -1;
   const go = (step: 1 | -1) => {
     const next = stepThrough(set, shown, step);
@@ -355,7 +380,13 @@ export function UploadPreviewDialog({
                   </div>
                 </FileMenu>
               ) : (
-                <UploadPreview key={shown.key} upload={shown} onOpenMemory={onOpenMemory} zoom={zoom} />
+                <UploadPreview
+                  key={shown.key}
+                  upload={shown}
+                  onOpenMemory={onOpenMemory}
+                  zoom={zoom}
+                  className={model ? "h-full" : undefined}
+                />
               )}
               <CopyNotice notice={copy.notice} className="absolute inset-x-0 bottom-12 flex justify-center" />
             </div>

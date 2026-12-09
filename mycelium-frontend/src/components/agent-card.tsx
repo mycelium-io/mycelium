@@ -3,7 +3,7 @@
 
 "use client";
 
-import { useRef, useState, type ReactElement, type ReactNode } from "react";
+import { useRef, useState, type PointerEvent, type ReactElement, type ReactNode } from "react";
 import { PreviewCard } from "@base-ui/react/preview-card";
 import { AtSign, MessageSquare, MoreHorizontal, RotateCw, SquareTerminal } from "lucide-react";
 import { useAgentOpener } from "@/components/agent-opener";
@@ -201,6 +201,9 @@ export function AgentCardHover({
   // (a keyboard click is Enter, with no pointer to leave), or the card would
   // open again over whatever the click opened.
   const clicked = useRef(false);
+  // A mark inside the trigger with a tooltip of its own (`data-own-tooltip`)
+  // keeps the card shut while the pointer is on it, so the two never open together.
+  const onOwnTip = useRef(false);
   const at = room ?? opener?.room;
   if (!at) return children;
   return (
@@ -208,7 +211,7 @@ export function AgentCardHover({
       <PreviewCard.Root
         open={open}
         onOpenChange={next => {
-          if (next && clicked.current) return;
+          if (next && (clicked.current || onOwnTip.current)) return;
           setOpen(next);
         }}
       >
@@ -220,8 +223,13 @@ export function AgentCardHover({
             clicked.current = true;
             setOpen(false);
           }}
+          onPointerOver={(e: PointerEvent<Element>) => {
+            onOwnTip.current = e.target instanceof Element && e.target.closest("[data-own-tooltip]") !== null;
+            if (onOwnTip.current) setOpen(false);
+          }}
           onPointerLeave={() => {
             clicked.current = false;
+            onOwnTip.current = false;
           }}
           onBlur={() => {
             clicked.current = false;

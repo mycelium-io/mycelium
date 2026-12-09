@@ -22,12 +22,13 @@ fields a message has:
 ``kind:``      an event's kind, or the message subkind it rode (``amend`` …)
 ``status:``    an event's ledger status
 ``task:``      the board row whose thread it was said in, by key or title
+``ref:``       a ``scheme:id`` reference it names, like ``geumul:chair@v3``
 ``thread:``    the episode URN, or its short id
 ``in:``        ``channel`` (said in the room) or ``thread`` (inside a task)
 ``stance:``    ``accept`` / ``reject`` as the message stated it
 ``step:``      the conductor step it belongs to
 ``is:``        ``edited``, ``conductor``
-``has:``       ``mention``, ``link``, ``memory``, ``code``, ``scores``
+``has:``       ``mention``, ``link``, ``ref``, ``memory``, ``code``
 ``day:``       the UTC day it was said (``2026-09-03``)
 =============  ================================================================
 
@@ -57,6 +58,7 @@ FIELDS: tuple[str, ...] = (
     "to",
     "mentions",
     "task",
+    "ref",
     "in",
     "type",
     "kind",
@@ -86,12 +88,47 @@ ALIASES: dict[str, str] = {
 CLOSED_VALUES: dict[str, tuple[str, ...]] = {
     "in": ("channel", "thread"),
     "is": ("edited", "conductor"),
-    "has": ("mention", "link", "memory", "code"),
+    "has": ("mention", "link", "ref", "memory", "code"),
     "stance": ("accept", "reject"),
 }
 
 _LINK = re.compile(r"https?://\S+")
 _MEMORY_LINK = re.compile(r"\[\[[^\]]+\]\]|myc://\S+")
+
+#: A reference to something outside the room: ``scheme:id``, optionally
+#: ``@version`` (``geumul:chair@v3``, ``shotkit:take-12``). No scheme is known
+#: by name; the shape is what counts:
+#:
+#: - the scheme starts with a letter, so a time (``10:30``) is not one;
+#: - the id starts with a letter or digit, so a URL (``https://…``,
+#:   ``myc://…``) is not one;
+#: - exactly one colon, with nothing word-like either side, so a URN
+#:   (``urn:ioc:episode:…``), an emoji code (``:smile:``) or a piece of a
+#:   longer token is not one;
+#: - the id and version end on a letter or digit, so a full stop or comma
+#:   after it in a sentence is not part of it.
+_REF = re.compile(
+    r"(?<![\w:/.@-])"
+    r"([A-Za-z][\w-]*:[A-Za-z0-9](?:[\w./-]*[A-Za-z0-9])?(?:@[\w.-]*[A-Za-z0-9])?)"
+    r"(?![\w:/@-])"
+)
+
+
+def references(text: str) -> tuple[str, ...]:
+    """The ``scheme:id[@version]`` references ``text`` names, first-seen."""
+    return tuple(dict.fromkeys(m.group(1) for m in _REF.finditer(text or "")))
+
+
+def _ref_matches(typed: str, value: str) -> bool:
+    """``scheme:`` is any of the scheme's references, ``scheme:id`` any version
+    of that one, and ``scheme:id@version`` exactly it."""
+    typed = typed.lower()
+    value = value.lower()
+    if typed.endswith(":"):
+        return value.startswith(typed)
+    if "@" in typed:
+        return value == typed
+    return value == typed or value.startswith(f"{typed}@")
 
 
 @dataclass(frozen=True)
@@ -112,6 +149,7 @@ class Doc:
     mentions: tuple[str, ...]
     task: str | None
     thread: str | None
+    refs: tuple[str, ...] = ()
 
 
 @dataclass
@@ -210,6 +248,8 @@ def _has(doc: Doc) -> list[str]:
         out.append("mention")
     if _LINK.search(text):
         out.append("link")
+    if doc.refs:
+        out.append("ref")
     if _MEMORY_LINK.search(text):
         out.append("memory")
     if "```" in text or "`" in text:
@@ -273,6 +313,7 @@ def fields(titles: dict[str, str]) -> list[Field[Doc]]:
             task_matches,
             label=lambda k: titles.get(k, k),
         ),
+        Field("ref", lambda d: list(d.refs), _ref_matches),
         Field("in", lambda d: ["thread" if d.thread else "channel"]),
         Field("type", lambda d: [d.message.message_type]),
         Field("kind", _kind),
@@ -367,6 +408,7 @@ def search(
                 mentions=_mentioned(m.content or ""),
                 task=row[0] if row else None,
                 thread=thread,
+                refs=references(m.content or ""),
             )
         )
 

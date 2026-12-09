@@ -5,15 +5,18 @@
 
 import React from "react";
 import { MessageSquareText } from "lucide-react";
+import { MemoryMenu } from "@/components/menus/memory-menu";
 import ReactMarkdown, { defaultUrlTransform } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import remarkBreaks from "remark-breaks";
+import { MermaidFrame } from "@/components/mermaid-frame";
 import { Tooltip } from "@/components/ui/tooltip";
 import { MarkdownTable } from "@/components/markdown-table";
 import { useHighlighter, type Highlight } from "@/components/ui/highlight-text";
 import { HANDLE_PATTERN, INTERRUPT_MENTION_SIGIL, SILENT_MENTION_SIGIL } from "@/lib/mentions";
 import { typeset } from "@/lib/typeset";
 import { loadsHere } from "@/lib/room-image";
+import { linkHref, linkTokenSource, useLinks, type Links } from "@/lib/autolinks";
 
 // Mentions, memory links, transclusions, and skill references, in one pass so a
 // body is split once. `![[…]]` is listed before `[[…]]` so the transclusion form
@@ -26,10 +29,14 @@ import { loadsHere } from "@/lib/room-image";
 // standing alone: not inside a longer word or hash, a path, a URL or a
 // `urn:…:id`, which are written to be read whole.
 // A mention's handle is the hub's (`HANDLE_PATTERN`): dots inside, never at its end.
-const TOKEN_RE = new RegExp(
-  String.raw`(!?\[\[[^\]\n]+\]\]|myc:\/\/[^\s)\]>"'\`]*[^\s)\]>"'\`.,;:!?]|@[~!]?${HANDLE_PATTERN}|(?<![^\s])\/[a-z0-9](?:[a-z0-9._-]*[a-z0-9])?|(?<![\w\-/#.:@])[0-9a-f]{8}(?![\w\-/]))`,
-  "g",
-);
+const TOKENS = String.raw`!?\[\[[^\]\n]+\]\]|myc:\/\/[^\s)\]>"'\`]*[^\s)\]>"'\`.,;:!?]|@[~!]?${HANDLE_PATTERN}|(?<![^\s])\/[a-z0-9](?:[a-z0-9._-]*[a-z0-9])?|(?<![\w\-/#.:@])[0-9a-f]{8}(?![\w\-/])`;
+
+/** Every token, with the person's own `scheme:id` links (`lib/autolinks.ts`)
+ *  first, so the `@version` in `scheme:id@v3` is never read as a mention. */
+function tokenPattern(links: Links | null): RegExp {
+  const own = linkTokenSource(links);
+  return new RegExp(`(${own ? `${own}|` : ""}${TOKENS})`, "g");
+}
 
 const THREAD_ID = /^[0-9a-f]{8}$/;
 
@@ -136,9 +143,11 @@ interface LinkProps {
   link: ParsedLink;
   broken: boolean;
   onClick?: (key: string) => void;
+  /** The room the memory is in, for its right-click menu; without it, none. */
+  room?: string;
 }
 
-function MemoryLinkChip({ link, broken, onClick }: LinkProps) {
+function MemoryLinkChip({ link, broken, onClick, room }: LinkProps) {
   const text = link.label ?? (link.anchor ? `${link.target}#${link.anchor}` : link.target);
   // Inline, like the words around it: a long key wraps where the line ends
   // rather than dropping to a line of its own as a box. The rounding and
@@ -172,14 +181,13 @@ function MemoryLinkChip({ link, broken, onClick }: LinkProps) {
   }
   const action = link.transclusion ? `Embeds ${link.target}` : `Open ${link.target}`;
   const open = () => onClick(link.target);
-  return (
-    <Tooltip content={action}>
-      {/* A span, not a button: a browser lays a button out as a box whatever
-          its display, so it couldn't wrap with the text. It still takes focus
-          and opens on Enter or Space, as a button would. */}
-      {/* aria-description is ARIA 1.3 — jsx-a11y doesn't recognize it yet */}
-      {/* eslint-disable-next-line jsx-a11y/role-supports-aria-props */}
-      <span
+  const chip = (
+    // A span, not a button: a browser lays a button out as a box whatever
+    // its display, so it couldn't wrap with the text. It still takes focus
+    // and opens on Enter or Space, as a button would.
+    // aria-description is ARIA 1.3 — jsx-a11y doesn't recognize it yet.
+    // eslint-disable-next-line jsx-a11y/role-supports-aria-props
+    <span
         role="button"
         tabIndex={0}
         onClick={open}
@@ -194,7 +202,13 @@ function MemoryLinkChip({ link, broken, onClick }: LinkProps) {
       >
         {body}
       </span>
-    </Tooltip>
+  );
+  if (!room) return <Tooltip content={action}>{chip}</Tooltip>;
+  // In a room, a right-click gives the memory's own menu, as in the Memory rail.
+  return (
+    <MemoryMenu room={room} memoryKey={link.target} onOpen={open} hint={action}>
+      {chip}
+    </MemoryMenu>
   );
 }
 
@@ -229,10 +243,43 @@ interface Props {
    *  lists, headings) unwrap into the line. For text that must stay a line,
    *  such as an ask's option. */
   inline?: boolean;
+  /** The `scheme:id` links to draw, in place of the desktop app's own
+   *  (`useLinks`); null draws none. */
+  links?: Links | null;
+  /** What to draw just after a link out of the app: where the thing it points
+   *  at stands ("CI failing"), when that is known. */
+  linkStatus?: (href: string) => React.ReactNode;
+  /** The room the text is in. A memory link in it then has a right-click
+   *  menu: open it, copy its key, and Copy path and Show in Finder. */
+  room?: string;
 }
 
 /** What a line of `inline` markdown keeps; anything else unwraps to its text. */
 const INLINE_ELEMENTS = ["p", "a", "strong", "em", "del", "code", "br"];
+
+/** The language and text of a fenced block, once markdown has made it a `<code>`. */
+function fencedCode(children: React.ReactNode): { lang: string; source: string } | null {
+  const element = React.Children.toArray(children).find((node) => React.isValidElement(node));
+  if (!React.isValidElement(element)) return null;
+  const props = element.props as { className?: string; children?: React.ReactNode };
+  const lang = /language-([\w+-]+)/.exec(props.className ?? "")?.[1];
+  if (!lang) return null;
+  return { lang, source: nodeText(props.children).replace(/\n$/, "") };
+}
+
+// A code block, drawn as a diagram when it's a mermaid fence. These are
+// components of their own, not made inside the render: a new function each
+// render is a new component to React, which would remount the diagram's frame
+// (and reload it) every time the message around it re-renders.
+function BlockPre({ children }: { children?: React.ReactNode }) {
+  const fence = fencedCode(children);
+  if (fence?.lang === "mermaid") return <MermaidFrame source={fence.source} />;
+  return <pre>{children}</pre>;
+}
+
+function PlainPre({ children }: { children?: React.ReactNode }) {
+  return <pre>{children}</pre>;
+}
 
 /** A thread id that names a task: the id exactly as written, then a small
  *  thread icon that is the link, showing the task on hover and opening its
@@ -284,8 +331,14 @@ export function MarkdownContent({
   onOpenThread,
   imagesAsLinks,
   inline = false,
+  links,
+  linkStatus,
+  room,
 }: Props) {
   const marked = useHighlighter(highlight);
+  const ownLinks = useLinks();
+  const linksProp = links === undefined ? ownLinks : links;
+  const tokenRe = React.useMemo(() => tokenPattern(linksProp), [linksProp]);
 
   // Plain prose, drawn with typographic punctuation (`lib/typeset.ts`); the
   // source keeps what was typed.
@@ -299,10 +352,21 @@ export function MarkdownContent({
 
   const renderText = React.useCallback(
     (text: string, linkThreads = true): React.ReactNode => {
-      const parts = text.split(TOKEN_RE);
+      const parts = text.split(tokenRe);
       return parts.map((part, i) => {
         // Odd indices are the captured tokens; even indices are plain text.
         if (i % 2 === 0) return renderProse(part, i);
+        // One of the person's own `scheme:id` links, opened beside the app like
+        // any link out of it. Inside a link's own text it stays text.
+        const href = linkHref(linksProp, part);
+        if (href) {
+          if (!linkThreads) return renderProse(part, i);
+          return (
+            <a key={i} href={href} target="_blank" rel="noopener noreferrer">
+              {marked(part)}
+            </a>
+          );
+        }
         // A thread id stays as written. One that names a task in this room gets
         // the thread icon after it; any other is plain text, undimmed.
         if (THREAD_ID.test(part)) {
@@ -356,11 +420,12 @@ export function MarkdownContent({
             link={link}
             broken={brokenLinks?.has(link.target) ?? false}
             onClick={onLinkClick}
+            room={room}
           />
         );
       });
     },
-    [onLinkClick, brokenLinks, marked, renderProse, threads, onOpenThread],
+    [onLinkClick, brokenLinks, marked, renderProse, threads, onOpenThread, tokenRe, linksProp, room],
   );
 
   const processNode = React.useCallback(
@@ -407,6 +472,7 @@ export function MarkdownContent({
               link={labeled}
               broken={brokenLinks?.has(link.target) ?? false}
               onClick={onLinkClick}
+              room={room}
             />
           );
         }
@@ -414,14 +480,17 @@ export function MarkdownContent({
       // A link out of the app opens beside it rather than replacing it; one
       // back into this hub (a room, a memory page) stays in place.
       return isExternalHref(href) ? (
-        <a href={href} target="_blank" rel="noopener noreferrer">
-          {processNode(children, false)}
-        </a>
+        <>
+          <a href={href} target="_blank" rel="noopener noreferrer">
+            {processNode(children, false)}
+          </a>
+          {href && linkStatus?.(href)}
+        </>
       ) : (
         <a href={href}>{processNode(children, false)}</a>
       );
     },
-    [processNode, onLinkClick, brokenLinks],
+    [processNode, onLinkClick, brokenLinks, linkStatus, room],
   );
 
   const Wrapper = inline ? "span" : "div";
@@ -464,6 +533,9 @@ export function MarkdownContent({
           h6: ({ children }) => <h6>{processNode(children)}</h6>,
           // An image loads only when it's the room's own upload (`loadsHere`).
           // One from another site is a link, so reading it tells that site nothing.
+          // A mermaid fence is a diagram. Every other fence stays a code block.
+          // Inline text unwraps fences, so an ask's option never draws one.
+          pre: inline ? PlainPre : BlockPre,
           img: ({ src, alt }) =>
             typeof src !== "string" || !src ? (
               <>{alt}</>

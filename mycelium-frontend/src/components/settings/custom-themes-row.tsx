@@ -132,7 +132,7 @@ export function CustomThemesRow() {
               </Note>
             ))}
           {themes.length > 0 && (
-            <ul className="divide-y divide-border rounded-lg border border-border" aria-label="Your themes">
+            <ul className="divide-y divide-border rounded-lg border border-border bg-bg" aria-label="Your themes">
               {themes.map((t) => {
                 const problems = customThemeProblems(t).length;
                 const showing = theme === CUSTOM_THEME && active?.id === t.id;

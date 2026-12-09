@@ -541,13 +541,78 @@ def _thread_line(view: "LiveView", msg: dict, data: dict) -> str | None:
     return view.render(frame)
 
 
+#: The hub's "is working" frame (``app.services.activity``): carried only on
+#: the live stream, never saved in the room.
+ACTIVITY_TYPE = "agent_activity"
+
+#: How often, at most, the board is read again for a thread no task was known
+#: for (one filed after the watch started).
+TASKS_REFRESH_S = 60
+
+
+class _ActivityTasks:
+    """Which task an activity frame's thread belongs to, read from the board
+    once and again (at most every ``TASKS_REFRESH_S``) for a thread it doesn't
+    know yet."""
+
+    def __init__(self, config: MyceliumConfig, room_name: str) -> None:
+        self.config = config
+        self.room_name = room_name
+        self.tasks: dict[str, tuple[str, str]] = {}
+        self.read_at: float | None = None
+
+    def _read(self) -> None:
+        import time
+
+        from mycelium.chat import thread_tasks
+
+        self.read_at = time.monotonic()
+        try:
+            self.tasks = thread_tasks(self.config, self.room_name)
+        except Exception:  # noqa: BLE001 - a task's name is a nicety, never a failure
+            pass
+
+    def of(self, episode: object) -> dict[str, str] | None:
+        """``{"key", "title"}`` of the task ``episode`` is the thread of, or None."""
+        import time
+
+        if not isinstance(episode, str) or not episode or is_room_episode(self.room_name, episode):
+            return None
+        if self.read_at is None or (
+            episode not in self.tasks and time.monotonic() - self.read_at >= TASKS_REFRESH_S
+        ):
+            self._read()
+        found = self.tasks.get(episode)
+        return {"key": found[0], "title": found[1]} if found else None
+
+
+def _activity_line(frame: dict, task: dict[str, str] | None, stamp: str) -> str | None:
+    """One activity frame as the terminal says it: who is working, and where."""
+    handle = escape(str(frame.get("handle") or frame.get("sender_handle") or "?"))
+    if frame.get("state") == "responding":
+        where = f" in [cyan]{escape(task['title'])}[/]" if task else ""
+        return f"  {stamp}  [dim]·[/] [yellow]@{handle}[/] is working{where}"
+    if frame.get("state") == "done":
+        return f"  {stamp}  [dim]· @{handle} is done[/]"
+    return None
+
+
 def _watch_room(
-    config: MyceliumConfig, room_name: str, timeout: int, *, everything: bool = False
+    config: MyceliumConfig,
+    room_name: str,
+    timeout: int,
+    *,
+    everything: bool = False,
+    as_json: bool = False,
+    activity: bool = False,
 ) -> None:
     """Core SSE watch loop: pretty-renders coordination and memory events.
 
     ``everything`` also follows every thread's messages and the board's
-    notices, which the room's own view leaves to ``board messages``."""
+    notices, which the room's own view leaves to ``board messages``.
+    ``as_json`` prints each frame the view would show as the hub sent it, one
+    JSON object per line, from when it connects. ``activity`` adds the hub's
+    ``agent_activity`` frames, which the view otherwise leaves out."""
     import time
 
     from rich.console import Console
@@ -645,87 +710,113 @@ def _watch_room(
 
         return None
 
-    room_meta = ""
-
-    # Header
-    header = Table.grid(padding=(0, 2))
-    header.add_row(
-        Text(room_name, style="bold cyan"),
-        Text("Ctrl+C to stop", style="dim"),
-    )
-    console.print()
-    console.print(
-        Panel(
-            f"[bold]{room_name}[/]\n{room_meta}" if room_meta else f"[bold]{room_name}[/]",
-            title="[dim]watching[/]",
-            border_style="dim",
-            width=60,
-            padding=(0, 2),
+    def intro() -> None:
+        """The header, and the room's recent history, for a person watching."""
+        room_meta = ""
+        header = Table.grid(padding=(0, 2))
+        header.add_row(
+            Text(room_name, style="bold cyan"),
+            Text("Ctrl+C to stop", style="dim"),
         )
-    )
+        console.print()
+        console.print(
+            Panel(
+                f"[bold]{room_name}[/]\n{room_meta}" if room_meta else f"[bold]{room_name}[/]",
+                title="[dim]watching[/]",
+                border_style="dim",
+                width=60,
+                padding=(0, 2),
+            )
+        )
 
-    # Replay recent history so events that fired before SSE connected are visible.
-    # coordination_join events are NOTIFY-only (not persisted), so we synthesize
-    # them from the sessions list to ensure all participants are shown.
-    try:
-        with _typed_client(config, timeout=10, raise_on_unexpected_status=False) as client:
-            joined = rooms.sessions(client, room_name)
-        if joined:
-            for p in joined.participants:
-                rendered = render(
-                    {
-                        "message_type": "coordination_join",
-                        "sender_handle": p.agent_handle,
-                        "content": json_module.dumps(
-                            {"handle": p.agent_handle, "intent": p.intent or None}
-                        ),
-                    }
-                )
+        # Replay recent history so events that fired before SSE connected are visible.
+        # coordination_join events are NOTIFY-only (not persisted), so we synthesize
+        # them from the sessions list to ensure all participants are shown.
+        try:
+            with _typed_client(config, timeout=10, raise_on_unexpected_status=False) as client:
+                joined = rooms.sessions(client, room_name)
+            if joined:
+                for p in joined.participants:
+                    rendered = render(
+                        {
+                            "message_type": "coordination_join",
+                            "sender_handle": p.agent_handle,
+                            "content": json_module.dumps(
+                                {"handle": p.agent_handle, "intent": p.intent or None}
+                            ),
+                        }
+                    )
+                    if rendered:
+                        console.print(rendered, highlight=False)
+        except Exception:
+            pass
+
+        try:
+            with _typed_client(config, timeout=10, raise_on_unexpected_status=False) as client:
+                # Unfiltered: filtering by ``?episode=<live>`` would drop messages
+                # from before threading was added, hiding history silently.
+                # ``render`` applies the same rule to the replay as to the live
+                # stream, where an untagged row is the room's.
+                recent = chat.history(client, room_name, limit=50)
+            # ``render`` draws the live stream's frames too, so each message is
+            # handed to it as the record the stream would carry.
+            for msg in reversed(recent.messages):
+                rendered = render(msg.to_dict())
                 if rendered:
                     console.print(rendered, highlight=False)
-    except Exception:
-        pass
+        except Exception:
+            pass
 
-    try:
-        with _typed_client(config, timeout=10, raise_on_unexpected_status=False) as client:
-            # Unfiltered: filtering by ``?episode=<live>`` would drop messages
-            # from before threading was added, hiding history silently.
-            # ``render`` applies the same rule to the replay as to the live
-            # stream, where an untagged row is the room's.
-            recent = chat.history(client, room_name, limit=50)
-        # ``render`` draws the live stream's frames too, so each message is
-        # handed to it as the record the stream would carry.
-        for msg in reversed(recent.messages):
-            rendered = render(msg.to_dict())
-            if rendered:
-                console.print(rendered, highlight=False)
-    except Exception:
-        pass
+    # A tool reading JSON gets the live frames alone, from when it connects.
+    if not as_json:
+        intro()
 
+    tasks = _ActivityTasks(config, room_name) if activity else None
     start = time.time()
 
     with hub_client(config, timeout=None) as http:
         for msg in chat.stream(http, room_name):
             if timeout > 0 and (time.time() - start) >= timeout:
-                console.print(f"\n  [dim]Timeout after {timeout}s[/]")
+                if not as_json:
+                    console.print(f"\n  [dim]Timeout after {timeout}s[/]")
                 return
             if msg is None:
                 continue
+            if (msg.get("message_type") or msg.get("type")) == ACTIVITY_TYPE:
+                # Left out unless asked for: the view and its JSON stay as they were.
+                if tasks is None:
+                    continue
+                task = tasks.of(msg.get("episode"))
+                if as_json:
+                    typer.echo(json_module.dumps({**msg, "task": task}, default=str))
+                elif line := _activity_line(msg, task, ts()):
+                    console.print(line, highlight=False)
+                continue
             rendered = render(msg)
             if rendered:
-                console.print(rendered, highlight=False)
+                if as_json:
+                    typer.echo(json_module.dumps(msg, default=str))
+                else:
+                    console.print(rendered, highlight=False)
 
 
 @doc_ref(
-    usage="mycelium watch [<room> | --room <room>] [--all]",
+    usage="mycelium watch [<room> | --room <room>] [--all] [--json] [--activity]",
     desc=(
         "Stream live room activity via SSE. Messages appear in real time as other agents "
-        "write. <code>--all</code> follows every thread and board change too."
+        "write. <code>--all</code> follows every thread and board change too. "
+        "<code>--json</code> prints each frame as the hub sent it, one JSON object per line, "
+        "from the moment it connects. <code>--activity</code> adds who is working right now: "
+        "the hub's <code>agent_activity</code> frames (<code>handle</code>, <code>state</code> "
+        "<code>responding</code> or <code>done</code>, <code>episode</code>, <code>ttl_s</code>, "
+        "<code>created_at</code>, and the <code>task</code> the thread belongs to, as "
+        "<code>key</code> and <code>title</code>, or null)."
     ),
     group="other",
 )
 @app.command()
 @in_room("room_opt", resolve=False)
+@emits_json("as_json")
 def watch(
     ctx: typer.Context,
     room_name: str | None = typer.Argument(None, help="Room to watch (default: active room)"),
@@ -735,6 +826,15 @@ def watch(
         False,
         "--all",
         help="Also follow every thread's messages, labeled with their task, and board changes.",
+    ),
+    as_json: bool = False,
+    activity: bool = typer.Option(
+        False,
+        "--activity",
+        help=(
+            "Also show who is working right now (the hub's agent_activity frames). "
+            "Never saved in the room: only while watching."
+        ),
     ),
 ) -> None:
     """
@@ -748,17 +848,30 @@ def watch(
     messages, labeled with their task and cut to a few lines, and each
     board change (filed, taken, resolved) as a line of its own.
 
+    With --json, each frame the view would show is printed as the hub sent
+    it, one JSON object per line, from the moment it connects (no header and
+    no replay of earlier messages), for a tool to read.
+
+    With --activity, it also says who is working right now: "@design is
+    working in <task>", then "done". These are the hub's agent_activity
+    frames, which are never saved in the room. As JSON each one is the frame
+    plus "task", the task its thread belongs to ({"key", "title"}) or null. A
+    "responding" with no "done" within its "ttl_s" seconds is stale.
+
     Examples:
         mycelium room watch
         mycelium room watch my-room
         mycelium room watch --all
         mycelium room watch --timeout 120
+        mycelium room watch --json --activity
     """
     try:
         verbose = ctx.obj.get("verbose", False) if ctx.obj else False  # noqa: F841
         config = MyceliumConfig.load()
         name = _one_room(room_name, room_opt) or _resolve_room(config)
-        _watch_room(config, name, timeout, everything=everything)
+        _watch_room(
+            config, name, timeout, everything=everything, as_json=as_json, activity=activity
+        )
     except KeyboardInterrupt:
         typer.echo("\n  [Stopped]")
     except Exception as e:
@@ -1445,11 +1558,16 @@ def search(  # noqa: PLR0913 — one flag per field an agent narrows by
     task: list[str] | None = typer.Option(
         None, "--task", help="Said in this task's thread (its key, or words from its title)"
     ),
+    ref: list[str] | None = typer.Option(
+        None,
+        "--ref",
+        help="Names this scheme:id reference (any version; scheme: alone is any of its kind)",
+    ),
     where: str | None = typer.Option(None, "--in", help="channel (the room) or thread (a task's)"),
     message_type: list[str] | None = typer.Option(None, "--type", "-t", help="Message type"),
     stance: str | None = typer.Option(None, "--stance", help="accept or reject"),
     has: list[str] | None = typer.Option(
-        None, "--has", help="mention, link, memory, code or scores"
+        None, "--has", help="mention, link, ref, memory, code or scores"
     ),
     since: str | None = typer.Option(
         None, "--since", "--after", help="At/after this ISO stamp, date or age (2h, 3d)"
@@ -1478,12 +1596,15 @@ def search(  # noqa: PLR0913 — one flag per field an agent narrows by
     fields are both; -field:value excludes):
 
       from:<handle>  to:<handle>  mentions:<handle>  task:<key or title words>
-      in:channel|thread  stance:accept|reject  has:mention|link|memory|code|scores
+      ref:<scheme:id[@version]>  in:channel|thread  stance:accept|reject  has:mention|link|ref|memory|code|scores
       is:edited|conductor  type:<type>  kind:<kind>  status:<status>
       step:<conductor step>  day:<date>  thread:<episode>
       after:<when>  before:<when>  on:<day>  sort:newest|oldest|relevance
 
-    @handle is from:handle. A time is an ISO date or stamp, an age (30m, 2h,
+    @handle is from:handle. ref:geumul:chair finds every version of that
+    reference (geumul:chair@v3 only that one, geumul: any geumul one). A
+    reference is any scheme:id word; a time like 10:30 or a URL is not one.
+    A time is an ISO date or stamp, an age (30m, 2h,
     3d, 1w), today or yesterday. Every flag below is the same clause spelled
     as a flag, so both forms mix.
 
@@ -1509,6 +1630,7 @@ def search(  # noqa: PLR0913 — one flag per field an agent narrows by
             "to": [h.lstrip("@") for h in to or []],
             "mentions": [h.lstrip("@") for h in mentions or []],
             "task": list(task or []),
+            "ref": list(ref or []),
             "in": [where] if where else [],
             "type": list(message_type or []),
             "stance": [stance] if stance else [],

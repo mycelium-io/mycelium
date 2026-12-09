@@ -14,9 +14,9 @@
  * and all of this does nothing (`lib/ui-guard.ts` says what applies there).
  */
 
-import { hmac } from "@noble/hashes/hmac";
-import { sha256 } from "@noble/hashes/sha2";
-import { bytesToHex } from "@noble/hashes/utils";
+import { hmac } from "@noble/hashes/hmac.js";
+import { sha256 } from "@noble/hashes/sha2.js";
+import { bytesToHex } from "@noble/hashes/utils.js";
 
 export const TOKEN_HEADER = "x-mycelium-ui";
 export const TOKEN_PARAM = "mycelium-ui";

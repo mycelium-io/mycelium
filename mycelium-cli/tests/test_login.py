@@ -466,18 +466,21 @@ def test_a_renewal_the_issuer_cant_answer_fails_as_unreachable_not_with_no_crede
     assert load_token() is not None
 
 
-def test_a_hub_with_sign_in_off_keeps_working_while_a_stale_sessions_issuer_is_away(
+def test_an_expired_session_for_a_hub_with_sign_in_off_never_asks_the_issuer(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """Auth turned off on the hub, a session from an earlier login still kept for
-    it, and an identity provider out of reach off the VPN: the call goes out
-    bare, as it always did, and the hub takes it."""
+    """Auth turned off on the hub, a session from an earlier login still stored
+    for it, and an identity provider that's gone: the call goes out bare, as it
+    always did, without first waiting on the issuer."""
     save_token(_token(access_token="at-stale", expires_at=time.time() - 10))
+    renewals: list[str] = []
 
-    def down(*_a: Any, **_k: Any) -> _Resp:
+    def down(url: str, *_a: Any, **_k: Any) -> _Resp:
+        renewals.append(url)
         raise httpx.ConnectError("no route to host")
 
     monkeypatch.setattr(oidc.httpx, "post", down)
+    monkeypatch.setattr(oidc.httpx, "get", down)
     asked: list[str] = []
 
     def health(url: str, **_kw: Any) -> HubHealth:
@@ -488,7 +491,8 @@ def test_a_hub_with_sign_in_off_keeps_working_while_a_stale_sessions_issuer_is_a
 
     assert client_mod.auth_headers() == {}
     assert client_mod.auth_headers() == {}
-    assert len(asked) == 1, "the hub's answer is kept for the process"
+    assert len(asked) == 1, "the hub's answer is remembered for the process"
+    assert renewals == [], "a hub with sign-in off never waits on the issuer"
     assert "session has expired" not in capsys.readouterr().err
 
 

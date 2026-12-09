@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
-import { StatusButton, machinesSummary } from "@/components/status-items";
+import { StatusButton, hubSummary, machinesSummary } from "@/components/status-items";
 import type { Runner } from "@/lib/api";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
@@ -20,6 +20,25 @@ function renderCell(action?: string) {
     </TooltipProvider>,
   );
 }
+
+describe("hubSummary", () => {
+  it("says no model is set up, rather than degraded, when that is all that's wrong", () => {
+    const noModel = { status: "degraded", issues: ["llm"], llm: { status: "not_configured" } };
+    expect(hubSummary(noModel)).toEqual({ tone: "warn", text: "no model set up", problem: "no model" });
+  });
+
+  it("keeps naming the other ways a hub is degraded", () => {
+    expect(hubSummary({ status: "degraded", issues: ["llm"], llm: { status: "auth_error" } })).toEqual({
+      tone: "warn",
+      text: "degraded: llm",
+      problem: "degraded",
+    });
+    const both = { status: "degraded", issues: ["storage", "llm"], llm: { status: "not_configured" } };
+    expect(hubSummary(both).text).toBe("degraded: storage, llm");
+    expect(hubSummary(null).problem).toBe("unreachable");
+    expect(hubSummary({ status: "ok" }).problem).toBeUndefined();
+  });
+});
 
 describe("<StatusButton />", () => {
   it("names the key that does the same thing, so the rail teaches the shortcut", async () => {

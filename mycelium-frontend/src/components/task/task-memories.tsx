@@ -70,6 +70,7 @@ export function KnowledgeRows({
   compact?: boolean;
 }) {
   const now = useNow();
+  const anyOpen = memories.some((m) => m.open);
   return (
     <ul>
       {memories.map((m) => {
@@ -91,11 +92,15 @@ export function KnowledgeRows({
               >
                 {m.title}
               </span>
-              {m.open && <span className="flex-shrink-0 text-micro text-accent">open</span>}
+              {/* Fixed columns, so the tags line up down the list: the "open"
+                  slot is kept on every row when any row is open. */}
+              {anyOpen && (
+                <span className="w-7 flex-shrink-0 text-micro text-accent">{m.open ? "open" : ""}</span>
+              )}
               <span
                 className={cn(
-                  "flex-shrink-0 truncate text-right text-micro text-faint",
-                  compact ? "max-w-20" : "w-24",
+                  "flex-shrink-0 truncate text-micro text-faint",
+                  compact ? "w-20" : "w-24 text-right",
                 )}
               >
                 {m.by}

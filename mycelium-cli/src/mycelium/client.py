@@ -78,10 +78,11 @@ def current_token(config: MyceliumConfig | None = None) -> StoredToken | None:
 
     Returns ``None`` when logged out, and also when the session is expired and
     the issuer refused to renew it; an expired token is worse than no token,
-    since it turns a working call against an ungated hub into a 401. Raises
-    :class:`RenewalUnreachable` when it's expired, the issuer can't be
-    reached, and the hub has sign-in on (or can't say); a hub with it off
-    gets ``None``, and the call goes out with no credential as before. Where
+    since it turns a working call against an ungated hub into a 401. An
+    expired session for a hub with sign-in off is never renewed: that hub
+    gets ``None``, and the call goes out with no credential as before. Raises
+    :class:`RenewalUnreachable` when it's expired, the hub has sign-in on (or
+    can't say) and the issuer can't be reached. Where
     it's kept, and that an agent's pane never gets it, is ``session_store``'s
     business.
     """
@@ -97,14 +98,11 @@ def current_token(config: MyceliumConfig | None = None) -> StoredToken | None:
     if stored is None or not stored.is_expired():
         return stored
 
-    try:
-        refreshed = _refresh(stored, cfg)
-    except RenewalUnreachable:
-        # A hub with sign-in off takes the call with no credential, as it
-        # always did: only a hub that needs one has to wait for the issuer.
-        if _needs_credential(cfg) is False:
-            return None
-        raise
+    # A hub with sign-in off takes the call with no credential, so it never
+    # waits on the issuer: one that's gone would stall every call.
+    if _needs_credential(cfg) is False:
+        return None
+    refreshed = _refresh(stored, cfg)
     if refreshed is not None:
         session_store.renewed(cfg, refreshed, where)
         return refreshed

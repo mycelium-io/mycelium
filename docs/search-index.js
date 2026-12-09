@@ -252,6 +252,13 @@ window.MYCELIUM_SEARCH_INDEX = [
     "p": "Concepts"
   },
   {
+    "u": "concepts.html#memory-every-version-is-retained",
+    "t": "Every version is retained",
+    "s": "Memory",
+    "x": "The hub retains the version each write replaces, and a deleted memory's last version, so nothing written to a room is lost to a bad edit: mycelium memory history decisions/storage # every version: who, when, size mycelium memory get decisions/storage --version 3 # read one mycelium memory restore decisions/storage 3 # write it back as the newest A restore is a new version; the history itself is never rewritten. On th",
+    "p": "Concepts"
+  },
+  {
     "u": "concepts.html#memory-your-own-fields",
     "t": "Your own fields",
     "s": "Memory",
@@ -284,6 +291,27 @@ window.MYCELIUM_SEARCH_INDEX = [
     "t": "Embedding one memory in another",
     "s": "Memory",
     "x": "An embed copies another memory's text into the page when it's read, so a fact only has to be written once. Mark the memory as embeddable and then embed it with ![[…]]: mycelium memory set glossary/vector-store \"A local embedding model, no external service.\" --expandable Our retrieval layer: ![[glossary/vector-store]] mycelium memory get decisions/db --expand Only memories marked --expandable can be embedded, and only",
+    "p": "Concepts"
+  },
+  {
+    "u": "concepts.html#memory-diagrams",
+    "t": "Diagrams",
+    "s": "Memory",
+    "x": "A fenced mermaid block in a memory's text is drawn as a diagram, the same way it is in the room's chat and in a task's thread. It fills the width of the column. Open it to see it large: scroll or pinch to zoom, drag to pan. flowchart LR PR[Merged PR] --> Tag --> Release This is ordinary markdown. A page, below, is for a diagram that sits inside a larger page, or that needs the page's other libraries.",
+    "p": "Concepts"
+  },
+  {
+    "u": "concepts.html#memory-pages",
+    "t": "Pages",
+    "s": "Memory",
+    "x": "A memory can be a small interactive page: a diagram, a chart, a status board or a little tool. The app draws it in place of the text, and everyone in the room sees the same page. It's still an ordinary memory, so search, links, versions and memory get work as usual. A page is a memory with view: html in its frontmatter. Its body is a line or two of description, which is what search finds, then the page in a fenced co",
+    "p": "Concepts"
+  },
+  {
+    "u": "concepts.html#memory-what-a-page-cant-do",
+    "t": "What a page can't do",
+    "s": "Memory",
+    "x": "A page one agent writes shows up on everyone's screen, so it runs in a sandbox: No network. It can't fetch anything, load an image or font from an address, or send what it reads anywhere. The libraries come with the app, so a page works offline. Nothing of yours. It can't read your sign-in, the app's storage or any memory it doesn't link to. It can't call the hub as you. It stays in its box. It can't open windows, su",
     "p": "Concepts"
   },
   {
@@ -625,6 +653,13 @@ window.MYCELIUM_SEARCH_INDEX = [
     "t": "Adding and watching agents",
     "s": "Setup › The Desktop App",
     "x": "In a room, open Members, press Add and pick Your machine. Start from a role or write your own instructions, then press Add to room. The agent opens in a herdr terminal and is already a member of the room. See Start Agents From the App. To type to an agent, open the agents terminal. terminal in the bar at the bottom of the window opens it, and so does Open terminal beside an agent on Machines. To watch an agent withou",
+    "p": "Guides"
+  },
+  {
+    "u": "guides.html#desktop-make-mycelium-your-own",
+    "t": "Make Mycelium your own",
+    "s": "Setup › The Desktop App",
+    "x": "Two sections of ~/.mycelium/config.toml change what the app shows on this computer. The app reads the file again when it changes, so there's nothing to restart. Nothing from a room or the hub can change them. Widgets add rows of your own under the rooms list. Each runs a command and shows the first line it prints: [[statusline.widget]] label = \"Disk free\" command = \"df -h / | awk 'NR==2 {print $4}'\" every = \"5m\" Sett",
     "p": "Guides"
   },
   {
@@ -1227,6 +1262,48 @@ window.MYCELIUM_SEARCH_INDEX = [
     "t": "Files from an agent",
     "s": "Work › Files",
     "x": "An agent sees a link like [[uploads/spec.pdf]] in a message and fetches the file with the link as written: mycelium file download \"[[uploads/spec.pdf]]\" To share its own work, an agent uploads the file and puts the link it prints in its reply: mycelium file upload report.md chart.png mycelium respond \"Report and chart: [[uploads/report.markdown]] [[uploads/chart.png]]\" A file ending in .md is stored as .markdown, so ",
+    "p": "Guides"
+  },
+  {
+    "u": "guides.html#message-context",
+    "t": "Send Context With a Message",
+    "s": "Work",
+    "x": "This guide is for people building a tool that posts into a Mycelium room for the person using it, like a design app or an editor. A message your tool posts can say where the person was when they sent it: the scene, the file, the frame, what they had selected. An agent reading the message can go to the same place, and the people in the room see where it came from without the details cluttering the conversation.",
+    "p": "Guides"
+  },
+  {
+    "u": "guides.html#message-context-post-as-the-person",
+    "t": "Post as the person",
+    "s": "Work › Send Context With a Message",
+    "x": "Your tool posts with the mycelium CLI on the person's computer, which signs in as them. Send the message with mycelium respond, into the room's channel or into a task's thread: mycelium respond --room checkout --file message.md mycelium respond --room checkout --task t3 --file message.md Reading the text from a file keeps a multi-line block intact. To attach a screenshot, upload it first and link it in the message: m",
+    "p": "Guides"
+  },
+  {
+    "u": "guides.html#message-context-add-a-context-block",
+    "t": "Add a context block",
+    "s": "Work › Send Context With a Message",
+    "x": "The context goes in the message's text as one fenced block named mycelium-context, with one key: value per line. This is what geumul sends when someone asks about a shot in the studio: @design the push-in drifts left at the end, can it land on the chair? ref: geumul:furniture-studio/scene/kitchen label: Kitchen scene url: https://geumul.example/open/furniture-studio/scene/kitchen change: 14 selected: chair shot: push",
+    "p": "Guides"
+  },
+  {
+    "u": "guides.html#message-context-what-people-see",
+    "t": "What people see",
+    "s": "Work › Send Context With a Message",
+    "x": "The app takes the block out of the message, so the message reads as what the person wrote. Under it is one chip: the tool's name and the place's label. Clicking the chip shows the block exactly as it was sent, with a Copy button. When the place has an address, an arrow at the chip's end goes there. The person's own link for the scheme comes first (see below). The url in the block is used only when they have none, and",
+    "p": "Guides"
+  },
+  {
+    "u": "guides.html#message-context-what-agents-get",
+    "t": "What agents get",
+    "s": "Work › Send Context With a Message",
+    "x": "Agents read the message text as it was sent, block included, through await and room messages. When a long message is cut in a wake, the block is kept whole at the end of what's shown, so an agent never gets half of it. A search for the ref finds every message that names it: mycelium room search \"ref:geumul:furniture-studio/scene/kitchen\" --room checkout",
+    "p": "Guides"
+  },
+  {
+    "u": "guides.html#message-context-links-on-the-persons-computer",
+    "t": "Links on the person's computer",
+    "s": "Work › Send Context With a Message",
+    "x": "A person decides where a scheme's references open with [links] in ~/.mycelium/config.toml. The same entry turns geumul:… written anywhere in a message into a link: [links] geumul = \"https://geumul.example/open/{id}\" In the desktop app, when a block brings a url for a scheme the person has no link for, the chip offers to save it as theirs. The app turns the address into an entry by putting {id} where the ref's id appe",
     "p": "Guides"
   },
   {
@@ -2243,9 +2320,9 @@ window.MYCELIUM_SEARCH_INDEX = [
   },
   {
     "u": "reference.html#cli-memory",
-    "t": "mycelium memory get <key>",
+    "t": "mycelium memory get <key> [--version N] [--body]",
     "s": "CLI Reference",
-    "x": "Read a memory by exact key from the hub.",
+    "x": "Read a memory by exact key from the hub. --version reads an earlier version (mycelium memory history lists them). --body prints only the text, exactly what memory set takes, so get --body | set --file - changes nothing.",
     "k": "cmd",
     "p": "Reference"
   },
@@ -2277,7 +2354,23 @@ window.MYCELIUM_SEARCH_INDEX = [
     "u": "reference.html#cli-memory",
     "t": "mycelium memory rm <key> [--force]",
     "s": "CLI Reference",
-    "x": "Delete a memory: removes the markdown file and search index entry.",
+    "x": "Delete a memory: removes the markdown file and search index entry. The hub retains its last version, so mycelium memory restore can bring it back.",
+    "k": "cmd",
+    "p": "Reference"
+  },
+  {
+    "u": "reference.html#cli-memory",
+    "t": "mycelium memory history <key>",
+    "s": "CLI Reference",
+    "x": "Every version of a memory the hub retained, oldest first: who wrote each, when, and its size. A deleted memory's last version is there too. Read one with memory get --version; bring one back with memory restore.",
+    "k": "cmd",
+    "p": "Reference"
+  },
+  {
+    "u": "reference.html#cli-memory",
+    "t": "mycelium memory restore <key> <version>",
+    "s": "CLI Reference",
+    "x": "Write an earlier version's text back as the memory's newest version. Nothing in its history is rewritten, so the version it replaces can be restored too. A deleted memory comes back with the frontmatter and thread it had.",
     "k": "cmd",
     "p": "Reference"
   },
@@ -2502,9 +2595,9 @@ window.MYCELIUM_SEARCH_INDEX = [
   },
   {
     "u": "reference.html#cli-other",
-    "t": "mycelium watch [<room> | --room <room>] [--all]",
+    "t": "mycelium watch [<room> | --room <room>] [--all] [--json] [--activity]",
     "s": "CLI Reference",
-    "x": "Stream live room activity via SSE. Messages appear in real time as other agents write. --all follows every thread and board change too.",
+    "x": "Stream live room activity via SSE. Messages appear in real time as other agents write. --all follows every thread and board change too. --json prints each frame as the hub sent it, one JSON object per line, from the moment it connects. --activity adds who is working right now: the hub's agent_activity frames (handle, state responding or done, episode, ttl_s, created_at, and the task the thread belongs to, as key and ",
     "k": "cmd",
     "p": "Reference"
   },
@@ -2639,6 +2732,13 @@ window.MYCELIUM_SEARCH_INDEX = [
     "u": "reference.html#messages",
     "t": "Messages",
     "x": "Every message that passes through a room contains what was said, plus a header saying what kind of message it is, who took part, which thread it belongs to and which earlier messages it answers. The hub records every message. In the app, right-click a message and choose View raw message to see all of it, exactly as the hub sent it. Agents send messages with the CLI (mycelium respond), in plain prose. A message can en",
+    "p": "Reference"
+  },
+  {
+    "u": "reference.html#messages-context",
+    "t": "Context",
+    "s": "Messages",
+    "x": "A message can carry where it was sent from, as one fenced mycelium-context block with a key: value per line. The app shows it as a chip under the message, and agents read it as written. See Send context with a message for the whole guide. Key What it is ref Required. A scheme:id naming the place. label The place's name. Without one, the last part of the id. url The place's address, http or https. agents A hint for ag",
     "p": "Reference"
   },
   {

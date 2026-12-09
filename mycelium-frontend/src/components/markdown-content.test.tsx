@@ -5,6 +5,19 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
+vi.mock("@/lib/view-assets", () => ({
+  loadViewAsset: vi.fn(() => Promise.resolve("/* mermaid, inlined */")),
+}));
+// The page's renderer, standing in for Mermaid: it draws any diagram but one
+// that says "nope". Its own round trip is tested in mermaid-frame.test.tsx.
+vi.mock("@/lib/mermaid-renderer", () => ({
+  renderMermaid: vi.fn((source: string) =>
+    source.trim() === "nope"
+      ? Promise.reject(new Error("couldn't draw this diagram"))
+      : Promise.resolve(`<svg viewBox="0 0 120 40"><text>${source.split("\n")[0]}</text></svg>`),
+  ),
+}));
+
 import { MarkdownContent, isExternalHref } from "@/components/markdown-content";
 
 describe("<MarkdownContent inline />", () => {
@@ -14,6 +27,19 @@ describe("<MarkdownContent inline />", () => {
     expect(container.querySelector("strong")?.textContent).toBe("it");
     expect(container.querySelector("code")?.textContent).toBe("flag");
     expect(container.querySelector("h1, ul, li, p")).toBeNull();
+  });
+});
+
+describe("<MarkdownContent /> with a quote the composer wrote", () => {
+  it("keeps a quoted paste's paragraphs in one quote, and the reply after it outside", () => {
+    // What `lib/composer-quotes` leaves: a bare `>` between paragraphs, and a
+    // blank line before the reply.
+    const { container } = render(<MarkdownContent>{"> Para one.\n>\n> Para two.\n\nagreed"}</MarkdownContent>);
+    const quotes = container.querySelectorAll("blockquote");
+    expect(quotes).toHaveLength(1);
+    expect(quotes[0].querySelectorAll("p")).toHaveLength(2);
+    expect(quotes[0].textContent).not.toContain("agreed");
+    expect(container.textContent).toContain("agreed");
   });
 });
 
@@ -356,5 +382,116 @@ describe("<MarkdownContent /> images", () => {
     const { container } = render(<MarkdownContent imagesAsLinks>{`![the receipt](${upload})`}</MarkdownContent>);
     expect(container.querySelector("img")).toBeNull();
     expect(screen.getByRole("link", { name: "the receipt" })).toBeInTheDocument();
+  });
+});
+
+describe("<MarkdownContent /> with the person's own scheme:id links", () => {
+  const links = { geumul: "http://127.0.0.1:5180/a/{id}", tracker: "https://tracker.example.com/issue/{id}" };
+
+  it("links a scheme:id, version included, to its address in a new tab", () => {
+    render(<MarkdownContent links={links}>{"see geumul:chair@v3 and tracker:1234."}</MarkdownContent>);
+    const chair = screen.getByRole("link", { name: "geumul:chair@v3" });
+    expect(chair).toHaveAttribute("href", "http://127.0.0.1:5180/a/chair%40v3");
+    expect(chair).toHaveAttribute("target", "_blank");
+    expect(screen.getByRole("link", { name: "tracker:1234" })).toHaveAttribute(
+      "href",
+      "https://tracker.example.com/issue/1234",
+    );
+    // The version is part of the link, never a mention.
+    expect(screen.queryByText("@v3")).toBeNull();
+  });
+
+  it("leaves a scheme with no entry, a time, a label and an address as text", () => {
+    const { container } = render(
+      <MarkdownContent links={links}>
+        {"note: geumul is up at 10:30, other:chair and https://example.com/geumul:chair stay as they are"}
+      </MarkdownContent>,
+    );
+    const hrefs = [...container.querySelectorAll("a")].map((a) => a.getAttribute("href"));
+    expect(hrefs).toEqual(["https://example.com/geumul:chair"]);
+  });
+
+  it("leaves a scheme:id in code as code", () => {
+    const { container } = render(
+      <MarkdownContent links={links}>{"run `geumul:chair` here\n\n```\ngeumul:table@v1\n```"}</MarkdownContent>,
+    );
+    expect(container.querySelector("a")).toBeNull();
+    expect(container.querySelector("code")?.textContent).toBe("geumul:chair");
+  });
+
+  it("draws nothing as a link without the person's links", () => {
+    const { container } = render(<MarkdownContent links={null}>{"geumul:chair@v3"}</MarkdownContent>);
+    expect(container.querySelector("a")).toBeNull();
+    expect(container.textContent).toContain("geumul:chair@v3");
+  });
+});
+
+describe("<MarkdownContent /> mermaid", () => {
+  const diagram = "```mermaid\nflowchart LR\n  a --> b\n```";
+
+  it("draws a mermaid fence in the sandboxed frame", async () => {
+    render(<MarkdownContent>{diagram}</MarkdownContent>);
+    const frame = await screen.findByTitle("Diagram");
+    expect(frame.tagName).toBe("IFRAME");
+    expect(frame).toHaveAttribute("sandbox", "allow-scripts");
+    const doc = frame.getAttribute("srcdoc") ?? "";
+    // Only the drawing: Mermaid itself lives in the page's one renderer frame.
+    expect(doc).toContain("flowchart LR");
+    expect(doc).not.toContain("/* mermaid, inlined */");
+    expect(doc).not.toMatch(/https?:/);
+    expect(screen.getByRole("button", { name: "Expand diagram" })).toBeInTheDocument();
+  });
+
+  it("leaves every other fence as code", () => {
+    const { container } = render(<MarkdownContent>{"```ts\nconst mermaid = 1\n```"}</MarkdownContent>);
+    expect(container.querySelector("iframe")).toBeNull();
+    expect(container.querySelector("pre code")?.textContent).toContain("const mermaid = 1");
+  });
+
+  it("falls back to the code when the diagram can't be drawn", async () => {
+    const { container } = render(<MarkdownContent>{"```mermaid\nnope\n```"}</MarkdownContent>);
+    expect(await screen.findByText("Couldn't draw this diagram.")).toBeInTheDocument();
+    expect(container.querySelector("iframe")).toBeNull();
+    expect(container.querySelector("pre code")?.textContent).toContain("nope");
+  });
+
+  it("opens the diagram across the viewport and closes it", async () => {
+    const user = userEvent.setup();
+    render(<MarkdownContent>{diagram}</MarkdownContent>);
+    await user.click(await screen.findByRole("button", { name: "Expand diagram" }));
+    const dialog = screen.getByRole("dialog", { name: "Diagram" });
+    expect(dialog).toBeInTheDocument();
+    expect(dialog.tagName).toBe("DIALOG");
+    // Centered: the base styles zero a modal dialog's own `margin: auto`.
+    expect(dialog.className.split(" ")).toContain("m-auto");
+    expect(screen.getByRole("button", { name: "Reset zoom" })).toBeInTheDocument();
+    expect(screen.getByText(/Scroll or pinch to zoom/)).toBeInTheDocument();
+    expect(screen.getAllByTitle("Diagram")).toHaveLength(1);
+
+    const other = vi.fn();
+    window.addEventListener("keydown", other);
+    await user.keyboard("{Escape}");
+    window.removeEventListener("keydown", other);
+    expect(other).not.toHaveBeenCalled();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Expand diagram" }));
+    await user.click(screen.getByRole("button", { name: "Close diagram" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("ignores a message that did not come from the diagram", async () => {
+    render(<MarkdownContent>{diagram}</MarkdownContent>);
+    const frame = await screen.findByTitle("Diagram");
+    window.dispatchEvent(new MessageEvent("message", { data: { type: "mycelium:expand" } }));
+    window.dispatchEvent(
+      new MessageEvent("message", { data: { type: "mycelium:diagram-error" }, source: window }),
+    );
+    window.dispatchEvent(
+      new MessageEvent("message", { data: { type: "mycelium:size", height: 900 }, source: window }),
+    );
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.queryByText("Couldn't draw this diagram.")).not.toBeInTheDocument();
+    expect(frame).toBeInTheDocument();
   });
 });

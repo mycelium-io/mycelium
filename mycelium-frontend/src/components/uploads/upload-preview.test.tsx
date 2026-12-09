@@ -122,8 +122,8 @@ describe("<UploadPreviewDialog /> in a set", () => {
   });
 
   it("offers a kind this app has never heard of as a plain file to download", () => {
-    const model: Upload = { ...image(6), kind: "model", content_type: "model/gltf-binary", filename: "chair.glb", key: "uploads/chair.glb" };
-    render(<Opened set={[model]} first={model} />);
+    const font: Upload = { ...image(6), kind: "font", content_type: "font/woff2", filename: "brand.woff2", key: "uploads/brand.woff2" };
+    render(<Opened set={[font]} first={font} />);
     expect(screen.getByText("No preview. Download the file to open it.")).toBeInTheDocument();
     expect(screen.getByText(/^File ·/)).toBeInTheDocument();
   });

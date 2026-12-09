@@ -233,7 +233,10 @@ def memory_set(
     frontmatter |= room_memory.learned(kind, task, derived, still_open=still_open)
     item = room_memory.memory_item(
         key,
-        value,
+        # The newline a file ends with isn't part of the memory: the hub drops
+        # it from the body, so leaving it in the value would make each
+        # `get --body` → `set --file` round trip one line longer.
+        value.rstrip("\n"),
         handle=handle,
         embed=not no_embed,
         tags=[t.strip() for t in tags.split(",")] if tags else None,
@@ -340,8 +343,13 @@ def memory_settle(
 
 
 @doc_ref(
-    usage="mycelium memory get <key>",
-    desc="Read a memory by exact key from the hub.",
+    usage="mycelium memory get <key> [--version N] [--body]",
+    desc=(
+        "Read a memory by exact key from the hub. <code>--version</code> reads an "
+        "earlier version (<code>mycelium memory history</code> lists them). "
+        "<code>--body</code> prints only the text, exactly what <code>memory set</code> "
+        "takes, so <code>get --body | set --file -</code> changes nothing."
+    ),
     group="memory",
 )
 @app.command(name="get")
@@ -354,10 +362,33 @@ def memory_get(
     expand: bool = typer.Option(
         False, "--expand", help="Expand ![[key]] transclusions inline from their source"
     ),
+    version: int | None = typer.Option(
+        None, "--version", min=1, help="Read this version instead of the current one"
+    ),
+    body: bool = typer.Option(
+        False,
+        "--body",
+        help="Print only the text, exactly what `memory set` takes: no header, footer or frontmatter",
+    ),
     as_json: bool = False,
 ) -> None:
-    """Read a memory by key (from the hub)."""
+    """Read a memory by key (from the hub).
+
+    To edit a memory, read it with --body and write it back with --file, so
+    nothing but your change goes into the new version:
+
+        mycelium memory get context/plan --body > plan.md
+        mycelium memory set context/plan --file plan.md
+    """
     room_name = _get_active_room(room)
+    if body and (raw or expand or as_json):
+        console.print(
+            "[red]Error:[/red] --body prints the text alone; leave out --raw, --expand and --json."
+        )
+        raise typer.Exit(1)
+    if version is not None and expand:
+        console.print("[red]Error:[/red] --expand reads the current version only.")
+        raise typer.Exit(1)
 
     if expand:
         if as_json:
@@ -368,10 +399,15 @@ def memory_get(
 
     with _hub_session() as client:
         try:
-            mem = room_memory.read_memory(client, room_name, key)
+            mem = (
+                room_memory.read_memory(client, room_name, key)
+                if version is None
+                else room_memory.read_version(client, room_name, key, version)
+            )
         except UnexpectedStatus as exc:
             if exc.status_code == 404:
-                console.print(f"[red]Not found:[/red] {key}")
+                missing = key if version is None else f"version {version} of {key}"
+                console.print(f"[red]Not found:[/red] {escape(missing)}")
                 raise typer.Exit(1) from exc
             raise
 
@@ -380,6 +416,11 @@ def memory_get(
         return
 
     content = _value_text(mem.value)
+    if body:
+        # Plain stdout, not Rich: no markup, no wrapping, nothing added. A value
+        # saved before `set` dropped a file's last newline still carries it.
+        typer.echo(content.rstrip("\n"))
+        return
 
     if raw:
         console.print(
@@ -715,18 +756,27 @@ def memory_links(
 
 @doc_ref(
     usage="mycelium memory rm <key> [--force]",
-    desc="Delete a memory: removes the markdown file and search index entry.",
+    desc=(
+        "Delete a memory: removes the markdown file and search index entry. The hub "
+        "retains its last version, so <code>mycelium memory restore</code> can bring it back."
+    ),
     group="memory",
 )
 @app.command(name="rm")
 @in_room("room")
+@acts_as("handle", optional=True)
 @confirms("force", also_force=True)
 def memory_rm(
     key: str = typer.Argument(..., help="Memory key to delete"),
     room: str | None = None,
+    handle: str | None = None,
     force: bool = False,
 ) -> None:
-    """Delete a memory (removes both the file and search index)."""
+    """Delete a memory (removes both the file and search index).
+
+    The hub retains the text it had: `mycelium memory history <key>` lists it
+    and `mycelium memory restore <key> <version>` brings it back.
+    """
     room_name = _get_active_room(room)
 
     if not force:
@@ -736,8 +786,118 @@ def memory_rm(
 
     # Delete on the hub, which owns the store (file + index). No local copy exists.
     with _hub_session() as client:
-        room_memory.delete_memory(client, room_name, key)
+        room_memory.delete_memory(client, room_name, key, by=handle)
         console.print(f"[green]Deleted:[/green] {key}")
+
+
+def _size(nbytes: int, lines: int) -> str:
+    """A body's size the way a person reads it."""
+    amount = f"{nbytes} B" if nbytes < 1024 else f"{nbytes / 1024:.1f} KB"  # noqa: PLR2004
+    return f"{amount}, {lines} line{'' if lines == 1 else 's'}"
+
+
+def _when(stamp: Any) -> str:
+    stamp = _unset_to_none(stamp)
+    return stamp.strftime("%Y-%m-%d %H:%M") if stamp else ""
+
+
+@doc_ref(
+    usage="mycelium memory history <key>",
+    desc=(
+        "Every version of a memory the hub retained, oldest first: who wrote each, when, "
+        "and its size. A deleted memory's last version is there too. Read one with "
+        "<code>memory get --version</code>; bring one back with <code>memory restore</code>."
+    ),
+    group="memory",
+)
+@app.command(name="history")
+@in_room("room")
+@emits_json("as_json")
+def memory_history(
+    key: str = typer.Argument(..., help="Memory key"),
+    room: str | None = None,
+    as_json: bool = False,
+) -> None:
+    """List every version of a memory, oldest first."""
+    room_name = _get_active_room(room)
+    with _hub_session() as client:
+        try:
+            found = room_memory.history(client, room_name, key)
+        except UnexpectedStatus as exc:
+            if exc.status_code == 404:
+                console.print(f"[red]Not found:[/red] {escape(key)} has no versions in {room_name}")
+                raise typer.Exit(1) from exc
+            raise
+    if as_json:
+        _echo_json(found.to_dict())
+        return
+
+    table = Table(box=None, pad_edge=False, show_edge=False)
+    table.add_column("Version", justify="right")
+    table.add_column("Written by")
+    table.add_column("When")
+    table.add_column("Size")
+    table.add_column("Then")
+    for v in found.versions:
+        ended_by = _unset_to_none(v.ended_by)
+        # A state this CLI doesn't know is shown as the hub sent it.
+        state = str(v.state)
+        if state == "current":
+            then = "current"
+        else:
+            then = f"{state} by {ended_by}" if ended_by else state
+            then += f" {_when(v.ended_at)}"
+        table.add_row(
+            f"v{v.version}",
+            escape(_unset_to_none(v.by) or "?"),
+            _when(v.at),
+            _size(v.bytes_, v.lines),
+            escape(then.strip()),
+        )
+    console.print(f"[cyan]{escape(key)}[/cyan]")
+    console.print(table)
+    console.print(f"\n[dim]read one:       mycelium memory get {escape(key)} --version N[/dim]")
+    console.print(f"[dim]bring one back: mycelium memory restore {escape(key)} N[/dim]")
+
+
+@doc_ref(
+    usage="mycelium memory restore <key> <version>",
+    desc=(
+        "Write an earlier version's text back as the memory's newest version. Nothing "
+        "in its history is rewritten, so the version it replaces can be restored too. "
+        "A deleted memory comes back with the frontmatter and thread it had."
+    ),
+    group="memory",
+)
+@app.command(name="restore")
+@in_room("room")
+@acts_as("handle")
+@emits_json("as_json")
+def memory_restore(
+    key: str = typer.Argument(..., help="Memory key"),
+    version: int = typer.Argument(..., min=1, help="The version whose text to write back"),
+    room: str | None = None,
+    handle: str | None = None,
+    as_json: bool = False,
+) -> None:
+    """Write an earlier version of a memory back as its newest version."""
+    room_name = _get_active_room(room)
+    with _hub_session() as client:
+        try:
+            restored = room_memory.restore(client, room_name, key, version, handle or "")
+        except UnexpectedStatus as exc:
+            if exc.status_code in (404, 409):  # noqa: PLR2004
+                said = hub_error_detail(exc.content) or f"HTTP {exc.status_code}"
+                console.print(f"[red]Error:[/red] {escape(said)}")
+                raise typer.Exit(1) from exc
+            raise
+    if as_json:
+        _echo_json(restored.to_dict())
+        return
+    console.print(
+        f"[green]Restored:[/green] {room_name}/{escape(key)} has v{version}'s text "
+        f"again, as v{restored.version}"
+    )
 
 
 @doc_ref(

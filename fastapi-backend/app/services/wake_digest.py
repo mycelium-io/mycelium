@@ -34,7 +34,7 @@ from collections import Counter
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from app.services import assignments, message_format
+from app.services import assignments, message_context, message_format
 from app.services.agent_registry import norm_handle
 from app.services.persister import (
     _conversational_text,
@@ -634,15 +634,24 @@ def _ask_box(
     working = _working_others(room, record, me)
     if len(text) <= limit:
         return box(header, text, working)
-    head = text[:limit]
+    # The message's context block is where its sender was, and an agent can't
+    # act on half of one. So the cut falls on the prose around it, and the
+    # block follows whole (``message_context``).
+    parts = message_context.split(text)
+    prose, block = (parts.prose, parts.block) if parts.block else (text, "")
+    room_left = max(limit - len(block), limit // 4) if block else limit
+    head = prose[:room_left]
     # On a line's end where there is one near the limit, so a table or a code
     # block isn't left with half a row.
     newline = head.rfind("\n")
-    if newline > limit * 0.6:
+    if newline > room_left * 0.6:
         head = head[:newline]
     head = head.rstrip()
+    shown = len(head) + len(block)
+    if block:
+        head = f"{head}\n\n{block}" if head else block
     footer = (
-        f"cut at {len(head):,} of {len(text):,} characters · read it all: "
+        f"cut at {shown:,} of {len(text):,} characters · read it all: "
         f"mycelium room messages {room} --id {rid}"
     )
     return box(header, head, " · ".join(p for p in (working, footer) if p))

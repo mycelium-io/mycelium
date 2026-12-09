@@ -28,6 +28,11 @@ describe("page security headers", () => {
     expect(PAGE_CSP).toContain("base-uri 'none'");
   });
 
+  it("let no frame in the app load anything, so a memory's page can't navigate itself away", () => {
+    // `view-page.frame.test.ts` shows what this stops in a real browser.
+    expect(PAGE_CSP).toContain("frame-src 'none'");
+  });
+
   it("cover the app's pages and leave the hub's responses alone", () => {
     expect(matches("/")).toBe(true);
     expect(matches("/room/checkout")).toBe(true);

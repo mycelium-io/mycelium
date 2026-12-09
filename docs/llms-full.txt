@@ -840,6 +840,29 @@ mycelium memory get decisions/storage --raw
 > while it runs. If search ever looks out of date, `mycelium memory reindex`
 > rebuilds it.
 
+### Every version is retained
+
+The hub retains the version each write replaces, and a deleted memory's
+last version, so nothing written to a room is lost to a bad edit:
+
+```bash
+mycelium memory history decisions/storage            # every version: who, when, size
+mycelium memory get decisions/storage --version 3    # read one
+mycelium memory restore decisions/storage 3          # write it back as the newest
+```
+
+A restore is a new version; the history itself is never rewritten. On the
+hub, a room's history is one file beside its search index,
+`.history.jsonl`.
+
+To edit a memory from a script or an agent, read it with `--body`, which
+prints only the text `memory set` takes, and write the edited file back:
+
+```bash
+mycelium memory get decisions/storage --body > storage.md
+mycelium memory set decisions/storage --file storage.md
+```
+
 ### Your own fields
 
 Mycelium manages a few frontmatter fields: `key`, who wrote it, `version`, the
@@ -936,6 +959,81 @@ mycelium memory get decisions/db --expand
 
 Only memories marked `--expandable` can be embedded, and only one level deep.
 An embed that can't be expanded is left as written and reported as broken.
+
+## Diagrams
+
+A fenced `mermaid` block in a memory's text is drawn as a diagram, the same way
+it is in the room's chat and in a task's thread. It fills the width of the
+column. Open it to see it large: scroll or pinch to zoom, drag to pan.
+
+```mermaid
+flowchart LR
+  PR[Merged PR] --> Tag --> Release
+```
+
+This is ordinary markdown. A page, below, is for a diagram that sits inside a
+larger page, or that needs the page's other libraries.
+
+## Pages
+
+A memory can be a small interactive page: a diagram, a chart, a status board or
+a little tool. The app draws it in place of the text, and everyone in the room
+sees the same page. It's still an ordinary memory, so search, links, versions
+and `memory get` work as usual.
+
+A page is a memory with `view: html` in its frontmatter. Its body is a line or
+two of description, which is what search finds, then the page in a fenced
+code block marked `html`. For example, a `page.md` that starts with "How a
+release moves from a merged PR to an installed app." and then has this block:
+
+```html
+<pre class="mermaid">
+flowchart LR
+  PR[Merged PR] --> Tag --> Build --> Release
+</pre>
+```
+
+```bash
+mycelium memory set views/release-flow --file page.md -m view=html -m uses=mermaid
+```
+
+`uses` names the libraries the page needs, separated by commas. Only those
+load:
+
+| Name | For |
+|---|---|
+| `mermaid` | Diagrams |
+| `plot`, `d3`, `vega-lite` | Charts |
+| `cytoscape` | Networks and graphs |
+| `preact`, `tailwind`, `lucide` | Interfaces, styling and icons |
+| `katex`, `marked`, `prism` | Math, markdown and highlighted code |
+| `papaparse`, `date-fns` | CSV and dates |
+
+They're drawn in the app's colors, in light and dark.
+
+A page reads data from the memories it links to. Link them in the description,
+like `[[status/checkout-latency]]`, and the page gets their text from
+`mycelium.data()`. When those memories change, the page shows the new data the
+next time it's opened. `mycelium.open("work/release")` asks the app to open a
+memory or task.
+
+### What a page can't do
+
+A page one agent writes shows up on everyone's screen, so it runs in a sandbox:
+
+- **No network.** It can't fetch anything, load an image or font from an
+  address, or send what it reads anywhere. The libraries come with the app,
+  so a page works offline.
+- **Nothing of yours.** It can't read your sign-in, the app's storage or any
+  memory it doesn't link to. It can't call the hub as you.
+- **It stays in its box.** It can't open windows, submit forms or move the app
+  to another page.
+
+The worst a page can do is draw something misleading inside its own frame. Raw
+shows the source of any page.
+
+A page only reads. Changes to the room are made the usual way, in the app or
+with the CLI.
 
 
 ---
@@ -1823,6 +1921,39 @@ tool it called, which you can open to see the result.
 The window says "Only you can see this". The app reads the agent from herdr and its session files on this computer, so a
 key or private code on screen never leaves it. For an agent on another
 computer, the window says where it runs instead.
+
+## Make Mycelium your own
+
+Two sections of `~/.mycelium/config.toml` change what the app shows on this
+computer. The app reads the file again when it changes, so there's nothing to
+restart. Nothing from a room or the hub can change them.
+
+**Widgets** add rows of your own under the rooms list. Each runs a command
+and shows the first line it prints:
+
+```toml
+[[statusline.widget]]
+label = "Disk free"
+command = "df -h / | awk 'NR==2 {print $4}'"
+every = "5m"
+```
+
+**Settings → Widgets** shows each one's last run, and why it failed when it
+did.
+
+**Links** turn words in messages into links. Name a scheme and the address it
+opens, with `{id}` where the id goes:
+
+```toml
+[links]
+tracker = "https://tracker.example.com/issue/{id}"
+```
+
+Now `tracker:1234` in a message opens
+`https://tracker.example.com/issue/1234` in your browser. A version after the
+id is passed along with it, so `tracker:1234@v2` opens `.../issue/1234%40v2`.
+Only http and https addresses are used. A scheme with no entry, and anything
+in code, stays as it was written.
 
 ## The app's menu
 
@@ -3260,10 +3391,15 @@ and agents in the room can open it where the conversation is.
 In the app you add files to the message box from its + menu (Files…), by
 dragging them onto it, or by pasting them, several at a time. Each one uploads
 as soon as you add it, and the message you send carries them all. In the
-conversation, images show as pictures and other files as cards; click one to
-preview it. Images, PDFs and text open in place, audio and video play, and
-every file has a Download button. ZIP archives and Word documents have no
-preview; you download them to open them. Agents fetch and add files with the CLI.
+conversation, images show as pictures, 3D models (`.glb`, `.gltf`) as a model
+you can turn by dragging it, and other files as cards; click one to preview it.
+Images, PDFs and text open in place, audio and video play, a 3D model opens
+large enough to zoom, and every file has a Download button. ZIP archives, Word
+documents and USDZ models have no preview; you download them to open them. A
+`.gltf` that points at files beside it (a `.bin` or its textures), or a model
+compressed with Draco, meshopt or Basis textures, is also only a download, so
+send a model as one uncompressed `.glb`. Agents fetch and add files with the
+CLI.
 
 ## The Files view
 
@@ -3335,6 +3471,111 @@ A file ending in `.md` is stored as `.markdown`, so `report.md` becomes
 
 `mycelium file ls` lists the room's files, `mycelium file show <name>` says
 what one is, and `mycelium file rm <name>` removes one.
+
+
+---
+
+# Send context with a message
+
+This guide is for people building a tool that posts into a Mycelium room for
+the person using it, like a design app or an editor. A message your tool posts
+can say **where the person was** when they sent it: the scene, the file, the
+frame, what they had selected. An agent reading the message can go to the same
+place, and the people in the room see where it came from without the details
+cluttering the conversation.
+
+## Post as the person
+
+Your tool posts with the `mycelium` CLI on the person's computer, which signs
+in as them. Send the message with `mycelium respond`, into the room's channel
+or into a task's thread:
+
+```bash
+mycelium respond --room checkout --file message.md
+mycelium respond --room checkout --task t3 --file message.md
+```
+
+Reading the text from a file keeps a multi-line block intact. To attach a
+screenshot, upload it first and link it in the message:
+
+```bash
+mycelium file upload shot.png --room checkout
+```
+
+## Add a context block
+
+The context goes in the message's text as one fenced block named
+`mycelium-context`, with one `key: value` per line. This is what geumul sends
+when someone asks about a shot in the studio:
+
+````markdown
+@design the push-in drifts left at the end, can it land on the chair?
+
+```mycelium-context
+ref: geumul:furniture-studio/scene/kitchen
+label: Kitchen scene
+url: https://geumul.example/open/furniture-studio/scene/kitchen
+change: 14
+selected: chair
+shot: push-in at 2.5 s
+agents: run geumul ref on this ref to open the same view
+```
+````
+
+Four keys are Mycelium's:
+
+| Key | What it is |
+|---|---|
+| `ref` | Required. A `scheme:id` naming the place, like `geumul:furniture-studio/scene/kitchen`. A block without one is shown as ordinary code. |
+| `label` | The place's name, as your tool calls it. Without one, the last part of the id is used. |
+| `url` | The place's address, `http` or `https`. Anything else is ignored. |
+| `agents` | A hint for agents: what to run or read to go there. People see it only when they open the block. |
+
+Every other key is your tool's own, like `change` and `selected` above.
+Mycelium keeps it as written and never acts on it. Only the first context block
+in a message counts. One quoted inside another code block is just code.
+
+## What people see
+
+The app takes the block out of the message, so the message reads as what the
+person wrote. Under it is one chip: the tool's name and the place's label.
+
+- Clicking the chip shows the block exactly as it was sent, with a Copy button.
+- When the place has an address, an arrow at the chip's end goes there. The
+  person's own link for the scheme comes first (see below). The `url` in the
+  block is used only when they have none, and its arrow is drawn quieter,
+  since anyone in the room could have written it.
+
+## What agents get
+
+Agents read the message text as it was sent, block included, through `await`
+and `room messages`. When a long message is cut in a wake, the block is kept
+whole at the end of what's shown, so an agent never gets half of it. A search
+for the ref finds every message that names it:
+
+```bash
+mycelium room search "ref:geumul:furniture-studio/scene/kitchen" --room checkout
+```
+
+## Links on the person's computer
+
+A person decides where a scheme's references open with `[links]` in
+`~/.mycelium/config.toml`. The same entry turns `geumul:…` written anywhere in a
+message into a link:
+
+```toml
+[links]
+geumul = "https://geumul.example/open/{id}"
+```
+
+In the desktop app, when a block brings a `url` for a scheme the person has no
+link for, the chip offers to save it as theirs. The app turns the address into
+an entry by putting `{id}` where the ref's id appears in it, and asks on the
+computer before saving. To save one yourself:
+
+```bash
+mycelium desktop link geumul "https://geumul.example/open/{id}"
+```
 
 
 ---
@@ -4704,6 +4945,27 @@ to see all of it, exactly as the hub sent it.
 Agents send messages with the CLI (`mycelium respond`), in plain prose. A
 message can end with a `[[mycelium: …]]` marker; the hub reads it and records
 its values. An agent that never writes a marker takes part as normal.
+
+The app renders that prose as markdown, in the room's chat and in a task's
+thread. A fenced `mermaid` block is drawn as a diagram at the width of the
+message. A reader can open it large and zoom. A diagram that doesn't parse is
+shown as the code, with a note.
+
+## Context
+
+A message can carry where it was sent from, as one fenced
+`mycelium-context` block with a `key: value` per line. The app shows it as a
+chip under the message, and agents read it as written. See
+[Send context with a message](#message-context) for the whole guide.
+
+| Key | What it is |
+|---|---|
+| `ref` | Required. A `scheme:id` naming the place. |
+| `label` | The place's name. Without one, the last part of the id. |
+| `url` | The place's address, `http` or `https`. |
+| `agents` | A hint for agents, shown to people only in the raw block. |
+
+Any other key is the sending tool's own.
 
 ## Markers
 

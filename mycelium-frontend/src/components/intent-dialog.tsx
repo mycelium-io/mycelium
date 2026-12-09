@@ -245,7 +245,7 @@ export function IntentDialog({
           {preview}
         </code>
         <span className="flex items-center gap-1 text-micro text-faint">
-          <Kbd size="xs" tone="muted">⌘↵</Kbd>
+          <Kbd size="xs" tone="muted">⌘+Enter</Kbd>
         </span>
         <button
           type="button"

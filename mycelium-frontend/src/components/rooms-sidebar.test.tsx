@@ -29,7 +29,7 @@ import { CurrentUserProvider } from "@/components/current-user";
 import { InstallModalProvider } from "@/components/install-modal";
 import { KeymapProvider } from "@/components/keymap-provider";
 import { NotificationsProvider } from "@/components/notifications-provider";
-import { RoomsSidebar } from "@/components/rooms-sidebar";
+import { RoomsSidebar, unreadLabel } from "@/components/rooms-sidebar";
 import { createRoom, deleteRoom, fetchRoomFolders, fetchRooms, saveRoomFolders } from "@/lib/api";
 
 // Each test starts from no signed-in name and no folders. The folders tests
@@ -169,6 +169,23 @@ describe("<RoomsSidebar /> unread badges", () => {
     const beta = screen.getByRole("link", { name: /beta/ });
     expect(within(beta).queryByLabelText(/unread/)).toBeNull();
     expect(within(beta).getByLabelText("muted")).toBeInTheDocument();
+  });
+
+  it("counts up to 99, then reads 99+", () => {
+    expect(unreadLabel(9)).toBe("9");
+    expect(unreadLabel(10)).toBe("10");
+    expect(unreadLabel(99)).toBe("99");
+    expect(unreadLabel(100)).toBe("99+");
+  });
+
+  it("shows a room's real count past nine", async () => {
+    seed([
+      ...Array.from({ length: 42 }, () => ({ room: "beta", read: false })),
+      ...Array.from({ length: 100 }, () => ({ room: "alpha", read: false })),
+    ]);
+    await renderSidebar(["alpha", "beta"]);
+    expect(within(screen.getByRole("link", { name: /beta/ })).getByLabelText("42 unread")).toHaveTextContent("42");
+    expect(within(screen.getByRole("link", { name: /alpha/ })).getByLabelText("100 unread")).toHaveTextContent("99+");
   });
 });
 
@@ -413,7 +430,7 @@ describe("<RoomsSidebar /> folders", () => {
     const user = await renderSidebar(["alpha", "beta"]);
 
     fireEvent.contextMenu(screen.getByRole("button", { name: "Payments folder, 1 room" }));
-    await user.click(await screen.findByRole("menuitem", { name: /Delete folder/ }));
+    await user.click(await screen.findByRole("menuitem", { name: "Delete" }));
 
     expect(saveRoomFolders).toHaveBeenCalledWith("julia", { folders: [] });
     expect(screen.queryByRole("button", { name: /Payments folder/ })).not.toBeInTheDocument();

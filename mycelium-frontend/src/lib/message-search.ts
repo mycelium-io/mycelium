@@ -73,6 +73,7 @@ export const FIELDS: FieldDoc[] = [
   { name: "to", value: "<handle>", about: "who it was addressed to" },
   { name: "mentions", value: "<handle>", about: "who it @-mentions" },
   { name: "task", value: "<task>", about: "said in this task's thread, by key or title" },
+  { name: "ref", value: "<scheme:id>", about: "names this reference; scheme: alone is any of its kind" },
   { name: "in", value: "channel|thread", about: "said in the room, or inside a task" },
   { name: "type", value: "<type>", about: "the message's type" },
   { name: "kind", value: "<kind>", about: "an event's kind, or the message subkind it rode" },
@@ -80,7 +81,7 @@ export const FIELDS: FieldDoc[] = [
   { name: "stance", value: "accept|reject", about: "how the message landed" },
   { name: "step", value: "<step>", about: "the conductor step it belongs to" },
   { name: "is", value: "edited|conductor", about: "revised since it was sent, or a conductor post" },
-  { name: "has", value: "mention|link|memory|code", about: "what the message carries" },
+  { name: "has", value: "mention|link|ref|memory|code", about: "what the message carries" },
   { name: "day", value: "<date>", about: "the UTC day it was said" },
   { name: "thread", value: "<episode>", about: "a thread by its episode id" },
 ];
@@ -109,7 +110,7 @@ export const SORTS: SortOrder[] = ["newest", "oldest", "relevance"];
 export const CLOSED_VALUES: Record<string, string[]> = {
   in: ["channel", "thread"],
   is: ["edited", "conductor"],
-  has: ["mention", "link", "memory", "code"],
+  has: ["mention", "link", "ref", "memory", "code"],
   stance: ["accept", "reject"],
 };
 

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Mycelium Contributors
 
-import { act, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { renderWithSWR } from "@/test/swr";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -252,6 +252,64 @@ describe("<RoomChatBox /> attachments", () => {
     await user.paste("a short note");
     expect(box).toHaveValue("a short note");
     expect(uploadFile).not.toHaveBeenCalled();
+  });
+
+  it("quotes every line of a paste made on a quoted line, so its paragraphs stay one quote", async () => {
+    const user = userEvent.setup();
+    renderWithSWR(<RoomChatBox roomName="demo" />);
+    const box = await textarea();
+    await user.click(box);
+    await user.keyboard("> ");
+    await user.paste("first para\n\nsecond para");
+    expect(box).toHaveValue("> first para\n>\n> second para");
+  });
+
+  it("leaves a paste outside a quote as it is", async () => {
+    const user = userEvent.setup();
+    renderWithSWR(<RoomChatBox roomName="demo" />);
+    const box = await textarea();
+    await user.click(box);
+    await user.paste("one\n\ntwo");
+    expect(box).toHaveValue("one\n\ntwo");
+  });
+
+  it("continues a quote on a new line, and leaves it from an empty quoted line", async () => {
+    const user = userEvent.setup();
+    renderWithSWR(<RoomChatBox roomName="demo" />);
+    const box = await textarea();
+    await user.click(box);
+    await user.keyboard("> one{Shift>}{Enter}{/Shift}");
+    expect(box).toHaveValue("> one\n> ");
+    await user.keyboard("{Shift>}{Enter}{/Shift}");
+    expect(box).toHaveValue("> one\n\n");
+    await user.keyboard("after");
+    // A blank line apart, so the reply isn't read as more of the quote.
+    expect(box).toHaveValue("> one\n\nafter");
+  });
+
+  it("takes off a bare quote marker with one Backspace", async () => {
+    const user = userEvent.setup();
+    renderWithSWR(<RoomChatBox roomName="demo" />);
+    const box = await textarea();
+    await user.click(box);
+    await user.keyboard("> one{Shift>}{Enter}{/Shift}{Backspace}");
+    expect(box).toHaveValue("> one\n\n");
+  });
+
+  it("quotes the selected lines with ⌘⇧., and unquotes them with it again", async () => {
+    vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)");
+    const user = userEvent.setup();
+    renderWithSWR(<RoomChatBox roomName="demo" />);
+    const box = (await textarea()) as HTMLTextAreaElement;
+    await user.click(box);
+    await user.paste("one\n\ntwo");
+    box.setSelectionRange(0, box.value.length);
+    fireEvent.keyDown(box, { key: ">", code: "Period", metaKey: true, shiftKey: true });
+    expect(box).toHaveValue("> one\n>\n> two");
+    box.setSelectionRange(0, box.value.length);
+    fireEvent.keyDown(box, { key: ">", code: "Period", metaKey: true, shiftKey: true });
+    expect(box).toHaveValue("one\n\ntwo");
+    vi.restoreAllMocks();
   });
 
   it("follows this browser's paste setting, and Never keeps any paste as text", async () => {

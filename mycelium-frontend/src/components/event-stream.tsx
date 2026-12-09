@@ -67,6 +67,7 @@ import {
   nameActivity,
   useFeedContext,
 } from "@/components/messages/feed-row";
+import { useUpstreamByMessage } from "@/components/messages/upstream-chip";
 import { INTERRUPTED_FRAME, type Interrupted } from "@/components/messages/mention-wakes";
 import { Loader2, MessageSquare, MessagesSquare } from "lucide-react";
 import { RespondingNames } from "@/components/agent-opener";
@@ -404,11 +405,20 @@ const byTime = (a: Event, b: Event) => (Date.parse(a.at) || 0) - (Date.parse(b.a
  * A fresh read of the newest page, over what was drawn from the cache: the
  * page's copy of each event it has, and everything else kept (older pages read
  * back, and what arrived live since).
+ *
+ * A message already drawn keeps its row id: the id is the row's React key, and
+ * a new one would mount the row again and drop what the reader did to it, such
+ * as an open Show more. Every change in the room reads this page again.
  */
-function withFresh(existing: Event[], page: Event[]): Event[] {
+export function withFresh(existing: Event[], page: Event[]): Event[] {
   const keyOf = (e: Event) => e.messageId ?? e.id;
+  const drawn = new Map(existing.map((e) => [keyOf(e), e.id]));
   const fresh = new Set(page.map(keyOf));
-  return [...existing.filter((e) => !fresh.has(keyOf(e))), ...page].sort(byTime);
+  const kept = page.map((e) => {
+    const id = drawn.get(keyOf(e));
+    return id === undefined || id === e.id ? e : { ...e, id };
+  });
+  return [...existing.filter((e) => !fresh.has(keyOf(e))), ...kept].sort(byTime);
 }
 
 function mergePage(existing: Event[], page: Event[]): Event[] {
@@ -549,6 +559,8 @@ export function EventStream({ roomName, onMemoryChanged, onConnectionChange, onO
   // notice names the task rather than its URN), and the verifier's lines. All
   // off the room's shared reads, so none of it costs a request of its own.
   const feed = useFeedContext(roomName, { onOpenThread, onOpenMemory });
+  // Where each pull request a message links stands, for the chip by its link.
+  const upstreamByMessage = useUpstreamByMessage(roomName);
   const { threads, rowNames, refreshFlags } = feed;
   const messageThreads = useMessageThreadsByEpisode(roomName);
   const { refresh: refreshMemories } = useRoomMemories(roomName);
@@ -1293,6 +1305,7 @@ export function EventStream({ roomName, onMemoryChanged, onConnectionChange, onO
                   prev={visible[skipped + idx - 1]}
                   ctx={feed}
                   interrupted={ev.messageId ? interruptedByMessage.get(ev.messageId) : undefined}
+                  upstream={ev.messageId ? upstreamByMessage.get(ev.messageId) : undefined}
                   pingLine={pingLines.get(ev.id)}
                   run={runs.get(runEpisode(ev) ?? "")}
                   marked={marked}

@@ -6,6 +6,7 @@
     "to",
     "mentions",
     "task",
+    "ref",
     "in",
     "type",
     "kind",
@@ -43,7 +44,7 @@
   "closed_values": {
     "in": ["channel", "thread"],
     "is": ["edited", "conductor"],
-    "has": ["mention", "link", "memory", "code"],
+    "has": ["mention", "link", "ref", "memory", "code"],
     "stance": ["accept", "reject"]
   }
 }

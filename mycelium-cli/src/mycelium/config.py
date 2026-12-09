@@ -1006,6 +1006,18 @@ class MyceliumConfig(BaseModel):
     a2a: A2aConfig = Field(default_factory=A2aConfig)
     patterns: PatternsConfig = Field(default_factory=PatternsConfig)
     statusline: StatuslineSection = Field(default_factory=StatuslineSection)
+    # ``Any``, like ``statusline``: the desktop app checks each entry
+    # (``desktop/links.py``) and leaves out a bad one, never the CLI.
+    links: Any = Field(
+        default_factory=dict,
+        description=(
+            "Words in messages that link somewhere, as scheme = address: with "
+            'tracker = "https://tracker.example.com/issue/{id}", a tracker:1234 in a '
+            "message opens that address with 1234 as {id}. The id is URL-encoded, "
+            "with any @version after it (tracker:1234@v2 gives 1234%40v2). Only http "
+            "and https addresses are used. Read by the desktop app on this computer."
+        ),
+    )
 
     model_config = {"arbitrary_types_allowed": True}
     _global_config_path: Path | None = None

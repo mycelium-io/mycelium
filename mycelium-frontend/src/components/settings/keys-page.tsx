@@ -25,7 +25,7 @@ import {
   type Binding,
 } from "@/lib/keymap";
 import { cn } from "@/lib/utils";
-import { SettingsPage } from "./settings-ui";
+import { SETTINGS_CARD, SettingsPage } from "./settings-ui";
 
 type Filter = "all" | "changed";
 
@@ -145,14 +145,14 @@ export function KeysPage() {
       }
     >
       <div className="mt-5 grid gap-2 sm:grid-cols-3">
-        <div className="rounded-lg border border-border px-3 py-2 text-micro text-muted-foreground">
+        <div className="rounded-lg border border-border bg-surface px-3 py-2 text-micro text-muted-foreground">
           <span className="text-text">One key</span> when no box has focus.
         </div>
-        <div className="rounded-lg border border-border px-3 py-2 text-micro text-muted-foreground">
+        <div className="rounded-lg border border-border bg-surface px-3 py-2 text-micro text-muted-foreground">
           <Kbd size="xs">{mac ? "⌥" : "Alt"}</Kbd> <span className="text-text">to go somewhere.</span> Hold it to see
           every key.
         </div>
-        <div className="rounded-lg border border-border px-3 py-2 text-micro text-muted-foreground">
+        <div className="rounded-lg border border-border bg-surface px-3 py-2 text-micro text-muted-foreground">
           <Kbd size="xs">{mac ? "⌘" : "Ctrl"}</Kbd> <span className="text-text">while typing</span>, since letters
           type there.
         </div>
@@ -191,7 +191,7 @@ export function KeysPage() {
       {groups.map(([group, list]) => (
         <section key={group} className="mt-6">
           <h2 className="mb-1 text-micro font-semibold uppercase tracking-wide text-faint">{group}</h2>
-          <div className="divide-y divide-border rounded-xl border border-border">
+          <div className={SETTINGS_CARD}>
             {list.map((b) => {
               const changed = Boolean(overrides[b.id]);
               const fixed = FIXED_BINDINGS.has(b.id);
@@ -265,7 +265,7 @@ export function KeysPage() {
                         <button
                           type="button"
                           onClick={() => setPending(null)}
-                          className="rounded-md border border-border px-2 py-0.5 text-micro text-text hover:bg-surface"
+                          className="rounded-md border border-border bg-elevated px-2 py-0.5 text-micro text-text hover:border-border2"
                         >
                           Cancel
                         </button>
@@ -281,7 +281,7 @@ export function KeysPage() {
 
       <section className="mt-6">
         <h2 className="mb-1 text-micro font-semibold uppercase tracking-wide text-faint">Messages</h2>
-        <div className="rounded-xl border border-border px-4 py-2.5 text-label text-text">
+        <div className="rounded-xl border border-border bg-surface px-4 py-2.5 text-label text-text">
           Send a message
           <Link href={clientSettingHref("general.send")} className="ml-2 text-micro text-accent hover:underline">
             Set in General

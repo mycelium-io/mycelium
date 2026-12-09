@@ -3,7 +3,7 @@
 
 "use client";
 
-import { Activity, CalendarClock, Folder, ListChecks, MessagesSquare, type LucideIcon } from "lucide-react";
+import { Activity, CalendarClock, Folder, Link2, ListChecks, MessagesSquare, type LucideIcon } from "lucide-react";
 import { KeyBadge } from "@/components/key-badge";
 import { KbdChord } from "@/components/ui/kbd";
 import { Tooltip } from "@/components/ui/tooltip";
@@ -16,6 +16,26 @@ export interface RoomViewsNav {
   onView: (view: View) => void;
   /** The Channel's message count, shown on its row. */
   channelCount: number | null;
+  /** How many schedules the room has, shown on its row when there are any. */
+  scheduleCount?: number | null;
+}
+
+/** The count a view's row shows, or null for none. */
+function countOf(v: View, { channelCount, scheduleCount }: Pick<RoomViewsNav, "channelCount" | "scheduleCount">) {
+  if (v === "channel") return channelCount;
+  if (v === "schedules") return scheduleCount ? scheduleCount : null;
+  return null;
+}
+
+const NOUNS: Partial<Record<View, [string, string]>> = {
+  channel: ["message", "messages"],
+  schedules: ["schedule", "schedules"],
+};
+
+/** "1 schedule", "3 schedules": what a screen reader hears for a view's count. */
+function countLabel(v: View, count: number) {
+  const [one, many] = NOUNS[v] ?? ["", ""];
+  return `${count} ${count === 1 ? one : many}`;
 }
 
 export const VIEW_ICONS: Record<View, LucideIcon> = {
@@ -23,20 +43,22 @@ export const VIEW_ICONS: Record<View, LucideIcon> = {
   stream: Activity,
   board: ListChecks,
   files: Folder,
+  links: Link2,
   schedules: CalendarClock,
 };
 
 /**
  * Under the open room in the Rooms rail: its views, one row each, like a
  * folder's contents in a file tree. The one in the view pane is marked; each
- * row names its key on hover (⌘1 to ⌘5 in the desktop app).
+ * row names its key on hover (⌘1 to ⌘6 in the desktop app).
  */
-export function RoomViewsList({ view, onView, channelCount }: RoomViewsNav) {
+export function RoomViewsList({ view, onView, ...counts }: RoomViewsNav) {
   return (
     <nav aria-label="Room views" className="mb-1 flex flex-col">
       {ROOM_VIEWS.map(v => {
         const Icon = VIEW_ICONS[v];
         const current = v === view;
+        const count = countOf(v, counts);
         return (
           <button
             key={v}
@@ -51,9 +73,7 @@ export function RoomViewsList({ view, onView, channelCount }: RoomViewsNav) {
           >
             <Icon className="size-3.5 flex-shrink-0 text-faint" strokeWidth={1.8} />
             <span className="min-w-0 flex-1 truncate">{VIEW_LABELS[v]}</span>
-            {v === "channel" && channelCount !== null && (
-              <span className="text-micro tabular text-faint group-hover/view:hidden">{channelCount}</span>
-            )}
+            {count != null && <span className="text-micro tabular text-faint group-hover/view:hidden">{count}</span>}
             <span className="hidden group-hover/view:inline">
               <KbdChord action={`pane.${v}`} size="xs" tone="muted" />
             </span>
@@ -70,12 +90,13 @@ export function RoomViewsList({ view, onView, channelCount }: RoomViewsNav) {
  * monogram, the one shown marked, each one a click away like the rows they
  * fold from.
  */
-export function RoomViewIcons({ view, onView, channelCount }: RoomViewsNav) {
+export function RoomViewIcons({ view, onView, ...counts }: RoomViewsNav) {
   return (
     <nav aria-label="Room views" className="mt-1 flex flex-col items-center gap-0.5">
       {ROOM_VIEWS.map(v => {
         const Icon = VIEW_ICONS[v];
         const current = v === view;
+        const count = countOf(v, counts);
         return (
           <Tooltip
             key={v}
@@ -98,12 +119,12 @@ export function RoomViewIcons({ view, onView, channelCount }: RoomViewsNav) {
               )}
             >
               <Icon className="size-3.5" strokeWidth={1.8} />
-              {v === "channel" && channelCount !== null && (
+              {count != null && (
                 <span
-                  aria-label={`${channelCount} messages`}
+                  aria-label={countLabel(v, count)}
                   className="absolute -right-1 -top-1 rounded-full bg-elevated px-0.5 text-[9px] tabular leading-3 text-muted-foreground"
                 >
-                  {channelCount > 99 ? "99+" : channelCount}
+                  {count > 99 ? "99+" : count}
                 </span>
               )}
               <KeyBadge action={`pane.${v}`} overlay />

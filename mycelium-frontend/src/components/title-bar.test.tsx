@@ -6,7 +6,10 @@ vi.mock("@/components/notification-bell", () => ({ NotificationBell: () => <span
 vi.mock("@/components/key-badge", () => ({ KeyBadge: () => null }));
 const pathname = vi.hoisted(() => ({ current: "/" }));
 vi.mock("next/navigation", () => ({ usePathname: () => pathname.current }));
+const openSearch = vi.hoisted(() => vi.fn());
+vi.mock("@/components/global-search", () => ({ useOpenSearch: () => openSearch }));
 
+import userEvent from "@testing-library/user-event";
 import { TitleBar, hubLabel } from "./title-bar";
 
 beforeEach(() => {
@@ -32,13 +35,15 @@ describe("TitleBar", () => {
     render(<TitleBar crumb={<span>atlas</span>} right={<span>theme</span>} />);
     expect(screen.getByRole("link", { name: /Mycelium/ })).toHaveAttribute("href", "/");
     expect(screen.getByText("atlas")).toBeInTheDocument();
+    expect(screen.getByText("/", { selector: "span[aria-hidden]" })).toBeInTheDocument();
     expect(screen.getByText("theme")).toBeInTheDocument();
     expect(screen.getByText("account")).toBeInTheDocument();
   });
 
   it("draws no separator without a page to name", () => {
     render(<TitleBar />);
-    expect(screen.queryByText("/")).not.toBeInTheDocument();
+    // The breadcrumb's separator, not the search bar's `/` keycap.
+    expect(screen.queryByText("/", { selector: "span[aria-hidden]" })).not.toBeInTheDocument();
   });
 
   it("has a settings button on every screen that opens General", () => {
@@ -50,6 +55,15 @@ describe("TitleBar", () => {
       expect(gear).not.toHaveAttribute("aria-current");
       unmount();
     }
+  });
+
+  it("opens the search palette from the search bar, which takes no typing itself", async () => {
+    openSearch.mockClear();
+    render(<TitleBar />);
+    const search = screen.getByRole("button", { name: "Search" });
+    expect(search.tagName).toBe("BUTTON");
+    await userEvent.click(search);
+    expect(openSearch).toHaveBeenCalledTimes(1);
   });
 
   it("lights the settings button while a settings page is open", () => {

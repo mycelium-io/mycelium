@@ -4,12 +4,16 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { FileX, ImageOff } from "lucide-react";
+import { FileX, ImageOff, Maximize2 } from "lucide-react";
+import { IconButton } from "@/components/ui/icon-button";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Upload } from "@/lib/api";
+import { modelViewFor } from "@/lib/model-file";
 import { useRoomUploads } from "@/lib/room-data";
 import { formatBytes, kindLabel, mediaUrl } from "@/lib/uploads";
-import { kindIcon } from "@/components/uploads/upload-preview";
+import { ModelPreview } from "@/components/uploads/model-preview";
+import { KindIcon } from "@/components/uploads/upload-preview";
+import { CopyNotice, FileMenu, useFileCopy } from "@/components/uploads/image-menu";
 
 /**
  * The files a message links, drawn under it: images as thumbnails, everything
@@ -31,6 +35,7 @@ export function AttachmentStrip({
   const { uploads, loading, recheck } = useRoomUploads(roomName);
   const byKey = new Map(uploads.map((u) => [u.key, u]));
   const gone = useConfirmedGone(keys, byKey, loading, recheck);
+  const copy = useFileCopy();
   if (!keys.length) return null;
 
   return (
@@ -44,6 +49,8 @@ export function AttachmentStrip({
           if (!gone.has(key)) {
             return LIKELY_IMAGE.test(key) ? (
               <Skeleton key={key} className="h-32 w-48 rounded-lg" />
+            ) : LIKELY_MODEL.test(key) ? (
+              <Skeleton key={key} className="h-48 w-64 rounded-lg" />
             ) : (
               <Skeleton key={key} className="h-12 w-56 rounded-lg" />
             );
@@ -57,29 +64,74 @@ export function AttachmentStrip({
             </span>
           );
         }
-        if (upload.kind === "image") {
-          return <ImageThumb key={key} upload={upload} onOpen={onOpen} />;
-        }
-        const Icon = kindIcon(upload.kind);
+        const tile =
+          upload.kind === "image" ? (
+            <ImageThumb upload={upload} onOpen={onOpen} />
+          ) : upload.kind === "model" && modelViewFor(upload.filename) === "viewer" ? (
+            <ModelThumb upload={upload} onOpen={onOpen} />
+          ) : (
+            <FileCard upload={upload} onOpen={onOpen} />
+          );
+        // The same right-click menu as the file has in the Files pane.
         return (
-          <button
-            key={key}
-            type="button"
-            onClick={() => onOpen(upload)}
-            aria-label={`Preview ${upload.filename}`}
-            className="inline-flex h-12 max-w-72 items-center gap-2.5 rounded-lg border border-border bg-surface px-3 text-left transition-colors hover:border-border2 hover:bg-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
-          >
-            <Icon className="size-5 shrink-0 text-muted-foreground" />
-            <span className="min-w-0">
-              <span className="block truncate text-label text-text">{upload.filename}</span>
-              <span className="block text-micro text-faint">
-                {kindLabel(upload.kind)} · {formatBytes(upload.size)}
-              </span>
-            </span>
-          </button>
+          <FileMenu key={key} upload={upload} copy={copy} onOpen={onOpen}>
+            <div className="flex">{tile}</div>
+          </FileMenu>
         );
       })}
+      <CopyNotice notice={copy.notice} className="self-center" />
     </div>
+  );
+}
+
+/** A file shown by its kind's icon, name and size. */
+function FileCard({ upload, onOpen }: { upload: Upload; onOpen: (upload: Upload) => void }) {
+  return (
+    <button
+      type="button"
+      onClick={() => onOpen(upload)}
+      aria-label={`Preview ${upload.filename}`}
+      className="inline-flex h-12 max-w-72 items-center gap-2.5 rounded-lg border border-border bg-surface px-3 text-left transition-colors hover:border-border2 hover:bg-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+    >
+      <KindIcon kind={upload.kind} className="size-5 shrink-0 text-muted-foreground" />
+      <span className="min-w-0">
+        <span className="block truncate text-label text-text">{upload.filename}</span>
+        <span className="block text-micro text-faint">
+          {kindLabel(upload.kind)} · {formatBytes(upload.size)}
+        </span>
+      </span>
+    </button>
+  );
+}
+
+/**
+ * A 3D model, drawn in the message to turn with the pointer. Dragging turns
+ * it, so opening the larger view is its own button. One the viewer can't
+ * draw is a file card instead.
+ */
+function ModelThumb({ upload, onOpen }: { upload: Upload; onOpen: (upload: Upload) => void }) {
+  return (
+    <ModelPreview
+      upload={upload}
+      inline
+      className="h-48 w-64 overflow-hidden rounded-lg border border-border bg-surface"
+      fallback={() => <FileCard upload={upload} onOpen={onOpen} />}
+      overlay={
+        <>
+          <span className="pointer-events-none absolute bottom-1.5 left-2 max-w-[75%] truncate text-micro text-faint">
+            {upload.filename}
+          </span>
+          <IconButton
+            label={`Open ${upload.filename}`}
+            side="top"
+            onClick={() => onOpen(upload)}
+            className="absolute top-1 right-1"
+          >
+            <Maximize2 />
+          </IconButton>
+        </>
+      }
+    />
   );
 }
 
@@ -123,6 +175,8 @@ const RECHECK_AFTER_MS = 5_000;
 /** An upload key that names an image, for sizing its placeholder before the
  *  room's file list says what kind it is. */
 const LIKELY_IMAGE = /\.(png|jpe?g|gif|webp|avif)$/i;
+/** The same for a model drawn in the message. */
+const LIKELY_MODEL = /\.(glb|gltf)$/i;
 
 /** A thumbnail's height is fixed; its width starts at a placeholder and
  *  settles to the image's own shape once it loads, never past this. */
