@@ -43,7 +43,21 @@ def test_a_bare_mycelium_opens_the_tui_only_for_a_person_at_a_terminal(  # noqa:
     monkeypatch.setattr(sys, "stdin", Terminal(tty=stdin))
     monkeypatch.setattr(sys, "stdout", Terminal(tty=stdout))
     monkeypatch.setattr(caller, "in_agent_pane", lambda: pane)
+    monkeypatch.delenv(caller.HANDLE_ENV, raising=False)
     assert tui.opens_bare() is opens
+
+
+def test_a_bare_mycelium_never_opens_for_anything_acting_as_an_agent(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # A harness outside herdr: its shell has a terminal, and only the handle marks it.
+    monkeypatch.setattr(sys, "stdin", Terminal(tty=True))
+    monkeypatch.setattr(sys, "stdout", Terminal(tty=True))
+    monkeypatch.setattr(caller, "in_agent_pane", lambda: None)
+    monkeypatch.setenv(caller.HANDLE_ENV, "builder")
+    assert not tui.opens_bare()
+    monkeypatch.setenv(caller.HANDLE_ENV, "  ")
+    assert tui.opens_bare()
 
 
 def test_a_bare_mycelium_with_no_terminal_prints_the_help_as_before(

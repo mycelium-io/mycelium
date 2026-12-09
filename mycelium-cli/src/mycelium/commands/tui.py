@@ -51,9 +51,17 @@ def in_a_terminal() -> bool:
 
 def opens_bare() -> bool:
     """Whether a bare ``mycelium`` opens the TUI: in a person's terminal, and
-    never in an agent's pane, even one with a terminal of its own."""
+    never for an agent, even one with a terminal of its own. An agent is a
+    pane the runner or herdr marks, or anything acting as a handle through
+    ``MYCELIUM_AGENT_HANDLE``: a harness outside herdr can run its commands in
+    a pseudo-terminal and mark nothing else. A person who sets that in their
+    own shell gets the help, and ``mycelium tui`` still opens it for them."""
+    import os
+
     from mycelium import caller
 
+    if os.environ.get(caller.HANDLE_ENV, "").strip():
+        return False
     return in_a_terminal() and not caller.in_agent_pane()
 
 
