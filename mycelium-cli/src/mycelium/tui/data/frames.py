@@ -48,7 +48,10 @@ ACTIVITY_TYPE = "agent_activity"
 ACTIVITY_TTL = timedelta(seconds=90)
 
 #: What a frame can turn into.
-Framed = Entry | ev.Reacted | ev.Amended | ev.Working | ev.Done
+Framed = Entry | ev.Reacted | ev.Amended | ev.Working | ev.Done | ev.BoardMoved
+
+#: The frame the hub raises when a memory is written: a board row among them.
+MEMORY_CHANGED_TYPE = "memory_changed"
 
 
 def frame(raw: dict[str, Any], room: str, now: datetime) -> Framed | None:
@@ -57,6 +60,8 @@ def frame(raw: dict[str, Any], room: str, now: datetime) -> Framed | None:
     mtype = raw.get("message_type") or raw.get("type")
     if mtype == ACTIVITY_TYPE:
         return _activity(raw, now)
+    if mtype == MEMORY_CHANGED_TYPE:
+        return ev.BoardMoved()
     if not isinstance(mtype, str) or not isinstance(raw.get("created_at"), str):
         return None
     content = _content(raw.get("content"))

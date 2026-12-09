@@ -62,6 +62,21 @@ def render(text: str, ctx: Context) -> RenderableType:
     return Group(*_spaced(list(_blocks(tree.children, ctx))))
 
 
+def first_line(text: str) -> str:
+    """The plain words of ``text``'s first block, on one line, as the app's
+    ``askLine`` reads an ask for a row: no marks, a list item or heading as
+    its words."""
+    for token in _PARSER.parse(text):
+        if token.type == "inline" and token.children is not None:
+            said = "".join(
+                " " if child.type in ("softbreak", "hardbreak") else child.content
+                for child in token.children
+                if child.type in ("text", "code_inline", "softbreak", "hardbreak")
+            )
+            return " ".join(said.split())
+    return ""
+
+
 def _spaced(blocks: list[RenderableType]) -> Iterable[RenderableType]:
     """Blocks with one empty line between them, as paragraphs are set apart."""
     for i, block in enumerate(blocks):

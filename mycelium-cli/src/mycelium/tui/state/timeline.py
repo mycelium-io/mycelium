@@ -125,8 +125,14 @@ def room_rows(state: RoomState) -> list[Row]:
 
 
 def thread_rows(state: RoomState, episode: Episode) -> list[Row]:
-    """One thread's messages, oldest first."""
+    """One thread's messages, oldest first. A thread started from a message
+    opens with that message, when it's loaded, so its replies read in reply
+    to something."""
     rows: list[Row] = []
+    started = state.message_threads.get(episode)
+    parent = state.said(started.parent) if started else None
+    if parent is not None:
+        rows.append(MessageRow(parent))
     for entry in state.entries:
         if isinstance(entry, Said) and entry.episode == episode:
             rows.append(_row(entry, state, rows[-1] if rows else None))

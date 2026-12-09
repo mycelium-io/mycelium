@@ -22,6 +22,7 @@ if TYPE_CHECKING:
         AssignmentRead,
         AssignmentWatchRead,
         BoardEpic,
+        BoardRead,
         MemoryRead,
         WaitingRead,
     )
@@ -168,6 +169,17 @@ def read_row(client: Client, room: str, key: str) -> BoardEpic:
 
     resp = read_board_row_api_rooms_room_name_board_key_get.sync_detailed(room, key, client=client)
     return answered(resp, BoardEpic)
+
+
+def board(client: Client, room: str) -> BoardRead:
+    """The board as people read it, worked out on the hub: its epics, each
+    with its parts in order, and the open tasks that stand alone."""
+    from mycelium.client import answered
+    from mycelium_backend_client.api.board import read_board_api_rooms_room_name_board_get
+    from mycelium_backend_client.models import BoardRead
+
+    resp = read_board_api_rooms_room_name_board_get.sync_detailed(room, client=client)
+    return answered(resp, BoardRead)
 
 
 def waiting_on(client: Client, room: str, handle: str) -> WaitingRead:
