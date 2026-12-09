@@ -1,0 +1,104 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Mycelium Contributors
+
+"""What the camera shoots: each scene opens a room at a size and theme and
+does what a person would (open a thread, write a long draft, press ``?``).
+
+The same scenes are the screenshots and the snapshot tests, so a change to how
+the TUI looks shows up in both.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
+
+from textual.pilot import Pilot
+
+from mycelium.tui.app import MyceliumApp
+from mycelium.tui.state.model import RoomName
+
+#: The rooms a recording reads: a busy one, and one where nothing's been said.
+ROOMS = (RoomName("checkout"), RoomName("scratch"))
+
+Step = Callable[[MyceliumApp, Pilot], Awaitable[None]]
+
+
+@dataclass(frozen=True)
+class Scene:
+    name: str
+    room: RoomName = ROOMS[0]
+    size: tuple[int, int] = (120, 36)
+    dark: bool = True
+    steps: tuple[Step, ...] = ()
+
+
+def typing(text: str) -> Step:
+    """Type ``text`` key by key, ctrl+j between its lines."""
+
+    async def step(app: MyceliumApp, pilot: Pilot) -> None:
+        del app
+        for i, line in enumerate(text.split("\n")):
+            if i:
+                await pilot.press("ctrl+j")
+            if line:
+                await pilot.press(*line)
+
+    return step
+
+
+def pasting(text: str) -> Step:
+    """Put ``text`` in the draft at once, as a paste does."""
+
+    async def step(app: MyceliumApp, pilot: Pilot) -> None:
+        app.window.composer.draft.insert(text)
+        await pilot.pause()
+
+    return step
+
+
+def keys(*pressed: str) -> Step:
+    async def step(app: MyceliumApp, pilot: Pilot) -> None:
+        del app
+        await pilot.press(*pressed)
+
+    return step
+
+
+def opening_thread(title: str) -> Step:
+    """Open the thread called ``title``, as enter on its line does."""
+
+    async def step(app: MyceliumApp, pilot: Pilot) -> None:
+        episode = next(
+            (e for e, n in app.state.names.items() if n.title == title),
+            None,
+        ) or next(e for e, t in app.state.message_threads.items() if t.title == title)
+        app.go_to_thread(episode)
+        await pilot.pause()
+
+    return step
+
+
+DRAFT_4 = """@builder two things before the sale:
+- keep the old card form one more week
+- page me if refunds fail twice in an hour
+Thanks!"""
+
+DRAFT_LONG = "Here's the refund log from last night:\n" + "\n".join(
+    f"02:{i:02d}  refund {4100 + i} ok  $ {12 + i % 7}.50" for i in range(40)
+)
+
+SCENES: tuple[Scene, ...] = (
+    Scene("room"),
+    Scene("room-light", dark=False),
+    Scene("room-narrow", size=(80, 24)),
+    Scene("open-all", steps=(keys("ctrl+o"),)),
+    Scene("thread", steps=(opening_thread("Turn on Apple Pay for everyone"),)),
+    Scene("message-thread", steps=(opening_thread("When should the payment alert fire?"),)),
+    Scene("cursor", steps=(keys("alt+up", "up"),)),
+    Scene("composer-4-lines", steps=(typing(DRAFT_4),)),
+    Scene("composer-capped", steps=(pasting(DRAFT_LONG),)),
+    Scene("keys", steps=(keys("question_mark"),)),
+    Scene("rooms", steps=(keys("ctrl+r"), keys(*"sc"))),
+    Scene("empty-room", room=ROOMS[1]),
+)

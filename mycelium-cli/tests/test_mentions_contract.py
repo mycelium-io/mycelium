@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from mycelium.room_export import mentions
+from mycelium.mentions import mentions
 
 _CONTRACT = json.loads(
     (Path(__file__).resolve().parents[2] / "contracts" / "mentions.json").read_text()
@@ -22,9 +22,9 @@ _CONTRACT = json.loads(
 
 
 def test_group_names_match_contract() -> None:
-    from mycelium.room_export import _GROUPS
+    from mycelium.mentions import GROUPS
 
-    assert set(_CONTRACT["group_names"]) == _GROUPS
+    assert set(_CONTRACT["group_names"]) == GROUPS
 
 
 def _handles(found: list[dict[str, str]], modes: set[str]) -> list[str]:

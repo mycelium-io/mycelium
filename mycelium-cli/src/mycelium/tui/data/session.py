@@ -1,0 +1,131 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Mycelium Contributors
+
+"""The TUI's line to the hub: every read and write it makes, as events.
+
+Each call goes through the CLI's own request functions (``chat``, ``rooms``,
+``memory``, ``board.tasks``) over one typed client, so the TUI asks the hub
+exactly what ``mycelium room messages`` and the rest ask, with the same
+credential (``client.typed_client``). Calls block; the app runs them in
+worker threads, and they return events for the reducer rather than touching
+any state.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from typing import TYPE_CHECKING
+
+import httpx
+
+from mycelium import chat, memory, rooms
+from mycelium.board import tasks
+from mycelium.exceptions import HubError
+from mycelium.tui.data import frames, reads
+from mycelium.tui.state import events as ev
+from mycelium.tui.state.model import Entry, Episode, Handle, RoomName
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from mycelium_backend_client import Client
+
+#: How much of a room's history the first read takes.
+HISTORY_PAGE = 200
+#: How much of one thread its first read takes.
+THREAD_PAGE = 500
+
+
+@dataclass(frozen=True)
+class RoomListing:
+    name: RoomName
+    #: Whether it's this person's own private room.
+    private: bool
+
+
+class Session:
+    """One person's connection, acting as ``handle``; read-only without one."""
+
+    def __init__(
+        self, client: Client, handle: Handle | None, clock: Callable[[], datetime] | None = None
+    ) -> None:
+        self.client = client
+        self.handle = handle
+        self.clock = clock or (lambda: datetime.now(UTC))
+
+    def load(self, room: RoomName) -> ev.Loaded | ev.LoadFailed:
+        """The room's newest page and what names its threads.
+
+        A room's chat is its messages and the frames the room raised about
+        them (pings, notices, coordination), as the app reads it: the history
+        read for what was said, with its reactions and edits folded in, and
+        the wire replay for the rest. The same message in both is one entry.
+        """
+        try:
+            said = [
+                reads.said(m, room) for m in chat.history(self.client, room, HISTORY_PAGE).messages
+            ]
+            now = self.clock()
+            framed = [frames.frame(f, room, now) for f in chat.wire(self.client, room)]
+            summaries = memory.summaries(self.client, room)
+            room_members = rooms.members(self.client, room)
+            settings = rooms.settings(self.client, room)
+        except (HubError, httpx.HTTPError) as err:
+            return ev.LoadFailed(room, _reason(err))
+        entries = (*said, *(f for f in framed if isinstance(f, Entry)))
+        return ev.Loaded(
+            room=room,
+            entries=entries,
+            members=reads.members(room_members),
+            names=reads.names(summaries),
+            message_threads=reads.message_threads(summaries),
+            settings=reads.settings(settings),
+            waiting=self._waiting(room),
+        )
+
+    def thread(self, room: RoomName, episode: Episode) -> ev.ThreadLoaded | ev.Problem:
+        """Everything said in one thread, read when it's opened."""
+        try:
+            read = chat.history(self.client, room, THREAD_PAGE, episode=episode)
+        except (HubError, httpx.HTTPError) as err:
+            return ev.Problem(f"Couldn't read the thread: {_reason(err)}")
+        return ev.ThreadLoaded(episode, tuple(reads.said(m, room) for m in read.messages))
+
+    def send(
+        self, room: RoomName, text: str, episode: Episode | None
+    ) -> ev.Arrived | ev.SendFailed:
+        """Post ``text`` as this person, into the room or a thread. What the
+        hub recorded comes back as the entry, so it draws before the stream
+        echoes it, and the echo is the same id."""
+        if self.handle is None:
+            return ev.SendFailed("read-only, start it with --as <handle> to write", text)
+        try:
+            sent = chat.send(self.client, room, self.handle, text, episode=episode)
+        except (HubError, httpx.HTTPError) as err:
+            return ev.SendFailed(_reason(err), text)
+        return ev.Arrived(reads.said(sent, room))
+
+    def rooms(self) -> list[RoomListing]:
+        listed = rooms.list_rooms(self.client, viewer=self.handle)
+        return [
+            RoomListing(RoomName(r.name), not r.is_public)
+            for r in sorted(listed, key=lambda r: r.name)
+        ]
+
+    def _waiting(self, room: RoomName) -> int | None:
+        """How many things wait on this person in the room, from the hub's
+        ``GET /waiting``; None when the hub won't say."""
+        if self.handle is None:
+            return None
+        try:
+            return len(tasks.waiting_on(self.client, room, self.handle).items)
+        except (HubError, httpx.HTTPError):
+            return None
+
+
+def _reason(err: Exception) -> str:
+    """Why a call failed, in the words ``mycelium`` uses for it."""
+    if isinstance(err, HubError):
+        return f"the hub answered {err.status_code}"
+    return "the hub isn't answering"

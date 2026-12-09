@@ -42,6 +42,7 @@ from mycelium.commands import (
     subagent,
     subscribe,
     theme,
+    tui,
     ui,
     user,
     version,
@@ -132,6 +133,7 @@ app.command(name="iam")(user.iam)
 app.command(name="join")(join.join)
 app.command(name="leave")(join.leave)
 app.command(name="watch")(room.watch)
+app.command(name="tui")(tui.tui)
 app.command(name="sync")(memory.memory_sync)
 
 # Participation primitives: wait for a turn in a room and reply, no daemon.

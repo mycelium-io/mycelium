@@ -23,6 +23,7 @@ if TYPE_CHECKING:
         RoomPresenceRead,
         RoomRead,
         RoomReindexRead,
+        RoomSettingRead,
         WakeOutcome,
         WakeRecord,
     )
@@ -91,6 +92,16 @@ def members(client: Client, room: str) -> RoomMembers:
     from mycelium_backend_client.models import RoomMembers
 
     return answered(members_api.sync_detailed(room, client=client), RoomMembers)
+
+
+def settings(client: Client, room: str) -> list[RoomSettingRead]:
+    """The room's settings, each with its value and where that came from."""
+    from mycelium.client import answered
+    from mycelium_backend_client.api.room_settings import (
+        list_room_settings_api_rooms_room_name_settings_get as settings_api,
+    )
+
+    return answered(settings_api.sync_detailed(room, client=client), list)
 
 
 def presence(client: Client, room: str) -> RoomPresenceRead:

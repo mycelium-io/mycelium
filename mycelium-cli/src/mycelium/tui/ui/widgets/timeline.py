@@ -1,0 +1,146 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Mycelium Contributors
+
+"""The chat: rows of a room or a thread, with a cursor to move over them.
+
+:meth:`Timeline.show` takes the rows :mod:`...state.timeline` worked out and
+reconciles them by id: a row that arrived at the end is mounted, one that
+changed (a reaction, an edit) is redrawn in place, and only a different list
+(another room, a thread opened) is drawn afresh. Whether a message is open is
+the widget's own business, kept by id across redraws.
+"""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, ClassVar
+
+from textual import events
+from textual.containers import VerticalScroll
+from textual.reactive import reactive
+from textual.widgets import Static
+
+from mycelium.tui import keymap
+from mycelium.tui.render import rows
+from mycelium.tui.state.timeline import MessageRow, PingRow, Row
+from mycelium.tui.ui import intents
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from textual.binding import BindingType
+
+    from mycelium.tui.state.model import MessageId
+
+
+class RowView(Static):
+    """One row."""
+
+    def __init__(self, row: Row, look: rows.Look, *, open_: bool, above: Row | None) -> None:
+        super().__init__(rows.row(row, look, open_=open_), classes=_classes(row, above))
+        self.row, self.look, self.open = row, look, open_
+
+    def redraw(self, row: Row, look: rows.Look, *, open_: bool) -> None:
+        if (row, look, open_) == (self.row, self.look, self.open):
+            return
+        self.row, self.look, self.open = row, look, open_
+        self.update(rows.row(row, look, open_=open_))
+
+
+class Timeline(VerticalScroll, can_focus=True):
+    BINDINGS: ClassVar[list[BindingType]] = keymap.bindings(keymap.Where.TIMELINE)
+
+    cursor: reactive[int | None] = reactive(None)
+
+    def __init__(self, *, id: str | None = None) -> None:  # noqa: A002 - Textual's name
+        super().__init__(id=id)
+        self.opened: set[MessageId] = set()
+        self.note = Static("", classes="note")
+
+    def compose(self):  # noqa: ANN201 - Textual's ComposeResult
+        yield self.note
+
+    @property
+    def views(self) -> list[RowView]:
+        return list(self.query(RowView))
+
+    def show(self, drawn: Sequence[Row], look: rows.Look, note: str = "") -> None:
+        """Draw ``drawn``, keeping what's already on screen where it can."""
+        self.note.update(note)
+        self.note.display = bool(note)
+        views = self.views
+        same = len(views) <= len(drawn) and all(
+            v.row.id == r.id for v, r in zip(views, drawn, strict=False)
+        )
+        if not same:
+            self.cursor = None
+            for view in views:
+                view.remove()
+            views = []
+        for view, row in zip(views, drawn, strict=False):
+            view.redraw(row, look, open_=row.id in self.opened)
+        new = [
+            RowView(r, look, open_=r.id in self.opened, above=drawn[i - 1] if i else None)
+            for i, r in enumerate(drawn)
+            if i >= len(views)
+        ]
+        if not new:
+            return
+        at_end = not same or self.max_scroll_y - self.scroll_y <= 1
+        self.mount_all(new)
+        if at_end:
+            self.call_after_refresh(self.scroll_end, animate=False)
+
+    def open_all(self) -> None:
+        for view in self.views:
+            if isinstance(view.row, MessageRow):
+                self.opened.add(view.row.id)
+                view.redraw(view.row, view.look, open_=True)
+
+    def watch_cursor(self, old: int | None, new: int | None) -> None:
+        views = self.views
+        if old is not None and old < len(views):
+            views[old].remove_class("-cursor")
+        if new is not None and new < len(views):
+            views[new].add_class("-cursor")
+            self.scroll_to_widget(views[new], animate=False)
+
+    def action_move(self, step: int) -> None:
+        count = len(self.views)
+        if count:
+            at = count - 1 if self.cursor is None else self.cursor + step
+            self.cursor = max(0, min(count - 1, at))
+
+    def action_activate(self) -> None:
+        views = self.views
+        if self.cursor is None or self.cursor >= len(views):
+            return
+        view = views[self.cursor]
+        row = view.row
+        if isinstance(row, PingRow):
+            self.post_message(intents.OpenThread(row.episode))
+        elif isinstance(row, MessageRow) and row.thread is not None and view.open:
+            self.post_message(intents.OpenThread(row.thread.episode))
+        elif isinstance(row, MessageRow):
+            # Enter opens a folded message; on an open one with a thread, the thread.
+            self.opened.symmetric_difference_update({row.id})
+            view.redraw(row, view.look, open_=row.id in self.opened)
+
+    def action_to_draft(self) -> None:
+        self.post_message(intents.FocusDraft())
+
+    def on_blur(self) -> None:
+        self.cursor = None
+
+    def on_key(self, event: events.Key) -> None:
+        # Typing goes back to the draft, so the cursor never eats a message.
+        if event.is_printable and event.character:
+            event.stop()
+            self.post_message(intents.FocusDraft(event.character))
+
+
+def _classes(row: Row, above: Row | None) -> str:
+    """A message, set apart from what's above unless it continues its sender's
+    run; or a one-line row, close under another one-line row."""
+    if isinstance(row, MessageRow):
+        return "message -continued" if row.continued else "message"
+    return "line -run" if above is not None and not isinstance(above, MessageRow) else "line"

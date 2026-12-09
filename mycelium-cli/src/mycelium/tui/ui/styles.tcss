@@ -1,0 +1,74 @@
+/* The TUI's one stylesheet. Colors come from the theme (ui/theme.py): $rule,
+   $rule-dim, $faint, $dim and $sel are its own variables. */
+
+Screen { background: $background; color: $foreground; }
+
+/* ── Status line ─────────────────────────────────────────────────────── */
+#status { height: 1; padding: 0 1; background: $panel; }
+
+/* ── The chat ────────────────────────────────────────────────────────── */
+Timeline {
+    height: 1fr;
+    padding: 1 0 0 1;
+    scrollbar-size-vertical: 1;
+    scrollbar-background: $background;
+    scrollbar-background-hover: $background;
+    scrollbar-background-active: $background;
+    scrollbar-color: $rule-dim;
+    scrollbar-color-hover: $rule;
+    scrollbar-color-active: $rule;
+}
+Timeline .note { color: $faint; padding: 0 0 1 8; }
+RowView { padding: 0 2 0 1; }
+RowView.message { margin-top: 1; }
+RowView.-continued { margin-top: 0; }
+RowView.line { margin-top: 1; }
+RowView.-run { margin-top: 0; }
+RowView.-cursor { background: $sel; }
+
+#problem { height: auto; padding: 0 3; color: $error; display: none; }
+
+/* ── The composer ────────────────────────────────────────────────────── */
+Composer {
+    height: auto;
+    margin: 1 2 0 2;
+    border-top: solid $rule-dim;
+    border-bottom: solid $rule-dim;
+    border-title-color: $faint;
+    border-subtitle-color: $faint;
+}
+Composer:focus-within { border-top: solid $rule; border-bottom: solid $rule; }
+Composer Horizontal { height: auto; }
+Composer #prompt { width: 2; color: $faint; }
+Composer:focus-within #prompt { color: $accent; text-style: bold; }
+Draft {
+    border: none;
+    padding: 0;
+    height: auto;
+    background: $background;
+    scrollbar-size-vertical: 0;
+}
+Draft:focus { border: none; }
+Draft > .text-area--cursor-line { background: $background; }
+
+/* ── Overlays ────────────────────────────────────────────────────────── */
+KeysScreen { align: center middle; background: $background 60%; }
+KeysScreen > Static {
+    width: 64;
+    height: auto;
+    padding: 1 2;
+    background: $panel;
+    border: round $rule;
+}
+RoomsScreen { align: center top; background: $background 60%; }
+RoomsScreen > Vertical {
+    width: 60;
+    height: auto;
+    max-height: 70%;
+    margin-top: 3;
+    background: $panel;
+    border: round $rule;
+    padding: 0 1;
+}
+RoomsScreen Input { border: none; background: $panel; padding: 0; margin-bottom: 1; }
+RoomsScreen OptionList { border: none; background: $panel; height: auto; max-height: 20; }

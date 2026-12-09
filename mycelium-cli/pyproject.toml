@@ -45,6 +45,9 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+# `mycelium tui`: the chat in a terminal. Optional, so the CLI and its binary
+# don't carry Textual.
+tui = ["textual>=8.2.8,<9"]
 dev = [
     "pytest>=9.2.0",
     "pytest-asyncio>=1.4.1",
@@ -65,6 +68,7 @@ dev = [
     "mypy>=2.4.1",
     "types-toml>=0.10.8.20260518",
     "ty>=0.0.33",
+    "textual>=8.2.8,<9",
 ]
 
 [project.scripts]

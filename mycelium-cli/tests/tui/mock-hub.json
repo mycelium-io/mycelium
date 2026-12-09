@@ -1,0 +1,2919 @@
+{
+ "GET /api/rooms/checkout/members": {
+  "body": {
+   "agents": [
+    {
+     "handle": "builder",
+     "owner": null
+    },
+    {
+     "handle": "reviewer",
+     "owner": null
+    }
+   ],
+   "engines": [
+    {
+     "handle": "conductor",
+     "owner": null
+    }
+   ],
+   "others": [],
+   "people": [
+    {
+     "handle": "operator",
+     "joined_at": "2026-08-27T15:30:00.000Z",
+     "via": "seeded"
+    }
+   ]
+  },
+  "status": 200
+ },
+ "GET /api/rooms/checkout/memory/summaries?limit=500&offset=0": {
+  "body": [
+   {
+    "created_at": "2026-08-28T16:20:00.000Z",
+    "created_by": "reviewer",
+    "episode": "urn:mycelium:episode:checkout:e7a1c3",
+    "expandable": false,
+    "key": "threads/when-should-the-payment-alert-fire",
+    "meta": {
+     "from": "28c9ad05-5266-594a-9e67-06573178384c"
+    },
+    "structured": false,
+    "tags": null,
+    "thread": {
+     "last_reply": "good. send it to the room and to my phone, not email.",
+     "last_reply_at": "2026-08-28T16:20:00.000Z",
+     "repliers": [
+      "operator",
+      "builder",
+      "reviewer"
+     ],
+     "replies": 3
+    },
+    "title": "When should the payment alert fire?",
+    "updated_at": "2026-08-28T16:20:00.000Z",
+    "updated_by": null,
+    "version": 1
+   },
+   {
+    "created_at": "2026-08-27T21:30:00.000Z",
+    "created_by": "operator",
+    "episode": "urn:mycelium:episode:checkout:a2c4e6",
+    "expandable": false,
+    "key": "agents/builder",
+    "meta": null,
+    "structured": false,
+    "tags": null,
+    "title": "adapter: claude_code",
+    "updated_at": "2026-08-27T21:30:00.000Z",
+    "updated_by": null,
+    "version": 1
+   },
+   {
+    "created_at": "2026-08-27T21:30:00.000Z",
+    "created_by": "operator",
+    "episode": "urn:mycelium:episode:checkout:b3d5f7",
+    "expandable": false,
+    "key": "agents/reviewer",
+    "meta": null,
+    "structured": false,
+    "tags": null,
+    "title": "adapter: claude_code",
+    "updated_at": "2026-08-27T21:30:00.000Z",
+    "updated_by": null,
+    "version": 1
+   },
+   {
+    "created_at": "2026-08-27T21:30:00.000Z",
+    "created_by": "operator",
+    "episode": "urn:mycelium:episode:checkout:c4e6a8",
+    "expandable": false,
+    "key": "agents/conductor",
+    "meta": null,
+    "structured": false,
+    "tags": null,
+    "title": "adapter: engine",
+    "updated_at": "2026-08-27T21:30:00.000Z",
+    "updated_by": null,
+    "version": 1
+   },
+   {
+    "created_at": "2026-08-28T16:49:00.000Z",
+    "created_by": "conductor",
+    "episode": "urn:mycelium:episode:checkout:e6a8c0",
+    "expandable": false,
+    "key": "decisions/apple-pay-launch",
+    "meta": null,
+    "structured": false,
+    "tags": null,
+    "title": "Turn Apple Pay on friday morning, after a day of test orders on real phones. Keep the old card form as a fallback throug",
+    "updated_at": "2026-08-28T16:49:00.000Z",
+    "updated_by": null,
+    "version": 3
+   },
+   {
+    "created_at": "2026-08-27T16:30:00.000Z",
+    "created_by": "operator",
+    "episode": "urn:mycelium:episode:checkout:f7b9d1",
+    "expandable": false,
+    "key": "context/goal",
+    "meta": null,
+    "structured": false,
+    "tags": null,
+    "title": "Make checkout faster and stop double charges before the spring sale.",
+    "updated_at": "2026-08-27T16:30:00.000Z",
+    "updated_by": null,
+    "version": 1
+   },
+   {
+    "created_at": "2026-08-28T15:30:00.000Z",
+    "created_by": "builder",
+    "episode": "urn:mycelium:episode:checkout:a8c0e2",
+    "expandable": false,
+    "key": "status/this-week",
+    "meta": null,
+    "structured": false,
+    "tags": null,
+    "title": "Stripe payments are live. Apple Pay is built; test orders thursday, switch it on friday morning.",
+    "updated_at": "2026-08-28T15:30:00.000Z",
+    "updated_by": null,
+    "version": 2
+   },
+   {
+    "created_at": "2026-08-28T16:52:00.000Z",
+    "created_by": "operator",
+    "episode": "urn:mycelium:episode:checkout:b9d1f3",
+    "expandable": false,
+    "key": "context/briefing",
+    "meta": null,
+    "structured": false,
+    "tags": null,
+    "title": "Checkout: where we are",
+    "updated_at": "2026-08-28T16:52:00.000Z",
+    "updated_by": null,
+    "version": 1
+   },
+   {
+    "created_at": "2026-08-27T16:30:00.000Z",
+    "created_by": "operator",
+    "episode": "urn:mycelium:episode:checkout:e0a2c4",
+    "expandable": false,
+    "key": "work/apple-pay-for-everyone",
+    "meta": {
+     "assignee": "@builder",
+     "kind": "action",
+     "priority": "high",
+     "status": "open"
+    },
+    "structured": false,
+    "tags": null,
+    "title": "Apple Pay for everyone",
+    "updated_at": "2026-08-27T16:30:00.000Z",
+    "updated_by": "operator",
+    "version": 1
+   },
+   {
+    "created_at": "2026-08-28T16:50:00.000Z",
+    "created_by": "conductor",
+    "episode": "urn:mycelium:episode:checkout:f1a5c7",
+    "expandable": false,
+    "key": "work/turn-on-apple-pay",
+    "meta": {
+     "assignee": "@builder",
+     "depends-on": [
+      "work/add-apple-pay",
+      "work/review-double-charge-fix",
+      "failed/test-on-real-iphone"
+     ],
+     "issue": "#502",
+     "kind": "action",
+     "part-of": "work/apple-pay-for-everyone",
+     "priority": "high",
+     "status": "open"
+    },
+    "structured": false,
+    "tags": null,
+    "title": "Turn on Apple Pay for everyone",
+    "updated_at": "2026-08-28T16:50:00.000Z",
+    "updated_by": "conductor",
+    "version": 1
+   },
+   {
+    "created_at": "2026-08-28T16:50:00.000Z",
+    "created_by": "conductor",
+    "episode": "urn:mycelium:episode:checkout:d2b8e0",
+    "expandable": false,
+    "key": "work/remove-old-card-form",
+    "meta": {
+     "assignee": "@builder",
+     "depends-on": [
+      "work/turn-on-apple-pay"
+     ],
+     "issue": "#499",
+     "kind": "action",
+     "status": "open"
+    },
+    "structured": false,
+    "tags": null,
+    "title": "Remove the old card form after the sale",
+    "updated_at": "2026-08-28T16:50:00.000Z",
+    "updated_by": "conductor",
+    "version": 1
+   },
+   {
+    "created_at": "2026-08-28T17:24:00.000Z",
+    "created_by": "reviewer",
+    "episode": "urn:mycelium:episode:checkout:a1c3e5",
+    "expandable": false,
+    "key": "decisions/double-charge-refunds",
+    "meta": {
+     "asked_by": "@reviewer",
+     "choices": [
+      "refund automatically",
+      "send to support"
+     ],
+     "kind": "decision",
+     "owner": null,
+     "priority": "urgent",
+     "status": "open",
+     "ttl_minutes": 120
+    },
+    "structured": false,
+    "tags": null,
+    "title": "Double charges: refund automatically, or send to support first?",
+    "updated_at": "2026-08-28T17:24:00.000Z",
+    "updated_by": "reviewer",
+    "version": 1
+   },
+   {
+    "created_at": "2026-08-28T16:50:00.000Z",
+    "created_by": "operator",
+    "episode": "urn:mycelium:episode:checkout:b4d6f8",
+    "expandable": false,
+    "key": "failed/test-on-real-iphone",
+    "meta": {
+     "blocked_by": [
+      "#502"
+     ],
+     "depends-on": [
+      "work/add-apple-pay"
+     ],
+     "issue": "#502",
+     "kind": "blocked",
+     "owner": "@operator",
+     "part-of": "work/apple-pay-for-everyone",
+     "priority": "high",
+     "status": "blocked"
+    },
+    "structured": false,
+    "tags": null,
+    "title": "Test Apple Pay on a real iPhone",
+    "updated_at": "2026-08-28T16:50:00.000Z",
+    "updated_by": "operator",
+    "version": 1
+   },
+   {
+    "created_at": "2026-08-28T17:18:00.000Z",
+    "created_by": "builder",
+    "episode": "urn:mycelium:episode:checkout:c5e7a9",
+    "expandable": false,
+    "key": "work/review-double-charge-fix",
+    "meta": {
+     "branch": "fix/double-charge",
+     "ci": "green",
+     "depends-on": [
+      "work/stripe-payments"
+     ],
+     "kind": "review",
+     "owner": "@reviewer",
+     "part-of": "work/apple-pay-for-everyone",
+     "pr": "#504",
+     "priority": "high",
+     "status": "in_review",
+     "ttl_minutes": 720
+    },
+    "structured": false,
+    "tags": null,
+    "title": "Review the double-charge fix (PR #504)",
+    "updated_at": "2026-08-28T17:18:00.000Z",
+    "updated_by": "builder",
+    "version": 1
+   },
+   {
+    "created_at": "2026-08-28T17:18:00.000Z",
+    "created_by": "builder",
+    "episode": "urn:mycelium:episode:checkout:d6f8b0",
+    "expandable": false,
+    "key": "work/add-apple-pay",
+    "meta": {
+     "blocks": [
+      "Turn on Apple Pay for everyone"
+     ],
+     "branch": "feat/apple-pay",
+     "ci": "green",
+     "depends-on": [
+      "work/stripe-payments"
+     ],
+     "kind": "action",
+     "owner": "@builder",
+     "part-of": "work/apple-pay-for-everyone",
+     "pr": "#502",
+     "priority": "high",
+     "status": "in_progress"
+    },
+    "structured": false,
+    "tags": null,
+    "title": "Add Apple Pay to checkout",
+    "updated_at": "2026-08-28T17:18:00.000Z",
+    "updated_by": "builder",
+    "version": 2
+   },
+   {
+    "created_at": "2026-08-28T17:27:00.000Z",
+    "created_by": "operator",
+    "episode": "urn:mycelium:episode:checkout:e7a9c1",
+    "expandable": false,
+    "key": "work/payment-alerts",
+    "meta": {
+     "branch": "feat/payment-alerts",
+     "ci": "running",
+     "depends-on": [
+      "work/stripe-payments"
+     ],
+     "kind": "action",
+     "owner": "@operator",
+     "priority": "normal",
+     "status": "in_progress"
+    },
+    "structured": false,
+    "tags": null,
+    "title": "Alert us when payments start failing",
+    "updated_at": "2026-08-28T17:27:00.000Z",
+    "updated_by": "operator",
+    "version": 1
+   },
+   {
+    "created_at": "2026-08-28T16:35:00.000Z",
+    "created_by": "builder",
+    "episode": "urn:mycelium:episode:checkout:f8b0d2",
+    "expandable": false,
+    "key": "failed/duplicate-order-emails",
+    "meta": {
+     "branch": "fix/duplicate-emails",
+     "ci": "red",
+     "kind": "concern",
+     "owner": "@builder",
+     "priority": "normal",
+     "status": "in_review",
+     "ttl_minutes": 1440
+    },
+    "structured": false,
+    "tags": null,
+    "title": "Order emails go out twice when Stripe retries",
+    "updated_at": "2026-08-28T16:35:00.000Z",
+    "updated_by": "builder",
+    "version": 1
+   },
+   {
+    "created_at": "2026-08-28T16:28:00.000Z",
+    "created_by": "builder",
+    "episode": "urn:mycelium:episode:checkout:a9c1e3",
+    "expandable": false,
+    "key": "work/stripe-payments",
+    "meta": {
+     "ci": "green",
+     "kind": "action",
+     "owner": "@builder",
+     "part-of": "work/apple-pay-for-everyone",
+     "pr": "#499",
+     "priority": "urgent",
+     "status": "resolved",
+     "ttl_minutes": 1440
+    },
+    "structured": false,
+    "tags": null,
+    "title": "Move card payments to Stripe",
+    "updated_at": "2026-08-28T16:28:00.000Z",
+    "updated_by": "builder",
+    "version": 2
+   },
+   {
+    "created_at": "2026-08-28T14:10:00.000Z",
+    "created_by": "operator",
+    "episode": "urn:mycelium:episode:checkout:b0d2f4",
+    "expandable": false,
+    "key": "decisions/keep-old-card-form",
+    "meta": {
+     "issue": "#468",
+     "kind": "concern",
+     "owner": "@operator",
+     "priority": "normal",
+     "promoted": true,
+     "status": "resolved",
+     "ttl_minutes": 1440
+    },
+    "structured": false,
+    "tags": null,
+    "title": "Keep the old card form as a fallback during the sale",
+    "updated_at": "2026-08-28T14:10:00.000Z",
+    "updated_by": "operator",
+    "version": 1
+   }
+  ],
+  "status": 200
+ },
+ "GET /api/rooms/checkout/messages/wire?limit=200": {
+  "body": [
+   {
+    "content": "reading before we start: [Idempotent requests](https://docs.stripe.com/api/idempotent_requests) and https://developer.apple.com/apple-pay/planning/",
+    "created_at": "2026-08-26T15:30:00.000Z",
+    "id": "97102008-6f29-5455-a4d5-c6342fb84a43",
+    "message_type": "broadcast",
+    "room_name": "checkout",
+    "sender_handle": "reviewer"
+   },
+   {
+    "content": "the new checkout screens are figma:k2Lx@v3, and the old bug is tracker:1187.",
+    "created_at": "2026-08-26T16:30:00.000Z",
+    "id": "b08e08e0-5783-5f3c-a2a4-fe474c0deba0",
+    "message_type": "broadcast",
+    "room_name": "checkout",
+    "sender_handle": "operator"
+   },
+   {
+    "content": "double charges look like tracker:1229. same cause as [Retry captures with the same key](https://github.com/acme/payments/pull/412).",
+    "created_at": "2026-08-26T17:30:00.000Z",
+    "id": "57973e82-341c-50f3-9ac7-d681208dd686",
+    "message_type": "broadcast",
+    "room_name": "checkout",
+    "sender_handle": "builder"
+   },
+   {
+    "content": "updated the screens, they're figma:k2Lx@v4 now. still tracking tracker:1229.",
+    "created_at": "2026-08-26T18:30:00.000Z",
+    "id": "34d8efb2-d331-55e7-949e-6531a614b625",
+    "message_type": "broadcast",
+    "room_name": "checkout",
+    "sender_handle": "operator"
+   },
+   {
+    "content": "setting up checkout for the spring sale. two things: add apple pay, and stop the double charges. @builder @reviewer can you take the code and the testing?",
+    "created_at": "2026-08-27T16:30:00.000Z",
+    "id": "368a7d4f-4a07-5a24-8b86-627603011178",
+    "message_type": "broadcast",
+    "room_name": "checkout",
+    "sender_handle": "operator"
+   },
+   {
+    "content": "on it. moving card payments to stripe first, apple pay is easier on top of that.",
+    "created_at": "2026-08-27T17:30:00.000Z",
+    "id": "cfa0cf95-ea63-59f1-954e-529e9ff25451",
+    "message_type": "broadcast",
+    "room_name": "checkout",
+    "sender_handle": "builder"
+   },
+   {
+    "content": {
+     "envelope": {
+      "header": {
+       "kind": "exchange",
+       "message": {
+        "episode": "urn:mycelium:episode:checkout:live",
+        "id": "cf03078b-797e-591d-90da-8fd7715bb445",
+        "parents": []
+       },
+       "participants": {
+        "actors": [
+         {
+          "id": "system",
+          "role": "coordinator"
+         }
+        ]
+       }
+      },
+      "payload": {
+       "data": {
+        "by": "operator",
+        "episode": "urn:mycelium:episode:checkout:b0d2f4",
+        "key": "decisions/keep-old-card-form",
+        "kind": "decision",
+        "subkind": "filed",
+        "title": "Keep the old card form as a fallback during the sale"
+       },
+       "type": "notice"
+      }
+     }
+    },
+    "created_at": "2026-08-27T17:30:12.000Z",
+    "episode": "urn:mycelium:episode:checkout:live",
+    "id": "cf03078b-797e-591d-90da-8fd7715bb445",
+    "message_type": "envelope_exchange",
+    "room_name": "checkout",
+    "sender_handle": "system"
+   },
+   {
+    "content": "stripe payments are merged (#499). starting on apple pay.",
+    "created_at": "2026-08-27T18:10:00.000Z",
+    "id": "d3877098-115a-5672-a9a6-ad880df50f66",
+    "message_type": "broadcast",
+    "reactions": [
+     {
+      "by": [
+       "operator",
+       "reviewer"
+      ],
+      "emoji": "\ud83c\udf89"
+     },
+     {
+      "by": [
+       "reviewer"
+      ],
+      "emoji": "\ud83d\ude80"
+     }
+    ],
+    "room_name": "checkout",
+    "sender_handle": "builder"
+   },
+   {
+    "content": {
+     "envelope": {
+      "header": {
+       "kind": "exchange",
+       "message": {
+        "episode": "urn:mycelium:episode:checkout:live",
+        "id": "c5cef5b2-f22f-5628-b87b-926eede51b9a",
+        "parents": []
+       },
+       "participants": {
+        "actors": [
+         {
+          "id": "system",
+          "role": "coordinator"
+         }
+        ]
+       }
+      },
+      "payload": {
+       "data": {
+        "by": "builder",
+        "episode": "urn:mycelium:episode:checkout:a9c1e3",
+        "key": "work/stripe-payments",
+        "kind": "action",
+        "subkind": "filed",
+        "title": "Move card payments to Stripe"
+       },
+       "type": "notice"
+      }
+     }
+    },
+    "created_at": "2026-08-27T18:10:12.000Z",
+    "episode": "urn:mycelium:episode:checkout:live",
+    "id": "c5cef5b2-f22f-5628-b87b-926eede51b9a",
+    "message_type": "envelope_exchange",
+    "room_name": "checkout",
+    "sender_handle": "system"
+   },
+   {
+    "content": {
+     "envelope": {
+      "header": {
+       "kind": "exchange",
+       "message": {
+        "episode": "urn:mycelium:episode:checkout:live",
+        "id": "4a9ce219-c016-5c86-a254-795fcbb652c5",
+        "parents": []
+       },
+       "participants": {
+        "actors": [
+         {
+          "id": "system",
+          "role": "coordinator"
+         }
+        ]
+       }
+      },
+      "payload": {
+       "data": {
+        "by": "builder",
+        "episode": "urn:mycelium:episode:checkout:a9c1e3",
+        "key": "work/stripe-payments",
+        "subkind": "resolved",
+        "title": "Move card payments to Stripe"
+       },
+       "type": "notice"
+      }
+     }
+    },
+    "created_at": "2026-08-27T21:30:00.000Z",
+    "episode": "urn:mycelium:episode:checkout:live",
+    "id": "4a9ce219-c016-5c86-a254-795fcbb652c5",
+    "message_type": "envelope_exchange",
+    "room_name": "checkout",
+    "sender_handle": "system"
+   },
+   {
+    "content": "apple pay works in the simulator. #502 is approved and green, so it can go to staging.",
+    "created_at": "2026-08-28T15:10:00.000Z",
+    "id": "2f157843-1a28-59b4-809a-03cfe98712a4",
+    "message_type": "broadcast",
+    "room_name": "checkout",
+    "sender_handle": "builder"
+   },
+   {
+    "content": {
+     "envelope": {
+      "header": {
+       "kind": "exchange",
+       "message": {
+        "episode": "urn:mycelium:episode:checkout:live",
+        "id": "609b55c9-e368-58d9-9bbf-8bc2e1563be4",
+        "parents": []
+       },
+       "participants": {
+        "actors": [
+         {
+          "id": "system",
+          "role": "coordinator"
+         }
+        ]
+       }
+      },
+      "payload": {
+       "data": {
+        "by": "builder",
+        "episode": "urn:mycelium:episode:checkout:d6f8b0",
+        "key": "work/add-apple-pay",
+        "kind": "action",
+        "subkind": "filed",
+        "title": "Add Apple Pay to checkout"
+       },
+       "type": "notice"
+      }
+     }
+    },
+    "created_at": "2026-08-28T15:10:12.000Z",
+    "episode": "urn:mycelium:episode:checkout:live",
+    "id": "609b55c9-e368-58d9-9bbf-8bc2e1563be4",
+    "message_type": "envelope_exchange",
+    "room_name": "checkout",
+    "sender_handle": "system"
+   },
+   {
+    "content": "i'll do the testing. i need it on staging to try real phones and real cards.",
+    "created_at": "2026-08-28T15:20:00.000Z",
+    "id": "b30a7e18-5618-524a-8e39-c921fe551ffe",
+    "message_type": "broadcast",
+    "room_name": "checkout",
+    "sender_handle": "reviewer"
+   },
+   {
+    "content": {
+     "envelope": {
+      "header": {
+       "kind": "exchange",
+       "message": {
+        "episode": "urn:mycelium:episode:checkout:live",
+        "id": "de548b2d-0e0d-59ac-800e-ca8ef464af27",
+        "parents": []
+       },
+       "participants": {
+        "actors": [
+         {
+          "id": "system",
+          "role": "coordinator"
+         }
+        ]
+       }
+      },
+      "payload": {
+       "data": {
+        "by": "operator",
+        "episode": "urn:mycelium:episode:checkout:b4d6f8",
+        "key": "failed/test-on-real-iphone",
+        "kind": "blocked",
+        "subkind": "filed",
+        "title": "Test Apple Pay on a real iPhone"
+       },
+       "type": "notice"
+      }
+     }
+    },
+    "created_at": "2026-08-28T15:20:12.000Z",
+    "episode": "urn:mycelium:episode:checkout:live",
+    "id": "de548b2d-0e0d-59ac-800e-ca8ef464af27",
+    "message_type": "envelope_exchange",
+    "room_name": "checkout",
+    "sender_handle": "system"
+   },
+   {
+    "content": {
+     "envelope": {
+      "header": {
+       "kind": "exchange",
+       "message": {
+        "episode": "urn:mycelium:episode:checkout:live",
+        "id": "c8a08c38-ce51-5925-8c02-7070b8697425",
+        "parents": []
+       },
+       "participants": {
+        "actors": [
+         {
+          "id": "system",
+          "role": "coordinator"
+         }
+        ]
+       }
+      },
+      "payload": {
+       "data": {
+        "by": "operator",
+        "episode": "urn:mycelium:episode:checkout:b4d6f8",
+        "key": "failed/test-on-real-iphone",
+        "subkind": "blocked",
+        "title": "Test Apple Pay on a real iPhone"
+       },
+       "type": "notice"
+      }
+     }
+    },
+    "created_at": "2026-08-28T15:22:00.000Z",
+    "episode": "urn:mycelium:episode:checkout:live",
+    "id": "c8a08c38-ce51-5925-8c02-7070b8697425",
+    "message_type": "envelope_exchange",
+    "room_name": "checkout",
+    "sender_handle": "system"
+   },
+   {
+    "content": "adding an alert for when payments start failing, so we hear about it before customers email us.",
+    "created_at": "2026-08-28T15:55:00.000Z",
+    "id": "28c9ad05-5266-594a-9e67-06573178384c",
+    "message_type": "broadcast",
+    "room_name": "checkout",
+    "sender_handle": "operator"
+   },
+   {
+    "content": {
+     "envelope": {
+      "header": {
+       "kind": "exchange",
+       "message": {
+        "episode": "urn:mycelium:episode:checkout:live",
+        "id": "15e249b8-c940-5f65-836e-ed5f43750dac",
+        "parents": []
+       },
+       "participants": {
+        "actors": [
+         {
+          "id": "system",
+          "role": "coordinator"
+         }
+        ]
+       }
+      },
+      "payload": {
+       "data": {
+        "by": "operator",
+        "episode": "urn:mycelium:episode:checkout:e7a9c1",
+        "key": "work/payment-alerts",
+        "kind": "action",
+        "subkind": "filed",
+        "title": "Alert us when payments start failing"
+       },
+       "type": "notice"
+      }
+     }
+    },
+    "created_at": "2026-08-28T15:55:12.000Z",
+    "episode": "urn:mycelium:episode:checkout:live",
+    "id": "15e249b8-c940-5f65-836e-ed5f43750dac",
+    "message_type": "envelope_exchange",
+    "room_name": "checkout",
+    "sender_handle": "system"
+   },
+   {
+    "content": {
+     "envelope": {
+      "header": {
+       "kind": "exchange",
+       "message": {
+        "episode": "urn:mycelium:episode:checkout:live",
+        "id": "a411363e-4256-51dc-bb6b-27bda789425a",
+        "parents": []
+       },
+       "participants": {
+        "actors": [
+         {
+          "id": "system",
+          "role": "coordinator"
+         }
+        ]
+       }
+      },
+      "payload": {
+       "data": {
+        "episode": "urn:mycelium:episode:checkout:e7a1c3",
+        "message": "8f0c4d6f-32a6-5136-acab-178aea9bf268",
+        "sender": "reviewer"
+       },
+       "type": "ping"
+      }
+     }
+    },
+    "created_at": "2026-08-28T16:00:00.000Z",
+    "episode": "urn:mycelium:episode:checkout:live",
+    "id": "a411363e-4256-51dc-bb6b-27bda789425a",
+    "message_type": "envelope_exchange",
+    "room_name": "checkout",
+    "sender_handle": "system"
+   },
+   {
+    "content": "what counts as failing? a single declined card is normal.",
+    "created_at": "2026-08-28T16:00:00.000Z",
+    "episode": "urn:mycelium:episode:checkout:e7a1c3",
+    "id": "8f0c4d6f-32a6-5136-acab-178aea9bf268",
+    "message_type": "broadcast",
+    "room_name": "checkout",
+    "sender_handle": "reviewer"
+   },
+   {
+    "content": {
+     "envelope": {
+      "header": {
+       "kind": "exchange",
+       "message": {
+        "episode": "urn:mycelium:episode:checkout:live",
+        "id": "1e948c8a-e93e-5482-85b6-27015f63d58a",
+        "parents": []
+       },
+       "participants": {
+        "actors": [
+         {
+          "id": "system",
+          "role": "coordinator"
+         }
+        ]
+       }
+      },
+      "payload": {
+       "data": {
+        "episode": "urn:mycelium:episode:checkout:e7a1c3",
+        "message": "4f64a2ff-d987-5c19-a543-69b266204a77",
+        "sender": "builder"
+       },
+       "type": "ping"
+      }
+     }
+    },
+    "created_at": "2026-08-28T16:10:00.000Z",
+    "episode": "urn:mycelium:episode:checkout:live",
+    "id": "1e948c8a-e93e-5482-85b6-27015f63d58a",
+    "message_type": "envelope_exchange",
+    "room_name": "checkout",
+    "sender_handle": "system"
+   },
+   {
+    "content": "more than 5% of payments failing over ten minutes. one bad card won't trip it.",
+    "created_at": "2026-08-28T16:10:00.000Z",
+    "episode": "urn:mycelium:episode:checkout:e7a1c3",
+    "id": "4f64a2ff-d987-5c19-a543-69b266204a77",
+    "message_type": "broadcast",
+    "room_name": "checkout",
+    "sender_handle": "builder"
+   },
+   {
+    "content": {
+     "envelope": {
+      "header": {
+       "kind": "exchange",
+       "message": {
+        "episode": "urn:mycelium:episode:checkout:live",
+        "id": "77704302-9f04-5185-a091-79ed01fbde20",
+        "parents": []
+       },
+       "participants": {
+        "actors": [
+         {
+          "id": "system",
+          "role": "coordinator"
+         }
+        ]
+       }
+      },
+      "payload": {
+       "data": {
+        "episode": "urn:mycelium:episode:checkout:e7a1c3",
+        "message": "68b34195-3b50-5412-93f2-cd87f1866c9a",
+        "sender": "operator"
+       },
+       "type": "ping"
+      }
+     }
+    },
+    "created_at": "2026-08-28T16:20:00.000Z",
+    "episode": "urn:mycelium:episode:checkout:live",
+    "id": "77704302-9f04-5185-a091-79ed01fbde20",
+    "message_type": "envelope_exchange",
+    "room_name": "checkout",
+    "sender_handle": "system"
+   },
+   {
+    "content": "good. send it to the room and to my phone, not email.",
+    "created_at": "2026-08-28T16:20:00.000Z",
+    "episode": "urn:mycelium:episode:checkout:e7a1c3",
+    "id": "68b34195-3b50-5412-93f2-cd87f1866c9a",
+    "message_type": "broadcast",
+    "room_name": "checkout",
+    "sender_handle": "operator"
+   },
+   {
+    "content": "some order emails are going out twice when stripe retries a webhook. filing it, i'll fix it after apple pay.",
+    "created_at": "2026-08-28T16:32:00.000Z",
+    "id": "5940038e-e9f6-5840-bad6-730649e5706c",
+    "message_type": "broadcast",
+    "room_name": "checkout",
+    "sender_handle": "builder"
+   },
+   {
+    "content": {
+     "envelope": {
+      "header": {
+       "kind": "exchange",
+       "message": {
+        "episode": "urn:mycelium:episode:checkout:live",
+        "id": "cb09a680-37ab-5ba1-a386-004f6fe29fa7",
+        "parents": []
+       },
+       "participants": {
+        "actors": [
+         {
+          "id": "system",
+          "role": "coordinator"
+         }
+        ]
+       }
+      },
+      "payload": {
+       "data": {
+        "by": "builder",
+        "episode": "urn:mycelium:episode:checkout:f8b0d2",
+        "key": "failed/duplicate-order-emails",
+        "kind": "concern",
+        "subkind": "filed",
+        "title": "Order emails go out twice when Stripe retries"
+       },
+       "type": "notice"
+      }
+     }
+    },
+    "created_at": "2026-08-28T16:32:12.000Z",
+    "episode": "urn:mycelium:episode:checkout:live",
+    "id": "cb09a680-37ab-5ba1-a386-004f6fe29fa7",
+    "message_type": "envelope_exchange",
+    "room_name": "checkout",
+    "sender_handle": "system"
+   },
+   {
+    "content": "apple pay sits on top of #499, which still needs a review before it can merge.",
+    "created_at": "2026-08-28T16:35:00.000Z",
+    "id": "8685dce0-9876-532a-9240-2d1e50d34e57",
+    "message_type": "broadcast",
+    "room_name": "checkout",
+    "sender_handle": "builder"
+   },
+   {
+    "content": "can we switch apple pay on before i've tried a real iphone? it passes in the simulator.",
+    "created_at": "2026-08-28T16:38:00.000Z",
+    "id": "a783bac7-9659-57b8-a354-02ade5c5adbe",
+    "message_type": "broadcast",
+    "room_name": "checkout",
+    "sender_handle": "reviewer"
+   },
+   {
+    "content": "no. the simulator doesn't use real cards. if it breaks on a real phone during the sale we lose orders. test first.",
+    "created_at": "2026-08-28T16:39:00.000Z",
+    "id": "6f3c1882-7969-5130-8d9c-3751f2486e98",
+    "message_type": "broadcast",
+    "room_name": "checkout",
+    "sender_handle": "operator"
+   },
+   {
+    "content": "fair. i'll test on staging and keep it switched off until then.",
+    "created_at": "2026-08-28T16:40:00.000Z",
+    "id": "a6f5e194-43b5-592a-98b0-c63362dcf1c8",
+    "message_type": "broadcast",
+    "room_name": "checkout",
+    "sender_handle": "reviewer"
+   },
+   {
+    "content": "@conductor round-robin @~operator @~builder: we need a day to switch apple pay on.",
+    "created_at": "2026-08-28T16:42:00.000Z",
+    "id": "2f44d0e6-e177-50ee-9505-42b89038ba18",
+    "message_type": "broadcast",
+    "room_name": "checkout",
+    "sender_handle": "operator"
+   },
+   {
+    "content": "{\"handle\":\"operator\",\"intent\":\"on before the sale email\",\"episode\":\"urn:mycelium:episode:checkout:e4f1a2\"}",
+    "created_at": "2026-08-28T16:43:00.000Z",
+    "episode": "urn:mycelium:episode:checkout:e4f1a2",
+    "id": "0e97b6de-6f97-50c1-958d-6a571db90fdb",
+    "message_type": "coordination_join",
+    "room_name": "checkout",
+    "sender_handle": "operator"
+   },
+   {
+    "content": "{\"handle\":\"builder\",\"intent\":\"a full day of test orders first\",\"episode\":\"urn:mycelium:episode:checkout:e4f1a2\"}",
+    "created_at": "2026-08-28T16:43:00.000Z",
+    "episode": "urn:mycelium:episode:checkout:e4f1a2",
+    "id": "09e27a5c-4fdb-5f46-a0a9-49b8ea4f1644",
+    "message_type": "coordination_join",
+    "room_name": "checkout",
+    "sender_handle": "builder"
+   },
+   {
+    "content": "when does apple pay go on? thursday, or after the sale starts? @operator?",
+    "created_at": "2026-08-28T16:44:12.000Z",
+    "id": "7166e964-fcc0-510b-a766-a26f9fe2bcdd",
+    "message_type": "broadcast",
+    "room_name": "checkout",
+    "sender_handle": "conductor"
+   },
+   {
+    "content": "thursday. the sale starts friday and i want apple pay there for it.",
+    "created_at": "2026-08-28T16:44:24.000Z",
+    "id": "b6ed5c0e-dfa8-503b-b980-c87f22b98e0a",
+    "message_type": "broadcast",
+    "room_name": "checkout",
+    "sender_handle": "operator"
+   },
+   {
+    "content": "{\"round\":1,\"participant_id\":\"operator\",\"action\":\"propose\",\"current_offer\":{\"launch\":\"thursday\"},\"episode\":\"urn:mycelium:episode:checkout:e4f1a2\"}",
+    "created_at": "2026-08-28T16:44:36.000Z",
+    "episode": "urn:mycelium:episode:checkout:e4f1a2",
+    "id": "6b826251-f90f-538b-89eb-bb0763e79c98",
+    "message_type": "coordination_tick",
+    "room_name": "checkout",
+    "sender_handle": "conductor"
+   },
+   {
+    "content": "@builder, workable?",
+    "created_at": "2026-08-28T16:44:48.000Z",
+    "id": "8bbf705c-8b6b-5970-8370-326c91d81583",
+    "message_type": "broadcast",
+    "room_name": "checkout",
+    "sender_handle": "conductor"
+   },
+   {
+    "content": "thursday's tight. the code's done, but i want a full day of test orders on real phones first. friday morning, before the sale email goes out.",
+    "created_at": "2026-08-28T16:45:00.000Z",
+    "id": "004d3f9d-fa48-5cda-905e-a72771237f46",
+    "message_type": "broadcast",
+    "room_name": "checkout",
+    "sender_handle": "builder"
+   },
+   {
+    "content": "{\"round\":1,\"participant_id\":\"builder\",\"action\":\"counter\",\"current_offer\":{\"launch\":\"friday am\"},\"episode\":\"urn:mycelium:episode:checkout:e4f1a2\"}",
+    "created_at": "2026-08-28T16:45:12.000Z",
+    "episode": "urn:mycelium:episode:checkout:e4f1a2",
+    "id": "3bf416ed-8d9f-5c3c-9782-204ccb5d3297",
+    "message_type": "coordination_tick",
+    "room_name": "checkout",
+    "sender_handle": "conductor"
+   },
+   {
+    "content": "standing: test orders thursday, apple pay on friday morning. accept?",
+    "created_at": "2026-08-28T16:45:24.000Z",
+    "id": "62092b4e-5c25-5a7f-aa42-a2d2c41915d1",
+    "message_type": "broadcast",
+    "room_name": "checkout",
+    "sender_handle": "conductor"
+   },
+   {
+    "content": "yes, as long as it's on before the email.",
+    "created_at": "2026-08-28T16:45:36.000Z",
+    "id": "862aba10-482a-51e2-9c49-e74f7cbb9616",
+    "message_type": "broadcast",
+    "room_name": "checkout",
+    "sender_handle": "operator"
+   },
+   {
+    "content": "{\"round\":2,\"participant_id\":\"operator\",\"action\":\"accept\",\"current_offer\":{\"launch\":\"friday am\"},\"episode\":\"urn:mycelium:episode:checkout:e4f1a2\"}",
+    "created_at": "2026-08-28T16:45:48.000Z",
+    "episode": "urn:mycelium:episode:checkout:e4f1a2",
+    "id": "1461bb1d-4081-5297-ad08-9702fb643976",
+    "message_type": "coordination_tick",
+    "room_name": "checkout",
+    "sender_handle": "conductor"
+   },
+   {
+    "content": {
+     "header": {
+      "context": {
+       "topic": "urn:mycelium:topic:checkout"
+      },
+      "kind": "exchange",
+      "message": {
+       "episode": "urn:mycelium:episode:checkout:e4f1a2",
+       "id": "m1",
+       "parents": []
+      },
+      "participants": {
+       "actors": [
+        {
+         "id": "conductor",
+         "role": "mediator"
+        },
+        {
+         "id": "operator",
+         "role": "agent"
+        }
+       ]
+      },
+      "protocol": "ioc",
+      "subkind": "tick"
+     },
+     "payload": {
+      "data": {
+       "offer": {
+        "launch": "thursday"
+       },
+       "round": 1
+      },
+      "type": "propose"
+     }
+    },
+    "created_at": "2026-08-28T16:46:00.000Z",
+    "message_type": "envelope_exchange",
+    "sender_handle": "conductor"
+   },
+   {
+    "content": "agreed.",
+    "created_at": "2026-08-28T16:46:00.000Z",
+    "id": "e7b59acb-c37d-542e-b068-8672b39fe94f",
+    "message_type": "broadcast",
+    "room_name": "checkout",
+    "sender_handle": "builder"
+   },
+   {
+    "content": "{\"round\":2,\"participant_id\":\"builder\",\"action\":\"accept\",\"current_offer\":{\"launch\":\"friday am\"},\"episode\":\"urn:mycelium:episode:checkout:e4f1a2\"}",
+    "created_at": "2026-08-28T16:46:12.000Z",
+    "episode": "urn:mycelium:episode:checkout:e4f1a2",
+    "id": "5f34cd39-8b90-5d1e-9959-7def55254be5",
+    "message_type": "coordination_tick",
+    "room_name": "checkout",
+    "sender_handle": "conductor"
+   },
+   {
+    "content": {
+     "header": {
+      "context": {
+       "topic": "urn:mycelium:topic:checkout"
+      },
+      "kind": "exchange",
+      "message": {
+       "episode": "urn:mycelium:episode:checkout:e4f1a2",
+       "id": "m2",
+       "parents": [
+        "m1"
+       ]
+      },
+      "participants": {
+       "actors": [
+        {
+         "id": "conductor",
+         "role": "mediator"
+        },
+        {
+         "id": "builder",
+         "role": "agent"
+        }
+       ]
+      },
+      "protocol": "ioc",
+      "subkind": "tick"
+     },
+     "payload": {
+      "data": {
+       "offer": {
+        "launch": "friday am"
+       },
+       "round": 1
+      },
+      "type": "counter"
+     }
+    },
+    "created_at": "2026-08-28T16:47:00.000Z",
+    "message_type": "envelope_exchange",
+    "sender_handle": "conductor"
+   },
+   {
+    "content": {
+     "header": {
+      "context": {
+       "topic": "urn:mycelium:topic:checkout"
+      },
+      "kind": "exchange",
+      "message": {
+       "episode": "urn:mycelium:episode:checkout:e4f1a2",
+       "id": "m3",
+       "parents": [
+        "m2"
+       ]
+      },
+      "participants": {
+       "actors": [
+        {
+         "id": "conductor",
+         "role": "mediator"
+        },
+        {
+         "id": "operator",
+         "role": "agent"
+        }
+       ]
+      },
+      "protocol": "ioc",
+      "subkind": "tick"
+     },
+     "payload": {
+      "data": {
+       "offer": {
+        "launch": "friday am"
+       },
+       "round": 2
+      },
+      "type": "accept"
+     }
+    },
+    "created_at": "2026-08-28T16:48:00.000Z",
+    "message_type": "envelope_exchange",
+    "sender_handle": "conductor"
+   },
+   {
+    "content": {
+     "header": {
+      "context": {
+       "topic": "urn:mycelium:topic:checkout"
+      },
+      "kind": "exchange",
+      "message": {
+       "episode": "urn:mycelium:episode:checkout:e4f1a2",
+       "id": "m4",
+       "parents": [
+        "m3"
+       ]
+      },
+      "participants": {
+       "actors": [
+        {
+         "id": "conductor",
+         "role": "mediator"
+        },
+        {
+         "id": "builder",
+         "role": "agent"
+        }
+       ]
+      },
+      "protocol": "ioc",
+      "subkind": "tick"
+     },
+     "payload": {
+      "data": {
+       "offer": {
+        "launch": "friday am"
+       },
+       "round": 2
+      },
+      "type": "accept"
+     }
+    },
+    "created_at": "2026-08-28T16:49:00.000Z",
+    "message_type": "envelope_exchange",
+    "sender_handle": "conductor"
+   },
+   {
+    "content": "{\"assignments\":{\"launch\":\"friday am\"},\"episode\":\"urn:mycelium:episode:checkout:e4f1a2\"}",
+    "created_at": "2026-08-28T16:49:00.000Z",
+    "episode": "urn:mycelium:episode:checkout:e4f1a2",
+    "id": "3d690936-68ee-5954-8a0b-b13f904ccb15",
+    "message_type": "coordination_consensus",
+    "room_name": "checkout",
+    "sender_handle": "conductor"
+   },
+   {
+    "content": {
+     "header": {
+      "context": {
+       "topic": "urn:mycelium:topic:checkout"
+      },
+      "kind": "commit",
+      "message": {
+       "episode": "urn:mycelium:episode:checkout:e4f1a2",
+       "id": "m5",
+       "parents": [
+        "m4"
+       ]
+      },
+      "participants": {
+       "actors": [
+        {
+         "id": "conductor",
+         "role": "mediator"
+        },
+        {
+         "id": "operator",
+         "role": "human"
+        },
+        {
+         "id": "builder",
+         "role": "agent"
+        }
+       ]
+      },
+      "protocol": "ioc",
+      "subkind": "converged"
+     },
+     "payload": {
+      "data": {
+       "assignments": {
+        "launch": "friday am"
+       }
+      },
+      "type": "consensus"
+     }
+    },
+    "created_at": "2026-08-28T16:50:00.000Z",
+    "message_type": "envelope_commit",
+    "sender_handle": "conductor"
+   },
+   {
+    "content": "settled: test orders thursday, apple pay on friday morning. filing the work:",
+    "created_at": "2026-08-28T16:50:00.000Z",
+    "id": "96b29112-881e-55f3-84db-92f7cc07718e",
+    "message_type": "broadcast",
+    "room_name": "checkout",
+    "sender_handle": "conductor"
+   },
+   {
+    "content": {
+     "envelope": {
+      "header": {
+       "kind": "exchange",
+       "message": {
+        "episode": "urn:mycelium:episode:checkout:live",
+        "id": "a7e5d5a5-6e76-5909-b187-873368c24756",
+        "parents": []
+       },
+       "participants": {
+        "actors": [
+         {
+          "id": "system",
+          "role": "coordinator"
+         }
+        ]
+       }
+      },
+      "payload": {
+       "data": {
+        "by": "conductor",
+        "episode": "urn:mycelium:episode:checkout:f1a5c7",
+        "for": "@builder",
+        "key": "work/turn-on-apple-pay",
+        "kind": "action",
+        "subkind": "filed",
+        "title": "Turn on Apple Pay for everyone"
+       },
+       "type": "notice"
+      }
+     }
+    },
+    "created_at": "2026-08-28T16:50:06.000Z",
+    "episode": "urn:mycelium:episode:checkout:live",
+    "id": "a7e5d5a5-6e76-5909-b187-873368c24756",
+    "message_type": "envelope_exchange",
+    "room_name": "checkout",
+    "sender_handle": "system"
+   },
+   {
+    "content": {
+     "envelope": {
+      "header": {
+       "kind": "exchange",
+       "message": {
+        "episode": "urn:mycelium:episode:checkout:live",
+        "id": "ab914c96-3e23-5a58-9699-4a65f4cb9f78",
+        "parents": []
+       },
+       "participants": {
+        "actors": [
+         {
+          "id": "system",
+          "role": "coordinator"
+         }
+        ]
+       }
+      },
+      "payload": {
+       "data": {
+        "by": "conductor",
+        "episode": "urn:mycelium:episode:checkout:d2b8e0",
+        "for": "@builder",
+        "key": "work/remove-old-card-form",
+        "kind": "action",
+        "subkind": "filed",
+        "title": "Remove the old card form after the sale"
+       },
+       "type": "notice"
+      }
+     }
+    },
+    "created_at": "2026-08-28T16:50:12.000Z",
+    "episode": "urn:mycelium:episode:checkout:live",
+    "id": "ab914c96-3e23-5a58-9699-4a65f4cb9f78",
+    "message_type": "envelope_exchange",
+    "room_name": "checkout",
+    "sender_handle": "system"
+   },
+   {
+    "content": "stripe has been live a full day. 312 orders, no failed payments.",
+    "created_at": "2026-08-28T17:00:00.000Z",
+    "id": "9732b595-d8b1-565f-ae22-dc8a0b43cda4",
+    "message_type": "broadcast",
+    "room_name": "checkout",
+    "sender_handle": "builder"
+   },
+   {
+    "content": "apple pay works in the simulator. #502 is up, with the button behind the switch.",
+    "created_at": "2026-08-28T17:04:00.000Z",
+    "episode": "urn:mycelium:episode:checkout:d6f8b0",
+    "id": "0bcaea84-5f68-5440-ba3f-5122f491f979",
+    "message_type": "broadcast",
+    "room_name": "checkout",
+    "sender_handle": "builder"
+   },
+   {
+    "content": {
+     "envelope": {
+      "header": {
+       "kind": "exchange",
+       "message": {
+        "episode": "urn:mycelium:episode:checkout:live",
+        "id": "df342725-eead-52a8-bb6e-fae7f7dee121",
+        "parents": []
+       },
+       "participants": {
+        "actors": [
+         {
+          "id": "system",
+          "role": "coordinator"
+         }
+        ]
+       }
+      },
+      "payload": {
+       "data": {
+        "by": "builder",
+        "episode": "urn:mycelium:episode:checkout:f1a5c7",
+        "key": "work/turn-on-apple-pay",
+        "subkind": "claimed",
+        "title": "Turn on Apple Pay for everyone"
+       },
+       "type": "notice"
+      }
+     }
+    },
+    "created_at": "2026-08-28T17:07:00.000Z",
+    "episode": "urn:mycelium:episode:checkout:live",
+    "id": "df342725-eead-52a8-bb6e-fae7f7dee121",
+    "message_type": "envelope_exchange",
+    "room_name": "checkout",
+    "sender_handle": "system"
+   },
+   {
+    "content": "apple pay is behind the `checkout.apple_pay` switch, off for now.",
+    "created_at": "2026-08-28T17:08:00.000Z",
+    "episode": "urn:mycelium:episode:checkout:f1a5c7",
+    "id": "ec9835f2-88ba-5627-b2ca-183887638698",
+    "message_type": "broadcast",
+    "room_name": "checkout",
+    "sender_handle": "builder"
+   },
+   {
+    "content": {
+     "envelope": {
+      "header": {
+       "kind": "exchange",
+       "message": {
+        "episode": "urn:mycelium:episode:checkout:live",
+        "id": "4d853ccc-a006-5e4b-acf0-10ac73a19420",
+        "parents": []
+       },
+       "participants": {
+        "actors": [
+         {
+          "id": "system",
+          "role": "coordinator"
+         }
+        ]
+       }
+      },
+      "payload": {
+       "data": {
+        "episode": "urn:mycelium:episode:checkout:f1a5c7",
+        "message": "01c44830-7a7b-53dd-9635-d6097c26399d",
+        "sender": "reviewer"
+       },
+       "type": "ping"
+      }
+     }
+    },
+    "created_at": "2026-08-28T17:09:00.000Z",
+    "episode": "urn:mycelium:episode:checkout:live",
+    "id": "4d853ccc-a006-5e4b-acf0-10ac73a19420",
+    "message_type": "envelope_exchange",
+    "room_name": "checkout",
+    "sender_handle": "system"
+   },
+   {
+    "content": "don't switch it on until i've placed test orders on a real phone. i'll post the results here.",
+    "created_at": "2026-08-28T17:09:00.000Z",
+    "episode": "urn:mycelium:episode:checkout:f1a5c7",
+    "id": "01c44830-7a7b-53dd-9635-d6097c26399d",
+    "message_type": "broadcast",
+    "room_name": "checkout",
+    "sender_handle": "reviewer"
+   },
+   {
+    "content": {
+     "envelope": {
+      "header": {
+       "kind": "exchange",
+       "message": {
+        "episode": "urn:mycelium:episode:checkout:live",
+        "id": "862b6332-2034-5e1e-b1aa-b5ac4019a22e",
+        "parents": []
+       },
+       "participants": {
+        "actors": [
+         {
+          "id": "system",
+          "role": "coordinator"
+         }
+        ]
+       }
+      },
+      "payload": {
+       "data": {
+        "episode": "urn:mycelium:episode:checkout:f1a5c7",
+        "message": "bfd8a1d6-8f2f-5a62-8d92-1c258852c265",
+        "sender": "builder"
+       },
+       "type": "ping"
+      }
+     }
+    },
+    "created_at": "2026-08-28T17:10:00.000Z",
+    "episode": "urn:mycelium:episode:checkout:live",
+    "id": "862b6332-2034-5e1e-b1aa-b5ac4019a22e",
+    "message_type": "envelope_exchange",
+    "room_name": "checkout",
+    "sender_handle": "system"
+   },
+   {
+    "content": "sounds good, waiting on you.",
+    "created_at": "2026-08-28T17:10:00.000Z",
+    "episode": "urn:mycelium:episode:checkout:f1a5c7",
+    "id": "bfd8a1d6-8f2f-5a62-8d92-1c258852c265",
+    "message_type": "broadcast",
+    "room_name": "checkout",
+    "sender_handle": "builder"
+   },
+   {
+    "content": "reviewer approved #502, so i'm putting it on staging for the test orders.",
+    "created_at": "2026-08-28T17:11:00.000Z",
+    "episode": "urn:mycelium:episode:checkout:f1a5c7",
+    "id": "03ddb7da-202a-52e2-862b-deeb625b4935",
+    "message_type": "broadcast",
+    "room_name": "checkout",
+    "sender_handle": "builder"
+   },
+   {
+    "content": "approved #502. ci is green, so it can go to staging.",
+    "created_at": "2026-08-28T17:12:00.000Z",
+    "episode": "urn:mycelium:episode:checkout:d6f8b0",
+    "id": "2ba5682f-4451-5e10-abf6-4b6887ab9fe2",
+    "message_type": "broadcast",
+    "room_name": "checkout",
+    "sender_handle": "reviewer"
+   },
+   {
+    "content": "12 orders last week still used the old card form after stripe went live. all from one cached page.",
+    "created_at": "2026-08-28T17:14:00.000Z",
+    "episode": "urn:mycelium:episode:checkout:d2b8e0",
+    "id": "10af56fc-42c5-5265-97f8-e47feb912b5c",
+    "message_type": "broadcast",
+    "room_name": "checkout",
+    "sender_handle": "builder"
+   },
+   {
+    "content": "cleared the cache. every order today went through stripe.",
+    "created_at": "2026-08-28T17:15:00.000Z",
+    "episode": "urn:mycelium:episode:checkout:d2b8e0",
+    "id": "b0dababf-1a3d-5335-adf2-fa7f47fa9278",
+    "message_type": "broadcast",
+    "room_name": "checkout",
+    "sender_handle": "builder"
+   },
+   {
+    "content": "the double-charge fix is up for review, #504.",
+    "created_at": "2026-08-28T17:16:00.000Z",
+    "id": "20dfb077-494d-51df-ad92-1cf0c1edfdeb",
+    "message_type": "broadcast",
+    "room_name": "checkout",
+    "sender_handle": "builder"
+   },
+   {
+    "content": {
+     "envelope": {
+      "header": {
+       "kind": "exchange",
+       "message": {
+        "episode": "urn:mycelium:episode:checkout:live",
+        "id": "53c608ad-0a1d-572e-9829-a6f0b7708fd8",
+        "parents": []
+       },
+       "participants": {
+        "actors": [
+         {
+          "id": "system",
+          "role": "coordinator"
+         }
+        ]
+       }
+      },
+      "payload": {
+       "data": {
+        "by": "builder",
+        "episode": "urn:mycelium:episode:checkout:c5e7a9",
+        "key": "work/review-double-charge-fix",
+        "kind": "review",
+        "subkind": "filed",
+        "title": "Review the double-charge fix (PR #504)"
+       },
+       "type": "notice"
+      }
+     }
+    },
+    "created_at": "2026-08-28T17:16:12.000Z",
+    "episode": "urn:mycelium:episode:checkout:live",
+    "id": "53c608ad-0a1d-572e-9829-a6f0b7708fd8",
+    "message_type": "envelope_exchange",
+    "room_name": "checkout",
+    "sender_handle": "system"
+   },
+   {
+    "content": "Here's what was causing the double charges, so it's written down somewhere.\n\nWhat happened: when the Pay button is slow to respond, some people click it again. Each click sent its own payment request, and Stripe charged both. It only happens when the page takes more than a second or two, which is why we mostly saw it on phones with a weak signal. 23 customers were charged twice in the last month.\n\nThe fix (#504): every checkout now gets one payment ID when the page loads, and every click sends that same ID. Stripe sees the second request is the same payment and returns the first result instead of charging again. The Pay button also greys out after the first click, but the ID is what actually stops the charge.\n\nWhat I checked: I clicked Pay five times as fast as I could on a slowed-down connection, on a laptop and on a phone. One charge every time. I also refunded the 23 double charges from last month and sent each of those customers a short apology.\n\nWhat's left: this should go out before Apple Pay, since Apple Pay uses the same button. @reviewer has it for review.",
+    "created_at": "2026-08-28T17:17:00.000Z",
+    "id": "595346a1-d512-5ed9-bc4b-42f5d0b5baca",
+    "message_type": "broadcast",
+    "room_name": "checkout",
+    "sender_handle": "builder"
+   },
+   {
+    "content": "Thanks, this is exactly what I wanted. Two follow-ups and then a decision.\n\nFirst: can we get an alert if one order is ever charged twice again? The fix should stop it, but I'd rather hear about it from an alert than from a customer.\n\nSecond: the apology is good. Can we add a 10% code to it? Being charged twice is a bad experience, and I want those people back for the sale.\n\nDecision: the fix goes out thursday, before Apple Pay, like builder said. If it isn't reviewed by thursday afternoon, Apple Pay waits for it. I'd rather launch a day late than launch with a known double-charge bug. Filing both follow-ups now.",
+    "created_at": "2026-08-28T17:19:00.000Z",
+    "id": "69523b05-54b1-5a84-89a5-e9976e1d68cc",
+    "message_type": "broadcast",
+    "room_name": "checkout",
+    "sender_handle": "operator"
+   },
+   {
+    "content": "reading #504 now. the refund path looks right, checking the retry case.",
+    "created_at": "2026-08-28T17:21:00.000Z",
+    "episode": "urn:mycelium:episode:checkout:c5e7a9",
+    "id": "5cd964b7-543d-5bbd-9f14-08f441e3ee75",
+    "message_type": "broadcast",
+    "room_name": "checkout",
+    "sender_handle": "reviewer"
+   },
+   {
+    "content": "Which payment providers should the sale take?",
+    "created_at": "2026-08-28T17:23:00.000Z",
+    "id": "b7cf6d1d-6910-5fbe-be82-77594f116b53",
+    "message_type": "broadcast",
+    "metadata": {
+     "ask": {
+      "answer": {
+       "at": "2026-08-28T17:24:00.000Z",
+       "by": "operator",
+       "choices": [
+        "1",
+        "2"
+       ],
+       "chosen": [
+        "Stripe, with Apple Pay and Google Pay turned on for every customer",
+        "Adyen, for the customers in the EU whose banks ask for a second check"
+       ],
+       "for": "operator",
+       "kind": "choose",
+       "question": "Which payment providers should the sale take?",
+       "text": "PayPal after the sale"
+      },
+      "id": "c81d0e55",
+      "kind": "choose",
+      "multiple": true,
+      "options": [
+       {
+        "id": "1",
+        "label": "Stripe, with Apple Pay and Google Pay turned on for every customer"
+       },
+       {
+        "id": "2",
+        "label": "Adyen, for the customers in the EU whose banks ask for a second check"
+       },
+       {
+        "id": "3",
+        "label": "PayPal"
+       }
+      ],
+      "question": "Which payment providers should the sale take?",
+      "recommend": [
+       "1"
+      ],
+      "to": "operator"
+     }
+    },
+    "recipient_handle": "operator",
+    "room_name": "checkout",
+    "sender_handle": "builder"
+   },
+   {
+    "content": "one open question: when someone does get charged twice, do we refund it automatically or send it to support first? filing it.",
+    "created_at": "2026-08-28T17:24:00.000Z",
+    "id": "4a6d52f3-c217-57f1-aa61-f19ada3d6f50",
+    "message_type": "broadcast",
+    "room_name": "checkout",
+    "sender_handle": "reviewer"
+   },
+   {
+    "content": {
+     "envelope": {
+      "header": {
+       "kind": "exchange",
+       "message": {
+        "episode": "urn:mycelium:episode:checkout:live",
+        "id": "9bbeae30-fc8d-523c-9b68-7461500e4be4",
+        "parents": []
+       },
+       "participants": {
+        "actors": [
+         {
+          "id": "system",
+          "role": "coordinator"
+         }
+        ]
+       }
+      },
+      "payload": {
+       "data": {
+        "by": "reviewer",
+        "episode": "urn:mycelium:episode:checkout:a1c3e5",
+        "key": "decisions/double-charge-refunds",
+        "kind": "decision",
+        "subkind": "filed",
+        "title": "Double charges: refund automatically, or send to support first?"
+       },
+       "type": "notice"
+      }
+     }
+    },
+    "created_at": "2026-08-28T17:24:12.000Z",
+    "episode": "urn:mycelium:episode:checkout:live",
+    "id": "9bbeae30-fc8d-523c-9b68-7461500e4be4",
+    "message_type": "envelope_exchange",
+    "room_name": "checkout",
+    "sender_handle": "system"
+   },
+   {
+    "content": "Merge #504 before the sale?",
+    "created_at": "2026-08-28T17:25:00.000Z",
+    "id": "1ef85601-e87f-572a-9360-de505a25f011",
+    "message_type": "broadcast",
+    "metadata": {
+     "ask": {
+      "answer": {
+       "at": "2026-08-28T17:26:00.000Z",
+       "by": "jamie",
+       "decision": "approved",
+       "for": "operator",
+       "kind": "approve",
+       "question": "Merge #504 before the sale?",
+       "text": "merge it, I'll watch the refunds"
+      },
+      "id": "5b2c8e71",
+      "kind": "approve",
+      "question": "Merge #504 before the sale?",
+      "to": "operator",
+      "why": "The double-charge fix is reviewed and CI is green."
+     }
+    },
+    "recipient_handle": "operator",
+    "room_name": "checkout",
+    "sender_handle": "reviewer"
+   },
+   {
+    "content": "Turn Apple Pay on for everyone on Friday at 9:00",
+    "created_at": "2026-08-28T17:26:00.000Z",
+    "episode": "urn:mycelium:episode:checkout:f1a5c7",
+    "id": "31a5ae34-afa2-5f85-8465-c7c05a9fc9b9",
+    "message_type": "broadcast",
+    "metadata": {
+     "ask": {
+      "happens": "The checkout.apple_pay switch turns on for every customer.",
+      "id": "7e21c0a4",
+      "kind": "approve",
+      "question": "Turn Apple Pay on for everyone on Friday at 9:00",
+      "to": "operator",
+      "undo": "Turn the switch off. It takes effect within a minute.",
+      "why": "Test orders passed on a real iPhone and a Pixel, and #502 is merged."
+     }
+    },
+    "recipient_handle": "operator",
+    "room_name": "checkout",
+    "sender_handle": "builder"
+   },
+   {
+    "content": "refund tests pass on staging: 41 of 41, including the double-click case.",
+    "created_at": "2026-08-28T17:27:00.000Z",
+    "id": "28d0cf80-7b9d-57f1-8438-d14f8f2615a1",
+    "message_type": "broadcast",
+    "room_name": "checkout",
+    "sender_handle": "builder:tests"
+   },
+   {
+    "content": "Which of these should go in before the sale?",
+    "created_at": "2026-08-28T17:27:00.000Z",
+    "id": "657e2718-f8c0-51e9-9cdd-e577bd4eb1b7",
+    "message_type": "broadcast",
+    "metadata": {
+     "ask": {
+      "id": "3f9c1a2b",
+      "kind": "choose",
+      "multiple": true,
+      "options": [
+       {
+        "detail": "Customers get their money back in minutes.",
+        "id": "1",
+        "label": "Refund a double charge automatically when it's under $50, and send the rest to support"
+       },
+       {
+        "id": "2",
+        "label": "Alert the room when one order is charged twice, with the order and the card's last four digits"
+       },
+       {
+        "id": "3",
+        "label": "Move the receipt email off the checkout request"
+       }
+      ],
+      "question": "Which of these should go in before the sale?",
+      "recommend": [
+       "1",
+       "2"
+      ],
+      "to": "operator",
+      "why": "All three are small. The first two would have caught last week's double charges before a customer did."
+     }
+    },
+    "recipient_handle": "operator",
+    "room_name": "checkout",
+    "sender_handle": "reviewer"
+   },
+   {
+    "content": "@operator we agreed to refund double charges under $50 automatically and send the rest to support. Can I close this?",
+    "created_at": "2026-08-28T17:28:00.000Z",
+    "episode": "urn:mycelium:episode:checkout:a1c3e5",
+    "id": "6f008c8c-5be9-50a7-9521-9b312eca740d",
+    "message_type": "broadcast",
+    "room_name": "checkout",
+    "sender_handle": "reviewer"
+   },
+   {
+    "content": "Where is checkout slowest for you right now?",
+    "created_at": "2026-08-28T17:28:00.000Z",
+    "id": "2fe33b88-ff3e-5376-b8ab-d7d9d366a959",
+    "message_type": "broadcast",
+    "metadata": {
+     "ask": {
+      "id": "9d4e6f10",
+      "kind": "question",
+      "question": "Where is checkout slowest for you right now?",
+      "suggest": "The card form takes a few seconds to appear.",
+      "to": "operator"
+     }
+    },
+    "recipient_handle": "operator",
+    "room_name": "checkout",
+    "sender_handle": "builder"
+   },
+   {
+    "content": "#504's retry path looks right. one gap: a timeout after the charge but before the reply isn't refunded. adding a test for it.",
+    "created_at": "2026-08-28T17:29:00.000Z",
+    "id": "9b2072d6-7ee8-5fa9-ba6f-e0ec1bfea15e",
+    "message_type": "broadcast",
+    "room_name": "checkout",
+    "sender_handle": "builder:review"
+   },
+   {
+    "content": "Turn Apple Pay on for **everyone** on Friday at 9:00?",
+    "created_at": "2026-08-28T17:29:00.000Z",
+    "id": "7da5a49a-9f1b-5990-a67c-62b860f99793",
+    "message_type": "broadcast",
+    "metadata": {
+     "ask": {
+      "happens": "The `apple_pay` switch goes on for all customers, and the button shows at checkout.",
+      "id": "c41f7d02",
+      "kind": "approve",
+      "question": "Turn Apple Pay on for **everyone** on Friday at 9:00?\n\nIt's been on for staff since Monday:\n- 212 orders, none charged twice\n- the iPhone test passed on a real card",
+      "recommend": "approve",
+      "to": "operator",
+      "undo": "Turn `apple_pay` off. See [[work/turn-on-apple-pay]] for the steps."
+     }
+    },
+    "recipient_handle": "operator",
+    "room_name": "checkout",
+    "sender_handle": "builder"
+   }
+  ],
+  "status": 200
+ },
+ "GET /api/rooms/checkout/messages?episode=urn%3Amycelium%3Aepisode%3Acheckout%3Ae7a1c3&limit=500&offset=0": {
+  "body": {
+   "messages": [
+    {
+     "content": "good. send it to the room and to my phone, not email.",
+     "created_at": "2026-08-28T16:20:00.000Z",
+     "episode": "urn:mycelium:episode:checkout:e7a1c3",
+     "id": "68b34195-3b50-5412-93f2-cd87f1866c9a",
+     "message_type": "broadcast",
+     "sender_handle": "operator"
+    },
+    {
+     "content": "more than 5% of payments failing over ten minutes. one bad card won't trip it.",
+     "created_at": "2026-08-28T16:10:00.000Z",
+     "episode": "urn:mycelium:episode:checkout:e7a1c3",
+     "id": "4f64a2ff-d987-5c19-a543-69b266204a77",
+     "message_type": "broadcast",
+     "sender_handle": "builder"
+    },
+    {
+     "content": "what counts as failing? a single declined card is normal.",
+     "created_at": "2026-08-28T16:00:00.000Z",
+     "episode": "urn:mycelium:episode:checkout:e7a1c3",
+     "id": "8f0c4d6f-32a6-5136-acab-178aea9bf268",
+     "message_type": "broadcast",
+     "sender_handle": "reviewer"
+    }
+   ],
+   "total": 3
+  },
+  "status": 200
+ },
+ "GET /api/rooms/checkout/messages?episode=urn%3Amycelium%3Aepisode%3Acheckout%3Af1a5c7&limit=500&offset=0": {
+  "body": {
+   "messages": [
+    {
+     "content": "Turn Apple Pay on for everyone on Friday at 9:00",
+     "created_at": "2026-08-28T17:26:00.000Z",
+     "episode": "urn:mycelium:episode:checkout:f1a5c7",
+     "id": "31a5ae34-afa2-5f85-8465-c7c05a9fc9b9",
+     "message_type": "broadcast",
+     "metadata": {
+      "ask": {
+       "happens": "The checkout.apple_pay switch turns on for every customer.",
+       "id": "7e21c0a4",
+       "kind": "approve",
+       "question": "Turn Apple Pay on for everyone on Friday at 9:00",
+       "to": "operator",
+       "undo": "Turn the switch off. It takes effect within a minute.",
+       "why": "Test orders passed on a real iPhone and a Pixel, and #502 is merged."
+      }
+     },
+     "recipient_handle": "operator",
+     "sender_handle": "builder"
+    },
+    {
+     "content": "reviewer approved #502, so i'm putting it on staging for the test orders.",
+     "created_at": "2026-08-28T17:11:00.000Z",
+     "episode": "urn:mycelium:episode:checkout:f1a5c7",
+     "id": "03ddb7da-202a-52e2-862b-deeb625b4935",
+     "message_type": "broadcast",
+     "sender_handle": "builder"
+    },
+    {
+     "content": "sounds good, waiting on you.",
+     "created_at": "2026-08-28T17:10:00.000Z",
+     "episode": "urn:mycelium:episode:checkout:f1a5c7",
+     "id": "bfd8a1d6-8f2f-5a62-8d92-1c258852c265",
+     "message_type": "broadcast",
+     "sender_handle": "builder"
+    },
+    {
+     "content": "don't switch it on until i've placed test orders on a real phone. i'll post the results here.",
+     "created_at": "2026-08-28T17:09:00.000Z",
+     "episode": "urn:mycelium:episode:checkout:f1a5c7",
+     "id": "01c44830-7a7b-53dd-9635-d6097c26399d",
+     "message_type": "broadcast",
+     "sender_handle": "reviewer"
+    },
+    {
+     "content": "apple pay is behind the `checkout.apple_pay` switch, off for now.",
+     "created_at": "2026-08-28T17:08:00.000Z",
+     "episode": "urn:mycelium:episode:checkout:f1a5c7",
+     "id": "ec9835f2-88ba-5627-b2ca-183887638698",
+     "message_type": "broadcast",
+     "sender_handle": "builder"
+    }
+   ],
+   "total": 5
+  },
+  "status": 200
+ },
+ "GET /api/rooms/checkout/messages?limit=200&offset=0": {
+  "body": {
+   "messages": [
+    {
+     "content": "Thanks, this is exactly what I wanted. Two follow-ups and then a decision.\n\nFirst: can we get an alert if one order is ever charged twice again? The fix should stop it, but I'd rather hear about it from an alert than from a customer.\n\nSecond: the apology is good. Can we add a 10% code to it? Being charged twice is a bad experience, and I want those people back for the sale.\n\nDecision: the fix goes out thursday, before Apple Pay, like builder said. If it isn't reviewed by thursday afternoon, Apple Pay waits for it. I'd rather launch a day late than launch with a known double-charge bug. Filing both follow-ups now.",
+     "created_at": "2026-08-28T17:19:00.000Z",
+     "id": "69523b05-54b1-5a84-89a5-e9976e1d68cc",
+     "message_type": "broadcast",
+     "sender_handle": "operator"
+    },
+    {
+     "content": "Here's what was causing the double charges, so it's written down somewhere.\n\nWhat happened: when the Pay button is slow to respond, some people click it again. Each click sent its own payment request, and Stripe charged both. It only happens when the page takes more than a second or two, which is why we mostly saw it on phones with a weak signal. 23 customers were charged twice in the last month.\n\nThe fix (#504): every checkout now gets one payment ID when the page loads, and every click sends that same ID. Stripe sees the second request is the same payment and returns the first result instead of charging again. The Pay button also greys out after the first click, but the ID is what actually stops the charge.\n\nWhat I checked: I clicked Pay five times as fast as I could on a slowed-down connection, on a laptop and on a phone. One charge every time. I also refunded the 23 double charges from last month and sent each of those customers a short apology.\n\nWhat's left: this should go out before Apple Pay, since Apple Pay uses the same button. @reviewer has it for review.",
+     "created_at": "2026-08-28T17:17:00.000Z",
+     "id": "595346a1-d512-5ed9-bc4b-42f5d0b5baca",
+     "message_type": "broadcast",
+     "sender_handle": "builder"
+    },
+    {
+     "content": "cleared the cache. every order today went through stripe.",
+     "created_at": "2026-08-28T17:15:00.000Z",
+     "episode": "urn:mycelium:episode:checkout:d2b8e0",
+     "id": "b0dababf-1a3d-5335-adf2-fa7f47fa9278",
+     "message_type": "broadcast",
+     "sender_handle": "builder"
+    },
+    {
+     "content": "12 orders last week still used the old card form after stripe went live. all from one cached page.",
+     "created_at": "2026-08-28T17:14:00.000Z",
+     "episode": "urn:mycelium:episode:checkout:d2b8e0",
+     "id": "10af56fc-42c5-5265-97f8-e47feb912b5c",
+     "message_type": "broadcast",
+     "sender_handle": "builder"
+    },
+    {
+     "content": "reading #504 now. the refund path looks right, checking the retry case.",
+     "created_at": "2026-08-28T17:21:00.000Z",
+     "episode": "urn:mycelium:episode:checkout:c5e7a9",
+     "id": "5cd964b7-543d-5bbd-9f14-08f441e3ee75",
+     "message_type": "broadcast",
+     "sender_handle": "reviewer"
+    },
+    {
+     "content": "approved #502. ci is green, so it can go to staging.",
+     "created_at": "2026-08-28T17:12:00.000Z",
+     "episode": "urn:mycelium:episode:checkout:d6f8b0",
+     "id": "2ba5682f-4451-5e10-abf6-4b6887ab9fe2",
+     "message_type": "broadcast",
+     "sender_handle": "reviewer"
+    },
+    {
+     "content": "apple pay works in the simulator. #502 is up, with the button behind the switch.",
+     "created_at": "2026-08-28T17:04:00.000Z",
+     "episode": "urn:mycelium:episode:checkout:d6f8b0",
+     "id": "0bcaea84-5f68-5440-ba3f-5122f491f979",
+     "message_type": "broadcast",
+     "sender_handle": "builder"
+    },
+    {
+     "content": "Turn Apple Pay on for **everyone** on Friday at 9:00?",
+     "created_at": "2026-08-28T17:29:00.000Z",
+     "id": "7da5a49a-9f1b-5990-a67c-62b860f99793",
+     "message_type": "broadcast",
+     "metadata": {
+      "ask": {
+       "happens": "The `apple_pay` switch goes on for all customers, and the button shows at checkout.",
+       "id": "c41f7d02",
+       "kind": "approve",
+       "question": "Turn Apple Pay on for **everyone** on Friday at 9:00?\n\nIt's been on for staff since Monday:\n- 212 orders, none charged twice\n- the iPhone test passed on a real card",
+       "recommend": "approve",
+       "to": "operator",
+       "undo": "Turn `apple_pay` off. See [[work/turn-on-apple-pay]] for the steps."
+      }
+     },
+     "recipient_handle": "operator",
+     "sender_handle": "builder"
+    },
+    {
+     "content": "Merge #504 before the sale?",
+     "created_at": "2026-08-28T17:25:00.000Z",
+     "id": "1ef85601-e87f-572a-9360-de505a25f011",
+     "message_type": "broadcast",
+     "metadata": {
+      "ask": {
+       "answer": {
+        "at": "2026-08-28T17:26:00.000Z",
+        "by": "jamie",
+        "decision": "approved",
+        "for": "operator",
+        "kind": "approve",
+        "question": "Merge #504 before the sale?",
+        "text": "merge it, I'll watch the refunds"
+       },
+       "id": "5b2c8e71",
+       "kind": "approve",
+       "question": "Merge #504 before the sale?",
+       "to": "operator",
+       "why": "The double-charge fix is reviewed and CI is green."
+      }
+     },
+     "recipient_handle": "operator",
+     "sender_handle": "reviewer"
+    },
+    {
+     "content": "Where is checkout slowest for you right now?",
+     "created_at": "2026-08-28T17:28:00.000Z",
+     "id": "2fe33b88-ff3e-5376-b8ab-d7d9d366a959",
+     "message_type": "broadcast",
+     "metadata": {
+      "ask": {
+       "id": "9d4e6f10",
+       "kind": "question",
+       "question": "Where is checkout slowest for you right now?",
+       "suggest": "The card form takes a few seconds to appear.",
+       "to": "operator"
+      }
+     },
+     "recipient_handle": "operator",
+     "sender_handle": "builder"
+    },
+    {
+     "content": "Which payment providers should the sale take?",
+     "created_at": "2026-08-28T17:23:00.000Z",
+     "id": "b7cf6d1d-6910-5fbe-be82-77594f116b53",
+     "message_type": "broadcast",
+     "metadata": {
+      "ask": {
+       "answer": {
+        "at": "2026-08-28T17:24:00.000Z",
+        "by": "operator",
+        "choices": [
+         "1",
+         "2"
+        ],
+        "chosen": [
+         "Stripe, with Apple Pay and Google Pay turned on for every customer",
+         "Adyen, for the customers in the EU whose banks ask for a second check"
+        ],
+        "for": "operator",
+        "kind": "choose",
+        "question": "Which payment providers should the sale take?",
+        "text": "PayPal after the sale"
+       },
+       "id": "c81d0e55",
+       "kind": "choose",
+       "multiple": true,
+       "options": [
+        {
+         "id": "1",
+         "label": "Stripe, with Apple Pay and Google Pay turned on for every customer"
+        },
+        {
+         "id": "2",
+         "label": "Adyen, for the customers in the EU whose banks ask for a second check"
+        },
+        {
+         "id": "3",
+         "label": "PayPal"
+        }
+       ],
+       "question": "Which payment providers should the sale take?",
+       "recommend": [
+        "1"
+       ],
+       "to": "operator"
+      }
+     },
+     "recipient_handle": "operator",
+     "sender_handle": "builder"
+    },
+    {
+     "content": "Which of these should go in before the sale?",
+     "created_at": "2026-08-28T17:27:00.000Z",
+     "id": "657e2718-f8c0-51e9-9cdd-e577bd4eb1b7",
+     "message_type": "broadcast",
+     "metadata": {
+      "ask": {
+       "id": "3f9c1a2b",
+       "kind": "choose",
+       "multiple": true,
+       "options": [
+        {
+         "detail": "Customers get their money back in minutes.",
+         "id": "1",
+         "label": "Refund a double charge automatically when it's under $50, and send the rest to support"
+        },
+        {
+         "id": "2",
+         "label": "Alert the room when one order is charged twice, with the order and the card's last four digits"
+        },
+        {
+         "id": "3",
+         "label": "Move the receipt email off the checkout request"
+        }
+       ],
+       "question": "Which of these should go in before the sale?",
+       "recommend": [
+        "1",
+        "2"
+       ],
+       "to": "operator",
+       "why": "All three are small. The first two would have caught last week's double charges before a customer did."
+      }
+     },
+     "recipient_handle": "operator",
+     "sender_handle": "reviewer"
+    },
+    {
+     "content": "Turn Apple Pay on for everyone on Friday at 9:00",
+     "created_at": "2026-08-28T17:26:00.000Z",
+     "episode": "urn:mycelium:episode:checkout:f1a5c7",
+     "id": "31a5ae34-afa2-5f85-8465-c7c05a9fc9b9",
+     "message_type": "broadcast",
+     "metadata": {
+      "ask": {
+       "happens": "The checkout.apple_pay switch turns on for every customer.",
+       "id": "7e21c0a4",
+       "kind": "approve",
+       "question": "Turn Apple Pay on for everyone on Friday at 9:00",
+       "to": "operator",
+       "undo": "Turn the switch off. It takes effect within a minute.",
+       "why": "Test orders passed on a real iPhone and a Pixel, and #502 is merged."
+      }
+     },
+     "recipient_handle": "operator",
+     "sender_handle": "builder"
+    },
+    {
+     "content": "reviewer approved #502, so i'm putting it on staging for the test orders.",
+     "created_at": "2026-08-28T17:11:00.000Z",
+     "episode": "urn:mycelium:episode:checkout:f1a5c7",
+     "id": "03ddb7da-202a-52e2-862b-deeb625b4935",
+     "message_type": "broadcast",
+     "sender_handle": "builder"
+    },
+    {
+     "content": "sounds good, waiting on you.",
+     "created_at": "2026-08-28T17:10:00.000Z",
+     "episode": "urn:mycelium:episode:checkout:f1a5c7",
+     "id": "bfd8a1d6-8f2f-5a62-8d92-1c258852c265",
+     "message_type": "broadcast",
+     "sender_handle": "builder"
+    },
+    {
+     "content": "don't switch it on until i've placed test orders on a real phone. i'll post the results here.",
+     "created_at": "2026-08-28T17:09:00.000Z",
+     "episode": "urn:mycelium:episode:checkout:f1a5c7",
+     "id": "01c44830-7a7b-53dd-9635-d6097c26399d",
+     "message_type": "broadcast",
+     "sender_handle": "reviewer"
+    },
+    {
+     "content": "apple pay is behind the `checkout.apple_pay` switch, off for now.",
+     "created_at": "2026-08-28T17:08:00.000Z",
+     "episode": "urn:mycelium:episode:checkout:f1a5c7",
+     "id": "ec9835f2-88ba-5627-b2ca-183887638698",
+     "message_type": "broadcast",
+     "sender_handle": "builder"
+    },
+    {
+     "content": "@operator we agreed to refund double charges under $50 automatically and send the rest to support. Can I close this?",
+     "created_at": "2026-08-28T17:28:00.000Z",
+     "episode": "urn:mycelium:episode:checkout:a1c3e5",
+     "id": "6f008c8c-5be9-50a7-9521-9b312eca740d",
+     "message_type": "broadcast",
+     "sender_handle": "reviewer"
+    },
+    {
+     "content": "one open question: when someone does get charged twice, do we refund it automatically or send it to support first? filing it.",
+     "created_at": "2026-08-28T17:24:00.000Z",
+     "id": "4a6d52f3-c217-57f1-aa61-f19ada3d6f50",
+     "message_type": "broadcast",
+     "sender_handle": "reviewer"
+    },
+    {
+     "content": "the double-charge fix is up for review, #504.",
+     "created_at": "2026-08-28T17:16:00.000Z",
+     "id": "20dfb077-494d-51df-ad92-1cf0c1edfdeb",
+     "message_type": "broadcast",
+     "sender_handle": "builder"
+    },
+    {
+     "content": "stripe has been live a full day. 312 orders, no failed payments.",
+     "created_at": "2026-08-28T17:00:00.000Z",
+     "id": "9732b595-d8b1-565f-ae22-dc8a0b43cda4",
+     "message_type": "broadcast",
+     "sender_handle": "builder"
+    },
+    {
+     "content": "settled: test orders thursday, apple pay on friday morning. filing the work:",
+     "created_at": "2026-08-28T16:50:00.000Z",
+     "id": "96b29112-881e-55f3-84db-92f7cc07718e",
+     "message_type": "broadcast",
+     "sender_handle": "conductor"
+    },
+    {
+     "content": "{\"assignments\":{\"launch\":\"friday am\"},\"episode\":\"urn:mycelium:episode:checkout:e4f1a2\"}",
+     "created_at": "2026-08-28T16:49:00.000Z",
+     "episode": "urn:mycelium:episode:checkout:e4f1a2",
+     "id": "3d690936-68ee-5954-8a0b-b13f904ccb15",
+     "message_type": "coordination_consensus",
+     "sender_handle": "conductor"
+    },
+    {
+     "content": "{\"round\":2,\"participant_id\":\"builder\",\"action\":\"accept\",\"current_offer\":{\"launch\":\"friday am\"},\"episode\":\"urn:mycelium:episode:checkout:e4f1a2\"}",
+     "created_at": "2026-08-28T16:46:12.000Z",
+     "episode": "urn:mycelium:episode:checkout:e4f1a2",
+     "id": "5f34cd39-8b90-5d1e-9959-7def55254be5",
+     "message_type": "coordination_tick",
+     "sender_handle": "conductor"
+    },
+    {
+     "content": "agreed.",
+     "created_at": "2026-08-28T16:46:00.000Z",
+     "id": "e7b59acb-c37d-542e-b068-8672b39fe94f",
+     "message_type": "broadcast",
+     "sender_handle": "builder"
+    },
+    {
+     "content": "{\"round\":2,\"participant_id\":\"operator\",\"action\":\"accept\",\"current_offer\":{\"launch\":\"friday am\"},\"episode\":\"urn:mycelium:episode:checkout:e4f1a2\"}",
+     "created_at": "2026-08-28T16:45:48.000Z",
+     "episode": "urn:mycelium:episode:checkout:e4f1a2",
+     "id": "1461bb1d-4081-5297-ad08-9702fb643976",
+     "message_type": "coordination_tick",
+     "sender_handle": "conductor"
+    },
+    {
+     "content": "yes, as long as it's on before the email.",
+     "created_at": "2026-08-28T16:45:36.000Z",
+     "id": "862aba10-482a-51e2-9c49-e74f7cbb9616",
+     "message_type": "broadcast",
+     "sender_handle": "operator"
+    },
+    {
+     "content": "standing: test orders thursday, apple pay on friday morning. accept?",
+     "created_at": "2026-08-28T16:45:24.000Z",
+     "id": "62092b4e-5c25-5a7f-aa42-a2d2c41915d1",
+     "message_type": "broadcast",
+     "sender_handle": "conductor"
+    },
+    {
+     "content": "{\"round\":1,\"participant_id\":\"builder\",\"action\":\"counter\",\"current_offer\":{\"launch\":\"friday am\"},\"episode\":\"urn:mycelium:episode:checkout:e4f1a2\"}",
+     "created_at": "2026-08-28T16:45:12.000Z",
+     "episode": "urn:mycelium:episode:checkout:e4f1a2",
+     "id": "3bf416ed-8d9f-5c3c-9782-204ccb5d3297",
+     "message_type": "coordination_tick",
+     "sender_handle": "conductor"
+    },
+    {
+     "content": "thursday's tight. the code's done, but i want a full day of test orders on real phones first. friday morning, before the sale email goes out.",
+     "created_at": "2026-08-28T16:45:00.000Z",
+     "id": "004d3f9d-fa48-5cda-905e-a72771237f46",
+     "message_type": "broadcast",
+     "sender_handle": "builder"
+    },
+    {
+     "content": "@builder, workable?",
+     "created_at": "2026-08-28T16:44:48.000Z",
+     "id": "8bbf705c-8b6b-5970-8370-326c91d81583",
+     "message_type": "broadcast",
+     "sender_handle": "conductor"
+    },
+    {
+     "content": "{\"round\":1,\"participant_id\":\"operator\",\"action\":\"propose\",\"current_offer\":{\"launch\":\"thursday\"},\"episode\":\"urn:mycelium:episode:checkout:e4f1a2\"}",
+     "created_at": "2026-08-28T16:44:36.000Z",
+     "episode": "urn:mycelium:episode:checkout:e4f1a2",
+     "id": "6b826251-f90f-538b-89eb-bb0763e79c98",
+     "message_type": "coordination_tick",
+     "sender_handle": "conductor"
+    },
+    {
+     "content": "thursday. the sale starts friday and i want apple pay there for it.",
+     "created_at": "2026-08-28T16:44:24.000Z",
+     "id": "b6ed5c0e-dfa8-503b-b980-c87f22b98e0a",
+     "message_type": "broadcast",
+     "sender_handle": "operator"
+    },
+    {
+     "content": "when does apple pay go on? thursday, or after the sale starts? @operator?",
+     "created_at": "2026-08-28T16:44:12.000Z",
+     "id": "7166e964-fcc0-510b-a766-a26f9fe2bcdd",
+     "message_type": "broadcast",
+     "sender_handle": "conductor"
+    },
+    {
+     "content": "{\"handle\":\"builder\",\"intent\":\"a full day of test orders first\",\"episode\":\"urn:mycelium:episode:checkout:e4f1a2\"}",
+     "created_at": "2026-08-28T16:43:00.000Z",
+     "episode": "urn:mycelium:episode:checkout:e4f1a2",
+     "id": "09e27a5c-4fdb-5f46-a0a9-49b8ea4f1644",
+     "message_type": "coordination_join",
+     "sender_handle": "builder"
+    },
+    {
+     "content": "{\"handle\":\"operator\",\"intent\":\"on before the sale email\",\"episode\":\"urn:mycelium:episode:checkout:e4f1a2\"}",
+     "created_at": "2026-08-28T16:43:00.000Z",
+     "episode": "urn:mycelium:episode:checkout:e4f1a2",
+     "id": "0e97b6de-6f97-50c1-958d-6a571db90fdb",
+     "message_type": "coordination_join",
+     "sender_handle": "operator"
+    },
+    {
+     "content": "@conductor round-robin @~operator @~builder: we need a day to switch apple pay on.",
+     "created_at": "2026-08-28T16:42:00.000Z",
+     "id": "2f44d0e6-e177-50ee-9505-42b89038ba18",
+     "message_type": "broadcast",
+     "sender_handle": "operator"
+    },
+    {
+     "content": "fair. i'll test on staging and keep it switched off until then.",
+     "created_at": "2026-08-28T16:40:00.000Z",
+     "id": "a6f5e194-43b5-592a-98b0-c63362dcf1c8",
+     "message_type": "broadcast",
+     "sender_handle": "reviewer"
+    },
+    {
+     "content": "no. the simulator doesn't use real cards. if it breaks on a real phone during the sale we lose orders. test first.",
+     "created_at": "2026-08-28T16:39:00.000Z",
+     "id": "6f3c1882-7969-5130-8d9c-3751f2486e98",
+     "message_type": "broadcast",
+     "sender_handle": "operator"
+    },
+    {
+     "content": "can we switch apple pay on before i've tried a real iphone? it passes in the simulator.",
+     "created_at": "2026-08-28T16:38:00.000Z",
+     "id": "a783bac7-9659-57b8-a354-02ade5c5adbe",
+     "message_type": "broadcast",
+     "sender_handle": "reviewer"
+    },
+    {
+     "content": "apple pay sits on top of #499, which still needs a review before it can merge.",
+     "created_at": "2026-08-28T16:35:00.000Z",
+     "id": "8685dce0-9876-532a-9240-2d1e50d34e57",
+     "message_type": "broadcast",
+     "sender_handle": "builder"
+    },
+    {
+     "content": "#504's retry path looks right. one gap: a timeout after the charge but before the reply isn't refunded. adding a test for it.",
+     "created_at": "2026-08-28T17:29:00.000Z",
+     "id": "9b2072d6-7ee8-5fa9-ba6f-e0ec1bfea15e",
+     "message_type": "broadcast",
+     "sender_handle": "builder:review"
+    },
+    {
+     "content": "refund tests pass on staging: 41 of 41, including the double-click case.",
+     "created_at": "2026-08-28T17:27:00.000Z",
+     "id": "28d0cf80-7b9d-57f1-8438-d14f8f2615a1",
+     "message_type": "broadcast",
+     "sender_handle": "builder:tests"
+    },
+    {
+     "content": "some order emails are going out twice when stripe retries a webhook. filing it, i'll fix it after apple pay.",
+     "created_at": "2026-08-28T16:32:00.000Z",
+     "id": "5940038e-e9f6-5840-bad6-730649e5706c",
+     "message_type": "broadcast",
+     "sender_handle": "builder"
+    },
+    {
+     "content": "good. send it to the room and to my phone, not email.",
+     "created_at": "2026-08-28T16:20:00.000Z",
+     "episode": "urn:mycelium:episode:checkout:e7a1c3",
+     "id": "68b34195-3b50-5412-93f2-cd87f1866c9a",
+     "message_type": "broadcast",
+     "sender_handle": "operator"
+    },
+    {
+     "content": "more than 5% of payments failing over ten minutes. one bad card won't trip it.",
+     "created_at": "2026-08-28T16:10:00.000Z",
+     "episode": "urn:mycelium:episode:checkout:e7a1c3",
+     "id": "4f64a2ff-d987-5c19-a543-69b266204a77",
+     "message_type": "broadcast",
+     "sender_handle": "builder"
+    },
+    {
+     "content": "what counts as failing? a single declined card is normal.",
+     "created_at": "2026-08-28T16:00:00.000Z",
+     "episode": "urn:mycelium:episode:checkout:e7a1c3",
+     "id": "8f0c4d6f-32a6-5136-acab-178aea9bf268",
+     "message_type": "broadcast",
+     "sender_handle": "reviewer"
+    },
+    {
+     "content": "adding an alert for when payments start failing, so we hear about it before customers email us.",
+     "created_at": "2026-08-28T15:55:00.000Z",
+     "id": "28c9ad05-5266-594a-9e67-06573178384c",
+     "message_type": "broadcast",
+     "sender_handle": "operator"
+    },
+    {
+     "content": "i'll do the testing. i need it on staging to try real phones and real cards.",
+     "created_at": "2026-08-28T15:20:00.000Z",
+     "id": "b30a7e18-5618-524a-8e39-c921fe551ffe",
+     "message_type": "broadcast",
+     "sender_handle": "reviewer"
+    },
+    {
+     "content": "apple pay works in the simulator. #502 is approved and green, so it can go to staging.",
+     "created_at": "2026-08-28T15:10:00.000Z",
+     "id": "2f157843-1a28-59b4-809a-03cfe98712a4",
+     "message_type": "broadcast",
+     "sender_handle": "builder"
+    },
+    {
+     "content": "stripe payments are merged (#499). starting on apple pay.",
+     "created_at": "2026-08-27T18:10:00.000Z",
+     "id": "d3877098-115a-5672-a9a6-ad880df50f66",
+     "message_type": "broadcast",
+     "reactions": [
+      {
+       "by": [
+        "operator",
+        "reviewer"
+       ],
+       "emoji": "\ud83c\udf89"
+      },
+      {
+       "by": [
+        "reviewer"
+       ],
+       "emoji": "\ud83d\ude80"
+      }
+     ],
+     "sender_handle": "builder"
+    },
+    {
+     "content": "on it. moving card payments to stripe first, apple pay is easier on top of that.",
+     "created_at": "2026-08-27T17:30:00.000Z",
+     "id": "cfa0cf95-ea63-59f1-954e-529e9ff25451",
+     "message_type": "broadcast",
+     "sender_handle": "builder"
+    },
+    {
+     "content": "setting up checkout for the spring sale. two things: add apple pay, and stop the double charges. @builder @reviewer can you take the code and the testing?",
+     "created_at": "2026-08-27T16:30:00.000Z",
+     "id": "368a7d4f-4a07-5a24-8b86-627603011178",
+     "message_type": "broadcast",
+     "sender_handle": "operator"
+    },
+    {
+     "content": "updated the screens, they're figma:k2Lx@v4 now. still tracking tracker:1229.",
+     "created_at": "2026-08-26T18:30:00.000Z",
+     "id": "34d8efb2-d331-55e7-949e-6531a614b625",
+     "message_type": "broadcast",
+     "sender_handle": "operator"
+    },
+    {
+     "content": "double charges look like tracker:1229. same cause as [Retry captures with the same key](https://github.com/acme/payments/pull/412).",
+     "created_at": "2026-08-26T17:30:00.000Z",
+     "id": "57973e82-341c-50f3-9ac7-d681208dd686",
+     "message_type": "broadcast",
+     "sender_handle": "builder"
+    },
+    {
+     "content": "the new checkout screens are figma:k2Lx@v3, and the old bug is tracker:1187.",
+     "created_at": "2026-08-26T16:30:00.000Z",
+     "id": "b08e08e0-5783-5f3c-a2a4-fe474c0deba0",
+     "message_type": "broadcast",
+     "sender_handle": "operator"
+    },
+    {
+     "content": "reading before we start: [Idempotent requests](https://docs.stripe.com/api/idempotent_requests) and https://developer.apple.com/apple-pay/planning/",
+     "created_at": "2026-08-26T15:30:00.000Z",
+     "id": "97102008-6f29-5455-a4d5-c6342fb84a43",
+     "message_type": "broadcast",
+     "sender_handle": "reviewer"
+    }
+   ],
+   "total": 57
+  },
+  "status": 200
+ },
+ "GET /api/rooms/checkout/settings": {
+  "body": [
+   {
+    "hub_value": [
+     "filed",
+     "resolved"
+    ],
+    "id": "chat-board-moves",
+    "inherits": null,
+    "kind": "set",
+    "max": null,
+    "min": null,
+    "options": [
+     "filed",
+     "claimed",
+     "released",
+     "blocked",
+     "unblocked",
+     "expired",
+     "resolved"
+    ],
+    "reason": null,
+    "source": "default",
+    "updated_at": null,
+    "updated_by": null,
+    "value": [
+     "filed",
+     "resolved"
+    ],
+    "version": null
+   },
+   {
+    "hub_value": false,
+    "id": "dependency-gate",
+    "inherits": "board.dependency_gate",
+    "kind": "bool",
+    "max": null,
+    "min": null,
+    "options": [],
+    "reason": null,
+    "source": "hub",
+    "updated_at": null,
+    "updated_by": null,
+    "value": false,
+    "version": null
+   },
+   {
+    "hub_value": 60,
+    "id": "worker-turns",
+    "inherits": "worker.max_turns_per_room",
+    "kind": "int",
+    "max": 60,
+    "min": 1,
+    "options": [],
+    "reason": "Keep worker runs in this room short while the launch is on.",
+    "source": "room",
+    "updated_at": "2026-08-27T16:20:00Z",
+    "updated_by": "morgan",
+    "value": 40,
+    "version": 2
+   }
+  ],
+  "status": 200
+ },
+ "GET /api/rooms/checkout/waiting?for=operator": {
+  "body": {
+   "handle": "operator",
+   "items": [
+    {
+     "ask_kind": "approve",
+     "at": "2026-12-09T21:45:48.273Z",
+     "count": 1,
+     "epic": null,
+     "epic_title": null,
+     "episode": null,
+     "key": null,
+     "kind": "approve",
+     "message_id": "7da5a49a-9f1b-5990-a67c-62b860f99793",
+     "sender": "builder",
+     "text": "Turn Apple Pay on for **everyone** on Friday at 9:00?\n\nIt's been on for staff since Monday:\n- 212 orders, none charged twice\n- the iPhone test passed on a real card",
+     "title": null
+    },
+    {
+     "ask_kind": "question",
+     "at": "2026-12-09T21:44:48.273Z",
+     "count": 1,
+     "epic": null,
+     "epic_title": null,
+     "episode": null,
+     "key": null,
+     "kind": "approve",
+     "message_id": "2fe33b88-ff3e-5376-b8ab-d7d9d366a959",
+     "sender": "builder",
+     "text": "Where is checkout slowest for you right now?",
+     "title": null
+    },
+    {
+     "ask_kind": "choose",
+     "at": "2026-12-09T21:43:48.273Z",
+     "count": 1,
+     "epic": null,
+     "epic_title": null,
+     "episode": null,
+     "key": null,
+     "kind": "approve",
+     "message_id": "657e2718-f8c0-51e9-9cdd-e577bd4eb1b7",
+     "sender": "reviewer",
+     "text": "Which of these should go in before the sale?",
+     "title": null
+    },
+    {
+     "ask_kind": "approve",
+     "at": "2026-12-09T21:42:48.273Z",
+     "count": 1,
+     "epic": "work/apple-pay-for-everyone",
+     "epic_title": "Apple Pay for everyone",
+     "episode": "urn:mycelium:episode:checkout:f1a5c7",
+     "key": "work/turn-on-apple-pay",
+     "kind": "approve",
+     "message_id": "31a5ae34-afa2-5f85-8465-c7c05a9fc9b9",
+     "sender": "builder",
+     "text": "Turn Apple Pay on for everyone on Friday at 9:00",
+     "title": "Turn on Apple Pay for everyone"
+    },
+    {
+     "at": "2026-12-09T21:44:48.273Z",
+     "count": 1,
+     "epic": null,
+     "epic_title": null,
+     "episode": "urn:mycelium:episode:checkout:a1c3e5",
+     "key": "decisions/double-charge-refunds",
+     "kind": "ask",
+     "message_id": "6f008c8c-5be9-50a7-9521-9b312eca740d",
+     "sender": "reviewer",
+     "text": "@operator we agreed to refund double charges under $50 automatically and send the rest to support. Can I close this?",
+     "title": "Double charges: refund automatically, or send to support first?"
+    },
+    {
+     "at": "2026-12-09T21:40:48.273Z",
+     "count": 1,
+     "epic": null,
+     "epic_title": null,
+     "episode": "urn:mycelium:episode:checkout:d2b8e0",
+     "key": "work/remove-old-card-form",
+     "kind": "turn",
+     "message_id": null,
+     "sender": "conductor",
+     "text": null,
+     "title": "Remove the old card form after the sale"
+    },
+    {
+     "at": "2026-12-09T21:43:48.273Z",
+     "count": 1,
+     "epic": null,
+     "epic_title": null,
+     "episode": "urn:mycelium:episode:checkout:e7a9c1",
+     "key": "work/payment-alerts",
+     "kind": "task",
+     "message_id": null,
+     "sender": null,
+     "text": null,
+     "title": "Alert us when payments start failing"
+    }
+   ]
+  },
+  "status": 200
+ },
+ "GET /api/rooms/scratch/members": {
+  "body": {
+   "agents": [],
+   "engines": [],
+   "others": [],
+   "people": [
+    {
+     "handle": "operator",
+     "joined_at": "2026-08-28T17:26:00.000Z",
+     "via": "seeded"
+    }
+   ]
+  },
+  "status": 200
+ },
+ "GET /api/rooms/scratch/memory/summaries?limit=500&offset=0": {
+  "body": [],
+  "status": 200
+ },
+ "GET /api/rooms/scratch/messages/wire?limit=200": {
+  "body": [],
+  "status": 200
+ },
+ "GET /api/rooms/scratch/messages?limit=200&offset=0": {
+  "body": {
+   "messages": [],
+   "total": 0
+  },
+  "status": 200
+ },
+ "GET /api/rooms/scratch/settings": {
+  "body": [
+   {
+    "hub_value": [
+     "filed",
+     "resolved"
+    ],
+    "id": "chat-board-moves",
+    "inherits": null,
+    "kind": "set",
+    "max": null,
+    "min": null,
+    "options": [
+     "filed",
+     "claimed",
+     "released",
+     "blocked",
+     "unblocked",
+     "expired",
+     "resolved"
+    ],
+    "reason": null,
+    "source": "default",
+    "updated_at": null,
+    "updated_by": null,
+    "value": [
+     "filed",
+     "resolved"
+    ],
+    "version": null
+   },
+   {
+    "hub_value": false,
+    "id": "dependency-gate",
+    "inherits": "board.dependency_gate",
+    "kind": "bool",
+    "max": null,
+    "min": null,
+    "options": [],
+    "reason": null,
+    "source": "hub",
+    "updated_at": null,
+    "updated_by": null,
+    "value": false,
+    "version": null
+   },
+   {
+    "hub_value": 60,
+    "id": "worker-turns",
+    "inherits": "worker.max_turns_per_room",
+    "kind": "int",
+    "max": 60,
+    "min": 1,
+    "options": [],
+    "reason": null,
+    "source": "hub",
+    "updated_at": null,
+    "updated_by": null,
+    "value": 60,
+    "version": null
+   }
+  ],
+  "status": 200
+ },
+ "GET /api/rooms/scratch/waiting?for=operator": {
+  "body": {
+   "handle": "operator",
+   "items": []
+  },
+  "status": 200
+ },
+ "GET /api/rooms?include_sessions=false&skip=0&viewer=operator": {
+  "body": [
+   {
+    "created_at": "2026-08-27T15:30:00.000Z",
+    "id": 1,
+    "is_persistent": true,
+    "is_public": true,
+    "mas_id": "mas_7c1e9a2b",
+    "name": "checkout"
+   },
+   {
+    "created_at": "2026-08-28T14:30:00.000Z",
+    "id": 2,
+    "is_persistent": true,
+    "is_public": true,
+    "mas_id": "mas_31ab77c0",
+    "name": "subscription-pricing"
+   },
+   {
+    "created_at": "2026-08-24T17:30:00.000Z",
+    "id": 4,
+    "is_persistent": true,
+    "is_public": true,
+    "mas_id": "mas_9f3c02de",
+    "name": "storefront"
+   },
+   {
+    "created_at": "2026-08-28T17:26:00.000Z",
+    "id": 3,
+    "is_persistent": true,
+    "is_public": false,
+    "mas_id": null,
+    "members": [],
+    "name": "scratch",
+    "owner": "operator"
+   }
+  ],
+  "status": 200
+ }
+}
