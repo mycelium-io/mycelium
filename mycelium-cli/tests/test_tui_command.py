@@ -1,22 +1,124 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Mycelium Contributors
 
-"""``mycelium tui`` without Textual says how to add it, from the release's own wheel."""
+"""A bare ``mycelium`` opens the TUI only for a person at a terminal, and the
+TUI opens only once there's a hub, a sign-in it takes, and a room."""
 
 from __future__ import annotations
 
-from mycelium.commands.install import release_wheel_url
-from mycelium.commands.tui import install_hint
+import io
+import sys
+
+import pytest
+
+from mycelium import caller, cli, hub_check
+from mycelium.commands import tui
+from mycelium.config import MyceliumConfig
+from mycelium.tui.data import ready
 
 
-def test_the_hint_installs_the_running_versions_release_wheel() -> None:
-    url = "https://github.com/mycelium-io/mycelium/releases/download/v3.2.0/mycelium_cli-3.2.0-py3-none-any.whl"
-    assert release_wheel_url("3.2.0") == url
-    hint = install_hint("3.2.0")
-    assert f'"mycelium-cli[tui] @ {url}"' in hint
-    # Never the bare name: on PyPI it's someone else's package.
-    assert "'mycelium-cli[tui]'" not in hint
+class Terminal(io.StringIO):
+    def __init__(self, *, tty: bool) -> None:
+        super().__init__()
+        self.tty = tty
+
+    def isatty(self) -> bool:
+        return self.tty
 
 
-def test_upgrade_and_the_hint_name_the_same_wheel() -> None:
-    assert release_wheel_url("3.2.0", "v3.2.0") == release_wheel_url("3.2.0")
+@pytest.mark.parametrize(
+    ("stdin", "stdout", "pane", "opens"),
+    [
+        (True, True, None, True),
+        (False, True, None, False),  # piped in
+        (True, False, None, False),  # piped out
+        (False, False, None, False),  # an agent's tool call, a script
+        (True, True, "builder", False),  # an agent's pane has a terminal; still never
+    ],
+)
+def test_a_bare_mycelium_opens_the_tui_only_for_a_person_at_a_terminal(  # noqa: PLR0913
+    monkeypatch: pytest.MonkeyPatch, stdin: bool, stdout: bool, pane: str | None, opens: bool
+) -> None:
+    monkeypatch.setattr(sys, "stdin", Terminal(tty=stdin))
+    monkeypatch.setattr(sys, "stdout", Terminal(tty=stdout))
+    monkeypatch.setattr(caller, "in_agent_pane", lambda: pane)
+    assert tui.opens_bare() is opens
+
+
+def test_a_bare_mycelium_with_no_terminal_prints_the_help_as_before(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr(sys, "argv", ["mycelium"])
+    monkeypatch.setattr(tui, "opens_bare", lambda: False)
+    monkeypatch.setattr(tui, "open_bare", lambda: pytest.fail("opened the TUI"))
+    with pytest.raises(SystemExit) as done:
+        cli.run()
+    assert done.value.code == 2  # noqa: PLR2004 - Click's code for help on no arguments
+    assert "Usage: mycelium" in capsys.readouterr().out
+
+
+def test_a_bare_mycelium_at_a_terminal_opens_the_tui(monkeypatch: pytest.MonkeyPatch) -> None:
+    opened = []
+    monkeypatch.setattr(sys, "argv", ["mycelium"])
+    monkeypatch.setattr(tui, "opens_bare", lambda: True)
+    monkeypatch.setattr(tui, "open_bare", lambda: opened.append(True))
+    cli.run()
+    assert opened == [True]
+
+
+def test_a_command_never_opens_the_tui(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(sys, "argv", ["mycelium", "--version"])
+    monkeypatch.setattr(tui, "opens_bare", lambda: True)
+    monkeypatch.setattr(tui, "open_bare", lambda: pytest.fail("opened the TUI"))
+    with pytest.raises(SystemExit) as done:
+        cli.run()
+    assert done.value.code == 0
+
+
+# ── What to run first
+
+
+def hub(monkeypatch: pytest.MonkeyPatch, *, answers: bool, signed_in: bool = True) -> None:
+    status = 200 if answers else None
+    monkeypatch.setattr(hub_check, "health", lambda url: hub_check.HubHealth(url, status))
+    said = hub_check.CredentialCheck(
+        source=None if not signed_in else "login",
+        handle="sam" if signed_in else None,
+        fix=None if signed_in else "Run `mycelium login` in a terminal here.",
+    )
+    monkeypatch.setattr(hub_check, "credential", lambda config: said)
+
+
+def room(monkeypatch: pytest.MonkeyPatch, name: str | None) -> None:
+    monkeypatch.setattr(caller, "room", lambda config, flag: caller.Answer(name, caller.DEFAULT))
+
+
+def test_no_hub_says_how_to_get_one(monkeypatch: pytest.MonkeyPatch) -> None:
+    hub(monkeypatch, answers=False)
+    said = ready.check(MyceliumConfig())
+    assert isinstance(said, ready.NotReady)
+    assert "No hub answers at" in said.said
+    assert "mycelium install" in said.said
+    assert "mycelium up" in said.said
+
+
+def test_a_hub_that_wants_a_sign_in_says_how(monkeypatch: pytest.MonkeyPatch) -> None:
+    hub(monkeypatch, answers=True, signed_in=False)
+    said = ready.check(MyceliumConfig())
+    assert isinstance(said, ready.NotReady)
+    assert "mycelium login" in said.said
+
+
+def test_no_room_says_how_to_pick_one(monkeypatch: pytest.MonkeyPatch) -> None:
+    hub(monkeypatch, answers=True)
+    room(monkeypatch, None)
+    said = ready.check(MyceliumConfig())
+    assert isinstance(said, ready.NotReady)
+    assert "mycelium room use <name>" in said.said
+
+
+def test_ready_with_the_terminals_room_or_the_one_given(monkeypatch: pytest.MonkeyPatch) -> None:
+    hub(monkeypatch, answers=True)
+    room(monkeypatch, "orchard")
+    assert ready.check(MyceliumConfig()) == ready.Ready("orchard")
+    assert ready.check(MyceliumConfig(), "checkout") == ready.Ready("checkout")
