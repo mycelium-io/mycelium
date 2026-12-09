@@ -10,6 +10,7 @@ import io
 import sys
 
 import pytest
+from rich.text import Text
 
 from mycelium import caller, cli, hub_check
 from mycelium.commands import tui
@@ -54,7 +55,8 @@ def test_a_bare_mycelium_with_no_terminal_prints_the_help_as_before(
     with pytest.raises(SystemExit) as done:
         cli.run()
     assert done.value.code == 2  # noqa: PLR2004 - Click's code for help on no arguments
-    assert "Usage: mycelium" in capsys.readouterr().out
+    # Plain, whether or not the help came out in color (CI forces it).
+    assert "Usage: mycelium" in Text.from_ansi(capsys.readouterr().out).plain
 
 
 def test_a_bare_mycelium_at_a_terminal_opens_the_tui(monkeypatch: pytest.MonkeyPatch) -> None:
