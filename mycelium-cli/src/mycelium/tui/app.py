@@ -26,10 +26,12 @@ from mycelium.tui.data import feed
 from mycelium.tui.render.palette import DARK, Palette
 from mycelium.tui.render.palette import of as palette_of
 from mycelium.tui.state import events as ev
-from mycelium.tui.state.navigation import ThreadRoute, Trail
+from mycelium.tui.state.model import Notice, Ping
+from mycelium.tui.state.navigation import Peek, ThreadRoute, Trail
 from mycelium.tui.state.room import RoomState, draft_taken, reduce
 from mycelium.tui.ui import intents
 from mycelium.tui.ui.screens.keys import KeysScreen
+from mycelium.tui.ui.screens.leader import LeaderScreen
 from mycelium.tui.ui.screens.room import RoomScreen
 from mycelium.tui.ui.screens.rooms import RoomsScreen
 from mycelium.tui.ui.theme import DARK_NAME, LIGHT_NAME, THEMES, variables
@@ -44,7 +46,9 @@ if TYPE_CHECKING:
     from mycelium.tui.state.model import Episode, RoomName
 
 #: How often the window is drawn again with nothing new, so someone who
-#: stopped working without a word drops off the status line.
+#: stopped working without a word drops off the status line. It's also as
+#: often as the board (or, closed, what waits on you) is read again after
+#: something moved it, so a busy room costs one read per tick, not per message.
 TICK_S = 5.0
 
 
@@ -78,6 +82,8 @@ class MyceliumApp(App[None]):
         self.was_up = False
         #: Set once the room's first read is drawn, or its failure shown.
         self.ready = False
+        #: Whether something may have moved the board since it was last read.
+        self.board_moved = False
 
     # ── Setup
 
@@ -131,23 +137,43 @@ class MyceliumApp(App[None]):
             self.clock(),
             following=self.connect is not None,
         )
-        self.window.draw(drawn.rows, drawn.look, drawn.here, note=drawn.note, problem=drawn.problem)
+        self.window.draw(
+            drawn.rows,
+            drawn.look,
+            drawn.here,
+            note=drawn.note,
+            problem=drawn.problem,
+            peek=None if drawn.peek is None else ("Board", drawn.peek),
+        )
 
     def tick(self) -> None:
+        if self.board_moved:
+            self.board_moved = False
+            self.reread_board()
         if self.state.working:
             self.redraw()
+
+    def reread_board(self) -> None:
+        """The board if it's open; closed, only what waits on you, for the count."""
+        if self.trail.peek is Peek.BOARD:
+            self.load_board(self.state.room)
+        else:
+            self.load_waiting(self.state.room)
 
     # ── Rooms and threads
 
     def open_room(self, room: RoomName) -> None:
         self.stop.set()
         self.stop = threading.Event()
-        self.state, self.trail = RoomState(room), Trail.at(room)
-        self.was_up, self.ready = False, False
+        self.state = RoomState(room)
+        self.trail = Trail.at(room, peek=self.trail.peek)
+        self.was_up, self.ready, self.board_moved = False, False, False
         self.redraw()
         if self.connect is not None:
             self.follow(room, self.stop)
         self.load(room)
+        if self.trail.peek is Peek.BOARD:
+            self.load_board(room)
 
     def go_to_thread(self, episode: Episode) -> None:
         self.trail = self.trail.to(ThreadRoute(self.state.room, episode))
@@ -166,6 +192,16 @@ class MyceliumApp(App[None]):
     def load_thread(self, room: RoomName, episode: Episode) -> None:
         event = self.session.thread(room, episode)
         self.call_from_thread(self.dispatch, event)
+
+    @work(thread=True, exclusive=True, group="board")
+    def load_board(self, room: RoomName) -> None:
+        self.call_from_thread(self.dispatch, self.session.board(room))
+
+    @work(thread=True, exclusive=True, group="waiting")
+    def load_waiting(self, room: RoomName) -> None:
+        event = self.session.waiting(room)
+        if event is not None:
+            self.call_from_thread(self.dispatch, event)
 
     @work(thread=True, group="send")
     def send(self, room: RoomName, text: str, episode: Episode | None) -> None:
@@ -193,6 +229,8 @@ class MyceliumApp(App[None]):
                 self.load(room)
             self.was_up = True
         self.dispatch(event)
+        if moves_board(event):
+            self.board_moved = True
 
     def switch_to(self, room: RoomName | None) -> None:
         if room is not None and room != self.state.room:
@@ -224,6 +262,12 @@ class MyceliumApp(App[None]):
         timeline.focus()
         timeline.action_move(-1)
 
+    @on(intents.ClosePeek)
+    def close_peek(self) -> None:
+        self.trail = self.trail.closed()
+        self.redraw()
+        self.window.composer.draft.focus()
+
     @on(intents.ShowKeys)
     def show_keys(self) -> None:
         self.action_keys()
@@ -234,6 +278,24 @@ class MyceliumApp(App[None]):
         self.trail = self.trail.back()
         self.redraw()
         self.window.composer.draft.focus()
+
+    def action_leader(self) -> None:
+        self.push_screen(LeaderScreen(self.palette), self.lead_to)
+
+    async def lead_to(self, action: str | None) -> None:
+        if action is not None:
+            await self.run_action(action)
+
+    def action_board(self) -> None:
+        self.trail = self.trail.toggle(Peek.BOARD)
+        self.redraw()
+        if self.trail.peek is Peek.BOARD:
+            # Read whenever it opens: closed, nothing kept it up to date.
+            self.board_moved = False
+            self.load_board(self.state.room)
+            self.window.peek.focus()
+        else:
+            self.window.composer.draft.focus()
 
     def action_open_all(self) -> None:
         self.window.timeline.open_all()
@@ -247,3 +309,11 @@ class MyceliumApp(App[None]):
 
     def action_keys(self) -> None:
         self.push_screen(KeysScreen(self.palette))
+
+
+def moves_board(event: ev.Event) -> bool:
+    """Whether ``event`` may have moved the board: a row was written, a task
+    was filed, taken or finished (a notice), or a thread moved (a ping)."""
+    if isinstance(event, ev.BoardMoved):
+        return True
+    return isinstance(event, ev.Arrived) and isinstance(event.entry, Notice | Ping)

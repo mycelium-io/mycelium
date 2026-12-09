@@ -7,6 +7,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, ClassVar
 
+from rich.console import Group
+from rich.table import Table
 from rich.text import Text
 from textual.binding import Binding
 from textual.screen import ModalScreen
@@ -29,13 +31,29 @@ class KeysScreen(ModalScreen[None]):
 
     def compose(self) -> ComposeResult:
         p = self.palette
+        groups = [self._group(heading, keys) for heading, keys in keymap.listed()]
+        # Two columns: what works anywhere and in views, then writing and the chat.
+        half = 3
+        grid = Table.grid(padding=(0, 4))
+        grid.add_column()
+        grid.add_column()
+        grid.add_row(Group(*groups[:half]), Group(*groups[half:]))
+        yield Static(
+            Group(
+                Text("Keys\n", style=f"bold {p.fg}"),
+                grid,
+                Text("\nesc closes this", style=p.faint),
+            )
+        )
+
+    def _group(self, heading: str, keys: list[tuple[str, str]]) -> Text:
+        p = self.palette
         text = Text()
-        text.append("Keys\n\n", style=f"bold {p.fg}")
-        for keys, says in keymap.listed():
-            text.append(f"{keys:<9}", style=f"bold {p.accent}")
+        text.append(f"{heading}\n", style=f"bold {p.fg}")
+        for shown, says in keys:
+            text.append(f"{shown:<8}", style=f"bold {p.accent}")
             text.append(f"{says}\n", style=p.dim)
-        text.append("\nesc closes this", style=p.faint)
-        yield Static(text)
+        return text
 
     def action_close(self) -> None:
         self.dismiss(None)

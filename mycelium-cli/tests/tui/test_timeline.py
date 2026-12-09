@@ -106,3 +106,23 @@ def test_a_threads_view_is_its_messages() -> None:
         ev.Loaded(ROOM, (said("a", 1), said("t", 2, episode=THREAD)), (), (), (), RoomSettings()),
     )
     assert [r.id for r in timeline.thread_rows(state, Episode(THREAD))] == ["t"]
+
+
+def test_a_message_thread_opens_with_the_message_it_was_started_from() -> None:
+    thread = MessageThread("threads/x", Episode(THREAD), "X", MessageId("a"))
+    state = reduce(
+        RoomState(ROOM),
+        ev.Loaded(
+            ROOM,
+            (said("a", 1), said("r", 2, sender="bo", episode=THREAD)),
+            (),
+            (),
+            (thread,),
+            RoomSettings(),
+        ),
+    )
+    drawn = timeline.thread_rows(state, Episode(THREAD))
+    assert [r.id for r in drawn] == ["a", "r"]
+    first = drawn[0]
+    assert isinstance(first, timeline.MessageRow)
+    assert first.thread is None  # its own thread line isn't drawn inside the thread

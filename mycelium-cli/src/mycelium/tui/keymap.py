@@ -22,6 +22,10 @@ class Where(StrEnum):
     APP = "app"
     DRAFT = "draft"
     TIMELINE = "timeline"
+    #: A peek beside the chat, when it has the focus.
+    PEEK = "peek"
+    #: The key after ``ctrl+x``: which view to open.
+    LEADER = "leader"
 
 
 @dataclass(frozen=True)
@@ -34,17 +38,27 @@ class Key:
     #: What it does, for the keys screen.
     says: str
     where: Where
+    #: Taken before the focused widget sees it: a key the draft would
+    #: otherwise use (``ctrl+x`` cuts there).
+    first: bool = False
 
 
 KEYS: tuple[Key, ...] = (
     Key("enter", "enter", "send", "send", Where.DRAFT),
-    Key("ctrl+j,shift+enter", "ctrl+j", "newline", "new line (shift+enter where the terminal sends it)", Where.DRAFT),
+    Key("ctrl+j,shift+enter", "ctrl+j", "newline", "new line (or shift+enter)", Where.DRAFT),
     Key("ctrl+e", "ctrl+e", "edit", "write the draft in $EDITOR", Where.DRAFT),
     Key("alt+up", "alt+↑", "to_timeline", "move through the chat", Where.DRAFT),
     Key("up", "↑ ↓", "move(-1)", "move between messages", Where.TIMELINE),
     Key("down", "", "move(1)", "", Where.TIMELINE),
-    Key("enter", "enter", "activate", "open a message, or the thread it names", Where.TIMELINE),
+    Key("enter", "enter", "activate", "open a message or its thread", Where.TIMELINE),
     Key("escape", "esc", "to_draft", "back to writing", Where.TIMELINE),
+    Key("up", "↑ ↓", "move(-1)", "move between rows", Where.PEEK),
+    Key("down", "", "move(1)", "", Where.PEEK),
+    Key("enter", "enter", "activate", "open the row's thread in the chat", Where.PEEK),
+    Key("tab", "tab", "to_draft", "back to writing, peek open", Where.PEEK),
+    Key("escape", "esc", "close", "close the peek", Where.PEEK),
+    Key("b", "b", "board", "the board, beside the chat", Where.LEADER),
+    Key("ctrl+x", "", "leader", "", Where.APP, first=True),
     Key("ctrl+o", "ctrl+o", "open_all", "open every folded message", Where.APP),
     Key("escape", "esc", "leave_thread", "leave a thread", Where.APP),
     Key("ctrl+r", "ctrl+r", "rooms", "switch room", Where.APP),
@@ -58,12 +72,31 @@ def bindings(where: Where) -> list[BindingType]:
     """The bindings for one part of the window. The draft's go before the
     text area's own handling, which would otherwise take enter as a newline."""
     return [
-        Binding(k.keys, k.action, k.says, show=False, priority=where is Where.DRAFT)
+        Binding(k.keys, k.action, k.says, show=False, priority=k.first or where is Where.DRAFT)
         for k in KEYS
         if k.where is where
     ]
 
 
-def listed() -> list[tuple[str, str]]:
-    """What the keys screen lists, in order: each key once, with what it does."""
-    return [(k.shown, k.says) for k in KEYS if k.shown and k.says]
+#: How the keys screen heads each part of the table, in the order it lists them.
+HEADINGS: dict[Where, str] = {
+    Where.APP: "Anywhere",
+    Where.LEADER: "Views  (ctrl+x, then)",
+    Where.PEEK: "In a peek",
+    Where.DRAFT: "Writing",
+    Where.TIMELINE: "In the chat  (alt+↑)",
+}
+
+
+def listed() -> list[tuple[str, list[tuple[str, str]]]]:
+    """What the keys screen lists: each part of the window under its heading,
+    with each key once and what it does there."""
+    return [
+        (heading, [(k.shown, k.says) for k in KEYS if k.where is where and k.shown and k.says])
+        for where, heading in HEADINGS.items()
+    ]
+
+
+def leading() -> list[Key]:
+    """The keys that may follow ``ctrl+x``, each naming a view's app action."""
+    return [k for k in KEYS if k.where is Where.LEADER]
