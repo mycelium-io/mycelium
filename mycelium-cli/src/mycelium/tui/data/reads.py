@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, Any
 
 from mycelium import message_context
 from mycelium.tui.data.frames import conductor_line, episode_in
+from mycelium.tui.render.markdown import first_line
 from mycelium.tui.state.board import (
     Board,
     Epic,
@@ -35,10 +36,12 @@ from mycelium.tui.state.model import (
     MessageThread,
     Reaction,
     Replies,
+    RoomName,
     RoomSettings,
     Said,
     ThreadName,
 )
+from mycelium.tui.state.search import Found, Hit, HitKind
 
 if TYPE_CHECKING:
     from mycelium_backend_client.models import (
@@ -50,6 +53,7 @@ if TYPE_CHECKING:
         MessageRead,
         RoomMembers,
         RoomSettingRead,
+        SearchResponse,
         WaitingItem,
         WaitingRead,
     )
@@ -232,3 +236,25 @@ def _stamp(value: str | None) -> datetime | None:
 
 def _bare(handle: str | None) -> str | None:
     return handle.removeprefix("@") if handle else None
+
+
+def found(answer: SearchResponse) -> Found:
+    """The hub's answer to a search: its scope as chips, then its hits."""
+    scope = answer.scope
+    chips = (
+        *(f"#{r}" for r in unset(scope.rooms) or ()),
+        *(f"@{a}" for a in unset(scope.actors) or ()),
+        *(f"{t.value}:" for t in unset(scope.types) or ()),
+        *(f"kind:{k}" for k in unset(scope.kinds) or ()),
+    )
+    hits = tuple(
+        Hit(
+            HitKind(h.type_.value),
+            RoomName(h.room),
+            h.id,
+            first_line(h.title) or h.id,
+            unset(h.subtitle) or "",
+        )
+        for h in unset(answer.results) or ()
+    )
+    return Found(answer.query, chips, hits)

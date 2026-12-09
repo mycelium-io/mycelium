@@ -8,6 +8,7 @@ chosen. Some commands are pickers: choose one thing, it's acted on, and
 you're back in the chat. A room is switched to, a task's thread opened, and a
 file or a person put into the draft as a ``[[link]]`` or an ``@mention``
 (the memory picker opens a page, so it lives with the peeks, :mod:`.peeks`).
+``ctrl+f`` searches everything, and what it finds is opened the same ways.
 
 A picker's list is read when it's asked for, in a worker, and the picker opens
 once it's read; what a list says is :mod:`.choices`'. A read that fails says
@@ -23,8 +24,10 @@ from textual import work
 from mycelium.tui import choices
 from mycelium.tui.peeks import Peeks
 from mycelium.tui.state import events as ev
-from mycelium.tui.state.model import Episode, Handle, MemoryKey
+from mycelium.tui.state.model import Episode, Handle, MemoryKey, MessageId, RoomName, Said
+from mycelium.tui.state.search import Hit, HitKind
 from mycelium.tui.ui.screens.pick import PickScreen
+from mycelium.tui.ui.screens.search import SearchScreen
 
 if TYPE_CHECKING:
     from textual.screen import ScreenResultCallbackType
@@ -39,6 +42,9 @@ class Pickers(Peeks):
         raise NotImplementedError
 
     def switch_to(self, room: str | None) -> None:
+        raise NotImplementedError
+
+    def land_on(self, message: MessageId) -> None:
         raise NotImplementedError
 
     # ── The palette
@@ -92,6 +98,49 @@ class Pickers(Peeks):
             return
         found = choices.file_choices(listed)
         self.call_from_thread(self._pick, "Link a file", found, self.link_file)
+
+    # ── Search everything
+
+    def action_search(self) -> None:
+        self.push_screen(SearchScreen(self.session.search, self.palette), self.go_to)
+
+    def go_to(self, hit: Hit | None) -> None:
+        """Open what a search found: a room, a memory's page, a message in its
+        thread or in the chat; a member is @mentioned in the draft. One in
+        another room switches to it first."""
+        if hit is None:
+            return
+        match hit.kind:
+            case HitKind.ROOM:
+                self.switch_to(hit.room)
+            case HitKind.MEMORY:
+                self.switch_to(hit.room)
+                self.read_page(MemoryKey(hit.id))
+            case HitKind.MESSAGE:
+                self.find_message(hit.room, hit.id)
+            case HitKind.AGENT:
+                self.mention(hit.id)
+            case _:
+                pass  # the search said these open elsewhere, and stayed open
+
+    @work(thread=True, exclusive=True, group="pick")
+    def find_message(self, room: RoomName, message_id: str) -> None:
+        """Which thread a message is in, read, then the message there."""
+        found = self.session.message(room, message_id)
+        if found is None:
+            found = ev.Problem("That message isn't there any more.")
+        if isinstance(found, ev.Problem):
+            self.call_from_thread(self.dispatch, found)
+            return
+        self.call_from_thread(self.show_message, room, found)
+
+    def show_message(self, room: RoomName, said: Said) -> None:
+        self.switch_to(room)
+        if said.episode is not None:
+            self.go_to_thread(said.episode)
+            return
+        self.trail = self.trail.home()
+        self.land_on(said.id)
 
     # ── What choosing does
 

@@ -42,7 +42,7 @@ if TYPE_CHECKING:
     from textual.binding import BindingType
 
     from mycelium.tui.data.session import Session
-    from mycelium.tui.state.model import Episode
+    from mycelium.tui.state.model import Episode, MessageId
 
 #: How often the window is drawn again with nothing new, so someone who
 #: stopped working without a word drops off the status line. It's also as
@@ -81,6 +81,8 @@ class MyceliumApp(Pickers):
         self.was_up = False
         #: Set once the room's first read is drawn, or its failure shown.
         self.ready = False
+        #: A message the chat's cursor goes to once it's drawn (a search's).
+        self.landing: MessageId | None = None
 
     # ── Setup
 
@@ -134,6 +136,23 @@ class MyceliumApp(Pickers):
             if drawn.peek is None or self.trail.peek is None
             else (TITLES[self.trail.peek], drawn.peek),
         )
+        if self.landing is not None:
+            self.call_after_refresh(self.land)
+
+    def land_on(self, message: MessageId) -> None:
+        """The chat's cursor on ``message``, now or once the room's read."""
+        self.landing = message
+        self.redraw()
+
+    def land(self) -> None:
+        if self.landing is None:
+            return
+        if self.window.timeline.land(self.landing):
+            self.landing = None
+        elif self.ready:
+            # Read, and not there: further back than the chat reads.
+            self.landing = None
+            self.dispatch(ev.Problem("That message is further back than the chat goes."))
 
     def tick(self) -> None:
         self.peeks_tick()
@@ -147,7 +166,7 @@ class MyceliumApp(Pickers):
         self.stop = threading.Event()
         self.state = RoomState(room)
         self.trail = Trail.at(room, peek=self.trail.peek)
-        self.was_up, self.ready = False, False
+        self.was_up, self.ready, self.landing = False, False, None
         self.redraw()
         if self.connect is not None:
             self.follow(room, self.stop)

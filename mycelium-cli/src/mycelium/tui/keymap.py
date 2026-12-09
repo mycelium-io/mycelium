@@ -71,6 +71,7 @@ KEYS: tuple[Key, ...] = (
     Key("ctrl+x", "", "leader", "", Where.APP, first=True),
     Key("ctrl+p", "ctrl+p", "palette", "every command, by name", Where.APP, first=True),
     Key("ctrl+r", "ctrl+r", "rooms", "switch room", Where.APP, named="Switch room"),
+    Key("ctrl+f", "ctrl+f", "search", "search everything", Where.APP, named="Search everything"),
     Key("ctrl+o", "ctrl+o", "open_all", "open every folded message", Where.APP, named="Open every folded message"),
     Key("escape", "esc", "leave_thread", "leave a thread", Where.APP, named="Leave the thread"),
     Key("ctrl+t", "ctrl+t", "toggle_theme", "light or dark", Where.APP, named="Switch light or dark"),

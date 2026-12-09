@@ -21,7 +21,7 @@
        "holder": "builder",
        "key": "work/turn-on-apple-pay",
        "latest": {
-        "at": "2026-12-09T23:06:31.791Z",
+        "at": "2026-12-09T23:27:39.774Z",
         "sender": "builder",
         "text": "Turn Apple Pay on for everyone on Friday at 9:00"
        },
@@ -29,7 +29,7 @@
        "parts_done": 0,
        "state": "waiting",
        "title": "Turn on Apple Pay for everyone",
-       "updated_at": "2026-12-09T22:30:31.792Z",
+       "updated_at": "2026-12-09T22:51:39.774Z",
        "waiting_on": [
         "work/add-apple-pay",
         "work/review-double-charge-fix",
@@ -47,7 +47,7 @@
        "parts_done": 0,
        "state": "blocked",
        "title": "Test Apple Pay on a real iPhone",
-       "updated_at": "2026-12-09T22:30:31.792Z",
+       "updated_at": "2026-12-09T22:51:39.774Z",
        "waiting_on": [
         "work/add-apple-pay"
        ]
@@ -59,7 +59,7 @@
        "holder": "reviewer",
        "key": "work/review-double-charge-fix",
        "latest": {
-        "at": "2026-12-09T23:01:31.791Z",
+        "at": "2026-12-09T23:22:39.774Z",
         "sender": "reviewer",
         "text": "reading #504 now. the refund path looks right, checking the retry case."
        },
@@ -67,7 +67,7 @@
        "parts_done": 0,
        "state": "working",
        "title": "Review the double-charge fix (PR #504)",
-       "updated_at": "2026-12-09T22:58:31.792Z",
+       "updated_at": "2026-12-09T23:19:39.774Z",
        "waiting_on": []
       },
       {
@@ -77,7 +77,7 @@
        "holder": "builder",
        "key": "work/add-apple-pay",
        "latest": {
-        "at": "2026-12-09T22:52:31.791Z",
+        "at": "2026-12-09T23:13:39.774Z",
         "sender": "reviewer",
         "text": "approved #502. ci is green, so it can go to staging."
        },
@@ -85,7 +85,7 @@
        "parts_done": 0,
        "state": "working",
        "title": "Add Apple Pay to checkout",
-       "updated_at": "2026-12-09T22:58:31.792Z",
+       "updated_at": "2026-12-09T23:19:39.774Z",
        "waiting_on": []
       },
       {
@@ -99,7 +99,7 @@
        "parts_done": 0,
        "state": "done",
        "title": "Move card payments to Stripe",
-       "updated_at": "2026-12-09T22:08:31.792Z",
+       "updated_at": "2026-12-09T22:29:39.774Z",
        "waiting_on": []
       }
      ],
@@ -121,7 +121,7 @@
      ],
      "title": "Apple Pay for everyone",
      "total": 5,
-     "updated_at": "2026-12-08T22:10:31.791Z",
+     "updated_at": "2026-12-08T22:31:39.774Z",
      "waiting_on": []
     }
    ],
@@ -133,7 +133,7 @@
      "holder": "builder",
      "key": "work/remove-old-card-form",
      "latest": {
-      "at": "2026-12-09T22:55:31.791Z",
+      "at": "2026-12-09T23:16:39.774Z",
       "sender": "builder",
       "text": "cleared the cache. every order today went through stripe."
      },
@@ -141,7 +141,7 @@
      "parts_done": 0,
      "state": "waiting",
      "title": "Remove the old card form after the sale",
-     "updated_at": "2026-12-09T22:30:31.792Z",
+     "updated_at": "2026-12-09T22:51:39.774Z",
      "waiting_on": [
       "work/turn-on-apple-pay"
      ]
@@ -157,7 +157,7 @@
      "parts_done": 0,
      "state": "working",
      "title": "Alert us when payments start failing",
-     "updated_at": "2026-12-09T23:07:31.792Z",
+     "updated_at": "2026-12-09T23:28:39.774Z",
      "waiting_on": []
     }
    ]
@@ -249,6 +249,14 @@
   },
   "status": 200
  },
+ "GET /api/rooms/checkout/links?key=uploads%2Fdouble-click-test-plan.markdown": {
+  "body": {
+   "backlinks": [],
+   "key": "uploads/double-click-test-plan.markdown",
+   "outbound": []
+  },
+  "status": 200
+ },
  "GET /api/rooms/checkout/members": {
   "body": {
    "agents": [
@@ -310,48 +318,6 @@
  },
  "GET /api/rooms/checkout/memory/summaries?limit=500&offset=0": {
   "body": [
-   {
-    "created_at": "2026-12-09T23:08:57.464Z",
-    "created_by": "builder",
-    "episode": null,
-    "expandable": false,
-    "key": "uploads/checkout-before.png",
-    "meta": null,
-    "structured": false,
-    "tags": null,
-    "title": "image file `checkout-before.png`.",
-    "updated_at": "2026-12-09T23:08:57.464Z",
-    "updated_by": null,
-    "version": 1
-   },
-   {
-    "created_at": "2026-12-09T23:08:57.451Z",
-    "created_by": "conductor",
-    "episode": null,
-    "expandable": false,
-    "key": "uploads/launch-notes.markdown",
-    "meta": null,
-    "structured": false,
-    "tags": null,
-    "title": "Launch checklist",
-    "updated_at": "2026-12-09T23:08:57.451Z",
-    "updated_by": null,
-    "version": 1
-   },
-   {
-    "created_at": "2026-12-09T23:08:57.439Z",
-    "created_by": "reviewer",
-    "episode": null,
-    "expandable": false,
-    "key": "uploads/refunds-march.csv",
-    "meta": null,
-    "structured": false,
-    "tags": null,
-    "title": "order_id,amount",
-    "updated_at": "2026-12-09T23:08:57.439Z",
-    "updated_by": null,
-    "version": 1
-   },
    {
     "created_at": "2026-08-28T16:20:00.000Z",
     "created_by": "reviewer",
@@ -741,8 +707,72 @@
     "updated_at": "2026-08-28T14:10:00.000Z",
     "updated_by": "operator",
     "version": 1
+   },
+   {
+    "created_at": "2026-08-28T15:55:00.000Z",
+    "created_by": "builder",
+    "episode": null,
+    "expandable": false,
+    "key": "uploads/stripe-webhook-sample.json",
+    "meta": {
+     "filename": "stripe-webhook-sample.json"
+    },
+    "structured": false,
+    "tags": null,
+    "title": "{",
+    "updated_at": "2026-08-28T15:55:00.000Z",
+    "updated_by": null,
+    "version": 1
+   },
+   {
+    "created_at": "2026-08-28T16:26:00.000Z",
+    "created_by": "reviewer",
+    "episode": null,
+    "expandable": false,
+    "key": "uploads/refunds-march.csv",
+    "meta": {
+     "filename": "refunds-march.csv"
+    },
+    "structured": false,
+    "tags": null,
+    "title": "order,charged,refunded,reason",
+    "updated_at": "2026-08-28T16:26:00.000Z",
+    "updated_by": null,
+    "version": 1
+   },
+   {
+    "created_at": "2026-08-28T17:08:00.000Z",
+    "created_by": "builder",
+    "episode": null,
+    "expandable": false,
+    "key": "uploads/double-click-test-plan.markdown",
+    "meta": {
+     "filename": "double-click-test-plan.md"
+    },
+    "structured": false,
+    "tags": null,
+    "title": "Double-click test plan",
+    "updated_at": "2026-08-28T17:08:00.000Z",
+    "updated_by": null,
+    "version": 1
    }
   ],
+  "status": 200
+ },
+ "GET /api/rooms/checkout/memory/uploads/double-click-test-plan.markdown": {
+  "body": {
+   "created_at": "2026-08-28T17:08:00.000Z",
+   "created_by": "builder",
+   "id": "212c974d-e0eb-0a8e-3293-fa35adac1197",
+   "key": "uploads/double-click-test-plan.markdown",
+   "meta": {
+    "filename": "double-click-test-plan.md"
+   },
+   "room_name": "checkout",
+   "updated_at": "2026-08-28T17:08:00.000Z",
+   "value": "# Double-click test plan\n\n- Tap Pay twice within 300 ms: one charge.\n- Throttle to 3G and tap five times: one charge.\n- Kill the network after the charge: refunded within a minute.\n",
+   "version": 1
+  },
   "status": 200
  },
  "GET /api/rooms/checkout/messages/wire?limit=200": {
@@ -3063,38 +3093,23 @@
    "total": 3,
    "uploads": [
     {
-     "content_type": "image/png",
-     "created_at": "2026-12-09T23:08:57.464Z",
+     "content_type": "text/plain; charset=utf-8",
+     "created_at": "2026-08-28T17:08:00.000Z",
      "created_by": "builder",
      "episode": null,
-     "filename": "checkout-before.png",
-     "key": "uploads/checkout-before.png",
-     "kind": "image",
-     "name": "checkout-before.png",
-     "posted_in": null,
-     "sha256": "1a25d1130f8e231aa75002eb0000000000000000000000000000000000000000",
-     "size": 518641,
-     "thumb_url": "/api/rooms/checkout/uploads/checkout-before.png/thumb",
-     "url": "/api/rooms/checkout/uploads/checkout-before.png/raw"
-    },
-    {
-     "content_type": "text/plain; charset=utf-8",
-     "created_at": "2026-12-09T23:08:57.451Z",
-     "created_by": "conductor",
-     "episode": null,
-     "filename": "launch-notes.md",
-     "key": "uploads/launch-notes.markdown",
+     "filename": "double-click-test-plan.md",
+     "key": "uploads/double-click-test-plan.markdown",
      "kind": "text",
-     "name": "launch-notes.markdown",
+     "name": "double-click-test-plan.markdown",
      "posted_in": null,
-     "sha256": "1a25d1130ebb863210bcc2720000000000000000000000000000000000000000",
-     "size": 26,
+     "sha256": "75706c6f6164732f646f75626c652d636c69636b2d746573742d706c616e2e6d",
+     "size": 181,
      "thumb_url": null,
-     "url": "/api/rooms/checkout/uploads/launch-notes.markdown/raw"
+     "url": "/api/rooms/checkout/uploads/double-click-test-plan.markdown/raw"
     },
     {
      "content_type": "text/plain; charset=utf-8",
-     "created_at": "2026-12-09T23:08:57.439Z",
+     "created_at": "2026-08-28T16:26:00.000Z",
      "created_by": "reviewer",
      "episode": null,
      "filename": "refunds-march.csv",
@@ -3102,10 +3117,25 @@
      "kind": "text",
      "name": "refunds-march.csv",
      "posted_in": null,
-     "sha256": "1a25d1130df0cb1340230f228000000000000000000000000000000000000000",
-     "size": 21,
+     "sha256": "75706c6f6164732f726566756e64732d6d617263682e63737600000000000000",
+     "size": 99,
      "thumb_url": null,
      "url": "/api/rooms/checkout/uploads/refunds-march.csv/raw"
+    },
+    {
+     "content_type": "text/plain; charset=utf-8",
+     "created_at": "2026-08-28T15:55:00.000Z",
+     "created_by": "builder",
+     "episode": null,
+     "filename": "stripe-webhook-sample.json",
+     "key": "uploads/stripe-webhook-sample.json",
+     "kind": "text",
+     "name": "stripe-webhook-sample.json",
+     "posted_in": null,
+     "sha256": "75706c6f6164732f7374726970652d776562686f6f6b2d73616d706c652e6a73",
+     "size": 144,
+     "thumb_url": null,
+     "url": "/api/rooms/checkout/uploads/stripe-webhook-sample.json/raw"
     }
    ]
   },
@@ -3117,7 +3147,7 @@
    "items": [
     {
      "ask_kind": "approve",
-     "at": "2026-12-09T23:09:34.693Z",
+     "at": "2026-12-09T23:30:49.111Z",
      "count": 1,
      "epic": null,
      "epic_title": null,
@@ -3131,7 +3161,7 @@
     },
     {
      "ask_kind": "question",
-     "at": "2026-12-09T23:08:34.693Z",
+     "at": "2026-12-09T23:29:49.111Z",
      "count": 1,
      "epic": null,
      "epic_title": null,
@@ -3145,7 +3175,7 @@
     },
     {
      "ask_kind": "choose",
-     "at": "2026-12-09T23:07:34.693Z",
+     "at": "2026-12-09T23:28:49.111Z",
      "count": 1,
      "epic": null,
      "epic_title": null,
@@ -3159,7 +3189,7 @@
     },
     {
      "ask_kind": "approve",
-     "at": "2026-12-09T23:06:34.693Z",
+     "at": "2026-12-09T23:27:49.111Z",
      "count": 1,
      "epic": "work/apple-pay-for-everyone",
      "epic_title": "Apple Pay for everyone",
@@ -3172,7 +3202,7 @@
      "title": "Turn on Apple Pay for everyone"
     },
     {
-     "at": "2026-12-09T23:08:34.693Z",
+     "at": "2026-12-09T23:29:49.111Z",
      "count": 1,
      "epic": null,
      "epic_title": null,
@@ -3185,7 +3215,7 @@
      "title": "Double charges: refund automatically, or send to support first?"
     },
     {
-     "at": "2026-12-09T23:04:34.693Z",
+     "at": "2026-12-09T23:25:49.111Z",
      "count": 1,
      "epic": null,
      "epic_title": null,
@@ -3198,7 +3228,7 @@
      "title": "Remove the old card form after the sale"
     },
     {
-     "at": "2026-12-09T23:07:34.693Z",
+     "at": "2026-12-09T23:28:49.111Z",
      "count": 1,
      "epic": null,
      "epic_title": null,
@@ -3352,6 +3382,640 @@
     "owner": "operator"
    }
   ],
+  "status": 200
+ },
+ "GET /api/search?limit=20&q=&viewer=operator": {
+  "body": {
+   "counts": {
+    "agent": 43,
+    "episode": 6,
+    "memory": 81,
+    "message": 371,
+    "room": 4
+   },
+   "query": "",
+   "results": [
+    {
+     "id": "d4e5f6",
+     "kind": "open",
+     "room": "checkout",
+     "score": 0.2,
+     "snippet": "builder, reviewer, operator, conductor",
+     "subtitle": "checkout \u00b7 open \u00b7 14 msg",
+     "timestamp": "2026-08-28T17:29:00.000Z",
+     "title": "episode d4e5f6",
+     "type": "episode"
+    },
+    {
+     "id": "9b2072d6-7ee8-5fa9-ba6f-e0ec1bfea15e",
+     "kind": "broadcast",
+     "room": "checkout",
+     "score": 0.2,
+     "snippet": "#504's retry path looks right. one gap: a timeout after the charge but before the reply isn't refunded. adding a test for it.",
+     "subtitle": "checkout \u00b7 @builder:review",
+     "timestamp": "2026-08-28T17:29:00.000Z",
+     "title": "#504's retry path looks right. one gap: a timeout after the charge but before the reply isn't refunded. adding a test for it.",
+     "type": "message"
+    },
+    {
+     "id": "7da5a49a-9f1b-5990-a67c-62b860f99793",
+     "kind": "broadcast",
+     "room": "checkout",
+     "score": 0.2,
+     "snippet": "Turn Apple Pay on for **everyone** on Friday at 9:00?",
+     "subtitle": "checkout \u00b7 @builder",
+     "timestamp": "2026-08-28T17:29:00.000Z",
+     "title": "Turn Apple Pay on for **everyone** on Friday at 9:00?",
+     "type": "message"
+    },
+    {
+     "id": "f10a2c",
+     "kind": "open",
+     "room": "checkout",
+     "score": 0.2,
+     "snippet": "builder, operator, conductor",
+     "subtitle": "checkout \u00b7 open \u00b7 5 msg",
+     "timestamp": "2026-08-28T17:28:00.000Z",
+     "title": "episode f10a2c",
+     "type": "episode"
+    },
+    {
+     "id": "6f008c8c-5be9-50a7-9521-9b312eca740d",
+     "kind": "broadcast",
+     "room": "checkout",
+     "score": 0.2,
+     "snippet": "@operator we agreed to refund double charges under $50 automatically and send the rest to support. Can I close this?",
+     "subtitle": "checkout \u00b7 @reviewer",
+     "timestamp": "2026-08-28T17:28:00.000Z",
+     "title": "@operator we agreed to refund double charges under $50 automatically and send the rest to support. Can I close this?",
+     "type": "message"
+    },
+    {
+     "id": "2fe33b88-ff3e-5376-b8ab-d7d9d366a959",
+     "kind": "broadcast",
+     "room": "checkout",
+     "score": 0.2,
+     "snippet": "Where is checkout slowest for you right now?",
+     "subtitle": "checkout \u00b7 @builder",
+     "timestamp": "2026-08-28T17:28:00.000Z",
+     "title": "Where is checkout slowest for you right now?",
+     "type": "message"
+    },
+    {
+     "id": "agents/task-462",
+     "kind": "agents",
+     "room": "storefront",
+     "score": 0.2,
+     "snippet": "adapter: claude_code\ndescription: \"Check every page still works on an old iPhone.\"\nowner: milo@example.com\n",
+     "subtitle": "storefront \u00b7 agents",
+     "timestamp": "2026-08-28T17:28:00.000Z",
+     "title": "agents/task-462",
+     "type": "memory"
+    },
+    {
+     "id": "work/payment-alerts",
+     "kind": "work",
+     "room": "checkout",
+     "score": 0.2,
+     "snippet": "A message to the team when more than 3 payments fail in 10 minutes, on feat/payment-alerts; CI running.",
+     "subtitle": "checkout \u00b7 work",
+     "timestamp": "2026-08-28T17:27:00.000Z",
+     "title": "work/payment-alerts",
+     "type": "memory"
+    },
+    {
+     "id": "28d0cf80-7b9d-57f1-8438-d14f8f2615a1",
+     "kind": "broadcast",
+     "room": "checkout",
+     "score": 0.2,
+     "snippet": "refund tests pass on staging: 41 of 41, including the double-click case.",
+     "subtitle": "checkout \u00b7 @builder:tests",
+     "timestamp": "2026-08-28T17:27:00.000Z",
+     "title": "refund tests pass on staging: 41 of 41, including the double-click case.",
+     "type": "message"
+    },
+    {
+     "id": "657e2718-f8c0-51e9-9cdd-e577bd4eb1b7",
+     "kind": "broadcast",
+     "room": "checkout",
+     "score": 0.2,
+     "snippet": "Which of these should go in before the sale?",
+     "subtitle": "checkout \u00b7 @reviewer",
+     "timestamp": "2026-08-28T17:27:00.000Z",
+     "title": "Which of these should go in before the sale?",
+     "type": "message"
+    },
+    {
+     "id": "agents/task-461",
+     "kind": "agents",
+     "room": "storefront",
+     "score": 0.2,
+     "snippet": "adapter: claude_code\ndescription: \"Put the sale banner on the home page.\"\nowner: kesh@example.com\n",
+     "subtitle": "storefront \u00b7 agents",
+     "timestamp": "2026-08-28T17:27:00.000Z",
+     "title": "agents/task-461",
+     "type": "memory"
+    },
+    {
+     "id": "a2b3c4",
+     "kind": "open",
+     "room": "checkout",
+     "score": 0.2,
+     "snippet": "operator, builder, reviewer, conductor",
+     "subtitle": "checkout \u00b7 open \u00b7 4 msg",
+     "timestamp": "2026-08-28T17:26:00.000Z",
+     "title": "episode a2b3c4",
+     "type": "episode"
+    },
+    {
+     "id": "31a5ae34-afa2-5f85-8465-c7c05a9fc9b9",
+     "kind": "broadcast",
+     "room": "checkout",
+     "score": 0.2,
+     "snippet": "Turn Apple Pay on for everyone on Friday at 9:00",
+     "subtitle": "checkout \u00b7 @builder",
+     "timestamp": "2026-08-28T17:26:00.000Z",
+     "title": "Turn Apple Pay on for everyone on Friday at 9:00",
+     "type": "message"
+    },
+    {
+     "id": "agents/task-459",
+     "kind": "agents",
+     "room": "storefront",
+     "score": 0.2,
+     "snippet": "adapter: claude_code\ndescription: \"Write descriptions for the three new single origins.\"\nowner: june@example.com\n",
+     "subtitle": "storefront \u00b7 agents",
+     "timestamp": "2026-08-28T17:26:00.000Z",
+     "title": "agents/task-459",
+     "type": "memory"
+    },
+    {
+     "id": "scratch",
+     "kind": null,
+     "room": "scratch",
+     "score": 0.2,
+     "snippet": "",
+     "subtitle": "",
+     "timestamp": "2026-08-28T17:26:00.000Z",
+     "title": "scratch",
+     "type": "room"
+    },
+    {
+     "id": "1ef85601-e87f-572a-9360-de505a25f011",
+     "kind": "broadcast",
+     "room": "checkout",
+     "score": 0.2,
+     "snippet": "Merge #504 before the sale?",
+     "subtitle": "checkout \u00b7 @reviewer",
+     "timestamp": "2026-08-28T17:25:00.000Z",
+     "title": "Merge #504 before the sale?",
+     "type": "message"
+    },
+    {
+     "id": "decisions/double-charge-refunds",
+     "kind": "decisions",
+     "room": "checkout",
+     "score": 0.2,
+     "snippet": "When a customer is charged twice, do we refund the second charge automatically, or send it to support to check first? Nobody's called it yet.",
+     "subtitle": "checkout \u00b7 decisions",
+     "timestamp": "2026-08-28T17:24:00.000Z",
+     "title": "decisions/double-charge-refunds",
+     "type": "memory"
+    },
+    {
+     "id": "4a6d52f3-c217-57f1-aa61-f19ada3d6f50",
+     "kind": "broadcast",
+     "room": "checkout",
+     "score": 0.2,
+     "snippet": "one open question: when someone does get charged twice, do we refund it automatically or send it to support first? filing it.",
+     "subtitle": "checkout \u00b7 @reviewer",
+     "timestamp": "2026-08-28T17:24:00.000Z",
+     "title": "one open question: when someone does get charged twice, do we refund it automatically or send it to support first? filing it.",
+     "type": "message"
+    },
+    {
+     "id": "work/428-shipping-to-canada-costs-too-much",
+     "kind": "work",
+     "room": "storefront",
+     "score": 0.2,
+     "snippet": "428: shipping to Canada shows the wrong price",
+     "subtitle": "storefront \u00b7 work",
+     "timestamp": "2026-08-28T17:24:00.000Z",
+     "title": "work/428-shipping-to-canada-costs-too-much",
+     "type": "memory"
+    },
+    {
+     "id": "agents/task-458",
+     "kind": "agents",
+     "room": "storefront",
+     "score": 0.2,
+     "snippet": "adapter: claude_code\ndescription: \"Add dark mode to the account pages.\"\nowner: operator@example.com\n",
+     "subtitle": "storefront \u00b7 agents",
+     "timestamp": "2026-08-28T17:24:00.000Z",
+     "title": "agents/task-458",
+     "type": "memory"
+    }
+   ],
+   "scope": {
+    "actors": [],
+    "kinds": [],
+    "rooms": [],
+    "text": "",
+    "types": []
+   }
+  },
+  "status": 200
+ },
+ "GET /api/search?limit=20&q=double&viewer=operator": {
+  "body": {
+   "counts": {
+    "agent": 1,
+    "memory": 8,
+    "message": 7
+   },
+   "query": "double",
+   "results": [
+    {
+     "id": "decisions/double-charge-refunds",
+     "kind": "decisions",
+     "room": "checkout",
+     "score": 0.6666666666666666,
+     "snippet": "When a customer is charged twice, do we refund the second charge automatically, or send it to support to check first? Nobody's called it yet.",
+     "subtitle": "checkout \u00b7 decisions",
+     "timestamp": "2026-08-28T17:24:00.000Z",
+     "title": "decisions/double-charge-refunds",
+     "type": "memory"
+    },
+    {
+     "id": "work/review-double-charge-fix",
+     "kind": "work",
+     "room": "checkout",
+     "score": 0.6666666666666666,
+     "snippet": "PR #504 on fix/double-charge; CI green; wants a review.",
+     "subtitle": "checkout \u00b7 work",
+     "timestamp": "2026-08-28T17:18:00.000Z",
+     "title": "work/review-double-charge-fix",
+     "type": "memory"
+    },
+    {
+     "id": "uploads/double-click-test-plan.markdown",
+     "kind": "uploads",
+     "room": "checkout",
+     "score": 0.6666666666666666,
+     "snippet": "# Double-click test plan\n\n- Tap Pay twice within 300 ms: one charge.\n- Throttle to 3G and tap five times: one charge.\n- Kill the network after the charge: refun",
+     "subtitle": "checkout \u00b7 uploads",
+     "timestamp": "2026-08-28T17:08:00.000Z",
+     "title": "uploads/double-click-test-plan.markdown",
+     "type": "memory"
+    },
+    {
+     "id": "6f008c8c-5be9-50a7-9521-9b312eca740d",
+     "kind": "broadcast",
+     "room": "checkout",
+     "score": 0.3333333333333333,
+     "snippet": "@operator we agreed to refund double charges under $50 automatically and send the rest to support. Can I close this?",
+     "subtitle": "checkout \u00b7 @reviewer",
+     "timestamp": "2026-08-28T17:28:00.000Z",
+     "title": "@operator we agreed to refund double charges under $50 automatically and send the rest to support. Can I close this?",
+     "type": "message"
+    },
+    {
+     "id": "28d0cf80-7b9d-57f1-8438-d14f8f2615a1",
+     "kind": "broadcast",
+     "room": "checkout",
+     "score": 0.3333333333333333,
+     "snippet": "refund tests pass on staging: 41 of 41, including the double-click case.",
+     "subtitle": "checkout \u00b7 @builder:tests",
+     "timestamp": "2026-08-28T17:27:00.000Z",
+     "title": "refund tests pass on staging: 41 of 41, including the double-click case.",
+     "type": "message"
+    },
+    {
+     "id": "69523b05-54b1-5a84-89a5-e9976e1d68cc",
+     "kind": "broadcast",
+     "room": "checkout",
+     "score": 0.3333333333333333,
+     "snippet": "Thanks, this is exactly what I wanted. Two follow-ups and then a decision.\n\nFirst: can we get an alert if one order is ever charged twice again? The fix should ",
+     "subtitle": "checkout \u00b7 @operator",
+     "timestamp": "2026-08-28T17:19:00.000Z",
+     "title": "Thanks, this is exactly what I wanted. Two follow-ups and then a decision.\n\nFirst: can we get an alert if one order is ever charged twice again? The fix should ",
+     "type": "message"
+    },
+    {
+     "id": "595346a1-d512-5ed9-bc4b-42f5d0b5baca",
+     "kind": "broadcast",
+     "room": "checkout",
+     "score": 0.3333333333333333,
+     "snippet": "Here's what was causing the double charges, so it's written down somewhere.\n\nWhat happened: when the Pay button is slow to respond, some people click it again. ",
+     "subtitle": "checkout \u00b7 @builder",
+     "timestamp": "2026-08-28T17:17:00.000Z",
+     "title": "Here's what was causing the double charges, so it's written down somewhere.\n\nWhat happened: when the Pay button is slow to respond, some people click it again. ",
+     "type": "message"
+    },
+    {
+     "id": "20dfb077-494d-51df-ad92-1cf0c1edfdeb",
+     "kind": "broadcast",
+     "room": "checkout",
+     "score": 0.3333333333333333,
+     "snippet": "the double-charge fix is up for review, #504.",
+     "subtitle": "checkout \u00b7 @builder",
+     "timestamp": "2026-08-28T17:16:00.000Z",
+     "title": "the double-charge fix is up for review, #504.",
+     "type": "message"
+    },
+    {
+     "id": "context/briefing",
+     "kind": "context",
+     "room": "checkout",
+     "score": 0.3333333333333333,
+     "snippet": "Checkout briefing: Apple Pay on friday morning after test orders; Stripe live; double-charge fix in review.\n\nThe goal this all serves, embedded verbatim:\n\n![[co",
+     "subtitle": "checkout \u00b7 context",
+     "timestamp": "2026-08-28T16:52:00.000Z",
+     "title": "context/briefing",
+     "type": "memory"
+    },
+    {
+     "id": "uploads/refunds-march.csv",
+     "kind": "uploads",
+     "room": "checkout",
+     "score": 0.3333333333333333,
+     "snippet": "order,charged,refunded,reason\n10432,2,1,double click\n10467,2,1,double click\n10511,2,1,slow network\n",
+     "subtitle": "checkout \u00b7 uploads",
+     "timestamp": "2026-08-28T16:26:00.000Z",
+     "title": "uploads/refunds-march.csv",
+     "type": "memory"
+    },
+    {
+     "id": "agents/builder",
+     "kind": "agents",
+     "room": "checkout",
+     "score": 0.3333333333333333,
+     "snippet": "adapter: claude_code\ndescription: \"Writes the checkout code: Apple Pay and the double-charge fix.\"\n",
+     "subtitle": "checkout \u00b7 agents",
+     "timestamp": "2026-08-27T21:30:00.000Z",
+     "title": "agents/builder",
+     "type": "memory"
+    },
+    {
+     "id": "context/goal",
+     "kind": "context",
+     "room": "checkout",
+     "score": 0.3333333333333333,
+     "snippet": "Make checkout faster and stop double charges before the spring sale.",
+     "subtitle": "checkout \u00b7 context",
+     "timestamp": "2026-08-27T16:30:00.000Z",
+     "title": "context/goal",
+     "type": "memory"
+    },
+    {
+     "id": "work/apple-pay-for-everyone",
+     "kind": "work",
+     "room": "checkout",
+     "score": 0.3333333333333333,
+     "snippet": "Apple Pay at checkout for everyone before the spring sale, without double charges.",
+     "subtitle": "checkout \u00b7 work",
+     "timestamp": "2026-08-27T16:30:00.000Z",
+     "title": "work/apple-pay-for-everyone",
+     "type": "memory"
+    },
+    {
+     "id": "368a7d4f-4a07-5a24-8b86-627603011178",
+     "kind": "broadcast",
+     "room": "checkout",
+     "score": 0.3333333333333333,
+     "snippet": "setting up checkout for the spring sale. two things: add apple pay, and stop the double charges. @builder @reviewer can you take the code and the testing?",
+     "subtitle": "checkout \u00b7 @operator",
+     "timestamp": "2026-08-27T16:30:00.000Z",
+     "title": "setting up checkout for the spring sale. two things: add apple pay, and stop the double charges. @builder @reviewer can you take the code and the testing?",
+     "type": "message"
+    },
+    {
+     "id": "57973e82-341c-50f3-9ac7-d681208dd686",
+     "kind": "broadcast",
+     "room": "checkout",
+     "score": 0.3333333333333333,
+     "snippet": "double charges look like tracker:1229. same cause as [Retry captures with the same key](https://github.com/acme/payments/pull/412).",
+     "subtitle": "checkout \u00b7 @builder",
+     "timestamp": "2026-08-26T17:30:00.000Z",
+     "title": "double charges look like tracker:1229. same cause as [Retry captures with the same key](https://github.com/acme/payments/pull/412).",
+     "type": "message"
+    },
+    {
+     "id": "builder",
+     "kind": "claude_code",
+     "room": "checkout",
+     "score": 0.3333333333333333,
+     "snippet": "adapter: claude_code\ndescription: \"Writes the checkout code: Apple Pay and the double-charge fix.\"\n",
+     "subtitle": "checkout \u00b7 claude_code",
+     "timestamp": "",
+     "title": "builder",
+     "type": "agent"
+    }
+   ],
+   "scope": {
+    "actors": [],
+    "kinds": [],
+    "rooms": [],
+    "text": "double",
+    "types": []
+   }
+  },
+  "status": 200
+ },
+ "GET /api/search?limit=20&q=memory%3A+%40builder&viewer=operator": {
+  "body": {
+   "counts": {
+    "memory": 7
+   },
+   "query": "memory: @builder",
+   "results": [
+    {
+     "id": "work/review-double-charge-fix",
+     "kind": "work",
+     "room": "checkout",
+     "score": 0.2,
+     "snippet": "PR #504 on fix/double-charge; CI green; wants a review.",
+     "subtitle": "checkout \u00b7 work",
+     "timestamp": "2026-08-28T17:18:00.000Z",
+     "title": "work/review-double-charge-fix",
+     "type": "memory"
+    },
+    {
+     "id": "work/add-apple-pay",
+     "kind": "work",
+     "room": "checkout",
+     "score": 0.2,
+     "snippet": "Adding Apple Pay to checkout on feat/apple-pay; PR #502; CI green.",
+     "subtitle": "checkout \u00b7 work",
+     "timestamp": "2026-08-28T17:18:00.000Z",
+     "title": "work/add-apple-pay",
+     "type": "memory"
+    },
+    {
+     "id": "uploads/double-click-test-plan.markdown",
+     "kind": "uploads",
+     "room": "checkout",
+     "score": 0.2,
+     "snippet": "# Double-click test plan\n\n- Tap Pay twice within 300 ms: one charge.\n- Throttle to 3G and tap five times: one charge.\n- Kill the network after the charge: refun",
+     "subtitle": "checkout \u00b7 uploads",
+     "timestamp": "2026-08-28T17:08:00.000Z",
+     "title": "uploads/double-click-test-plan.markdown",
+     "type": "memory"
+    },
+    {
+     "id": "failed/duplicate-order-emails",
+     "kind": "failed",
+     "room": "checkout",
+     "score": 0.2,
+     "snippet": "Some customers get two order confirmation emails when Stripe retries a webhook; fix on fix/duplicate-emails; CI red.",
+     "subtitle": "checkout \u00b7 failed",
+     "timestamp": "2026-08-28T16:35:00.000Z",
+     "title": "failed/duplicate-order-emails",
+     "type": "memory"
+    },
+    {
+     "id": "work/stripe-payments",
+     "kind": "work",
+     "room": "checkout",
+     "score": 0.2,
+     "snippet": "Card payments now go through Stripe (PR #499).",
+     "subtitle": "checkout \u00b7 work",
+     "timestamp": "2026-08-28T16:28:00.000Z",
+     "title": "work/stripe-payments",
+     "type": "memory"
+    },
+    {
+     "id": "uploads/stripe-webhook-sample.json",
+     "kind": "uploads",
+     "room": "checkout",
+     "score": 0.2,
+     "snippet": "{\n  \"type\": \"charge.succeeded\",\n  \"data\": { \"object\": { \"amount\": 1450, \"currency\": \"usd\" } },\n  \"request\": { \"idempotency_key\": \"chk_8f2a\" }\n}\n",
+     "subtitle": "checkout \u00b7 uploads",
+     "timestamp": "2026-08-28T15:55:00.000Z",
+     "title": "uploads/stripe-webhook-sample.json",
+     "type": "memory"
+    },
+    {
+     "id": "status/this-week",
+     "kind": "status",
+     "room": "checkout",
+     "score": 0.2,
+     "snippet": "Stripe payments are live. Apple Pay is built; test orders thursday, switch it on friday morning.",
+     "subtitle": "checkout \u00b7 status",
+     "timestamp": "2026-08-28T15:30:00.000Z",
+     "title": "status/this-week",
+     "type": "memory"
+    }
+   ],
+   "scope": {
+    "actors": [
+     "builder"
+    ],
+    "kinds": [],
+    "rooms": [],
+    "text": "",
+    "types": [
+     "memory"
+    ]
+   }
+  },
+  "status": 200
+ },
+ "GET /api/search?limit=20&q=memory%3A+test+plan&viewer=operator": {
+  "body": {
+   "counts": {
+    "memory": 7
+   },
+   "query": "memory: test plan",
+   "results": [
+    {
+     "id": "uploads/double-click-test-plan.markdown",
+     "kind": "uploads",
+     "room": "checkout",
+     "score": 0.6666666666666666,
+     "snippet": "# Double-click test plan\n\n- Tap Pay twice within 300 ms: one charge.\n- Throttle to 3G and tap five times: one charge.\n- Kill the network after the charge: refun",
+     "subtitle": "checkout \u00b7 uploads",
+     "timestamp": "2026-08-28T17:08:00.000Z",
+     "title": "uploads/double-click-test-plan.markdown",
+     "type": "memory"
+    },
+    {
+     "id": "failed/test-on-real-iphone",
+     "kind": "failed",
+     "room": "checkout",
+     "score": 0.3333333333333333,
+     "snippet": "Can't test on a real phone until the Apple Pay PR is on staging (#502).",
+     "subtitle": "checkout \u00b7 failed",
+     "timestamp": "2026-08-28T16:50:00.000Z",
+     "title": "failed/test-on-real-iphone",
+     "type": "memory"
+    },
+    {
+     "id": "context/briefing",
+     "kind": "context",
+     "room": "checkout",
+     "score": 0.16666666666666666,
+     "snippet": "Checkout briefing: Apple Pay on friday morning after test orders; Stripe live; double-charge fix in review.\n\nThe goal this all serves, embedded verbatim:\n\n![[co",
+     "subtitle": "checkout \u00b7 context",
+     "timestamp": "2026-08-28T16:52:00.000Z",
+     "title": "context/briefing",
+     "type": "memory"
+    },
+    {
+     "id": "work/turn-on-apple-pay",
+     "kind": "work",
+     "room": "checkout",
+     "score": 0.16666666666666666,
+     "snippet": "Turn on Apple Pay for everyone, behind a switch. Waiting on the test orders.",
+     "subtitle": "checkout \u00b7 work",
+     "timestamp": "2026-08-28T16:50:00.000Z",
+     "title": "work/turn-on-apple-pay",
+     "type": "memory"
+    },
+    {
+     "id": "decisions/apple-pay-launch",
+     "kind": "decisions",
+     "room": "checkout",
+     "score": 0.16666666666666666,
+     "snippet": "Turn Apple Pay on friday morning, after a day of test orders on real phones. Keep the old card form as a fallback through the sale.",
+     "subtitle": "checkout \u00b7 decisions",
+     "timestamp": "2026-08-28T16:49:00.000Z",
+     "title": "decisions/apple-pay-launch",
+     "type": "memory"
+    },
+    {
+     "id": "status/this-week",
+     "kind": "status",
+     "room": "checkout",
+     "score": 0.16666666666666666,
+     "snippet": "Stripe payments are live. Apple Pay is built; test orders thursday, switch it on friday morning.",
+     "subtitle": "checkout \u00b7 status",
+     "timestamp": "2026-08-28T15:30:00.000Z",
+     "title": "status/this-week",
+     "type": "memory"
+    },
+    {
+     "id": "agents/reviewer",
+     "kind": "agents",
+     "room": "checkout",
+     "score": 0.16666666666666666,
+     "snippet": "adapter: claude_code\ndescription: \"Reviews checkout changes and places test orders on real phones.\"\n",
+     "subtitle": "checkout \u00b7 agents",
+     "timestamp": "2026-08-27T21:30:00.000Z",
+     "title": "agents/reviewer",
+     "type": "memory"
+    }
+   ],
+   "scope": {
+    "actors": [],
+    "kinds": [],
+    "rooms": [],
+    "text": "test plan",
+    "types": [
+     "memory"
+    ]
+   }
+  },
   "status": 200
  }
 }

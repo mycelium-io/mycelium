@@ -64,6 +64,10 @@ class Trail:
         """Go to ``route``. Going where you already are changes nothing."""
         return self if route == self.here else replace(self, stack=(*self.stack, route))
 
+    def home(self) -> Trail:
+        """The room's chat, out of any thread; the peek stays as it is."""
+        return replace(self, stack=self.stack[:1])
+
     def back(self) -> Trail:
         """One step back; the room's chat is as far back as it goes."""
         return replace(self, stack=self.stack[:-1]) if len(self.stack) > 1 else self

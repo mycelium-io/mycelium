@@ -218,6 +218,19 @@ def history(
     return answered(resp, MessageListResponse)
 
 
+def message(client: Client, room: str, message_id: str) -> MessageRead | None:
+    """One message by its id, the full one or its first eight characters as
+    ``room messages --id`` takes it; None when the room has no such message."""
+    from mycelium_backend_client.api.messages import (
+        list_messages_api_rooms_room_name_messages_get as messages_api,
+    )
+    from mycelium_backend_client.models import MessageListResponse
+
+    resp = messages_api.sync_detailed(room, client=client, limit=1, id=message_id)
+    found = answered(resp, MessageListResponse).messages
+    return found[0] if found else None
+
+
 def wire(
     client: Client, room: str, limit: int = 200, *, before: datetime | None = None
 ) -> list[dict[str, Any]]:
