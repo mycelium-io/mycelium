@@ -21,13 +21,20 @@ from mycelium.tui.state.model import Episode, Handle
 
 
 class PartState(StrEnum):
-    """Where a task stands, as the hub says (``part_states``)."""
+    """Where a task stands, as the hub says (``part_states``). A value a newer
+    hub adds is :attr:`UNKNOWN`, shown plainly rather than refused."""
 
     DONE = "done"
     BLOCKED = "blocked"
     WAITING = "waiting"
     WORKING = "working"
     OPEN = "open"
+    UNKNOWN = "unknown"
+
+    @classmethod
+    def _missing_(cls, value: object) -> PartState:
+        del value
+        return cls.UNKNOWN
 
 
 class WaitingKind(StrEnum):
@@ -37,6 +44,13 @@ class WaitingKind(StrEnum):
     ASK = "ask"
     TURN = "turn"
     TASK = "task"
+    #: A kind a newer hub adds: still something for the person, said plainly.
+    UNKNOWN = "unknown"
+
+    @classmethod
+    def _missing_(cls, value: object) -> WaitingKind:
+        del value
+        return cls.UNKNOWN
 
 
 @dataclass(frozen=True)
@@ -144,6 +158,11 @@ def sections(board: Board, waiting: tuple[Waiting, ...] = ()) -> Sections:
     return Sections(
         waiting=waiting,
         epics=board.epics,
-        running=tuple(t for t in standalone if t.state in (PartState.WORKING, PartState.BLOCKED)),
+        # A state this TUI doesn't know is shown with what's going on, not dropped.
+        running=tuple(t for t in standalone if t.state in _RUNNING),
         next=tuple(t for t in standalone if t.state in (PartState.OPEN, PartState.WAITING)),
     )
+
+
+#: The standalone tasks that sit with the epics, as going on in the room.
+_RUNNING = (PartState.WORKING, PartState.BLOCKED, PartState.UNKNOWN)

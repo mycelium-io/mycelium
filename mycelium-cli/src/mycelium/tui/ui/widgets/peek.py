@@ -34,8 +34,14 @@ class LineView(Static):
 
 
 class Peek(VerticalScroll, can_focus=True):
+    """The cursor is the chosen row's key, so it stays on the same task when
+    the rows are read again and one lands above it. Where it's drawn is worked
+    out from the rows as they arrive, never later, so a key pressed as they
+    come is never undone."""
+
     BINDINGS: ClassVar[list[BindingType]] = keymap.bindings(keymap.Where.PEEK)
 
+    #: Which row has the cursor, by its place in :attr:`lines`.
     cursor: reactive[int | None] = reactive(None)
 
     def __init__(self, *, id: str | None = None) -> None:  # noqa: A002 - Textual's name
@@ -43,20 +49,29 @@ class Peek(VerticalScroll, can_focus=True):
         self.lines: tuple[Line, ...] = ()
 
     def show(self, title: str, lines: Sequence[Line]) -> None:
-        """Draw ``lines``; the cursor stays on the row it was on, by position."""
+        """Draw ``lines``, the cursor on the row it was on, by key."""
         self.border_title = title
         if tuple(lines) == self.lines:
             return
+        chosen = self.chosen
+        was = self.cursor
         self.lines = tuple(lines)
-        at = self.cursor
         self.remove_children()
         self.mount_all([LineView(line) for line in lines])
-        self.cursor = None
-        if at is not None:
-            self.call_after_refresh(self._land, at)
-        elif self.has_focus:
-            # Focused before its rows came (the board is read as it opens).
-            self.call_after_refresh(self._land, 0)
+        stops = self.stops
+        found = next((i for i in stops if chosen and self.lines[i].key == chosen), None)
+        if found is None and stops and (was is not None or self.has_focus):
+            # Its row went (or it had none yet): the nearest row, or the first.
+            found = min(stops, key=lambda i: abs(i - (was or 0)))
+        self.set_reactive(Peek.cursor, found)
+        self.call_after_refresh(self._paint)
+
+    @property
+    def chosen(self) -> str | None:
+        """The key of the row the cursor is on."""
+        if self.cursor is None or self.cursor >= len(self.lines):
+            return None
+        return self.lines[self.cursor].key
 
     @property
     def views(self) -> list[LineView]:
@@ -67,13 +82,8 @@ class Peek(VerticalScroll, can_focus=True):
         """The rows the cursor stops on: every one but the headings."""
         return [i for i, line in enumerate(self.lines) if line.selectable]
 
-    def watch_cursor(self, old: int | None, new: int | None) -> None:
-        views = self.views
-        if old is not None and old < len(views):
-            views[old].remove_class("-cursor")
-        if new is not None and new < len(views):
-            views[new].add_class("-cursor")
-            self.scroll_to_widget(views[new], animate=False)
+    def watch_cursor(self) -> None:
+        self._paint()
 
     def on_focus(self) -> None:
         if self.cursor is None:
@@ -102,7 +112,9 @@ class Peek(VerticalScroll, can_focus=True):
     def action_close(self) -> None:
         self.post_message(intents.ClosePeek())
 
-    def _land(self, at: int) -> None:
-        stops = self.stops
-        if stops:
-            self.cursor = min(stops, key=lambda i: abs(i - at))
+    def _paint(self) -> None:
+        """Mark the cursor's row, on whichever rows are mounted."""
+        for i, view in enumerate(self.views):
+            view.set_class(i == self.cursor, "-cursor")
+            if i == self.cursor:
+                self.scroll_to_widget(view, animate=False)

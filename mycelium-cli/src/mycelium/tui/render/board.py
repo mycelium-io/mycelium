@@ -44,6 +44,7 @@ STANDING = {
     PartState.WAITING: "Waiting",
     PartState.WORKING: "Working",
     PartState.OPEN: "Not started",
+    PartState.UNKNOWN: "Unknown",
 }
 #: Why something waits on you, as a word (``WAITING_STANDING``).
 WAITING_STANDING = {
@@ -51,6 +52,7 @@ WAITING_STANDING = {
     WaitingKind.ASK: "Asks you",
     WaitingKind.TURN: "Your turn",
     WaitingKind.TASK: "Yours",
+    WaitingKind.UNKNOWN: "For you",
 }
 #: A part's mark in an epic's path, as the CLI's ``board`` draws it.
 MARKS = {
@@ -59,6 +61,7 @@ MARKS = {
     PartState.WAITING: "○",
     PartState.WORKING: "●",
     PartState.OPEN: "○",
+    PartState.UNKNOWN: "?",
 }
 
 
@@ -70,6 +73,8 @@ class Line:
     episode: Episode | None = None
     #: Whether the cursor stops on it (a heading doesn't).
     selectable: bool = True
+    #: What it is, so the cursor stays on it when the board is read again.
+    key: str | None = None
 
 
 def lines(
@@ -237,7 +242,7 @@ def _waiting(item: Waiting, p: Palette, you: Handle | None) -> Line:
     tone = p.yellow if item.kind is WaitingKind.APPROVE else p.accent
     who = f"@{item.sender}" if item.sender else None
     drawn = _row(waiting_title(item), who, waiting_line(item, you), waiting_word(item), tone, "", p)
-    return Line(drawn, item.episode)
+    return Line(drawn, item.episode, key=f"waiting:{item.kind}:{item.key or item.text}")
 
 
 def _task(
@@ -248,7 +253,7 @@ def _task(
     tone = p.red if part.state is PartState.BLOCKED else p.yellow if quiet else p.dim
     moved = ago(_moved(part), now)
     drawn = _row(part.title, who_has_it(part, you), human_line(part, titles), word, tone, moved, p)
-    return Line(drawn, part.episode)
+    return Line(drawn, part.episode, key=part.key)
 
 
 def _epic(
@@ -264,9 +269,9 @@ def _epic(
         "",
         p,
     )
-    out = [Line(head, epic.part.episode)]
+    out = [Line(head, epic.part.episode, key=epic.part.key)]
     for step, part in epic.in_order():
-        out.append(Line(_step(step, part, p, you), part.episode))
+        out.append(Line(_step(step, part, p, you), part.episode, key=f"{epic.part.key}>{part.key}"))
     return out
 
 

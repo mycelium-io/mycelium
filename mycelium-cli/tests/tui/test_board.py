@@ -43,8 +43,20 @@ def part(key: str, state: PartState, **more) -> Part:  # noqa: ANN003
 
 
 def test_the_states_and_kinds_are_the_contracts() -> None:
-    assert [s.value for s in PartState] == VOCABULARY["part_states"]
-    assert [k.value for k in WaitingKind] == VOCABULARY["waiting_kinds"]
+    assert [s.value for s in PartState if s is not PartState.UNKNOWN] == VOCABULARY["part_states"]
+    assert [k.value for k in WaitingKind if k is not WaitingKind.UNKNOWN] == (
+        VOCABULARY["waiting_kinds"]
+    )
+
+
+def test_a_state_or_kind_a_newer_hub_adds_shows_plainly() -> None:
+    assert PartState("paused") is PartState.UNKNOWN
+    assert WaitingKind("nudge") is WaitingKind.UNKNOWN
+    odd = part("work/odd", PartState("paused"))
+    # Listed with what's going on, never dropped, and said as unknown.
+    assert sections(Board(tasks=(odd,))).running == (odd,)
+    assert words.STANDING[odd.state] == "Unknown"
+    assert words.waiting_word(Waiting(WaitingKind("nudge"))) == "For you"
 
 
 def test_the_hubs_board_reads_into_values() -> None:

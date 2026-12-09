@@ -79,6 +79,20 @@ def opening_thread(title: str) -> Step:
     return step
 
 
+def opening_board() -> Step:
+    """``ctrl+x b``, then wait for the board's rows, as a person waits to see
+    them before moving through them: the board is read as it opens."""
+
+    async def step(app: MyceliumApp, pilot: Pilot) -> None:
+        from mycelium.tui.shots.camera import until
+
+        await pilot.press("ctrl+x", "b")
+        await until(pilot, lambda: app.state.board is not None and bool(app.window.peek.stops))
+        await pilot.pause()
+
+    return step
+
+
 DRAFT_4 = """@builder two things before the sale:
 - keep the old card form one more week
 - page me if refunds fail twice in an hour
@@ -101,7 +115,7 @@ SCENES: tuple[Scene, ...] = (
     Scene("keys", steps=(keys("question_mark"),)),
     Scene("rooms", steps=(keys("ctrl+r"), keys(*"sc"))),
     Scene("empty-room", room=ROOMS[1]),
-    Scene("board", steps=(keys("ctrl+x", "b"),)),
-    Scene("board-light", dark=False, steps=(keys("ctrl+x", "b"),)),
-    Scene("board-open-row", steps=(keys("ctrl+x", "b"), keys(*["down"] * 5, "enter"))),
+    Scene("board", steps=(opening_board(),)),
+    Scene("board-light", dark=False, steps=(opening_board(),)),
+    Scene("board-open-row", steps=(opening_board(), keys(*["down"] * 5, "enter"))),
 )
