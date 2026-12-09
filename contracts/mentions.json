@@ -32,8 +32,9 @@
     "",
     "The backend (fastapi-backend/app/services/persister.py: parse_mentions,",
     "parse_silent_mentions, parse_interrupt_mentions), the frontend",
-    "(mycelium-frontend/src/lib/mentions.ts) and the CLI's room export",
-    "(mycelium-cli/src/mycelium/room_export.py: mentions) each parse it; all",
+    "(mycelium-frontend/src/lib/mentions.ts) and the CLI",
+    "(mycelium-cli/src/mycelium/mentions.py, read by room export and the TUI)",
+    "each parse it; all",
     "three assert every case below: fastapi-backend/tests/test_mentions_contract.py,",
     "mycelium-frontend/src/lib/mentions.contract.test.ts and",
     "mycelium-cli/tests/test_mentions_contract.py."

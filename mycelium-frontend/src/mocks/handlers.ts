@@ -45,6 +45,7 @@ import { mockKnowledgeWire } from "./knowledge";
 import { mockAgentsRunning, mockRunningControl } from "./agent-usage";
 import { memoryChangedFrame, noticeFrame, publish } from "./live";
 import { mockMessageSearch } from "./message-search";
+import { mockStream } from "./stream";
 import { PATTERN_ROOMS, fromExplorer, patternList, patternRead } from "./patterns";
 import {
   hubSettingsRead,
@@ -73,6 +74,7 @@ import { memorySummaryOf } from "@/lib/memory-preview";
 import { kindOf } from "@/lib/memory-kinds";
 import { withReaction } from "@/lib/room-events";
 import type { SearchHit, SearchResultType } from "@/lib/search";
+import { mockId } from "./ids";
 
 /** One item of a POST /memory batch, as the editor sends it. */
 interface MockMemoryWrite {
@@ -829,6 +831,10 @@ export async function handleMock(req: Request): Promise<Response | null> {
       // of the channel's feed that carries pings and board notices. Oldest
       // first, the last `limit` of what is older than the cursor — the shape
       // the backend's transcript replay serves.
+      // GET /messages/stream — the hub's own per-room SSE, for clients that
+      // follow a room directly rather than through the app's `/api/stream`
+      // (the CLI's `room watch`, the TUI): the same frames, one feed.
+      if (sub[1] === "stream" && method === "GET") return mockStream(roomName);
       // GET /messages/search — the find bar's History.
       if (sub[1] === "search" && method === "GET") {
         return json(mockMessageSearch(fx, searchParams.get("q") ?? "", Number(searchParams.get("limit") ?? "20")));
@@ -850,7 +856,7 @@ export async function handleMock(req: Request): Promise<Response | null> {
         if (!emoji || /[\x20-\x7e]/.test(emoji)) return json({ detail: `'${emoji}' isn't an emoji` }, 422);
         message.reactions = withReaction(message.reactions ?? [], emoji, who, on);
         publish(roomName, {
-          id: `r-${Date.now()}`,
+          id: mockId(`r-${Date.now()}`),
           sender_handle: who,
           message_type: "broadcast",
           content: on && who !== message.sender_handle ? `@~${message.sender_handle} ${emoji}` : emoji,
@@ -926,7 +932,7 @@ export async function handleMock(req: Request): Promise<Response | null> {
         // appends what arrives live, and a thread refetches when its episode moves.
         const body = await readJson(req);
         const msg: MockMessage = {
-          id: `sent-${fx.messages.length + 1}`,
+          id: mockId(`sent-${fx.messages.length + 1}`),
           sender_handle: String(body.sender_handle ?? "operator"),
           message_type: String(body.message_type ?? "broadcast"),
           content: String(body.content ?? ""),
@@ -992,7 +998,7 @@ export async function handleMock(req: Request): Promise<Response | null> {
           ...(kind === "question" && text("suggest") ? { suggest: text("suggest") } : {}),
         };
         const msg: MockMessage = {
-          id: `ask-${id}`,
+          id: mockId(`ask-${id}`),
           sender_handle: handle,
           recipient_handle: to,
           message_type: "broadcast",
@@ -1061,7 +1067,7 @@ export async function handleMock(req: Request): Promise<Response | null> {
         };
         ask.answer = answer;
         const reply: MockMessage = {
-          id: `answer-${askId}`,
+          id: mockId(`answer-${askId}`),
           sender_handle: by,
           recipient_handle: asked.sender_handle,
           message_type: "broadcast",

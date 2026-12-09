@@ -192,16 +192,47 @@ def send(
     return answered(send_api.sync_detailed(room_name=room, client=client, body=body), MessageRead)
 
 
-def history(client: Client, room: str, limit: int = 50) -> MessageListResponse:
-    """The room's newest messages, every thread's included."""
+def history(
+    client: Client,
+    room: str,
+    limit: int = 50,
+    *,
+    episode: str | None = None,
+    before: datetime | None = None,
+) -> MessageListResponse:
+    """The room's newest messages, every thread's included; with ``episode``,
+    one thread's. ``before`` reads back from that time."""
     from mycelium_backend_client.api.messages import (
         list_messages_api_rooms_room_name_messages_get as messages_api,
     )
     from mycelium_backend_client.models import MessageListResponse
+    from mycelium_backend_client.types import UNSET
 
-    return answered(
-        messages_api.sync_detailed(room, client=client, limit=limit), MessageListResponse
+    resp = messages_api.sync_detailed(
+        room,
+        client=client,
+        limit=limit,
+        episode=episode if episode is not None else UNSET,
+        before=before if before is not None else UNSET,
     )
+    return answered(resp, MessageListResponse)
+
+
+def wire(
+    client: Client, room: str, limit: int = 200, *, before: datetime | None = None
+) -> list[dict[str, Any]]:
+    """The room's wire, replayed from its transcript, oldest first: what was
+    said and every frame the room raised about it (pings, board notices,
+    coordination). Each frame as the hub sent it."""
+    from mycelium_backend_client.api.messages import (
+        list_wire_api_rooms_room_name_messages_wire_get as wire_api,
+    )
+    from mycelium_backend_client.types import UNSET
+
+    resp = wire_api.sync_detailed(
+        room, client=client, limit=limit, before=before if before is not None else UNSET
+    )
+    return [item.to_dict() for item in answered(resp, list)]
 
 
 def stream(http: Any, room: str) -> Iterator[dict[str, Any] | None]:

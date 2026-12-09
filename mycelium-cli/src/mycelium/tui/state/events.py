@@ -1,0 +1,133 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Mycelium Contributors
+
+"""What can happen to a room, as the reducer (:mod:`.room`) takes it.
+
+The history read, the live stream and the person's own writes all arrive as
+these, so there is one path into the state and one place that orders and
+dedupes.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from mycelium.tui.state.model import (
+    Activity,
+    Entry,
+    Episode,
+    Handle,
+    Member,
+    MessageId,
+    MessageThread,
+    RoomName,
+    RoomSettings,
+    Said,
+    ThreadName,
+)
+
+
+@dataclass(frozen=True)
+class Loaded:
+    """A room read from the hub: its channel's newest page and what names it."""
+
+    room: RoomName
+    entries: tuple[Entry, ...]
+    members: tuple[Member, ...]
+    names: tuple[ThreadName, ...]
+    message_threads: tuple[MessageThread, ...]
+    settings: RoomSettings
+    #: How many things wait on the person (``GET /waiting``), when known.
+    waiting: int | None = None
+
+
+@dataclass(frozen=True)
+class LoadFailed:
+    room: RoomName
+    reason: str
+
+
+@dataclass(frozen=True)
+class ThreadLoaded:
+    """One thread's messages, read when it's opened."""
+
+    episode: Episode
+    said: tuple[Said, ...]
+
+
+@dataclass(frozen=True)
+class Arrived:
+    """A frame off the live stream, or the person's own message coming back."""
+
+    entry: Entry
+
+
+@dataclass(frozen=True)
+class Reacted:
+    """Someone put an emoji on a message, or took it off. Live, a reaction is a
+    frame of its own; on a read the hub has already folded it in."""
+
+    #: The message, by the id the history read gives it.
+    message: MessageId | None
+    #: The message, by the id the wire gives it.
+    wire_id: str | None
+    emoji: str
+    by: Handle
+    on: bool
+
+
+@dataclass(frozen=True)
+class Amended:
+    """Someone edited their own message."""
+
+    #: The message edited, by either of its ids.
+    target: str
+    by: Handle
+    text: str
+
+
+@dataclass(frozen=True)
+class Working:
+    activity: Activity
+
+
+@dataclass(frozen=True)
+class Done:
+    handle: Handle
+
+
+@dataclass(frozen=True)
+class FeedChanged:
+    """The live stream connected, or dropped and is dialing again."""
+
+    up: bool
+
+
+@dataclass(frozen=True)
+class Problem:
+    """Something went wrong that the room's state doesn't otherwise show (a
+    thread that couldn't be read)."""
+
+    reason: str
+
+
+@dataclass(frozen=True)
+class SendFailed:
+    reason: str
+    #: What was written, so the composer can have it back.
+    draft: str
+
+
+Event = (
+    Loaded
+    | LoadFailed
+    | ThreadLoaded
+    | Arrived
+    | Reacted
+    | Amended
+    | Working
+    | Done
+    | FeedChanged
+    | Problem
+    | SendFailed
+)

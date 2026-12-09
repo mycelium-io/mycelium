@@ -2010,6 +2010,14 @@ window.MYCELIUM_SEARCH_INDEX = [
     "p": "Reference"
   },
   {
+    "u": "reference.html#cli-room",
+    "t": "mycelium tui [--room <room>] [--as <handle>] [--light]",
+    "s": "CLI Reference",
+    "x": "Open a room's chat full screen in the terminal: threads, markdown and a composer.",
+    "k": "cmd",
+    "p": "Reference"
+  },
+  {
     "u": "reference.html#cli-board",
     "t": "board",
     "s": "CLI Reference",

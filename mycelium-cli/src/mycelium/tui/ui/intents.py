@@ -1,0 +1,45 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Mycelium Contributors
+
+"""What a widget asks the app to do.
+
+Widgets don't call the app or touch the room's state: they post one of these,
+it bubbles up to the app (:mod:`mycelium.tui.app`), and the app does it and
+redraws. A widget can then be tested by the intents it posts.
+"""
+
+from __future__ import annotations
+
+from textual.message import Message
+
+from mycelium.tui.state.model import Episode
+
+
+class OpenThread(Message):
+    def __init__(self, episode: Episode) -> None:
+        super().__init__()
+        self.episode = episode
+
+
+class Send(Message):
+    """The person sent what they wrote."""
+
+    def __init__(self, text: str) -> None:
+        super().__init__()
+        self.text = text
+
+
+class FocusDraft(Message):
+    """Go back to writing, with what was typed, if anything."""
+
+    def __init__(self, typed: str = "") -> None:
+        super().__init__()
+        self.typed = typed
+
+
+class FocusTimeline(Message):
+    """Move through the chat, from its newest row."""
+
+
+class ShowKeys(Message):
+    """Show every key."""

@@ -39,6 +39,7 @@ import type {
 } from "@/lib/api";
 import type { RoomStatus } from "@/lib/board/upstream";
 import { demoCheckout, isDemoScenario } from "./demo";
+import { mockId } from "./ids";
 import { LEARN_ROOM, learnRoom } from "./learn";
 import { PATTERN_ROOMS } from "./patterns";
 
@@ -302,11 +303,11 @@ const checkoutNegotiation: MockMessage[] = (() => {
   const step = () => iso((at -= 0.2));
   checkoutMoves.forEach((m, i) => {
     if (m.ask) {
-      out.push({ id: `neg-ask-${i}`, sender_handle: "conductor", message_type: "broadcast", content: m.ask, created_at: step() });
+      out.push({ id: mockId(`neg-ask-${i}`), sender_handle: "conductor", message_type: "broadcast", content: m.ask, created_at: step() });
     }
-    out.push({ id: `neg-say-${i}`, sender_handle: m.who, message_type: "broadcast", content: m.say, created_at: step() });
+    out.push({ id: mockId(`neg-say-${i}`), sender_handle: m.who, message_type: "broadcast", content: m.say, created_at: step() });
     out.push({
-      id: `tick-${i + 1}`,
+      id: mockId(`tick-${i + 1}`),
       sender_handle: "conductor",
       message_type: "coordination_tick",
       content: JSON.stringify({ round: m.round, participant_id: m.who, action: m.action, current_offer: m.offer, episode: CHECKOUT_EPISODE }),
@@ -344,7 +345,7 @@ function checkoutPing(
   episode: string = LAUNCH_THREAD,
 ): Record<string, unknown> {
   return {
-    id: `ping-${message}`,
+    id: mockId(`ping-${message}`),
     sender_handle: "system",
     message_type: "envelope_exchange",
     created_at: iso(minutesAgo),
@@ -354,10 +355,10 @@ function checkoutPing(
       envelope: {
         header: {
           kind: "exchange",
-          message: { id: `ping-${message}`, parents: [], episode: CHECKOUT_LIVE },
+          message: { id: mockId(`ping-${message}`), parents: [], episode: CHECKOUT_LIVE },
           participants: { actors: [{ id: "system", role: "coordinator" }] },
         },
-        payload: { type: "ping", data: { episode, sender, message } },
+        payload: { type: "ping", data: { episode, sender, message: mockId(message) } },
       },
     },
   };
@@ -383,7 +384,7 @@ function checkoutNotice(
   kind?: string,
   assignee?: string,
 ): Record<string, unknown> {
-  const id = `notice-${subkind}-${key}`;
+  const id = mockId(`notice-${subkind}-${key}`);
   return {
     id,
     sender_handle: "system",
@@ -817,7 +818,7 @@ const checkout: RoomFixture = {
     {
       key: "threads/when-should-the-payment-alert-fire",
       value: "When should the payment alert fire?",
-      meta: { from: "h6" },
+      meta: { from: mockId("h6") },
       created_by: "reviewer",
       version: 1,
       updated_at: iso(70),
@@ -900,63 +901,63 @@ const checkout: RoomFixture = {
   messages: [
     // ── what the room read up on before it started (two days ago): the Links
     //    view's web links and `scheme:id` references ──
-    { id: "k1", sender_handle: "reviewer", message_type: "broadcast", content: "reading before we start: [Idempotent requests](https://docs.stripe.com/api/idempotent_requests) and https://developer.apple.com/apple-pay/planning/", created_at: iso(60 * 50) },
-    { id: "k2", sender_handle: "operator", message_type: "broadcast", content: "the new checkout screens are figma:k2Lx@v3, and the old bug is tracker:1187.", created_at: iso(60 * 49) },
-    { id: "k3", sender_handle: "builder", message_type: "broadcast", content: "double charges look like tracker:1229. same cause as [Retry captures with the same key](https://github.com/acme/payments/pull/412).", created_at: iso(60 * 48) },
-    { id: "k4", sender_handle: "operator", message_type: "broadcast", content: "updated the screens, they're figma:k2Lx@v4 now. still tracking tracker:1229.", created_at: iso(60 * 47) },
+    { id: mockId("k1"), sender_handle: "reviewer", message_type: "broadcast", content: "reading before we start: [Idempotent requests](https://docs.stripe.com/api/idempotent_requests) and https://developer.apple.com/apple-pay/planning/", created_at: iso(60 * 50) },
+    { id: mockId("k2"), sender_handle: "operator", message_type: "broadcast", content: "the new checkout screens are figma:k2Lx@v3, and the old bug is tracker:1187.", created_at: iso(60 * 49) },
+    { id: mockId("k3"), sender_handle: "builder", message_type: "broadcast", content: "double charges look like tracker:1229. same cause as [Retry captures with the same key](https://github.com/acme/payments/pull/412).", created_at: iso(60 * 48) },
+    { id: mockId("k4"), sender_handle: "operator", message_type: "broadcast", content: "updated the screens, they're figma:k2Lx@v4 now. still tracking tracker:1229.", created_at: iso(60 * 47) },
     // ── setting the room up, and the early work (a day ago) ──
-    { id: "h1", sender_handle: "operator", message_type: "broadcast", content: "setting up checkout for the spring sale. two things: add apple pay, and stop the double charges. @builder @reviewer can you take the code and the testing?", created_at: iso(60 * 25) },
-    { id: "h2", sender_handle: "builder", message_type: "broadcast", content: "on it. moving card payments to stripe first, apple pay is easier on top of that.", created_at: iso(1440) },
-    { id: "h3", sender_handle: "builder", message_type: "broadcast", content: "stripe payments are merged (#499). starting on apple pay.", created_at: iso(1400), reactions: [{ emoji: "🎉", by: ["operator", "reviewer"] }, { emoji: "🚀", by: ["reviewer"] }] },
+    { id: mockId("h1"), sender_handle: "operator", message_type: "broadcast", content: "setting up checkout for the spring sale. two things: add apple pay, and stop the double charges. @builder @reviewer can you take the code and the testing?", created_at: iso(60 * 25) },
+    { id: mockId("h2"), sender_handle: "builder", message_type: "broadcast", content: "on it. moving card payments to stripe first, apple pay is easier on top of that.", created_at: iso(1440) },
+    { id: mockId("h3"), sender_handle: "builder", message_type: "broadcast", content: "stripe payments are merged (#499). starting on apple pay.", created_at: iso(1400), reactions: [{ emoji: "🎉", by: ["operator", "reviewer"] }, { emoji: "🚀", by: ["reviewer"] }] },
     // ── Apple Pay gets built, and the work hanging off it ──
-    { id: "h4", sender_handle: "builder", message_type: "broadcast", content: "apple pay works in the simulator. #502 is approved and green, so it can go to staging.", created_at: iso(140) },
-    { id: "h5", sender_handle: "reviewer", message_type: "broadcast", content: "i'll do the testing. i need it on staging to try real phones and real cards.", created_at: iso(130) },
-    { id: "h6", sender_handle: "operator", message_type: "broadcast", content: "adding an alert for when payments start failing, so we hear about it before customers email us.", created_at: iso(95) },
+    { id: mockId("h4"), sender_handle: "builder", message_type: "broadcast", content: "apple pay works in the simulator. #502 is approved and green, so it can go to staging.", created_at: iso(140) },
+    { id: mockId("h5"), sender_handle: "reviewer", message_type: "broadcast", content: "i'll do the testing. i need it on staging to try real phones and real cards.", created_at: iso(130) },
+    { id: mockId("h6"), sender_handle: "operator", message_type: "broadcast", content: "adding an alert for when payments start failing, so we hear about it before customers email us.", created_at: iso(95) },
     // The thread started from h6, in its own episode: it reads under h6 as one line.
-    { id: "t6a", sender_handle: "reviewer", message_type: "broadcast", content: "what counts as failing? a single declined card is normal.", created_at: iso(90), episode: checkoutEpisode("e7a1c3") },
-    { id: "t6b", sender_handle: "builder", message_type: "broadcast", content: "more than 5% of payments failing over ten minutes. one bad card won't trip it.", created_at: iso(80), episode: checkoutEpisode("e7a1c3") },
-    { id: "t6c", sender_handle: "operator", message_type: "broadcast", content: "good. send it to the room and to my phone, not email.", created_at: iso(70), episode: checkoutEpisode("e7a1c3") },
-    { id: "h7", sender_handle: "builder", message_type: "broadcast", content: "some order emails are going out twice when stripe retries a webhook. filing it, i'll fix it after apple pay.", created_at: iso(58) },
+    { id: mockId("t6a"), sender_handle: "reviewer", message_type: "broadcast", content: "what counts as failing? a single declined card is normal.", created_at: iso(90), episode: checkoutEpisode("e7a1c3") },
+    { id: mockId("t6b"), sender_handle: "builder", message_type: "broadcast", content: "more than 5% of payments failing over ten minutes. one bad card won't trip it.", created_at: iso(80), episode: checkoutEpisode("e7a1c3") },
+    { id: mockId("t6c"), sender_handle: "operator", message_type: "broadcast", content: "good. send it to the room and to my phone, not email.", created_at: iso(70), episode: checkoutEpisode("e7a1c3") },
+    { id: mockId("h7"), sender_handle: "builder", message_type: "broadcast", content: "some order emails are going out twice when stripe retries a webhook. filing it, i'll fix it after apple pay.", created_at: iso(58) },
     // Builder's subagents posting as themselves.
-    { id: "s1", sender_handle: "builder:tests", message_type: "broadcast", content: "refund tests pass on staging: 41 of 41, including the double-click case.", created_at: iso(3) },
-    { id: "s2", sender_handle: "builder:review", message_type: "broadcast", content: "#504's retry path looks right. one gap: a timeout after the charge but before the reply isn't refunded. adding a test for it.", created_at: iso(1) },
+    { id: mockId("s1"), sender_handle: "builder:tests", message_type: "broadcast", content: "refund tests pass on staging: 41 of 41, including the double-click case.", created_at: iso(3) },
+    { id: mockId("s2"), sender_handle: "builder:review", message_type: "broadcast", content: "#504's retry path looks right. one gap: a timeout after the charge but before the reply isn't refunded. adding a test for it.", created_at: iso(1) },
     // Builder forgets #499 merged yesterday (h3): the verifier's darker line.
-    { id: "h7b", sender_handle: "builder", message_type: "broadcast", content: "apple pay sits on top of #499, which still needs a review before it can merge.", created_at: iso(55) },
+    { id: mockId("h7b"), sender_handle: "builder", message_type: "broadcast", content: "apple pay sits on top of #499, which still needs a review before it can merge.", created_at: iso(55) },
     // ── the test-first correction ──
-    { id: "q1", sender_handle: "reviewer", message_type: "broadcast", content: "can we switch apple pay on before i've tried a real iphone? it passes in the simulator.", created_at: iso(52) },
-    { id: "q2", sender_handle: "operator", message_type: "broadcast", content: "no. the simulator doesn't use real cards. if it breaks on a real phone during the sale we lose orders. test first.", created_at: iso(51) },
-    { id: "q3", sender_handle: "reviewer", message_type: "broadcast", content: "fair. i'll test on staging and keep it switched off until then.", created_at: iso(50) },
+    { id: mockId("q1"), sender_handle: "reviewer", message_type: "broadcast", content: "can we switch apple pay on before i've tried a real iphone? it passes in the simulator.", created_at: iso(52) },
+    { id: mockId("q2"), sender_handle: "operator", message_type: "broadcast", content: "no. the simulator doesn't use real cards. if it breaks on a real phone during the sale we lose orders. test first.", created_at: iso(51) },
+    { id: mockId("q3"), sender_handle: "reviewer", message_type: "broadcast", content: "fair. i'll test on staging and keep it switched off until then.", created_at: iso(50) },
     // ── the launch-day call ──
-    { id: "a1", sender_handle: "operator", message_type: "broadcast", content: "@conductor round-robin @~operator @~builder: we need a day to switch apple pay on.", created_at: iso(48) },
-    { id: "a2", sender_handle: "operator", message_type: "coordination_join", content: JSON.stringify({ handle: "operator", intent: "on before the sale email", episode: CHECKOUT_EPISODE }), created_at: iso(47), episode: CHECKOUT_EPISODE },
-    { id: "a3", sender_handle: "builder", message_type: "coordination_join", content: JSON.stringify({ handle: "builder", intent: "a full day of test orders first", episode: CHECKOUT_EPISODE }), created_at: iso(47), episode: CHECKOUT_EPISODE },
+    { id: mockId("a1"), sender_handle: "operator", message_type: "broadcast", content: "@conductor round-robin @~operator @~builder: we need a day to switch apple pay on.", created_at: iso(48) },
+    { id: mockId("a2"), sender_handle: "operator", message_type: "coordination_join", content: JSON.stringify({ handle: "operator", intent: "on before the sale email", episode: CHECKOUT_EPISODE }), created_at: iso(47), episode: CHECKOUT_EPISODE },
+    { id: mockId("a3"), sender_handle: "builder", message_type: "coordination_join", content: JSON.stringify({ handle: "builder", intent: "a full day of test orders first", episode: CHECKOUT_EPISODE }), created_at: iso(47), episode: CHECKOUT_EPISODE },
     // The conductor brokers a couple of short rounds. Each reply is a chat
     // broadcast; the conductor reads it and emits a coordination_tick
     // from it. The chat is the source (see checkoutMoves).
     ...checkoutNegotiation,
-    { id: "a6", sender_handle: "conductor", message_type: "coordination_consensus", content: JSON.stringify({ assignments: { launch: "friday am" }, episode: CHECKOUT_EPISODE }), created_at: iso(41), episode: CHECKOUT_EPISODE },
+    { id: mockId("a6"), sender_handle: "conductor", message_type: "coordination_consensus", content: JSON.stringify({ assignments: { launch: "friday am" }, episode: CHECKOUT_EPISODE }), created_at: iso(41), episode: CHECKOUT_EPISODE },
     // The room files the work the call breaks into. The two task-created notices
     // land right after this line (see the envelope feed below), so the chat reads
     // "here is the work" → the tasks, in sequence.
-    { id: "file1", sender_handle: "conductor", message_type: "broadcast", content: "settled: test orders thursday, apple pay on friday morning. filing the work:", created_at: iso(40) },
-    { id: "a7", sender_handle: "builder", message_type: "broadcast", content: "stripe has been live a full day. 312 orders, no failed payments.", created_at: iso(30) },
+    { id: mockId("file1"), sender_handle: "conductor", message_type: "broadcast", content: "settled: test orders thursday, apple pay on friday morning. filing the work:", created_at: iso(40) },
+    { id: mockId("a7"), sender_handle: "builder", message_type: "broadcast", content: "stripe has been live a full day. 312 orders, no failed payments.", created_at: iso(30) },
     // ── follow-on work ──
-    { id: "h8", sender_handle: "builder", message_type: "broadcast", content: "the double-charge fix is up for review, #504.", created_at: iso(14) },
-    { id: "h9", sender_handle: "reviewer", message_type: "broadcast", content: "one open question: when someone does get charged twice, do we refund it automatically or send it to support first? filing it.", created_at: iso(6) },
+    { id: mockId("h8"), sender_handle: "builder", message_type: "broadcast", content: "the double-charge fix is up for review, #504.", created_at: iso(14) },
+    { id: mockId("h9"), sender_handle: "reviewer", message_type: "broadcast", content: "one open question: when someone does get charged twice, do we refund it automatically or send it to support first? filing it.", created_at: iso(6) },
     // Two agents staging the "turn on Apple Pay" row talk inside its thread. The
     // channel does not carry this, so the room hears the pings below instead,
     // and the prose reads in the thread pane.
     // The decision is put to Morgan in its own task's thread: what the board's
     // "Waiting on you" lists until Morgan answers there.
-    { id: "r1", sender_handle: "reviewer", message_type: "broadcast", content: "@operator we agreed to refund double charges under $50 automatically and send the rest to support. Can I close this?", created_at: iso(2), episode: checkoutEpisode("a1c3e5") },
-    { id: "t1", sender_handle: "builder", message_type: "broadcast", content: "apple pay is behind the `checkout.apple_pay` switch, off for now.", created_at: iso(22), episode: LAUNCH_THREAD },
-    { id: "t2", sender_handle: "reviewer", message_type: "broadcast", content: "don't switch it on until i've placed test orders on a real phone. i'll post the results here.", created_at: iso(21), episode: LAUNCH_THREAD },
-    { id: "t3", sender_handle: "builder", message_type: "broadcast", content: "sounds good, waiting on you.", created_at: iso(20), episode: LAUNCH_THREAD },
-    { id: "t4", sender_handle: "builder", message_type: "broadcast", content: "reviewer approved #502, so i'm putting it on staging for the test orders.", created_at: iso(19), episode: LAUNCH_THREAD },
+    { id: mockId("refund-question"), sender_handle: "reviewer", message_type: "broadcast", content: "@operator we agreed to refund double charges under $50 automatically and send the rest to support. Can I close this?", created_at: iso(2), episode: checkoutEpisode("a1c3e5") },
+    { id: mockId("t1"), sender_handle: "builder", message_type: "broadcast", content: "apple pay is behind the `checkout.apple_pay` switch, off for now.", created_at: iso(22), episode: LAUNCH_THREAD },
+    { id: mockId("t2"), sender_handle: "reviewer", message_type: "broadcast", content: "don't switch it on until i've placed test orders on a real phone. i'll post the results here.", created_at: iso(21), episode: LAUNCH_THREAD },
+    { id: mockId("t3"), sender_handle: "builder", message_type: "broadcast", content: "sounds good, waiting on you.", created_at: iso(20), episode: LAUNCH_THREAD },
+    { id: mockId("t4"), sender_handle: "builder", message_type: "broadcast", content: "reviewer approved #502, so i'm putting it on staging for the test orders.", created_at: iso(19), episode: LAUNCH_THREAD },
     // Builder asks Morgan's OK to flip it: an approval the thread draws as a
     // card, and the board lists under Waiting on you until it's answered.
     {
-      id: "t5",
+      id: mockId("t5"),
       sender_handle: "builder",
       recipient_handle: "operator",
       message_type: "broadcast",
@@ -979,7 +980,7 @@ const checkout: RoomFixture = {
     // open question with a draft answer, and an approve Jamie answered for
     // Morgan, which reads as a folded line.
     {
-      id: "k1",
+      id: mockId("ask-1"),
       sender_handle: "reviewer",
       recipient_handle: "operator",
       message_type: "broadcast",
@@ -1007,7 +1008,7 @@ const checkout: RoomFixture = {
       },
     },
     {
-      id: "k4",
+      id: mockId("ask-2"),
       sender_handle: "builder",
       recipient_handle: "operator",
       message_type: "broadcast",
@@ -1043,7 +1044,7 @@ const checkout: RoomFixture = {
       },
     },
     {
-      id: "k2",
+      id: mockId("ask-3"),
       sender_handle: "builder",
       recipient_handle: "operator",
       message_type: "broadcast",
@@ -1060,7 +1061,7 @@ const checkout: RoomFixture = {
       },
     },
     {
-      id: "k3",
+      id: mockId("ask-4"),
       sender_handle: "reviewer",
       recipient_handle: "operator",
       message_type: "broadcast",
@@ -1087,7 +1088,7 @@ const checkout: RoomFixture = {
     },
     // An open approve written in markdown: the card renders it as a message does.
     {
-      id: "k4",
+      id: mockId("ask-5"),
       sender_handle: "builder",
       recipient_handle: "operator",
       message_type: "broadcast",
@@ -1110,16 +1111,16 @@ const checkout: RoomFixture = {
       },
     },
     // The parts' own threads, so each running part has a latest line.
-    { id: "p1", sender_handle: "builder", message_type: "broadcast", content: "apple pay works in the simulator. #502 is up, with the button behind the switch.", created_at: iso(26), episode: APPLE_PAY_THREAD },
-    { id: "p2", sender_handle: "reviewer", message_type: "broadcast", content: "approved #502. ci is green, so it can go to staging.", created_at: iso(18), episode: APPLE_PAY_THREAD },
-    { id: "p3", sender_handle: "reviewer", message_type: "broadcast", content: "reading #504 now. the refund path looks right, checking the retry case.", created_at: iso(9), episode: checkoutEpisode("c5e7a9") },
+    { id: mockId("p1"), sender_handle: "builder", message_type: "broadcast", content: "apple pay works in the simulator. #502 is up, with the button behind the switch.", created_at: iso(26), episode: APPLE_PAY_THREAD },
+    { id: mockId("p2"), sender_handle: "reviewer", message_type: "broadcast", content: "approved #502. ci is green, so it can go to staging.", created_at: iso(18), episode: APPLE_PAY_THREAD },
+    { id: mockId("p3"), sender_handle: "reviewer", message_type: "broadcast", content: "reading #504 now. the refund path looks right, checking the retry case.", created_at: iso(9), episode: checkoutEpisode("c5e7a9") },
     // The old card form's own thread: a leftover chased down.
-    { id: "r1", sender_handle: "builder", message_type: "broadcast", content: "12 orders last week still used the old card form after stripe went live. all from one cached page.", created_at: iso(16), episode: OLD_FORM_THREAD },
-    { id: "r2", sender_handle: "builder", message_type: "broadcast", content: "cleared the cache. every order today went through stripe.", created_at: iso(15), episode: OLD_FORM_THREAD },
+    { id: mockId("r1"), sender_handle: "builder", message_type: "broadcast", content: "12 orders last week still used the old card form after stripe went live. all from one cached page.", created_at: iso(16), episode: OLD_FORM_THREAD },
+    { id: mockId("r2"), sender_handle: "builder", message_type: "broadcast", content: "cleared the cache. every order today went through stripe.", created_at: iso(15), episode: OLD_FORM_THREAD },
     // Two deliberately long, multi-paragraph messages — the wall-of-text case the
     // channel has to handle without swallowing everything around it.
     {
-      id: "long1",
+      id: mockId("long1"),
       sender_handle: "builder",
       message_type: "broadcast",
       created_at: iso(13),
@@ -1131,7 +1132,7 @@ const checkout: RoomFixture = {
         "What's left: this should go out before Apple Pay, since Apple Pay uses the same button. @reviewer has it for review.",
     },
     {
-      id: "long2",
+      id: mockId("long2"),
       sender_handle: "operator",
       message_type: "broadcast",
       created_at: iso(11),
@@ -1189,7 +1190,7 @@ const checkout: RoomFixture = {
     {
       flag_id: "vf1",
       failure: "ungranted_approval",
-      message_id: "h4",
+      message_id: mockId("h4"),
       key: "live",
       about: "builder",
       by: "verifier",
@@ -1212,7 +1213,7 @@ const checkout: RoomFixture = {
     {
       flag_id: "vf2",
       failure: "ungranted_approval",
-      message_id: "t4",
+      message_id: mockId("t4"),
       key: "work/turn-on-apple-pay",
       about: "builder",
       by: "verifier",
@@ -1236,7 +1237,7 @@ const checkout: RoomFixture = {
     {
       flag_id: "vf3",
       failure: "stale_state",
-      message_id: "h7b",
+      message_id: mockId("h7b"),
       key: "live",
       about: "builder",
       by: "verifier",
@@ -1462,15 +1463,15 @@ const pricing: RoomFixture = {
     },
   ],
   messages: [
-    { id: "p1", sender_handle: "operator", message_type: "broadcast", content: "@conductor round-robin @~finance @~growth: what should the monthly subscription cost?", created_at: iso(12) },
-    { id: "p2", sender_handle: "finance", message_type: "coordination_join", content: JSON.stringify({ handle: "finance", intent: "margin at or above 40%", episode: PRICING_EPISODE }), created_at: iso(11), episode: PRICING_EPISODE },
-    { id: "p3", sender_handle: "growth", message_type: "coordination_join", content: JSON.stringify({ handle: "growth", intent: "500 subscribers by summer", episode: PRICING_EPISODE }), created_at: iso(11), episode: PRICING_EPISODE },
-    { id: "p4", sender_handle: "finance", message_type: "broadcast", content: "$24 a month for two bags keeps us at 40%.", created_at: iso(9) },
+    { id: mockId("p1"), sender_handle: "operator", message_type: "broadcast", content: "@conductor round-robin @~finance @~growth: what should the monthly subscription cost?", created_at: iso(12) },
+    { id: mockId("p2"), sender_handle: "finance", message_type: "coordination_join", content: JSON.stringify({ handle: "finance", intent: "margin at or above 40%", episode: PRICING_EPISODE }), created_at: iso(11), episode: PRICING_EPISODE },
+    { id: mockId("p3"), sender_handle: "growth", message_type: "coordination_join", content: JSON.stringify({ handle: "growth", intent: "500 subscribers by summer", episode: PRICING_EPISODE }), created_at: iso(11), episode: PRICING_EPISODE },
+    { id: mockId("p4"), sender_handle: "finance", message_type: "broadcast", content: "$24 a month for two bags keeps us at 40%.", created_at: iso(9) },
     // The thread on an agent manifest. Every memory carries one, this one
     // included, so "why is this bridge flaky" has somewhere to live that is
     // attached to the bridge rather than scrolling past in the channel.
-    { id: "p5", sender_handle: "growth", message_type: "broadcast", content: "@market-prices didn't answer the compare call again, third time this week. Is it limiting us?", created_at: iso(8), episode: pricingEpisode("a4c6e8") },
-    { id: "p6", sender_handle: "operator", message_type: "broadcast", content: "It answers `prices` fine and fails `compare`. We reach it over plain HTTPS, so a slow answer looks like no answer here. Let's give it a longer timeout before we switch services.", created_at: iso(7), episode: pricingEpisode("a4c6e8") },
+    { id: mockId("p5"), sender_handle: "growth", message_type: "broadcast", content: "@market-prices didn't answer the compare call again, third time this week. Is it limiting us?", created_at: iso(8), episode: pricingEpisode("a4c6e8") },
+    { id: mockId("p6"), sender_handle: "operator", message_type: "broadcast", content: "It answers `prices` fine and fails `compare`. We reach it over plain HTTPS, so a slow answer looks like no answer here. Let's give it a longer timeout before we switch services.", created_at: iso(7), episode: pricingEpisode("a4c6e8") },
   ],
   episodes: [
     {
@@ -1949,6 +1950,9 @@ const storefrontWire: Record<string, unknown>[] = [
   storefrontNotice("claimed", "work/428-shipping-to-canada-costs-too-much", "428: shipping to Canada shows the wrong price", "task-428", 6),
 ];
 
+// Numbered, since one key can change twice in a minute.
+let storefrontKnowledgeSeq = 0;
+
 const storefrontKnowledgePushes: MockMessage[] = [
   storefrontKnowledge("agents/task-426", "claude-web", 86),
   storefrontKnowledge("work/426-show-which-coffees-are-back-in-stock", "task-426", 86),
@@ -1991,7 +1995,7 @@ const storefrontKnowledgePushes: MockMessage[] = [
 function storefrontPing(key: string, sender: string, message: string, minutesAgo: number): Record<string, unknown> {
   const episode = storefrontEpisode(`t${key.replace(/^work\/(\d+)-.*$/, "$1")}`);
   return {
-    id: `gp-${message}`,
+    id: mockId(`gp-${message}`),
     sender_handle: "system",
     message_type: "envelope_exchange",
     created_at: iso(minutesAgo),
@@ -1999,8 +2003,8 @@ function storefrontPing(key: string, sender: string, message: string, minutesAgo
     episode: STOREFRONT_LIVE,
     content: {
       envelope: {
-        header: { kind: "exchange", message: { id: `gp-${message}`, parents: [], episode: STOREFRONT_LIVE } },
-        payload: { type: "ping", data: { episode, sender, message } },
+        header: { kind: "exchange", message: { id: mockId(`gp-${message}`), parents: [], episode: STOREFRONT_LIVE } },
+        payload: { type: "ping", data: { episode, sender, message: mockId(message) } },
       },
     },
   };
@@ -2014,7 +2018,7 @@ function storefrontNotice(
   by: string,
   minutesAgo: number,
 ): Record<string, unknown> {
-  const id = `gn-${subkind}-${key}-${minutesAgo}`;
+  const id = mockId(`gn-${subkind}-${key}-${minutesAgo}`);
   return {
     id,
     sender_handle: "system",
@@ -2044,7 +2048,7 @@ function storefrontNotice(
 /** A memory push, as the persister announces one into the room. */
 function storefrontKnowledge(key: string, updatedBy: string, minutesAgo: number): MockMessage {
   return {
-    id: `gk-${key}-${minutesAgo}`,
+    id: mockId(`gk-${++storefrontKnowledgeSeq}`),
     sender_handle: "system",
     message_type: "envelope_knowledge",
     created_at: iso(minutesAgo),
@@ -2059,7 +2063,7 @@ function storefrontKnowledge(key: string, updatedBy: string, minutesAgo: number)
 /** The little that was actually said out loud while all of that went past. */
 const storefrontSaid: MockMessage[] = [
   {
-    id: "gs-1",
+    id: mockId("gs-1"),
     sender_handle: "operator@example.com",
     message_type: "broadcast",
     created_at: iso(70),
@@ -2067,7 +2071,7 @@ const storefrontSaid: MockMessage[] = [
     content: "Did the password reset fix go out? A customer just emailed about it again.",
   },
   {
-    id: "gs-2",
+    id: mockId("gs-2"),
     sender_handle: "operator@example.com",
     message_type: "broadcast",
     created_at: iso(30),
@@ -2075,7 +2079,7 @@ const storefrontSaid: MockMessage[] = [
     content: "Which of these needs me? I can't tell from here.",
   },
   {
-    id: "gs-3",
+    id: mockId("gs-3"),
     sender_handle: "operator@example.com",
     message_type: "broadcast",
     created_at: iso(8),
@@ -2093,7 +2097,7 @@ function storefrontThreadMessage(
   content: string,
 ): MockMessage {
   return {
-    id,
+    id: mockId(id),
     sender_handle: sender,
     message_type: "broadcast",
     created_at: iso(minutesAgo),
@@ -2137,7 +2141,7 @@ const storefrontBacklog: MockMessage[] = Array.from({ length: 260 }, (_, i) => {
   // phantom "people" who only ever appear as a backlog sender.
   const senders = ["operator@example.com", "task-418", "fix-412", "task-428", "task-429", "task-426"];
   return {
-    id: `gb-${i}`,
+    id: mockId(`gb-${i}`),
     sender_handle: senders[i % senders.length],
     message_type: "broadcast",
     created_at: iso(60 * 26 - i * 5),

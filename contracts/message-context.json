@@ -23,8 +23,9 @@
     "message_context.py, wake_digest.py). The guide is mycelium-cli/src/",
     "mycelium/docs/guides/message-context.md, and its example must parse.",
     "",
-    "Asserted by message-context.contract.test.ts, test_message_context.py and",
-    "the CLI's test_message_context_docs.py."
+    "The CLI reads it too (mycelium-cli/src/mycelium/message_context.py, for the",
+    "TUI). Asserted by message-context.contract.test.ts, test_message_context.py,",
+    "the CLI's test_message_context_contract.py and test_message_context_docs.py."
   ],
   "version": 1,
   "fence": "mycelium-context",
