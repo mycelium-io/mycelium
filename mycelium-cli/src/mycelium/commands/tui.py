@@ -12,11 +12,18 @@ import typer
 from mycelium.cli_options import acts_as, in_room
 from mycelium.doc_ref import doc_ref
 
-INSTALL_HINT = (
-    "The TUI needs Textual, which the CLI leaves out to stay small. Add it with:\n"
-    "  uv tool install --force 'mycelium-cli[tui]'\n"
-    "or, in a checkout: uv sync --extra tui"
-)
+
+def install_hint(version: str) -> str:
+    """How to add Textual: the running version's own release wheel with the
+    ``tui`` extra. Never the name ``mycelium-cli`` alone, which on PyPI is
+    someone else's package."""
+    from mycelium.commands.install import release_wheel_url
+
+    return (
+        "The TUI needs Textual, which the CLI leaves out to stay small. Add it with:\n"
+        f'  uv tool install --force "mycelium-cli[tui] @ {release_wheel_url(version)}"\n'
+        "or, in a checkout: uv sync --extra tui"
+    )
 
 
 @doc_ref(
@@ -37,7 +44,9 @@ def tui(
     from mycelium import tui as package
 
     if not package.available():
-        typer.echo(INSTALL_HINT, err=True)
+        from mycelium import __version__
+
+        typer.echo(install_hint(__version__), err=True)
         raise typer.Exit(1)
     if not sys.stdin.isatty() or not sys.stdout.isatty():
         typer.echo(
