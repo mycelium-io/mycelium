@@ -25,6 +25,7 @@ import {
   type MemorySearchResult,
 } from "@/lib/api";
 import { useRoomKnowledge, useRoomMemories } from "@/lib/room-data";
+import { MemoryRecent, demoMemories } from "@/components/memory-recent";
 import { openCount } from "@/lib/knowledge";
 import { KnowledgeRows } from "@/components/task/task-memories";
 import { memoryGraphHref } from "@/lib/memory-routes";
@@ -351,7 +352,10 @@ export function MemoryPanel({
 
   // The tree revalidates when a memory write reaches the room, so it needs no
   // refresh prop.
-  const { memories, loading } = useRoomMemories(roomName);
+  const { memories: roomMemories, loading } = useRoomMemories(roomName);
+  // MOCK: `?memories=demo` swaps in invented memories over five days.
+  const demo = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("memories") === "demo";
+  const memories = useMemo(() => (demo ? demoMemories() : roomMemories), [demo, roomMemories]);
 
   // The folders open first. What the team learned on its tasks (facts,
   // findings, dead ends), newest first, is a click away as Findings.
@@ -361,8 +365,10 @@ export function MemoryPanel({
     [knowledge.memories],
   );
   const stillOpen = openCount(knowledge.memories);
-  const [view, setView] = useState<"folders" | "findings">("folders");
-  const shownView = learned.length > 0 ? view : "folders";
+  const [view, setView] = useState<"folders" | "recent" | "findings">("folders");
+  const shownView = view === "findings" && learned.length === 0 ? "folders" : view;
+  const views = learned.length > 0 ? (["folders", "recent", "findings"] as const) : (["folders", "recent"] as const);
+  const VIEW_NAMES = { folders: "Folders", recent: "Recent", findings: "Findings" } as const;
 
   const revealKeyInTree = useCallback((key: string, clearSearch = false) => {
     if (clearSearch) setSearchResults(null);
@@ -599,9 +605,9 @@ export function MemoryPanel({
 
         {/* The folders, or what the team learned newest first, unless the
             reader is filtering by name, which is the folders' job. */}
-        {!searchResults && learned.length > 0 && (
+        {!searchResults && (
           <div className="flex h-7 items-center gap-1 px-2 text-micro">
-            {(["folders", "findings"] as const).map(v => (
+            {views.map(v => (
               <button
                 key={v}
                 type="button"
@@ -611,7 +617,7 @@ export function MemoryPanel({
                   shownView === v ? "bg-hairline text-text" : "text-muted-foreground"
                 }`}
               >
-                {v === "findings" ? "Findings" : "Folders"}
+                {VIEW_NAMES[v]}
               </button>
             ))}
           </div>
@@ -622,8 +628,18 @@ export function MemoryPanel({
           </div>
         )}
 
+        {/* By when each changed. The name filter narrows this list too. */}
+        {!searchResults && shownView === "recent" && (
+          <div className="px-1">
+            <MemoryRecent
+              memories={trimmedFilter ? memories.filter(m => m.key.toLowerCase().includes(trimmedFilter)) : memories}
+              onOpen={openMemoryByKey}
+            />
+          </div>
+        )}
+
         {/* File tree */}
-        {!searchResults && (trimmedFilter || shownView === "folders") && (
+        {!searchResults && shownView !== "recent" && (trimmedFilter || shownView === "folders") && (
           <div className="py-1">
             {loading ? (
               ["w-24", "w-32", "w-20", "w-28"].map((w, i) => (
