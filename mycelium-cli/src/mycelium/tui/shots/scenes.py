@@ -16,10 +16,13 @@ from dataclasses import dataclass
 from textual.pilot import Pilot
 
 from mycelium.tui.app import MyceliumApp
-from mycelium.tui.state.model import RoomName
+from mycelium.tui.state.model import MemoryKey, RoomName
 
 #: The rooms a recording reads: a busy one, and one where nothing's been said.
 ROOMS = (RoomName("checkout"), RoomName("scratch"))
+
+#: A page that links both ways, one of its links to nothing.
+PAGE = "decisions/apple-pay-launch"
 
 Step = Callable[[MyceliumApp, Pilot], Awaitable[None]]
 
@@ -93,6 +96,44 @@ def opening_board() -> Step:
     return step
 
 
+def opening_page(key: str) -> Step:
+    """A memory's page in the peek, as choosing it in the picker opens it."""
+
+    async def step(app: MyceliumApp, pilot: Pilot) -> None:
+        from mycelium.tui.shots.camera import until
+
+        app.read_page(key)
+        await until(pilot, lambda: MemoryKey(key) in app.state.pages)
+        await pilot.pause()
+
+    return step
+
+
+def picking() -> Step:
+    """Until the picker is up: it opens once its list is read, and keys
+    pressed before then would go to the draft."""
+
+    async def step(app: MyceliumApp, pilot: Pilot) -> None:
+        from mycelium.tui.shots.camera import until
+        from mycelium.tui.ui.screens.pick import PickScreen
+
+        await until(pilot, lambda: isinstance(app.screen, PickScreen))
+
+    return step
+
+
+def waiting_for_page(key: str) -> Step:
+    """Until ``key``'s page is read."""
+
+    async def step(app: MyceliumApp, pilot: Pilot) -> None:
+        from mycelium.tui.shots.camera import until
+
+        await until(pilot, lambda: MemoryKey(key) in app.state.pages)
+        await pilot.pause()
+
+    return step
+
+
 DRAFT_4 = """@builder two things before the sale:
 - keep the old card form one more week
 - page me if refunds fail twice in an hour
@@ -118,4 +159,12 @@ SCENES: tuple[Scene, ...] = (
     Scene("board", steps=(opening_board(),)),
     Scene("board-light", dark=False, steps=(opening_board(),)),
     Scene("board-open-row", steps=(opening_board(), keys(*["down"] * 5, "enter"))),
+    Scene("memory-picker", steps=(keys("ctrl+x", "m"), picking(), keys(*"apple"))),
+    Scene("memory-page", steps=(opening_page(PAGE),)),
+    Scene("memory-page-light", dark=False, steps=(opening_page(PAGE),)),
+    # Enter on its first link: that page, with esc back to this one.
+    Scene(
+        "memory-followed",
+        steps=(opening_page(PAGE), keys("enter"), waiting_for_page("context/goal")),
+    ),
 )

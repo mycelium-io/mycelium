@@ -14,14 +14,18 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from mycelium.tui.render import board as board_lines
+from mycelium.tui.render import memory as memory_lines
 from mycelium.tui.render import tokens
 from mycelium.tui.render.palette import Palette
+from mycelium.tui.render.peek import Line, quiet
 from mycelium.tui.render.rows import Look
 from mycelium.tui.render.status import Here
 from mycelium.tui.state import timeline
 from mycelium.tui.state.board import sections
-from mycelium.tui.state.model import Handle, MemberKind
+from mycelium.tui.state.memory import Listing
+from mycelium.tui.state.model import Handle, MemberKind, RoomListing, RoomName
 from mycelium.tui.state.navigation import Peek, ThreadRoute, Trail
+from mycelium.tui.state.pick import Choice
 from mycelium.tui.state.room import RoomState, Status
 from mycelium.tui.state.timeline import Row
 
@@ -35,7 +39,7 @@ class Frame:
     note: str
     problem: str | None
     #: The open peek's lines, or None when no peek is open.
-    peek: list[board_lines.Line] | None = None
+    peek: list[Line] | None = None
 
 
 def frame(  # noqa: PLR0913 - everything a frame is drawn from
@@ -80,18 +84,45 @@ def frame(  # noqa: PLR0913 - everything a frame is drawn from
         handle=handle,
     )
     note = _note(rows, loading=loading, in_thread=in_thread)
-    return Frame(rows, look, here, note, state.problem, _peek(state, trail, palette, handle, now))
+    side = _peek(state, trail, look, handle, now)
+    return Frame(rows, look, here, note, state.problem, side)
+
+
+def room_choices(listed: list[RoomListing], here: RoomName) -> list[Choice]:
+    """The rooms the room picker lists, saying which is private and which is this one."""
+    return [
+        Choice(
+            room.name,
+            room.name,
+            "  ".join(
+                w for w, on in (("private", room.private), ("here", room.name == here)) if on
+            ),
+        )
+        for room in listed
+    ]
+
+
+def memory_choices(listed: list[Listing]) -> list[Choice]:
+    """The memories the memory picker lists: each by its title, with its key."""
+    return [Choice(m.key, m.title, m.key if m.title != m.key else "") for m in listed]
 
 
 def _peek(
-    state: RoomState, trail: Trail, palette: Palette, handle: Handle | None, now: datetime
-) -> list[board_lines.Line] | None:
-    if trail.peek is not Peek.BOARD:
-        return None
-    if state.board is None:
-        return [board_lines.Line("loading…", selectable=False)]
-    waiting = state.waiting or ()
-    return board_lines.lines(state.board, sections(state.board, waiting), palette, handle, now)
+    state: RoomState, trail: Trail, look: Look, handle: Handle | None, now: datetime
+) -> list[Line] | None:
+    palette = look.palette
+    if trail.peek is Peek.BOARD:
+        if state.board is None:
+            return [quiet("loading…", palette)]
+        waiting = state.waiting or ()
+        return board_lines.lines(state.board, sections(state.board, waiting), palette, handle, now)
+    if trail.peek is Peek.MEMORY and trail.page is not None:
+        page = state.pages.get(trail.page)
+        if page is None:
+            return [quiet(f"loading {trail.page}…", palette)]
+        deeper = len(trail.pages) > 1
+        return memory_lines.lines(page, palette, now, threads=look.threads, deeper=deeper)
+    return None
 
 
 def _note(rows: list[Row], *, loading: bool, in_thread: bool) -> str:

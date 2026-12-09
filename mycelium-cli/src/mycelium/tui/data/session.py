@@ -13,7 +13,6 @@ any state.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
@@ -22,10 +21,11 @@ import httpx
 from mycelium import chat, memory, rooms
 from mycelium.board import tasks
 from mycelium.exceptions import HubError
-from mycelium.tui.data import frames, reads
+from mycelium.tui.data import frames, pages, reads
 from mycelium.tui.state import events as ev
 from mycelium.tui.state.board import Waiting
-from mycelium.tui.state.model import Entry, Episode, Handle, RoomName
+from mycelium.tui.state.memory import Listing
+from mycelium.tui.state.model import Entry, Episode, Handle, MemoryKey, RoomListing, RoomName
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -36,13 +36,6 @@ if TYPE_CHECKING:
 HISTORY_PAGE = 200
 #: How much of one thread its first read takes.
 THREAD_PAGE = 500
-
-
-@dataclass(frozen=True)
-class RoomListing:
-    name: RoomName
-    #: Whether it's this person's own private room.
-    private: bool
 
 
 class Session:
@@ -127,6 +120,26 @@ class Session:
         say (no handle, or the hub won't), and the count stays as it was."""
         read = self._waiting(room)
         return None if read is None else ev.WaitingLoaded(room, read)
+
+    def memories(self, room: RoomName) -> list[Listing] | ev.Problem:
+        """The room's memories, for the picker, the one written last first."""
+        try:
+            return pages.listings(memory.summaries(self.client, room))
+        except (HubError, httpx.HTTPError) as err:
+            return ev.Problem(f"Couldn't list the room's memories: {_reason(err)}")
+
+    def page(self, room: RoomName, key: MemoryKey) -> ev.PageLoaded | ev.Problem:
+        """One memory and its links. Its links are a second read the page
+        does without when it fails: the page is still worth showing."""
+        try:
+            read = memory.read_memory(self.client, room, key)
+        except (HubError, httpx.HTTPError) as err:
+            return ev.Problem(f"Couldn't read {key}: {_reason(err)}")
+        try:
+            linked = memory.links(self.client, room, key)
+        except (HubError, httpx.HTTPError):
+            linked = None
+        return ev.PageLoaded(room, pages.page(read, linked))
 
     def _waiting(self, room: RoomName) -> tuple[Waiting, ...] | None:
         """``GET /waiting`` for this person; None for a reader with no handle,

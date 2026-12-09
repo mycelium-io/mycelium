@@ -23,7 +23,7 @@ if TYPE_CHECKING:
 
     from textual.app import ComposeResult
 
-    from mycelium.tui.render.board import Line
+    from mycelium.tui.render.peek import Line
     from mycelium.tui.render.rows import Look
     from mycelium.tui.render.status import Here
     from mycelium.tui.state.timeline import Row

@@ -14,7 +14,7 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 from enum import StrEnum
 
-from mycelium.tui.state.model import Episode, RoomName
+from mycelium.tui.state.model import Episode, MemoryKey, RoomName
 
 
 @dataclass(frozen=True)
@@ -35,17 +35,22 @@ class Peek(StrEnum):
     """A view that opens beside the chat (``ctrl+x``, then its letter)."""
 
     BOARD = "board"
+    #: A memory's page; following its links makes a trail of pages.
+    MEMORY = "memory"
 
 
 @dataclass(frozen=True)
 class Trail:
     stack: tuple[Route, ...]
     peek: Peek | None = None
+    #: The memory pages opened in the peek, the one shown last.
+    pages: tuple[MemoryKey, ...] = ()
 
     @classmethod
     def at(cls, room: RoomName, *, peek: Peek | None = None) -> Trail:
-        """A fresh trail in ``room``'s chat, with ``peek`` open beside it."""
-        return cls((RoomRoute(room),), peek)
+        """A fresh trail in ``room``'s chat, with ``peek`` open beside it. A
+        memory page is its room's, so it doesn't come along."""
+        return cls((RoomRoute(room),), None if peek is Peek.MEMORY else peek)
 
     @property
     def here(self) -> Route:
@@ -65,7 +70,26 @@ class Trail:
 
     def toggle(self, peek: Peek) -> Trail:
         """Open ``peek``, or close it if it's the one open."""
-        return replace(self, peek=None if self.peek is peek else peek)
+        return replace(self, peek=None if self.peek is peek else peek, pages=())
 
     def closed(self) -> Trail:
-        return replace(self, peek=None)
+        return replace(self, peek=None, pages=())
+
+    @property
+    def page(self) -> MemoryKey | None:
+        """The memory shown in the peek, if a page is open."""
+        return self.pages[-1] if self.peek is Peek.MEMORY and self.pages else None
+
+    def reading(self, key: MemoryKey) -> Trail:
+        """Open ``key``'s page in the peek, after the pages already open
+        there; opening the page you're on changes nothing."""
+        if self.page == key:
+            return self
+        pages = self.pages if self.peek is Peek.MEMORY else ()
+        return replace(self, peek=Peek.MEMORY, pages=(*pages, key))
+
+    def page_back(self) -> Trail:
+        """Back a page in the peek; from the first page, the peek closes."""
+        if self.peek is Peek.MEMORY and len(self.pages) > 1:
+            return replace(self, pages=self.pages[:-1])
+        return self.closed()

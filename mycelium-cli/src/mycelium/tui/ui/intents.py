@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from textual.message import Message
 
-from mycelium.tui.state.model import Episode
+from mycelium.tui.state.model import Episode, MemoryKey
 
 
 class OpenThread(Message):
@@ -47,3 +47,19 @@ class ShowKeys(Message):
 
 class ClosePeek(Message):
     """Close the peek beside the chat."""
+
+
+class OpenMemory(Message):
+    """Show a memory's page in the peek."""
+
+    def __init__(self, key: MemoryKey) -> None:
+        super().__init__()
+        self.key = key
+
+
+class LinkInDraft(Message):
+    """Put a ``[[link]]`` to a memory into the draft."""
+
+    def __init__(self, key: MemoryKey) -> None:
+        super().__init__()
+        self.key = key

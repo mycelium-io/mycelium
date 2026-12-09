@@ -90,8 +90,8 @@ LeaderScreen > Static {
     padding: 0 2;
     background: $panel;
 }
-RoomsScreen { align: center top; background: $background 60%; }
-RoomsScreen > Vertical {
+PickScreen { align: center top; background: $background 60%; }
+PickScreen > Vertical {
     width: 60;
     height: auto;
     max-height: 70%;
@@ -100,5 +100,5 @@ RoomsScreen > Vertical {
     border: round $rule;
     padding: 0 1;
 }
-RoomsScreen Input { border: none; background: $panel; padding: 0; margin-bottom: 1; }
-RoomsScreen OptionList { border: none; background: $panel; height: auto; max-height: 20; }
+PickScreen Input { border: none; background: $panel; padding: 0; height: 1; margin: 1 0; }
+PickScreen OptionList { border: none; background: $panel; height: auto; max-height: 20; }

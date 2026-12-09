@@ -23,6 +23,8 @@ RoomName = NewType("RoomName", str)
 Episode = NewType("Episode", str)
 MessageId = NewType("MessageId", str)
 Handle = NewType("Handle", str)
+#: A memory's key, ``decisions/token-storage``, as the hub gave it.
+MemoryKey = NewType("MemoryKey", str)
 
 
 class MemberKind(StrEnum):
@@ -165,3 +167,10 @@ class MessageThread:
 class RoomSettings:
     #: Which board moves the chat shows (the room's ``chat-board-moves``).
     board_moves: frozenset[str] = frozenset({"filed", "resolved"})
+
+
+@dataclass(frozen=True)
+class RoomListing:
+    name: RoomName
+    #: Whether it's this person's own private room.
+    private: bool

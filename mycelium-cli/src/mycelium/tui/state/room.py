@@ -20,12 +20,14 @@ from types import MappingProxyType
 
 from mycelium.tui.state import events as ev
 from mycelium.tui.state.board import Board, Waiting
+from mycelium.tui.state.memory import Page
 from mycelium.tui.state.model import (
     Activity,
     Entry,
     Episode,
     Handle,
     Member,
+    MemoryKey,
     MessageId,
     MessageThread,
     Reaction,
@@ -65,6 +67,8 @@ class RoomState:
     feed_up: bool = False
     #: The board; None until it's been read, which is only while it's open.
     board: Board | None = None
+    #: Memories read for the peek, by key; one is read again when it changes.
+    pages: Mapping[MemoryKey, Page] = field(default_factory=_frozen)
     #: What waits on the person; None until read, or with no handle to ask for.
     waiting: tuple[Waiting, ...] | None = None
     #: A draft a failed send handed back, for the composer to take once.
@@ -141,8 +145,12 @@ def reduce(state: RoomState, event: ev.Event) -> RoomState:  # noqa: PLR0911
             return replace(state, working=_without(state.working, event.handle))
         case ev.FeedChanged():
             return replace(state, feed_up=event.up)
-        case ev.BoardMoved():
+        case ev.MemoryChanged():
             return state
+        case ev.PageLoaded():
+            if event.room != state.room:
+                return state
+            return replace(state, pages=_frozen({**state.pages, event.page.key: event.page}))
         case ev.Problem():
             return replace(state, problem=event.reason)
         case ev.SendFailed():
