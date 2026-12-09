@@ -50,8 +50,10 @@ class KeysScreen(ModalScreen[None]):
         p = self.palette
         text = Text()
         text.append(f"{heading}\n", style=f"bold {p.fg}")
+        # The widest key, and two spaces: no key runs into what it does.
+        width = max((len(shown) for shown, _ in keys), default=0) + 2
         for shown, says in keys:
-            text.append(f"{shown:<8}", style=f"bold {p.accent}")
+            text.append(shown.ljust(width), style=f"bold {p.accent}")
             text.append(f"{says}\n", style=p.dim)
         return text
 

@@ -41,6 +41,9 @@ class Key:
     #: Taken before the focused widget sees it: a key the draft would
     #: otherwise use (``ctrl+x`` cuts there).
     first: bool = False
+    #: What the palette calls it; a key without one isn't listed there (it
+    #: only means something in one part of the window).
+    named: str = ""
 
 
 KEYS: tuple[Key, ...] = (
@@ -60,15 +63,19 @@ KEYS: tuple[Key, ...] = (
     Key("pagedown", "", "page_down", "", Where.PEEK),
     Key("tab", "tab", "to_draft", "back to writing, peek open", Where.PEEK),
     Key("escape", "esc", "close", "back a page, or close the peek", Where.PEEK),
-    Key("b", "b", "board", "the board, beside the chat", Where.LEADER),
-    Key("m", "m", "memory", "a memory's page, picked by name", Where.LEADER),
+    Key("b", "b", "board", "the board, beside the chat", Where.LEADER, named="Show the board"),
+    Key("m", "m", "memory", "a memory's page, picked by name", Where.LEADER, named="Open a memory"),
+    Key("t", "t", "threads", "a task's thread, picked by name", Where.LEADER, named="Open a task's thread"),
+    Key("f", "f", "files", "a [[link]] to a file, in the draft", Where.LEADER, named="Link a file"),
+    Key("at", "@", "people", "someone to @mention, in the draft", Where.LEADER, named="Mention someone"),
     Key("ctrl+x", "", "leader", "", Where.APP, first=True),
-    Key("ctrl+o", "ctrl+o", "open_all", "open every folded message", Where.APP),
-    Key("escape", "esc", "leave_thread", "leave a thread", Where.APP),
-    Key("ctrl+r", "ctrl+r", "rooms", "switch room", Where.APP),
-    Key("ctrl+t", "ctrl+t", "toggle_theme", "light or dark", Where.APP),
-    Key("f1", "?", "keys", "these keys (? in an empty draft)", Where.APP),
-    Key("ctrl+q", "ctrl+q", "quit", "quit", Where.APP),
+    Key("ctrl+p", "ctrl+p", "palette", "every command, by name", Where.APP, first=True),
+    Key("ctrl+r", "ctrl+r", "rooms", "switch room", Where.APP, named="Switch room"),
+    Key("ctrl+o", "ctrl+o", "open_all", "open every folded message", Where.APP, named="Open every folded message"),
+    Key("escape", "esc", "leave_thread", "leave a thread", Where.APP, named="Leave the thread"),
+    Key("ctrl+t", "ctrl+t", "toggle_theme", "light or dark", Where.APP, named="Switch light or dark"),
+    Key("f1", "?", "keys", "these keys (? in an empty draft)", Where.APP, named="Show every key"),
+    Key("ctrl+q", "ctrl+q", "quit", "quit", Where.APP, named="Quit"),
 )  # fmt: skip
 
 
@@ -85,7 +92,7 @@ def bindings(where: Where) -> list[BindingType]:
 #: How the keys screen heads each part of the table, in the order it lists them.
 HEADINGS: dict[Where, str] = {
     Where.APP: "Anywhere",
-    Where.LEADER: "Views  (ctrl+x, then)",
+    Where.LEADER: "After ctrl+x",
     Where.PEEK: "In a peek",
     Where.DRAFT: "Writing",
     Where.TIMELINE: "In the chat  (alt+↑)",
@@ -104,3 +111,14 @@ def listed() -> list[tuple[str, list[tuple[str, str]]]]:
 def leading() -> list[Key]:
     """The keys that may follow ``ctrl+x``, each naming a view's app action."""
     return [k for k in KEYS if k.where is Where.LEADER]
+
+
+def commands() -> list[tuple[str, str, str]]:
+    """What the palette lists: each command's name, its key as you'd press it
+    (``ctrl+x b`` for one after the leader), and its action."""
+    leader = next(k.shown or "ctrl+x" for k in KEYS if k.action == "leader")
+    return [
+        (k.named, f"{leader} {k.shown}" if k.where is Where.LEADER else k.shown, k.action)
+        for k in KEYS
+        if k.named
+    ]

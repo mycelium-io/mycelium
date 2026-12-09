@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from datetime import timedelta
 
-from mycelium.tui import view
+from mycelium.tui import choices
 from mycelium.tui.data import frames, pages
 from mycelium.tui.peeks import _is_open
 from mycelium.tui.render import memory as drawn
@@ -201,7 +201,7 @@ def test_every_word_narrows_the_list_in_label_or_detail() -> None:
 
 def test_the_room_picker_says_which_room_is_private_and_which_is_here() -> None:
     listed = [RoomListing(ROOM, private=False), RoomListing(RoomName("mine"), private=True)]
-    assert view.room_choices(listed, ROOM) == [
+    assert choices.room_choices(listed, ROOM) == [
         Choice(ROOM, ROOM, "here"),
         Choice("mine", "mine", "private"),
     ]
@@ -209,4 +209,4 @@ def test_the_room_picker_says_which_room_is_private_and_which_is_here() -> None:
 
 def test_the_memory_picker_lists_titles_with_their_keys() -> None:
     listed = [Listing(GOAL, "The goal", T0, None), Listing(BRIEF, BRIEF, T0, None)]
-    assert view.memory_choices(listed) == [Choice(GOAL, "The goal", GOAL), Choice(BRIEF, BRIEF)]
+    assert choices.memory_choices(listed) == [Choice(GOAL, "The goal", GOAL), Choice(BRIEF, BRIEF)]
