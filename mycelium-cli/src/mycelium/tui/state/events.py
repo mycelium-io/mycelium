@@ -13,12 +13,14 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from mycelium.tui.state.board import Board, Waiting
+from mycelium.tui.state.memory import Page
 from mycelium.tui.state.model import (
     Activity,
     Entry,
     Episode,
     Handle,
     Member,
+    MemoryKey,
     MessageId,
     MessageThread,
     RoomName,
@@ -60,9 +62,19 @@ class WaitingLoaded:
 
 
 @dataclass(frozen=True)
-class BoardMoved:
-    """Something the board shows may have changed: a task was filed, taken or
-    finished, a thread moved, a row was rewritten. The app reads it again."""
+class MemoryChanged:
+    """A memory was written (the hub's ``memory_changed``): a board row among
+    them, or the page open in the peek. Whatever shows it is read again."""
+
+    key: MemoryKey | None = None
+
+
+@dataclass(frozen=True)
+class PageLoaded:
+    """A memory read for the peek, with its links."""
+
+    room: RoomName
+    page: Page
 
 
 @dataclass(frozen=True)
@@ -146,7 +158,8 @@ Event = (
     Loaded
     | BoardLoaded
     | WaitingLoaded
-    | BoardMoved
+    | MemoryChanged
+    | PageLoaded
     | LoadFailed
     | ThreadLoaded
     | Arrived

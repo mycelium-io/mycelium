@@ -24,7 +24,7 @@ if TYPE_CHECKING:
 
     from textual.binding import BindingType
 
-    from mycelium.tui.render.board import Line
+    from mycelium.tui.render.peek import Line
 
 
 class LineView(Static):
@@ -100,11 +100,25 @@ class Peek(VerticalScroll, can_focus=True):
         self.cursor = stops[max(0, min(len(stops) - 1, i))]
 
     def action_activate(self) -> None:
-        if self.cursor is None or self.cursor >= len(self.lines):
+        """Enter: a link's page here, or a row's thread in the chat."""
+        line = self._at()
+        if line is None:
             return
-        episode = self.lines[self.cursor].episode
-        if episode is not None:
-            self.post_message(intents.OpenThread(episode))
+        if line.memory is not None:
+            self.post_message(intents.OpenMemory(line.memory))
+        elif line.episode is not None:
+            self.post_message(intents.OpenThread(line.episode))
+
+    def action_link(self) -> None:
+        """A ``[[link]]`` to the row's memory, in the draft."""
+        line = self._at()
+        if line is not None and line.names is not None:
+            self.post_message(intents.LinkInDraft(line.names))
+
+    def _at(self) -> Line | None:
+        if self.cursor is None or self.cursor >= len(self.lines):
+            return None
+        return self.lines[self.cursor]
 
     def action_to_draft(self) -> None:
         self.post_message(intents.FocusDraft())

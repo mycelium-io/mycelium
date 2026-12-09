@@ -1,12 +1,17 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Mycelium Contributors
 
-"""Switch room: type to narrow the list, enter to go."""
+"""A picker: type to narrow a list, enter to choose. Every list the TUI asks
+you to choose from (rooms, memories) is one of these, narrowed the same way
+(:func:`...state.pick.narrow`); it hands back the chosen one's id, or None."""
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, ClassVar
 
+from rich.style import Style
+from rich.table import Table
+from rich.text import Text
 from textual import events, on
 from textual.binding import Binding
 from textual.containers import Vertical
@@ -14,42 +19,40 @@ from textual.screen import ModalScreen
 from textual.widgets import Input, OptionList
 from textual.widgets.option_list import Option
 
-from mycelium.tui.state.model import RoomName
+from mycelium.tui.state.pick import Choice, narrow
 
 if TYPE_CHECKING:
     from textual.app import ComposeResult
     from textual.binding import BindingType
 
-    from mycelium.tui.data.session import RoomListing
+    from mycelium.tui.render.palette import Palette
 
 
-class RoomsScreen(ModalScreen[RoomName | None]):
+class PickScreen(ModalScreen[str | None]):
     BINDINGS: ClassVar[list[BindingType]] = [Binding("escape", "cancel", show=False)]
 
-    def __init__(self, listed: list[RoomListing], current: RoomName) -> None:
+    def __init__(self, placeholder: str, choices: list[Choice], palette: Palette) -> None:
         super().__init__()
-        self.listed, self.current = listed, current
+        self.placeholder, self.choices, self.palette = placeholder, choices, palette
 
     def compose(self) -> ComposeResult:
         with Vertical():
-            yield Input(placeholder="Switch room", id="filter")
+            yield Input(placeholder=self.placeholder, id="filter")
             yield OptionList(*self._options(""))
 
     def _options(self, query: str) -> list[Option]:
-        want = query.lower().strip()
-        return [
-            Option(
-                room.name
-                + ("  · private" if room.private else "")
-                + ("  · here" if room.name == self.current else ""),
-                id=room.name,
-            )
-            for room in self.listed
-            if want in room.name.lower()
-        ]
+        return [Option(self._line(c), id=c.id) for c in narrow(self.choices, query)]
+
+    def _line(self, choice: Choice) -> Table:
+        """One line a choice: its label cut short to fit, its detail kept."""
+        line = Table.grid(expand=True, padding=(0, 2), pad_edge=False)
+        line.add_column(ratio=1, no_wrap=True, overflow="ellipsis")
+        line.add_column(justify="right", no_wrap=True)
+        line.add_row(Text(choice.label), Text(choice.detail, Style(color=self.palette.dim)))
+        return line
 
     @on(Input.Changed)
-    def narrow(self, event: Input.Changed) -> None:
+    def narrowed(self, event: Input.Changed) -> None:
         options = self.query_one(OptionList)
         options.clear_options()
         options.add_options(self._options(event.value))
@@ -60,11 +63,11 @@ class RoomsScreen(ModalScreen[RoomName | None]):
     def pick_highlighted(self) -> None:
         options = self.query_one(OptionList)
         if options.option_count:
-            self._go(options.get_option_at_index(options.highlighted or 0).id)
+            self.dismiss(options.get_option_at_index(options.highlighted or 0).id)
 
     @on(OptionList.OptionSelected)
-    def pick(self, event: OptionList.OptionSelected) -> None:
-        self._go(event.option.id)
+    def picked(self, event: OptionList.OptionSelected) -> None:
+        self.dismiss(event.option.id)
 
     def on_key(self, event: events.Key) -> None:
         # ↑ and ↓ move the list while the filter keeps the typing.
@@ -78,6 +81,3 @@ class RoomsScreen(ModalScreen[RoomName | None]):
 
     def action_cancel(self) -> None:
         self.dismiss(None)
-
-    def _go(self, name: str | None) -> None:
-        self.dismiss(RoomName(name) if name else None)

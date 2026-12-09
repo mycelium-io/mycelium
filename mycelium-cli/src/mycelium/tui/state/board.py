@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from enum import StrEnum
 
-from mycelium.tui.state.model import Episode, Handle
+from mycelium.tui.state.model import Episode, Handle, MemoryKey
 
 
 class PartState(StrEnum):
@@ -66,7 +66,8 @@ class Latest:
 class Part:
     """A task: one standing alone, or one step of an epic."""
 
-    key: str
+    #: The task's row: a memory, so a page can be opened or linked by it.
+    key: MemoryKey
     title: str
     state: PartState
     episode: Episode | None = None
@@ -94,7 +95,7 @@ class Epic:
 
     def in_order(self) -> list[tuple[int, Part]]:
         """Each part with the number of the step it runs in, first step first."""
-        parts = {p.key: p for p in self.path}
+        parts: dict[str, Part] = {p.key: p for p in self.path}
         return [
             (n, parts[k]) for n, step in enumerate(self.steps, start=1) for k in step if k in parts
         ]

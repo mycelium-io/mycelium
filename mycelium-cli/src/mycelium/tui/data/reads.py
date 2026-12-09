@@ -30,6 +30,7 @@ from mycelium.tui.state.model import (
     Handle,
     Member,
     MemberKind,
+    MemoryKey,
     MessageId,
     MessageThread,
     Reaction,
@@ -176,7 +177,7 @@ def waiting(read: WaitingRead) -> tuple[Waiting, ...]:
 def _part(part: BoardPart | BoardEpic) -> Part:
     episode = unset(part.episode)
     return Part(
-        key=part.key,
+        key=MemoryKey(part.key),
         title=part.title,
         state=PartState(str(part.state)),
         episode=Episode(episode) if episode else None,

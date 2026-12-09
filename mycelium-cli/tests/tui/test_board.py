@@ -10,11 +10,12 @@ import json
 from datetime import timedelta
 from pathlib import Path
 
-from mycelium.tui.app import moves_board
 from mycelium.tui.data import frames, reads
+from mycelium.tui.peeks import moves_board
 from mycelium.tui.render import board as words
 from mycelium.tui.render.markdown import first_line
 from mycelium.tui.render.palette import DARK
+from mycelium.tui.render.when import ago
 from mycelium.tui.state import events as ev
 from mycelium.tui.state.board import (
     Board,
@@ -26,7 +27,15 @@ from mycelium.tui.state.board import (
     WaitingKind,
     sections,
 )
-from mycelium.tui.state.model import Episode, Handle, MessageId, Notice, RoomName, RoomSettings
+from mycelium.tui.state.model import (
+    Episode,
+    Handle,
+    MemoryKey,
+    MessageId,
+    Notice,
+    RoomName,
+    RoomSettings,
+)
 from mycelium.tui.state.navigation import Peek, ThreadRoute, Trail
 from mycelium.tui.state.room import RoomState, reduce
 from mycelium_backend_client.models import BoardRead, WaitingRead
@@ -39,7 +48,7 @@ YOU = Handle("sam")
 
 
 def part(key: str, state: PartState, **more) -> Part:  # noqa: ANN003
-    return Part(key=key, title=key.split("/")[-1], state=state, **more)
+    return Part(key=MemoryKey(key), title=key.split("/")[-1], state=state, **more)
 
 
 def test_the_states_and_kinds_are_the_contracts() -> None:
@@ -166,9 +175,9 @@ def test_a_task_gone_quiet_and_how_long_ago() -> None:
     old = part("w/a", PartState.WORKING, updated_at=T0 - timedelta(hours=4))
     assert words.is_quiet(old, T0)
     assert not words.is_quiet(part("w/a", PartState.WORKING, updated_at=T0), T0)
-    assert words.ago(T0 - timedelta(minutes=5), T0) == "5m"
-    assert words.ago(T0 - timedelta(days=2, hours=1), T0) == "2d"
-    assert words.ago(None, T0) == ""
+    assert ago(T0 - timedelta(minutes=5), T0) == "5m"
+    assert ago(T0 - timedelta(days=2, hours=1), T0) == "2d"
+    assert ago(None, T0) == ""
 
 
 def test_every_row_that_names_a_thread_opens_it() -> None:
@@ -193,11 +202,11 @@ def test_the_room_brings_whats_waiting_and_the_board_comes_when_read() -> None:
 
 
 def test_what_moves_the_board() -> None:
-    assert moves_board(ev.BoardMoved())
+    assert moves_board(ev.MemoryChanged())
     notice = Notice(MessageId("n1"), T0, "filed", "work/a")
     assert moves_board(ev.Arrived(notice))
     assert not moves_board(ev.FeedChanged(up=True))
-    assert frames.frame({"message_type": "memory_changed"}, ROOM, T0) == ev.BoardMoved()
+    assert frames.frame({"message_type": "memory_changed"}, ROOM, T0) == ev.MemoryChanged()
 
 
 def test_a_peek_stays_open_across_the_trail() -> None:

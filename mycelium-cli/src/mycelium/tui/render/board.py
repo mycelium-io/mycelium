@@ -13,16 +13,18 @@ from __future__ import annotations
 
 import re
 from collections.abc import Mapping
-from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
-from rich.console import Group, RenderableType
+from rich.console import RenderableType
 from rich.style import Style
 from rich.table import Table
 from rich.text import Text
 
+from mycelium.tui.render import peek
 from mycelium.tui.render.markdown import first_line
 from mycelium.tui.render.palette import Palette
+from mycelium.tui.render.peek import Line
+from mycelium.tui.render.when import ago
 from mycelium.tui.state.board import (
     Board,
     Epic,
@@ -32,7 +34,7 @@ from mycelium.tui.state.board import (
     Waiting,
     WaitingKind,
 )
-from mycelium.tui.state.model import Episode, Handle
+from mycelium.tui.state.model import Handle
 
 #: How long a thread can go without a word before a running task reads as quiet.
 QUIET_AFTER = timedelta(hours=3)
@@ -65,45 +67,26 @@ MARKS = {
 }
 
 
-@dataclass(frozen=True)
-class Line:
-    """One row of the peek: what it draws, and the thread enter opens."""
-
-    drawn: RenderableType
-    episode: Episode | None = None
-    #: Whether the cursor stops on it (a heading doesn't).
-    selectable: bool = True
-    #: What it is, so the cursor stays on it when the board is read again.
-    key: str | None = None
-
-
 def lines(
     board: Board, sections: Sections, palette: Palette, you: Handle | None, now: datetime
 ) -> list[Line]:
     """The peek, top to bottom."""
     p = palette
     titles = board.titles()
-    head = Table.grid(expand=True)
-    head.add_column(ratio=1)
-    head.add_column(justify="right")
-    head.add_row(
-        Text("Board", Style(color=p.fg, bold=True)), Text("esc close", Style(color=p.faint))
-    )
-    said = Text(summary(board, sections), Style(color=p.dim))
-    out = [Line(Group(head, said), selectable=False)]
+    out = [peek.head("Board", Text(summary(board, sections), Style(color=p.dim)), p)]
     if sections.waiting:
-        out.append(_heading("Waiting on you", len(sections.waiting), p))
+        out.append(peek.heading("Waiting on you", len(sections.waiting), p))
         out += [_waiting(w, p, you) for w in sections.waiting]
     if sections.epics or sections.running:
-        out.append(_heading("In this room", None, p))
+        out.append(peek.heading("In this room", None, p))
         for epic in sections.epics:
             out += _epic(epic, p, titles, you, now)
         out += [_task(t, p, titles, you, now) for t in sections.running]
     if sections.next:
-        out.append(_heading("Up next", len(sections.next), p))
+        out.append(peek.heading("Up next", len(sections.next), p))
         out += [_task(t, p, titles, you, now) for t in sections.next]
     if sections.empty:
-        out.append(Line(Text("Nothing on the board yet.", Style(color=p.faint)), selectable=False))
+        out.append(peek.quiet("Nothing on the board yet.", p))
     return out
 
 
@@ -198,30 +181,12 @@ def waiting_line(item: Waiting, you: Handle | None) -> str:
     return item.text or ""
 
 
-def ago(at: datetime | None, now: datetime) -> str:
-    """How long ago, in the fewest characters: ``now``, ``5m``, ``3h``, ``2d``."""
-    if at is None:
-        return ""
-    seconds = max(0, int((now - at).total_seconds()))
-    for size, unit in ((86400, "d"), (3600, "h"), (60, "m")):
-        if seconds >= size:
-            return f"{seconds // size}{unit}"
-    return "now"
-
-
 def is_quiet(part: Part, now: datetime) -> bool:
     moved = _moved(part)
     return part.state is PartState.WORKING and moved is not None and now - moved >= QUIET_AFTER
 
 
 # ── Drawing ─────────────────────────────────────────────────────────────────
-
-
-def _heading(label: str, count: int | None, p: Palette) -> Line:
-    text = Text(label, Style(color=p.fg, bold=True))
-    if count is not None:
-        text.append(f"  {count}", Style(color=p.dim))
-    return Line(Group(Text(), text), selectable=False)
 
 
 def _row(  # noqa: PLR0913 - the parts of one row
@@ -253,7 +218,7 @@ def _task(
     tone = p.red if part.state is PartState.BLOCKED else p.yellow if quiet else p.dim
     moved = ago(_moved(part), now)
     drawn = _row(part.title, who_has_it(part, you), human_line(part, titles), word, tone, moved, p)
-    return Line(drawn, part.episode, key=part.key)
+    return Line(drawn, part.episode, key=part.key, names=part.key)
 
 
 def _epic(
@@ -269,9 +234,16 @@ def _epic(
         "",
         p,
     )
-    out = [Line(head, epic.part.episode, key=epic.part.key)]
+    out = [Line(head, epic.part.episode, key=epic.part.key, names=epic.part.key)]
     for step, part in epic.in_order():
-        out.append(Line(_step(step, part, p, you), part.episode, key=f"{epic.part.key}>{part.key}"))
+        out.append(
+            Line(
+                _step(step, part, p, you),
+                part.episode,
+                key=f"{epic.part.key}>{part.key}",
+                names=part.key,
+            )
+        )
     return out
 
 
