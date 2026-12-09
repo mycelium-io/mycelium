@@ -8,7 +8,7 @@ chosen. Some commands are pickers: choose one thing, it's acted on, and
 you're back in the chat. A room is switched to, a task's thread opened, and a
 file or a person put into the draft as a ``[[link]]`` or an ``@mention``
 (the memory picker opens a page, so it lives with the peeks, :mod:`.peeks`).
-``/`` searches everything, and what it finds is opened the same ways.
+``ctrl+f`` searches everything, and what it finds is opened the same ways.
 
 A picker's list is read when it's asked for, in a worker, and the picker opens
 once it's read; what a list says is :mod:`.choices`'. A read that fails says

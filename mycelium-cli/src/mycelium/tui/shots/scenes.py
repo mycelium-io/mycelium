@@ -193,18 +193,18 @@ SCENES: tuple[Scene, ...] = (
     Scene("threads-picker", steps=(keys("ctrl+x", "t"), picking())),
     Scene("files-picker", steps=(keys("ctrl+x", "f"), picking())),
     Scene("people-picker", steps=(keys("ctrl+x", "at"), picking())),
-    Scene("search", steps=(keys("slash"), searched(""))),
-    Scene("search-typed", steps=(keys("slash", *"double"), searched("double"))),
-    Scene("search-light", dark=False, steps=(keys("slash", *"double"), searched("double"))),
+    Scene("search", steps=(keys("ctrl+f"), searched(""))),
+    Scene("search-typed", steps=(keys("ctrl+f", *"double"), searched("double"))),
+    Scene("search-light", dark=False, steps=(keys("ctrl+f", *"double"), searched("double"))),
     # The hub reads the scope out of the query, and the chips say what it read.
     Scene(
-        "search-scoped", steps=(keys("slash", *"memory: @builder"), searched("memory: @builder"))
+        "search-scoped", steps=(keys("ctrl+f", *"memory: @builder"), searched("memory: @builder"))
     ),
     # Chosen: a memory's page opens beside the chat.
     Scene(
         "search-to-page",
         steps=(
-            keys("slash", *"memory: test plan"),
+            keys("ctrl+f", *"memory: test plan"),
             searched("memory: test plan"),
             keys("enter"),
             waiting_for_page("uploads/double-click-test-plan.markdown"),

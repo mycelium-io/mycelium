@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Mycelium Contributors
 
-"""Search everything (``/``), as the app's search does it: type, and once the
+"""Search everything (``ctrl+f``), as the app's search does it: type, and once the
 typing settles the hub is asked; one ranked list comes back, each row saying
 what it is, under the scope the hub read in the query (``#checkout``,
 ``@ada``, ``memory:``). Enter hands back the chosen hit; what it opens is the

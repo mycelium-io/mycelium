@@ -246,10 +246,6 @@ class MyceliumApp(Pickers):
     def show_keys(self) -> None:
         self.action_keys()
 
-    @on(intents.Search)
-    def searched(self) -> None:
-        self.action_search()
-
     # ── Keys (keymap.KEYS)
 
     def action_leave_thread(self) -> None:

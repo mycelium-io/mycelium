@@ -112,7 +112,7 @@ class Searching:
 
 
 async def searching(app: MyceliumApp, pilot: Any, typed: str = "") -> SearchScreen:  # noqa: ANN401
-    await pilot.press("slash", *typed)
+    await pilot.press("ctrl+f", *typed)
     await pilot.pause(SETTLE_S + 0.1)
     await app.workers.wait_for_complete()
     await pilot.pause()
@@ -120,7 +120,7 @@ async def searching(app: MyceliumApp, pilot: Any, typed: str = "") -> SearchScre
     return app.screen
 
 
-async def test_slash_in_an_empty_draft_searches_and_typing_asks_again() -> None:
+async def test_ctrl_f_searches_and_typing_asks_again() -> None:
     session = Searching()
     app = MyceliumApp(session, ROOM, clock=lambda: T0)  # ty: ignore[invalid-argument-type]
     async with app.run_test() as pilot:
@@ -132,14 +132,15 @@ async def test_slash_in_an_empty_draft_searches_and_typing_asks_again() -> None:
         assert screen.hits == (HITS[1],)
 
 
-async def test_slash_in_a_draft_is_typed() -> None:
+async def test_slash_is_left_to_the_draft() -> None:
+    # `/` at the start of a message is kept for commands, as in the app.
     app = MyceliumApp(Searching(), ROOM, clock=lambda: T0)  # ty: ignore[invalid-argument-type]
     async with app.run_test() as pilot:
         await pilot.pause()
-        await pilot.press("a", "slash")
+        await pilot.press("slash")
         await pilot.pause()
         assert not isinstance(app.screen, SearchScreen)
-        assert app.window.composer.draft.text == "a/"
+        assert app.window.composer.draft.text == "/"
 
 
 async def chosen(typed: str, check: Callable[[MyceliumApp], None]) -> None:
