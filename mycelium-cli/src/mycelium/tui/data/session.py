@@ -8,7 +8,8 @@ Each call goes through the CLI's own request functions (``chat``, ``rooms``,
 exactly what ``mycelium room messages`` and the rest ask, with the same
 credential (``client.typed_client``). Calls block; the app runs them in
 worker threads, and they return events for the reducer rather than touching
-any state.
+any state. Every call's value comes back with no control character in its
+text (:mod:`.clean`).
 """
 
 from __future__ import annotations
@@ -21,7 +22,7 @@ import httpx
 from mycelium import chat, memory, rooms
 from mycelium.board import tasks
 from mycelium.exceptions import HubError
-from mycelium.tui.data import frames, pages, reads
+from mycelium.tui.data import clean, frames, pages, reads
 from mycelium.tui.state import events as ev
 from mycelium.tui.state.board import Waiting
 from mycelium.tui.state.memory import Listing
@@ -38,6 +39,7 @@ HISTORY_PAGE = 200
 THREAD_PAGE = 500
 
 
+@clean.scrubbed_calls
 class Session:
     """One person's connection, acting as ``handle``; read-only without one."""
 

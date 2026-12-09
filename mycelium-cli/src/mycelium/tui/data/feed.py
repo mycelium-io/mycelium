@@ -17,7 +17,7 @@ from typing import TYPE_CHECKING
 import httpx
 
 from mycelium import chat
-from mycelium.tui.data import frames
+from mycelium.tui.data import clean, frames
 from mycelium.tui.state import events as ev
 
 if TYPE_CHECKING:
@@ -58,7 +58,9 @@ def follow(
                     framed = frames.frame(raw, room, clock())
                     if framed is None:
                         continue
-                    yield framed if isinstance(framed, ev.Event) else ev.Arrived(framed)
+                    event = framed if isinstance(framed, ev.Event) else ev.Arrived(framed)
+                    # What anyone in the room wrote, made safe to draw (clean).
+                    yield clean.scrub(event)
         except httpx.HTTPError:
             pass
         if up:

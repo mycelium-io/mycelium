@@ -15,6 +15,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from mycelium import caller, hub_check
+from mycelium.tui.data import clean
 
 if TYPE_CHECKING:
     from mycelium.config import MyceliumConfig
@@ -32,6 +33,12 @@ class NotReady:
 
 
 def check(config: MyceliumConfig, room: str | None = None) -> Ready | NotReady:
+    """``Ready`` with the room to open, or what to run first, with no control
+    character from the hub in it (:mod:`.clean`)."""
+    return clean.scrub(_check(config, room))
+
+
+def _check(config: MyceliumConfig, room: str | None = None) -> Ready | NotReady:
     """``Ready`` with the room to open, or what to run first. ``room`` is one
     already chosen (``--room``); without one, it's the room this terminal is in."""
     url = config.server.api_url
