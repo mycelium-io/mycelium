@@ -357,7 +357,7 @@ app = FastAPI(
 )
 
 
-def _openapi() -> dict:
+def _openapi() -> dict[str, Any]:
     """The spec, with the values a response can carry published as open sets
     (``app/open_enums.py``), so a client already installed reads a state or
     kind a later hub adds instead of failing on it."""
@@ -368,7 +368,8 @@ def _openapi() -> dict:
     return app.openapi_schema
 
 
-app.openapi = _openapi
+# FastAPI's documented way to customize the spec is to replace this method.
+app.openapi = _openapi  # ty: ignore[invalid-assignment]
 
 
 @app.exception_handler(UnsafePathError)
