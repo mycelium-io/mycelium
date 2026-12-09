@@ -46,7 +46,9 @@ if TYPE_CHECKING:
     from mycelium.tui.state.model import Episode, RoomName
 
 #: How often the window is drawn again with nothing new, so someone who
-#: stopped working without a word drops off the status line.
+#: stopped working without a word drops off the status line. It's also as
+#: often as the board (or, closed, what waits on you) is read again after
+#: something moved it, so a busy room costs one read per tick, not per message.
 TICK_S = 5.0
 
 
@@ -80,6 +82,8 @@ class MyceliumApp(App[None]):
         self.was_up = False
         #: Set once the room's first read is drawn, or its failure shown.
         self.ready = False
+        #: Whether something may have moved the board since it was last read.
+        self.board_moved = False
 
     # ── Setup
 
@@ -143,8 +147,18 @@ class MyceliumApp(App[None]):
         )
 
     def tick(self) -> None:
+        if self.board_moved:
+            self.board_moved = False
+            self.reread_board()
         if self.state.working:
             self.redraw()
+
+    def reread_board(self) -> None:
+        """The board if it's open; closed, only what waits on you, for the count."""
+        if self.trail.peek is Peek.BOARD:
+            self.load_board(self.state.room)
+        else:
+            self.load_waiting(self.state.room)
 
     # ── Rooms and threads
 
@@ -153,11 +167,13 @@ class MyceliumApp(App[None]):
         self.stop = threading.Event()
         self.state = RoomState(room)
         self.trail = Trail.at(room, peek=self.trail.peek)
-        self.was_up, self.ready = False, False
+        self.was_up, self.ready, self.board_moved = False, False, False
         self.redraw()
         if self.connect is not None:
             self.follow(room, self.stop)
         self.load(room)
+        if self.trail.peek is Peek.BOARD:
+            self.load_board(room)
 
     def go_to_thread(self, episode: Episode) -> None:
         self.trail = self.trail.to(ThreadRoute(self.state.room, episode))
@@ -180,6 +196,12 @@ class MyceliumApp(App[None]):
     @work(thread=True, exclusive=True, group="board")
     def load_board(self, room: RoomName) -> None:
         self.call_from_thread(self.dispatch, self.session.board(room))
+
+    @work(thread=True, exclusive=True, group="waiting")
+    def load_waiting(self, room: RoomName) -> None:
+        event = self.session.waiting(room)
+        if event is not None:
+            self.call_from_thread(self.dispatch, event)
 
     @work(thread=True, group="send")
     def send(self, room: RoomName, text: str, episode: Episode | None) -> None:
@@ -208,7 +230,7 @@ class MyceliumApp(App[None]):
             self.was_up = True
         self.dispatch(event)
         if moves_board(event):
-            self.load_board(room)
+            self.board_moved = True
 
     def switch_to(self, room: RoomName | None) -> None:
         if room is not None and room != self.state.room:
@@ -268,6 +290,9 @@ class MyceliumApp(App[None]):
         self.trail = self.trail.toggle(Peek.BOARD)
         self.redraw()
         if self.trail.peek is Peek.BOARD:
+            # Read whenever it opens: closed, nothing kept it up to date.
+            self.board_moved = False
+            self.load_board(self.state.room)
             self.window.peek.focus()
         else:
             self.window.composer.draft.focus()

@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from mycelium.tui.state.board import Board
+from mycelium.tui.state.board import Board, Waiting
 from mycelium.tui.state.model import (
     Activity,
     Entry,
@@ -38,16 +38,25 @@ class Loaded:
     names: tuple[ThreadName, ...]
     message_threads: tuple[MessageThread, ...]
     settings: RoomSettings
-    #: The board, with what waits on the person; None when the hub wouldn't say.
-    board: Board | None = None
+    #: What waits on the person; None with no handle, or when the hub wouldn't say.
+    waiting: tuple[Waiting, ...] | None = None
 
 
 @dataclass(frozen=True)
 class BoardLoaded:
-    """The board read again, after something moved it."""
+    """The board read, with what waits on the person, while the board is open."""
 
     room: RoomName
     board: Board
+    waiting: tuple[Waiting, ...] | None
+
+
+@dataclass(frozen=True)
+class WaitingLoaded:
+    """What waits on the person read again, for the status line's count."""
+
+    room: RoomName
+    waiting: tuple[Waiting, ...]
 
 
 @dataclass(frozen=True)
@@ -136,6 +145,7 @@ class SendFailed:
 Event = (
     Loaded
     | BoardLoaded
+    | WaitingLoaded
     | BoardMoved
     | LoadFailed
     | ThreadLoaded

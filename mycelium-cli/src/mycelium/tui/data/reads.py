@@ -160,13 +160,17 @@ def _owner(value: str | None) -> Handle | None:
     return Handle(value) if value else None
 
 
-def board(read: BoardRead, waiting: WaitingRead | None) -> Board:
-    """The board as the hub worked it out, with what waits on the person."""
+def board(read: BoardRead) -> Board:
+    """The board as the hub worked it out."""
     return Board(
         epics=tuple(_epic(e) for e in read.epics),
         tasks=tuple(_part(t) for t in read.tasks),
-        waiting=tuple(_waiting(w) for w in waiting.items) if waiting else (),
     )
+
+
+def waiting(read: WaitingRead) -> tuple[Waiting, ...]:
+    """What waits on the person, in the hub's order."""
+    return tuple(_waiting(w) for w in read.items)
 
 
 def _part(part: BoardPart | BoardEpic) -> Part:

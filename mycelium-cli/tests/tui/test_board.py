@@ -67,20 +67,16 @@ def test_the_hubs_board_reads_into_values() -> None:
             "items": [{"kind": "approve", "ask_kind": "choose", "sender": "ada", "text": "Which?"}],
         }
     )
-    board = reads.board(read, waiting)
+    board = reads.board(read)
     (epic,) = board.epics
     assert epic.lead == "ada"
     assert epic.part.episode == "urn:mycelium:episode:orchard:e1"
     assert [(n, p.key) for n, p in epic.in_order()] == [(1, "work/b"), (2, "work/a")]
     assert epic.path[1].latest == Latest(Handle("bram"), "shipped", T0.replace(hour=17, minute=0))
     assert board.tasks[0].holder == "cleo"
-    assert board.waiting == (
+    assert reads.waiting(waiting) == (
         Waiting(WaitingKind.APPROVE, sender=Handle("ada"), text="Which?", ask_kind="choose"),
     )
-
-
-def test_a_reader_with_no_handle_has_nothing_waiting() -> None:
-    assert reads.board(BoardRead(epics=[], tasks=[]), None).waiting == ()
 
 
 def test_sections_split_as_the_apps_board_does() -> None:
@@ -92,9 +88,8 @@ def test_sections_split_as_the_apps_board_does() -> None:
             part("work/after", PartState.WAITING),
             part("work/mine", PartState.OPEN),
         ),
-        waiting=(Waiting(WaitingKind.TASK, key="work/mine"),),
     )
-    split = sections(board)
+    split = sections(board, (Waiting(WaitingKind.TASK, key="work/mine"),))
     assert [t.key for t in split.running] == ["work/run", "work/stop"]
     # A task waiting on you is listed there, and not again under what's next.
     assert [t.key for t in split.next] == ["work/new", "work/after"]
@@ -108,8 +103,8 @@ def test_the_summary_counts_in_sentences() -> None:
     assert words.summary(board, sections(board)) == (
         "Nothing needs you. 1 task is being worked on. 1 is up next."
     )
-    board = Board(waiting=(Waiting(WaitingKind.TASK), Waiting(WaitingKind.TURN)))
-    assert words.summary(board, sections(board)) == "2 things need you."
+    waiting = (Waiting(WaitingKind.TASK), Waiting(WaitingKind.TURN))
+    assert words.summary(Board(), sections(Board(), waiting)) == "2 things need you."
 
 
 def test_a_rows_line_is_whats_said_else_why_it_cant_go_on() -> None:
@@ -171,12 +166,18 @@ def test_every_row_that_names_a_thread_opens_it() -> None:
     assert [line.episode for line in drawn if line.selectable] == [episode]
 
 
-def test_the_board_arrives_with_the_room_and_again_when_it_moves() -> None:
-    first, again = Board(tasks=(part("w/a", PartState.OPEN),)), Board()
-    state = reduce(RoomState(ROOM), ev.Loaded(ROOM, (), (), (), (), RoomSettings(), first))
-    assert state.board == first
-    assert reduce(state, ev.BoardLoaded(ROOM, again)).board == again
-    assert reduce(state, ev.BoardLoaded(RoomName("elsewhere"), again)).board == first
+def test_the_room_brings_whats_waiting_and_the_board_comes_when_read() -> None:
+    mine = (Waiting(WaitingKind.TASK, key="w/a"),)
+    state = reduce(RoomState(ROOM), ev.Loaded(ROOM, (), (), (), (), RoomSettings(), mine))
+    # The room's read brings only what's waiting, for the count; not the board.
+    assert (state.waiting, state.board) == (mine, None)
+    board = Board(tasks=(part("w/a", PartState.OPEN),))
+    read = reduce(state, ev.BoardLoaded(ROOM, board, ()))
+    assert (read.board, read.waiting) == (board, ())
+    # A board read that couldn't ask about you keeps the count it had.
+    assert reduce(state, ev.BoardLoaded(ROOM, board, None)).waiting == mine
+    assert reduce(state, ev.WaitingLoaded(ROOM, ())).waiting == ()
+    assert reduce(state, ev.BoardLoaded(RoomName("elsewhere"), board, ())) == state
 
 
 def test_what_moves_the_board() -> None:

@@ -54,6 +54,9 @@ class Peek(VerticalScroll, can_focus=True):
         self.cursor = None
         if at is not None:
             self.call_after_refresh(self._land, at)
+        elif self.has_focus:
+            # Focused before its rows came (the board is read as it opens).
+            self.call_after_refresh(self._land, 0)
 
     @property
     def views(self) -> list[LineView]:

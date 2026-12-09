@@ -102,10 +102,13 @@ class Waiting:
 
 @dataclass(frozen=True)
 class Board:
+    """The epics and tasks, as ``GET /board`` says. What waits on the person
+    is read on its own (``GET /waiting``), since the status line counts it
+    while the board is closed."""
+
     epics: tuple[Epic, ...] = ()
     #: Open tasks that are part of no open epic.
     tasks: tuple[Part, ...] = ()
-    waiting: tuple[Waiting, ...] = ()
 
     def titles(self) -> dict[str, str]:
         """Every task the board names, key to title."""
@@ -133,12 +136,13 @@ class Sections:
         return not (self.waiting or self.epics or self.running or self.next)
 
 
-def sections(board: Board) -> Sections:
-    """``board`` split as the app splits it (``splitTasks``)."""
-    yours = {w.key for w in board.waiting if w.key}
+def sections(board: Board, waiting: tuple[Waiting, ...] = ()) -> Sections:
+    """``board`` and what waits on the person, split as the app splits them
+    (``splitTasks``)."""
+    yours = {w.key for w in waiting if w.key}
     standalone = [t for t in board.tasks if t.key not in yours]
     return Sections(
-        waiting=board.waiting,
+        waiting=waiting,
         epics=board.epics,
         running=tuple(t for t in standalone if t.state in (PartState.WORKING, PartState.BLOCKED)),
         next=tuple(t for t in standalone if t.state in (PartState.OPEN, PartState.WAITING)),

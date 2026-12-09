@@ -19,7 +19,7 @@ from enum import StrEnum
 from types import MappingProxyType
 
 from mycelium.tui.state import events as ev
-from mycelium.tui.state.board import Board
+from mycelium.tui.state.board import Board, Waiting
 from mycelium.tui.state.model import (
     Activity,
     Entry,
@@ -63,8 +63,10 @@ class RoomState:
     settings: RoomSettings = field(default_factory=RoomSettings)
     working: Mapping[Handle, Activity] = field(default_factory=_frozen)
     feed_up: bool = False
-    #: The board and what waits on the person; None until it's been read.
+    #: The board; None until it's been read, which is only while it's open.
     board: Board | None = None
+    #: What waits on the person; None until read, or with no handle to ask for.
+    waiting: tuple[Waiting, ...] | None = None
     #: A draft a failed send handed back, for the composer to take once.
     returned_draft: str | None = None
 
@@ -105,10 +107,16 @@ def reduce(state: RoomState, event: ev.Event) -> RoomState:  # noqa: PLR0911
                 names=_frozen({n.episode: n for n in event.names}),
                 message_threads=_frozen({t.episode: t for t in event.message_threads}),
                 settings=event.settings,
-                board=event.board,
+                waiting=event.waiting,
             )
         case ev.BoardLoaded():
-            return state if event.room != state.room else replace(state, board=event.board)
+            if event.room != state.room:
+                return state
+            # None is "couldn't ask"; an empty tuple is "nothing waits on you".
+            waiting = state.waiting if event.waiting is None else event.waiting
+            return replace(state, board=event.board, waiting=waiting)
+        case ev.WaitingLoaded():
+            return state if event.room != state.room else replace(state, waiting=event.waiting)
         case ev.LoadFailed():
             if event.room != state.room:
                 return state

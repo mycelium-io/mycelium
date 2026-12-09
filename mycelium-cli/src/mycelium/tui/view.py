@@ -75,7 +75,7 @@ def frame(  # noqa: PLR0913 - everything a frame is drawn from
         room=state.room,
         thread=title,
         working=tuple(a.handle for a in state.responding(now)),
-        waiting=len(state.board.waiting) if state.board else None,
+        waiting=len(state.waiting) if state.waiting is not None else None,
         live=not following or state.feed_up or state.status is not Status.READY,
         handle=handle,
     )
@@ -89,9 +89,9 @@ def _peek(
     if trail.peek is not Peek.BOARD:
         return None
     if state.board is None:
-        quiet = "loading…" if state.status is Status.LOADING else "The hub didn't send the board."
-        return [board_lines.Line(quiet, selectable=False)]
-    return board_lines.lines(state.board, sections(state.board), palette, handle, now)
+        return [board_lines.Line("loading…", selectable=False)]
+    waiting = state.waiting or ()
+    return board_lines.lines(state.board, sections(state.board, waiting), palette, handle, now)
 
 
 def _note(rows: list[Row], *, loading: bool, in_thread: bool) -> str:
