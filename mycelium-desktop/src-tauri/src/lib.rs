@@ -281,17 +281,42 @@ fn open_terminal_window(app: &AppHandle, pane: Option<String>) {
         return;
     }
     *app.state::<Shell>().pending_pane.lock().unwrap() = pane;
-    let built = WebviewWindowBuilder::new(app, "terminal", WebviewUrl::App("terminal.html".into()))
-        .title("Agents")
-        .inner_size(1100.0, 700.0)
-        .min_inner_size(560.0, 320.0)
-        .background_color(tauri::webview::Color(12, 14, 17, 255))
-        // A dark title bar, to match the app, whatever the system appearance.
-        .theme(Some(tauri::Theme::Dark))
-        .build();
-    if let Err(e) = built {
-        eprintln!("[mycelium] could not open the agents terminal: {e}");
-    }
+    let app = app.clone();
+    build_window_aside(move || {
+        // Opened by a click just before this one.
+        if let Some(window) = app.get_webview_window("terminal") {
+            let _ = window.set_focus();
+            return;
+        }
+        let built = WebviewWindowBuilder::new(&app, "terminal", WebviewUrl::App("terminal.html".into()))
+            .title("Agents")
+            .inner_size(1100.0, 700.0)
+            .min_inner_size(560.0, 320.0)
+            .background_color(tauri::webview::Color(12, 14, 17, 255))
+            // A dark title bar, to match the app, whatever the system appearance.
+            .theme(Some(tauri::Theme::Dark))
+            .build();
+        if let Err(e) = built {
+            eprintln!("[mycelium] could not open the agents terminal: {e}");
+        }
+    });
+}
+
+/// Builds a window on a thread of its own. The Agents and update windows are
+/// opened from menu events and from links the window follows, all on the main
+/// thread. On Windows, building a WebView2 window there deadlocks: the new
+/// webview waits on the message loop its caller is holding, and the window
+/// stays a gray box that can't be closed (Tauri's "Known issues" for
+/// `WebviewWindowBuilder::new`). From another thread, Tauri creates it on the
+/// main thread once that's free, on every platform. Builds take turns, so a
+/// second click that comes before the first window exists finds it, rather
+/// than building another with the same label.
+pub(crate) fn build_window_aside(build: impl FnOnce() + Send + 'static) {
+    static BUILDING: Mutex<()> = Mutex::new(());
+    std::thread::spawn(move || {
+        let _turn = BUILDING.lock().unwrap_or_else(|e| e.into_inner());
+        build();
+    });
 }
 
 // ── supervisor events ───────────────────────────────────────────────────────

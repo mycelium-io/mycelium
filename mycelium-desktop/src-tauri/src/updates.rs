@@ -364,10 +364,12 @@ pub fn progress() -> Option<Progress> {
     PROGRESS.lock().unwrap().clone()
 }
 
-/// The download's own small window, or the one already open.
+/// The download's own small window, or the one already open. Built on a thread
+/// of its own (`build_window_aside`): it's opened from menu events and links,
+/// where building it would freeze on Windows.
 fn open_window(app: &AppHandle) {
     let handle = app.clone();
-    let _ = app.run_on_main_thread(move || {
+    crate::build_window_aside(move || {
         if let Some(window) = handle.get_webview_window("update") {
             let _ = window.show();
             let _ = window.set_focus();
