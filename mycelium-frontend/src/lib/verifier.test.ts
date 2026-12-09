@@ -3,6 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import { handleMock } from "@/mocks/handlers";
+import { mockId } from "@/mocks/ids";
 import { claimNeedles } from "./verifier";
 import { verifierFlagsByMessage } from "./room-data";
 import type { VerifierFlag } from "./api";
@@ -76,7 +77,7 @@ describe("mock verifier", () => {
 
   it("serves checkout's flag, and It's fine takes it away", async () => {
     const before = (await call("/rooms/checkout/verifier/flags")).body;
-    expect(before.find((f: { flag_id: string }) => f.flag_id === "vf1")).toMatchObject({ message_id: "h4", state: "shown" });
+    expect(before.find((f: { flag_id: string }) => f.flag_id === "vf1")).toMatchObject({ message_id: mockId("h4"), state: "shown" });
     const fine = await call("/rooms/checkout/verifier/flags/vf1/fine", "POST", { by: "julia" });
     expect(fine.body).toMatchObject({ state: "fine", fine_by: "julia" });
     expect((await call("/rooms/checkout/verifier/flags/nope/fine", "POST", {})).status).toBe(404);

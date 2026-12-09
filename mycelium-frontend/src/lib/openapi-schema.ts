@@ -7,8 +7,11 @@
  * Test-only, and hand-rolled so checking the mocks against `openapi.json` needs
  * no schema library in the app's dependency tree. The subset is what the spec
  * uses: `$ref`, `anyOf`, `allOf`, `type`, `properties`/`required`, `items`,
- * `additionalProperties`, `enum`. `format`, `minLength` and numeric bounds are
- * ignored — presentation, or constraints a fixture can't plausibly get wrong.
+ * `additionalProperties`, `enum`, and `format: uuid`. Other formats,
+ * `minLength` and numeric bounds are ignored — presentation, or constraints a
+ * fixture can't plausibly get wrong. A uuid is checked because a typed client
+ * (the CLI's generated one, which the TUI reads with) refuses anything else,
+ * and readable fixture ids like `long2` once got through.
  *
  * Errors carry the JSON path that produced them: "`nodes[0].inbound` is a
  * string, the spec says integer" is actionable where "the mock is wrong" isn't.
@@ -25,6 +28,7 @@ export interface Schema {
   items?: Schema;
   additionalProperties?: Schema | boolean;
   enum?: unknown[];
+  format?: string;
 }
 
 export interface Spec {
@@ -75,6 +79,8 @@ function typeMatches(value: unknown, expected: string): boolean {
  * Validate `value` against `schema`, returning one message per violation.
  * An empty array means the value conforms.
  */
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export function validate(
   value: unknown,
   schema: Schema,
@@ -103,6 +109,10 @@ export function validate(
     if (!allowed.some((t) => typeMatches(value, t))) {
       return [`${path}: expected ${allowed.join("|")}, got ${typeName(value)}`];
     }
+  }
+
+  if (node.format === "uuid" && typeof value === "string" && !UUID.test(value)) {
+    return [`${path}: ${JSON.stringify(value)} is not a uuid, as the spec says`];
   }
 
   const errors: string[] = [];

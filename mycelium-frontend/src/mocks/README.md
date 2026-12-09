@@ -38,6 +38,13 @@ Both Next route handlers consult the mock layer first when `MYCELIUM_UI_MOCK=1`:
 - `src/app/api/stream/route.ts` → `mockStream(name)` on the room channel replays
   a scripted SSE negotiation, and forwards whatever the room's writes put on its
   stream.
+- `GET /api/rooms/{room}/messages/stream`, the hub's own path, serves the same
+  feed, so a client that follows a room directly (`mycelium room watch`,
+  `mycelium tui`) can point its hub URL at the mock.
+
+Message ids are UUIDs, as the hub's are: a fixture names each message
+(`"long2"`) and `mockId` (`ids.ts`) turns the name into a fixed UUID.
+`ids.test.ts` fails on any that isn't one.
 
 Writes behave the way the hub's do: a posted message is stored and arrives on
 the stream (the channel only ever appends what arrives live), `POST /tasks` mints

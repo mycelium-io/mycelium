@@ -12,6 +12,7 @@
 
 import type { EpisodeFlow, EpisodeSummary, FlowStep } from "@/lib/api";
 import type { RoomFixture, MockMessage, MockRoom } from "./fixtures";
+import { mockId } from "./ids";
 
 const NOW = Date.parse("2026-08-28T17:30:00Z");
 const iso = (minsAgo: number): string => new Date(NOW - minsAgo * 60_000).toISOString();
@@ -212,7 +213,7 @@ function thread(room: string): string {
 function said(room: string) {
   let n = 0;
   const post = (sender: string, content: string, mins: number, conductor?: Record<string, unknown>): MockMessage => ({
-    id: `${room.slice(0, 3)}${++n}`,
+    id: mockId(`${room.slice(0, 3)}${++n}`),
     sender_handle: sender,
     message_type: "broadcast",
     content,

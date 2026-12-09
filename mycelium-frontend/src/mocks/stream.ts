@@ -12,6 +12,7 @@
  */
 
 import { subscribe, subscribeAll } from "./live";
+import { mockId } from "./ids";
 
 interface StreamStep {
   delayMs: number;
@@ -25,14 +26,14 @@ interface StreamStep {
 // the Channel narrates and Stream fills in live.
 const PRICING_EPISODE = "urn:mycelium:episode:subscription-pricing:b2d0";
 const tick = (id: string, round: number, who: string, action: string, offer: Record<string, string>): StreamStep["message"] => ({
-  id,
+  id: mockId(id),
   sender_handle: "conductor",
   message_type: "coordination_tick",
   content: JSON.stringify({ payload: { round, participant_id: who, action, current_offer: offer } }),
   episode: PRICING_EPISODE,
 });
 const say = (id: string, who: string, text: string): StreamStep["message"] => ({
-  id,
+  id: mockId(id),
   sender_handle: who,
   message_type: "broadcast",
   content: text,
@@ -71,10 +72,11 @@ const pricingTimeline: StreamStep[] = [
   { delayMs: 1600, message: say("s9", "growth", "Deal. $22 a month for two bags.") },
   { delayMs: 1500, message: tick("s10", 3, "growth", "accept", { price: "22", bags: "2", billing: "monthly" }) },
   { delayMs: 1400, message: tick("s11", 3, "finance", "accept", { price: "22", bags: "2", billing: "monthly" }) },
-  { delayMs: 1800, message: { id: "s12", sender_handle: "backend", message_type: "coordination_consensus", content: JSON.stringify({ plan: "subscription price agreed", assignments: { price: "22", bags: "2", billing: "monthly" }, plan_file: "plan/tasks.md", episode: PRICING_EPISODE }), episode: PRICING_EPISODE } },
+  { delayMs: 1800, message: { id: mockId("s12"), sender_handle: "backend", message_type: "coordination_consensus", content: JSON.stringify({ plan: "subscription price agreed", assignments: { price: "22", bags: "2", billing: "monthly" }, plan_file: "plan/tasks.md", episode: PRICING_EPISODE }), episode: PRICING_EPISODE } },
 ];
 
-const TIMELINES: Record<string, StreamStep[]> = {
+/** Each room's scripted feed, exported for `ids.test.ts`. */
+export const TIMELINES: Record<string, StreamStep[]> = {
   "subscription-pricing": pricingTimeline,
 };
 

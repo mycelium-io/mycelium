@@ -14,6 +14,8 @@
  * hang off `globalThis` where both can reach them.
  */
 
+import { mockId } from "./ids";
+
 type Listener = (frame: Record<string, unknown>) => void;
 
 interface LiveState {
@@ -89,7 +91,7 @@ export function pingFrame(room: string, data: { episode: string; sender: string;
 function envelope(room: string, id: string, payload: Record<string, unknown>): Record<string, unknown> {
   const live = liveEpisode(room);
   return {
-    id,
+    id: mockId(id),
     sender_handle: "system",
     message_type: "envelope_exchange",
     room_name: room,
