@@ -103,19 +103,22 @@ function Row({
       type="button"
       title={tip(m)}
       onClick={() => onOpen(m.key)}
-      className="group flex w-full items-start gap-1.5 rounded py-1 pr-2 text-left transition-colors hover:bg-hairline"
-      style={{ paddingLeft: indent ? 26 : 8 }}
+      className="group flex w-full items-center gap-1.5 rounded pr-2 text-left text-label transition-colors hover:bg-hairline focus-visible:bg-hairline"
+      style={{ height: ROW_H, paddingLeft: indent ? 26 : 8 }}
     >
-      <FileText className="mt-0.5 size-3.5 shrink-0 text-faint" strokeWidth={1.8} />
-      {/* What it's called, then where it is: the path is what [[ takes. */}
-      <span className="flex min-w-0 flex-1 flex-col">
-        {titled && <span className="truncate text-label text-text">{m.title}</span>}
-        <span className={cn("truncate font-mono", titled ? "text-micro text-faint" : "text-label text-text")}>
-          {m.key}
+      <FileText className="size-3.5 shrink-0 text-faint" strokeWidth={1.8} />
+      {/* One line: what it's called, and on hover or focus where it is, the
+          path [[ takes, in the same place so the row never grows. */}
+      {titled ? (
+        <span className="min-w-0 flex-1 truncate">
+          <span className="text-text group-hover:hidden group-focus-visible:hidden">{m.title}</span>
+          <span className="hidden font-mono text-text group-hover:inline group-focus-visible:inline">{m.key}</span>
         </span>
-      </span>
-      <Monogram handle={by} className="mt-0.5 size-4 shrink-0 text-[8px]" />
-      <span className="mt-px w-12 shrink-0 text-right text-micro tabular text-faint">{stamp(m.updated_at, grain)}</span>
+      ) : (
+        <span className="min-w-0 flex-1 truncate font-mono text-text">{m.key}</span>
+      )}
+      <Monogram handle={by} className="size-4 shrink-0 text-[8px]" />
+      <span className="w-12 shrink-0 text-right text-micro tabular text-faint">{stamp(m.updated_at, grain)}</span>
     </button>
   );
 }
