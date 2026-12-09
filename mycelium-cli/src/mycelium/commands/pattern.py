@@ -32,16 +32,16 @@ from typing import TYPE_CHECKING, Any
 
 import typer
 import yaml
-from rich.console import Console
 from rich.table import Table
 
-from mycelium import identity
+from mycelium import identity, terminal
 from mycelium.cli_options import acts_as, emits_json
 from mycelium.client import typed_client
 from mycelium.config import MyceliumConfig
 from mycelium.doc_ref import doc_ref
 from mycelium.error_handler import print_error
 from mycelium.patterns import PatternError, hub_patterns, load_on_hub
+from mycelium.terminal import Console
 
 if TYPE_CHECKING:
     from mycelium_backend_client.models import PatternLoaded
@@ -202,7 +202,7 @@ def pattern_ls(
             skipped = listed.skipped.to_dict() if listed.skipped else {}
 
         if ctx.obj and ctx.obj.get("json"):
-            typer.echo(json_module.dumps({"patterns": rows, "skipped": skipped}, indent=2))
+            terminal.echo(json_module.dumps({"patterns": rows, "skipped": skipped}, indent=2))
             return
         if not rows and not skipped:
             console.print(f"[dim]No patterns on {where}.[/dim]")
@@ -271,7 +271,7 @@ def pattern_use(
             loaded = load_on_hub(client, pattern, options, scenario, flow)
 
         if ctx.obj and ctx.obj.get("json"):
-            typer.echo(json_module.dumps(loaded.to_dict(), indent=2))
+            terminal.echo(json_module.dumps(loaded.to_dict(), indent=2))
             return
         _print_loaded(loaded, me)
     except PatternError as exc:

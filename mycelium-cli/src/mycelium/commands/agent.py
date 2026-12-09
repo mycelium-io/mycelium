@@ -28,10 +28,9 @@ from typing import TYPE_CHECKING, Any
 
 import typer
 from pydantic import ValidationError
-from rich.console import Console
 from rich.table import Table
 
-from mycelium import agents, chat, identity, rooms
+from mycelium import agents, chat, identity, rooms, terminal
 from mycelium.cli_options import acts_as, confirms, emits_json, in_room, room_or_exit
 from mycelium.client import typed_client as _typed_client
 from mycelium.config import MyceliumConfig
@@ -41,6 +40,7 @@ from mycelium.exceptions import HubError
 from mycelium.filesystem import get_room_dir, read_memory
 from mycelium.integrations import AddOptions, Integration, get_adapter
 from mycelium.protocol import AGENT_ADAPTERS, AgentManifest
+from mycelium.terminal import Console
 from mycelium.text_input import takes_text
 
 if TYPE_CHECKING:
@@ -67,22 +67,22 @@ def _abort_if_root_owned(target: Path, blocking: Path, owner_name: str) -> None:
     raw ``PermissionError`` with no hint about what to do. This surfaces the
     one-line fix every time it would have happened.
     """
-    typer.secho(f"\n  ✗ Cannot write to {target}", fg=typer.colors.RED, err=True)
-    typer.echo(f"    {blocking} is owned by {owner_name}, not the current user.", err=True)
-    typer.echo("", err=True)
-    typer.echo(
+    terminal.secho(f"\n  ✗ Cannot write to {target}", fg=typer.colors.RED, err=True)
+    terminal.echo(f"    {blocking} is owned by {owner_name}, not the current user.", err=True)
+    terminal.echo("", err=True)
+    terminal.echo(
         "    This usually happens when an earlier step ran as a different",
         err=True,
     )
-    typer.echo(
+    terminal.echo(
         "    user (sudo, or a systemd service running as root).",
         err=True,
     )
-    typer.echo("", err=True)
-    typer.echo("    Fix with:", err=True)
-    typer.echo("", err=True)
-    typer.echo("      sudo chown -R $USER ~/.mycelium", err=True)
-    typer.echo("", err=True)
+    terminal.echo("", err=True)
+    terminal.echo("    Fix with:", err=True)
+    terminal.echo("", err=True)
+    terminal.echo("      sudo chown -R $USER ~/.mycelium", err=True)
+    terminal.echo("", err=True)
     raise typer.Exit(1)
 
 
@@ -408,7 +408,7 @@ def _create_wizard(
             team=team,
         )
     except ValidationError as exc:
-        typer.secho(f"Invalid agent manifest: {exc}", fg=typer.colors.RED)
+        terminal.secho(f"Invalid agent manifest: {exc}", fg=typer.colors.RED)
         raise typer.Exit(1) from exc
 
     _warn_unknown_principal(manifest)
@@ -442,7 +442,7 @@ def _create_a2a_agent(
     seat, so this is one authenticated hub call.
     """
     if not (card and card.strip()):
-        typer.secho(
+        terminal.secho(
             "--adapter a2a needs --card <url> (the host serving the agent's Agent Card).",
             fg=typer.colors.RED,
         )
@@ -465,7 +465,7 @@ def _create_a2a_agent(
         with _typed_client(config, timeout=30, raise_on_unexpected_status=False) as client:
             read = agents.create_a2a(client, room_name, body)
     except HubError as e:
-        typer.secho(
+        terminal.secho(
             f"Could not register @{handle}: {_detail(e.content) or e.status_code}",
             fg=typer.colors.RED,
         )
@@ -563,7 +563,7 @@ def agent_create(
         # error so scripts/CI fail loud rather than hang on a prompt.
         if handle is None:
             if not (sys.stdin.isatty() and sys.stdout.isatty()):
-                typer.secho(
+                terminal.secho(
                     "mycelium agent create needs a handle when non-interactive.\n"
                     "  Interactive form: run it in a terminal.\n"
                     "  Scripted: mycelium agent create <handle> --adapter ... [--cwd ...]",
@@ -579,7 +579,7 @@ def agent_create(
         adapter = adapter.replace("-", "_")
         if adapter not in AGENT_ADAPTERS:
             known = ", ".join(sorted(AGENT_ADAPTERS))
-            typer.secho(f"Unknown adapter '{adapter}'. Known: {known}.", fg=typer.colors.RED)
+            terminal.secho(f"Unknown adapter '{adapter}'. Known: {known}.", fg=typer.colors.RED)
             raise typer.Exit(1)
 
         # An a2a agent is a remote endpoint with no local runtime: the backend
@@ -620,7 +620,7 @@ def agent_create(
                 team=team,
             )
         except ValidationError as exc:
-            typer.secho(f"Invalid agent manifest: {exc}", fg=typer.colors.RED)
+            terminal.secho(f"Invalid agent manifest: {exc}", fg=typer.colors.RED)
             raise typer.Exit(1) from exc
 
         _warn_unknown_principal(manifest)
@@ -793,7 +793,7 @@ def agent_invite(
     until = expires.strftime("%a %H:%M %Z" if minutes > 60 else "%H:%M %Z")
     prompt = handoff_prompt(hub_url, room_name, invite.handle, invite.code, until)
     if ctx.obj and ctx.obj.get("json"):
-        typer.echo(
+        terminal.echo(
             json_module.dumps({**invite.to_dict(), "hub": hub_url, "prompt": prompt}, indent=2)
         )
         return
@@ -808,7 +808,7 @@ def agent_invite(
             "Set server.api_url to an address other machines reach to invite one elsewhere."
         )
     console.print("  Paste this into the agent's session:\n")
-    typer.echo(prompt)
+    terminal.echo(prompt)
 
 
 # ── ls ───────────────────────────────────────────────────────────────────────
@@ -847,7 +847,7 @@ def agent_ls(
 
         json_output = ctx.obj.get("json", False) if ctx.obj else False
         if json_output:
-            typer.echo(
+            terminal.echo(
                 json_module.dumps([m.model_dump() for m in manifests], indent=2, default=str)
             )
             return
@@ -913,7 +913,7 @@ def agent_show(
             notes_content = agents.memory_text(client, room_name, manifest.notes_key)
 
         if ctx.obj and ctx.obj.get("json"):
-            typer.echo(
+            terminal.echo(
                 json_module.dumps(
                     {**manifest.model_dump(), "notes": notes_content}, indent=2, default=str
                 )
@@ -1722,7 +1722,7 @@ def credential_set(
         resolved = agent_credentials.describe(config, handle)
 
         if json_output:
-            typer.echo(json_module.dumps({"stored": str(path), **resolved}, indent=2))
+            terminal.echo(json_module.dumps({"stored": str(path), **resolved}, indent=2))
             return
 
         console.print(
@@ -1763,7 +1763,7 @@ def credential_show(
         resolved = agent_credentials.describe(config, handle)
 
         if json_output:
-            typer.echo(json_module.dumps(resolved, indent=2))
+            terminal.echo(json_module.dumps(resolved, indent=2))
             return
 
         if not resolved.get("configured"):
@@ -1811,7 +1811,7 @@ def credential_ls(ctx: typer.Context) -> None:
         json_output = ctx.obj.get("json", False) if ctx.obj else False
 
         if json_output:
-            typer.echo(
+            terminal.echo(
                 json_module.dumps([c.redacted() for c in stored.values()], indent=2, sort_keys=True)
             )
             return
@@ -1861,7 +1861,7 @@ def credential_rm(
         existed = agent_credentials.remove_credential(handle)
         json_output = ctx.obj.get("json", False) if ctx.obj else False
         if json_output:
-            typer.echo(json_module.dumps({"removed": existed}))
+            terminal.echo(json_module.dumps({"removed": existed}))
             return
         if existed:
             console.print(f"[green]Removed[/green] the credential for @{handle}.")

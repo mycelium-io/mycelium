@@ -19,12 +19,13 @@ import sys
 from pathlib import Path
 
 import typer
-from rich.console import Console
 from rich.table import Table
 
+from mycelium import terminal
 from mycelium.cli_options import emits_json
 from mycelium.collector import _ensure_shared_dir
 from mycelium.commands.traces import app as traces_app
+from mycelium.terminal import Console
 from mycelium.utils.process import pid_alive
 
 app = typer.Typer(
@@ -68,7 +69,7 @@ def _resolve_port(cli_port: int | None) -> int:
     """Resolve the collector port: CLI flag > env var > config.toml > 4318."""
     if cli_port is not None:
         if not 1 <= cli_port <= 65535:
-            typer.secho(f"✗ Invalid port {cli_port} (must be 1–65535)", fg=typer.colors.RED)
+            terminal.secho(f"✗ Invalid port {cli_port} (must be 1–65535)", fg=typer.colors.RED)
             raise typer.Exit(1)
         return cli_port
     env = os.environ.get("MYCELIUM_METRICS_PORT")
@@ -110,7 +111,7 @@ def _check_otel_deps() -> bool:
     """Return True if opentelemetry-proto is importable, else print an error."""
     if _otel_deps_installed():
         return True
-    typer.secho(
+    terminal.secho(
         "✗ opentelemetry-proto not found. Reinstall the CLI:\n"
         "  curl -fsSL https://mycelium-io.github.io/mycelium/install.sh | bash",
         fg=typer.colors.RED,
@@ -263,7 +264,7 @@ def status(as_json: bool = False) -> None:
     # ── Summary ──────────────────────────────────────────────────────────
     if as_json:
         report["healthy"] = all_ok
-        typer.echo(json.dumps(report, indent=2, default=str))
+        terminal.echo(json.dumps(report, indent=2, default=str))
         return
     console.print()
     if all_ok:
@@ -461,7 +462,7 @@ def collect(
     Stop with ``mycelium metrics stop``.
     """
     if not _is_spoke_mode():
-        typer.secho(
+        terminal.secho(
             "✗ 'collect' is for spoke nodes only.\n"
             "  Set metrics.collector_url in config.toml (or MYCELIUM_COLLECTOR_URL)\n"
             "  to point at the hub collector, then re-run.\n"
@@ -477,7 +478,7 @@ def collect(
 
     existing_pid = _read_collector_pid()
     if existing_pid:
-        typer.secho(
+        terminal.secho(
             f"✗ Spoke collector already running (PID {existing_pid}).\n"
             "  Stop it first with: mycelium metrics stop",
             fg=typer.colors.RED,
@@ -485,7 +486,7 @@ def collect(
         raise typer.Exit(1)
 
     if _port_in_use(resolved_port):
-        typer.secho(
+        terminal.secho(
             f"✗ Port {resolved_port} is already in use. "
             "Stop the existing process or choose a different port with --port.",
             fg=typer.colors.RED,
@@ -498,11 +499,11 @@ def collect(
     hub_url = _get_collector_url()
 
     if foreground:
-        typer.echo(f"Starting spoke collector on :{resolved_port} (foreground)")
-        typer.echo(f"  Data: {output}")
+        terminal.echo(f"Starting spoke collector on :{resolved_port} (foreground)")
+        terminal.echo(f"  Data: {output}")
         if hub_url:
-            typer.echo(f"  Forwarding OTLP to hub: {hub_url}")
-        typer.echo("  Press Ctrl+C to stop\n")
+            terminal.echo(f"  Forwarding OTLP to hub: {hub_url}")
+        terminal.echo("  Press Ctrl+C to stop\n")
 
         from mycelium.collector import run as collector_run
 
@@ -517,11 +518,11 @@ def _daemonize_collector(port: int, output: Path, hub_url: str | None) -> None:
     import signal
 
     if not hasattr(os, "fork"):
-        typer.secho(
+        terminal.secho(
             "✗ Background daemonization requires os.fork() (macOS/Linux).",
             fg=typer.colors.RED,
         )
-        typer.echo("  On Windows, run the collector in the foreground with --foreground.")
+        terminal.echo("  On Windows, run the collector in the foreground with --foreground.")
         raise typer.Exit(1)
 
     log_file = _metrics_dir() / "collector.log"
@@ -538,13 +539,13 @@ def _daemonize_collector(port: int, output: Path, hub_url: str | None) -> None:
         # Read the daemon (grandchild) PID from the pipe
         with os.fdopen(read_fd) as f:
             daemon_pid = f.read().strip()
-        typer.secho(f"✓ Spoke collector started (PID {daemon_pid})", fg=typer.colors.GREEN)
-        typer.echo(f"  Port: {port}")
-        typer.echo(f"  Data: {output}")
+        terminal.secho(f"✓ Spoke collector started (PID {daemon_pid})", fg=typer.colors.GREEN)
+        terminal.echo(f"  Port: {port}")
+        terminal.echo(f"  Data: {output}")
         if hub_url:
-            typer.echo(f"  Forwarding OTLP to hub: {hub_url}")
-        typer.echo(f"  Log:  {log_file}")
-        typer.echo("  Stop: mycelium metrics stop")
+            terminal.echo(f"  Forwarding OTLP to hub: {hub_url}")
+        terminal.echo(f"  Log:  {log_file}")
+        terminal.echo("  Stop: mycelium metrics stop")
         return
 
     # ── Child process (intermediate) ──
@@ -604,26 +605,26 @@ def stop_collector() -> None:
         if pid is None:
             port = _resolve_port(None)
             if _port_in_use(port):
-                typer.secho(
+                terminal.secho(
                     f"⚠ Collector appears to be running on :{port} but no PID file found.\n"
                     "  It may have been started in foreground mode; Ctrl+C it directly.",
                     fg=typer.colors.YELLOW,
                 )
                 raise typer.Exit(1)
-            typer.echo("Spoke collector is not running.")
+            terminal.echo("Spoke collector is not running.")
             return
 
         try:
             os.kill(pid, signal.SIGTERM)
-            typer.secho(f"✓ Spoke collector stopped (PID {pid})", fg=typer.colors.GREEN)
+            terminal.secho(f"✓ Spoke collector stopped (PID {pid})", fg=typer.colors.GREEN)
         except ProcessLookupError:
-            typer.echo("Spoke collector is not running (stale PID file cleaned up).")
+            terminal.echo("Spoke collector is not running (stale PID file cleaned up).")
         _collector_pid_file().unlink(missing_ok=True)
     else:
         if not _docker_collector_running():
-            typer.echo("Collector container is not running.")
+            terminal.echo("Collector container is not running.")
             return
-        typer.echo("Stopping collector container...")
+        terminal.echo("Stopping collector container...")
         result = subprocess.run(
             ["docker", "stop", "mycelium-collector"],
             capture_output=True,
@@ -632,9 +633,9 @@ def stop_collector() -> None:
             timeout=30,
         )
         if result.returncode == 0:
-            typer.secho("✓ Collector container stopped", fg=typer.colors.GREEN)
+            terminal.secho("✓ Collector container stopped", fg=typer.colors.GREEN)
         else:
-            typer.secho(
+            terminal.secho(
                 f"✗ Failed to stop collector: {result.stderr.strip()}",
                 fg=typer.colors.RED,
             )
@@ -646,9 +647,9 @@ def reset() -> None:
     """Delete collected metrics data."""
     if _metrics_json().exists():
         _metrics_json().unlink()
-        typer.secho("✓ Metrics data cleared.", fg=typer.colors.GREEN)
+        terminal.secho("✓ Metrics data cleared.", fg=typer.colors.GREEN)
     else:
-        typer.echo("No metrics data to clear.")
+        terminal.echo("No metrics data to clear.")
 
 
 # litellm's public model-catalog endpoint (data-only; litellm is not a dependency).
@@ -1012,7 +1013,7 @@ def show(
     if section is not None:
         section = section.lower()
         if section not in _VALID_SECTIONS:
-            typer.secho(
+            terminal.secho(
                 f"Unknown section '{section}'. Valid: {', '.join(_VALID_SECTIONS)}",
                 fg=typer.colors.RED,
             )
@@ -1022,7 +1023,7 @@ def show(
 
     if otel_data is None and json_output:
         # Nothing collected yet: an empty object, so the answer still parses.
-        typer.echo("{}")
+        terminal.echo("{}")
         return
 
     if otel_data is None:

@@ -14,6 +14,8 @@ from dataclasses import dataclass, field
 
 import typer
 
+from mycelium import terminal
+
 # ── Status → icon / color ────────────────────────────────────────────────────
 #
 # "ok" / "warning" / "error" are the canonical three; everything else is an
@@ -39,9 +41,9 @@ _STATUS_ALIAS = {
 }
 
 _STATUS_ICON = {
-    "ok": "\x1b[32m✓\x1b[0m",
-    "warning": "\x1b[33m~\x1b[0m",
-    "error": "\x1b[31m✗\x1b[0m",
+    "ok": "✓",
+    "warning": "~",
+    "error": "✗",
     "info": " ",
 }
 
@@ -82,33 +84,28 @@ DETAIL_INDENT = " " * (len(INDENT) + 2 + NAME_WIDTH)  # align with message colum
 
 def print_title(text: str, subtitle: str | None = None) -> None:
     """Top-of-output title. Bold, no leading newline (caller owns spacing)."""
-    typer.secho(text, bold=True)
+    terminal.secho(text, bold=True)
     if subtitle:
-        typer.echo(f"{INDENT}{subtitle}")
+        terminal.echo(f"{INDENT}{subtitle}")
 
 
 def print_section(title: str) -> None:
     """Blank line + bold section header."""
-    typer.echo("")
-    typer.secho(title, bold=True)
+    terminal.echo("")
+    terminal.secho(title, bold=True)
 
 
 def print_check(result: CheckResult, name_width: int = NAME_WIDTH) -> None:
     """Render one check: icon, aligned name, colored message, details beneath."""
-    bucket = _bucket(result.status)
-    icon = _STATUS_ICON[bucket]
-    color = _STATUS_COLOR[bucket]
-    typer.secho(
-        f"{INDENT}{icon} {result.name:<{name_width}s}{result.message}",
-        fg=color,
-    )
+    _icon(result.status)
+    terminal.echo(f" {result.name:<{name_width}s}{result.message}")
     for detail in result.details:
-        typer.echo(f"{DETAIL_INDENT}{detail}")
+        terminal.echo(f"{DETAIL_INDENT}{detail}")
 
 
 def print_kv(key: str, value: str, name_width: int = NAME_WIDTH) -> None:
     """Informational key/value line (no icon, no color), for Configuration-style blocks."""
-    typer.echo(f"{INDENT}  {key:<{name_width}s}{value}")
+    terminal.echo(f"{INDENT}  {key:<{name_width}s}{value}")
 
 
 def print_verdict(status: str, message: str) -> None:
@@ -119,8 +116,15 @@ def print_verdict(status: str, message: str) -> None:
     Warning-only doctor runs should verdict with "warning" (yellow ~),
     not "error" (red ✗), to avoid over-claiming severity.
     """
+    terminal.echo("")
+    _icon(status)
+    terminal.echo(f" {message}")
+
+
+def _icon(status: str) -> None:
+    """The indent and the status's icon in its colour, starting a line. The
+    colour is added after the line is cleaned (:mod:`mycelium.terminal`), so
+    it's the icon's alone."""
     bucket = _bucket(status)
-    icon = _STATUS_ICON[bucket]
-    color = _STATUS_COLOR[bucket]
-    typer.echo("")
-    typer.secho(f"{INDENT}{icon} {message}", fg=color)
+    terminal.echo(INDENT, nl=False)
+    terminal.secho(_STATUS_ICON[bucket], fg=_STATUS_COLOR[bucket], nl=False)

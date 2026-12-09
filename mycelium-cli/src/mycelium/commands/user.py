@@ -23,10 +23,9 @@ from typing import TYPE_CHECKING, Any
 import httpx
 import typer
 from pydantic import ValidationError
-from rich.console import Console
 from rich.table import Table
 
-from mycelium import identity, users
+from mycelium import identity, terminal, users
 from mycelium.cli_options import acts_as, emits_json
 from mycelium.client import current_token
 from mycelium.client import typed_client as _typed_client
@@ -34,6 +33,7 @@ from mycelium.config import MyceliumConfig
 from mycelium.doc_ref import doc_ref
 from mycelium.error_handler import print_error
 from mycelium.protocol import UserManifest
+from mycelium.terminal import Console
 from mycelium_backend_client.errors import UnexpectedStatus
 
 if TYPE_CHECKING:
@@ -208,7 +208,7 @@ def user_create(
                 notify=notify,
             )
         except ValidationError as exc:
-            typer.secho(f"Invalid user: {exc}", fg=typer.colors.RED)
+            terminal.secho(f"Invalid user: {exc}", fg=typer.colors.RED)
             raise typer.Exit(1) from exc
 
         _write_user(user, created_by=handle_flag)
@@ -245,7 +245,7 @@ def user_ls(
 
         json_output = ctx.obj.get("json", False) if ctx.obj else False
         if json_output:
-            typer.echo(json_module.dumps([u.model_dump() for u in users], indent=2, default=str))
+            terminal.echo(json_module.dumps([u.model_dump() for u in users], indent=2, default=str))
             return
 
         if not users:
@@ -297,7 +297,7 @@ def user_show(
         owned = _owned_lines(read)
         if ctx.obj and ctx.obj.get("json"):
             owns = [{"handle": h, "adapter": a, "room": r} for h, a, r in owned]
-            typer.echo(
+            terminal.echo(
                 json_module.dumps({**user.model_dump(), "owns": owns}, indent=2, default=str)
             )
             return
@@ -341,7 +341,9 @@ def _print_sources(ctx: typer.Context) -> None:
     config = MyceliumConfig.load()
     rows = caller.explain(config)
     if ctx.obj and ctx.obj.get("json"):
-        typer.echo(json_module.dumps({q: {"value": v, "source": s} for q, v, s in rows}, indent=2))
+        terminal.echo(
+            json_module.dumps({q: {"value": v, "source": s} for q, v, s in rows}, indent=2)
+        )
         return
     table = Table(show_header=True, header_style="bold", box=None, pad_edge=False)
     table.add_column("")
@@ -453,7 +455,7 @@ def _whoami(ctx: typer.Context, *, sources: bool) -> None:
         watching = None if hub_down else _subscriptions_of(config, principal)
 
         if json_output:
-            typer.echo(
+            terminal.echo(
                 json_module.dumps(
                     {
                         "identity": identity,
@@ -579,7 +581,7 @@ def iam(
                 handle, config=config, display_name=name, teams=team
             )
         except ValidationError as exc:
-            typer.secho(f"Invalid handle: {exc}", fg=typer.colors.RED)
+            terminal.secho(f"Invalid handle: {exc}", fg=typer.colors.RED)
             raise typer.Exit(1) from exc
 
         team_line = f" · teams: {', '.join(manifest.teams)}" if manifest.teams else ""

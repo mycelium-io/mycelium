@@ -34,7 +34,7 @@ from typing import Any
 import httpx
 import typer
 
-from mycelium import chat
+from mycelium import chat, terminal
 from mycelium.cli_options import ACT_FLAGS, ACT_HELP, acts_as, emits_json, in_room, resolve_handle
 from mycelium.client import typed_client
 from mycelium.commands.room import _resolve_room
@@ -259,7 +259,7 @@ def _print_lease(state: AssignmentWatchRead) -> None:
     line = f"  ⟫  {state.key}: {state.assignment} by {holder}"
     if note := state.assignment_note:
         line += f" — {note}"
-    typer.secho(line, fg=typer.colors.CYAN)
+    terminal.secho(line, fg=typer.colors.CYAN)
 
 
 def _lease_watch(
@@ -287,7 +287,7 @@ def _lease_watch(
         state = _await_lease(config, room_name, key, since, timeout)
         since = state.since
         if json_output:
-            typer.echo(json_module.dumps(state.to_dict()))
+            terminal.echo(json_module.dumps(state.to_dict()))
         else:
             _print_lease(state)
         if exec_cmd and state.changed:
@@ -326,22 +326,22 @@ def _print_turn(turn: AwaitTurn, handle: str) -> None:
     asking for the handle that this ``await`` handed over, each in a box
     (``chat.box``), oldest first, the turn last."""
     if isinstance(turn.digest, str) and turn.digest.strip():
-        typer.echo(turn.digest)
+        terminal.echo(turn.digest)
         return
     if turn.earlier:
-        typer.secho("  ⟫  earlier here:", fg=typer.colors.BRIGHT_BLACK)
+        terminal.secho("  ⟫  earlier here:", fg=typer.colors.BRIGHT_BLACK)
         for e in turn.earlier:
             sender = e.sender or "?"
             name = name_of(sender) if sender != "?" else None
             who = f"{name} (@{sender})" if name else sender
-            typer.echo(f"  {who}: {e.text}")
+            terminal.echo(f"  {who}: {e.text}")
     asks = _asks_of(turn)
     if len(asks) > 1:
-        typer.secho(
+        terminal.secho(
             f"  ⟫  {len(asks)} messages asking for @{handle}, oldest first; the last is the turn:",
             fg=typer.colors.BRIGHT_BLACK,
         )
-    typer.echo("\n".join(f"  {line}" for line in _ask_boxes(asks, handle)))
+    terminal.echo("\n".join(f"  {line}" for line in _ask_boxes(asks, handle)))
 
 
 def _asks_of(turn: AwaitTurn) -> list[AwaitAskRead | AwaitTurn]:
@@ -552,26 +552,28 @@ def await_room(
             return
 
         if exec_cmd:
-            typer.secho("  ⟫  --exec requires --loop", fg=typer.colors.RED)
+            terminal.secho("  ⟫  --exec requires --loop", fg=typer.colors.RED)
             raise typer.Exit(2)
 
         data = _await_once(config, room_name, handle, timeout, episode)
         if data is None:  # timed out; backend returned {"message": null}
             if json_output:
-                typer.echo(
+                terminal.echo(
                     json_module.dumps({"room": room_name, "handle": handle, "message": None})
                 )
             else:
-                typer.secho(f"  ⟫  no message for @{handle} within timeout", fg=typer.colors.YELLOW)
+                terminal.secho(
+                    f"  ⟫  no message for @{handle} within timeout", fg=typer.colors.YELLOW
+                )
             raise typer.Exit(1)
         if json_output:
-            typer.echo(json_module.dumps(_as_json(data)))
+            terminal.echo(json_module.dumps(_as_json(data)))
         else:
             _print_turn(data, handle)
     except typer.Exit:
         raise
     except KeyboardInterrupt:
-        typer.echo("\n  [Stopped]")
+        terminal.echo("\n  [Stopped]")
     except Exception as e:
         verbose = ctx.obj.get("verbose", False) if ctx.obj else False
         # A refused identity gets its own code, so a harness that waits again
@@ -602,7 +604,7 @@ def _await_loop(
     import time
 
     if not json_output:
-        typer.secho(
+        terminal.secho(
             f"  ⟫  @{handle} resident in {room_name}"
             + (f" thread {episode.rsplit(':', 1)[-1]}" if episode else "")
             + ", awaiting"
@@ -617,17 +619,17 @@ def _await_loop(
             # residency and assignment stop being two things to remember.
             renewed = _renew_assignments(config, room_name, handle)
             if renewed and not json_output:
-                typer.secho(f"  ⟫  renewed {', '.join(renewed)}", fg=typer.colors.BLUE)
+                terminal.secho(f"  ⟫  renewed {', '.join(renewed)}", fg=typer.colors.BLUE)
         except Exception as e:  # noqa: BLE001 - a lease blip must not drop residency
-            typer.secho(f"  ⟫  renew error: {e}; continuing", fg=typer.colors.YELLOW)
+            terminal.secho(f"  ⟫  renew error: {e}; continuing", fg=typer.colors.YELLOW)
         try:
             data = _await_once(config, room_name, handle, timeout, episode)
         except KeyboardInterrupt:
-            typer.echo("\n  [Stopped]")
+            terminal.echo("\n  [Stopped]")
             return
         except UnexpectedStatus as e:
             if e.status_code not in _TERMINAL_STATUSES:
-                typer.secho(f"  ⟫  await error: {e}; retrying…", fg=typer.colors.YELLOW)
+                terminal.secho(f"  ⟫  await error: {e}; retrying…", fg=typer.colors.YELLOW)
                 time.sleep(2.0)
                 continue
             # A refused identity is not a blip; no amount of re-polling turns a
@@ -639,20 +641,20 @@ def _await_loop(
             # would be handed the same unreadable turn for as long as it ran.
             print_error(e)
         except Exception as e:  # noqa: BLE001 - a poll blip must not drop residency
-            typer.secho(f"  ⟫  await error: {e}; retrying…", fg=typer.colors.YELLOW)
+            terminal.secho(f"  ⟫  await error: {e}; retrying…", fg=typer.colors.YELLOW)
             time.sleep(2.0)
             continue
         if data is None:
             continue  # timeout → nothing addressed yet; re-await, lease stays warm
         try:
             if json_output:
-                typer.echo(json_module.dumps(_as_json(data)))
+                terminal.echo(json_module.dumps(_as_json(data)))
             else:
                 _print_turn(data, handle)
             if exec_cmd:
                 _run_exec(exec_cmd, data, room_name, handle)
         except KeyboardInterrupt:
-            typer.echo("\n  [Stopped]")
+            terminal.echo("\n  [Stopped]")
             return
 
 
@@ -708,18 +710,18 @@ def respond(
         ) as client:
             replied = chat.reply(client, room_name, handle or "", text, episode)
         if json_output:
-            typer.echo(json_module.dumps(replied.to_dict()))
+            terminal.echo(json_module.dumps(replied.to_dict()))
         else:
             where = f"{room_name}/{task}" if task else room_name
             short = replied.id[:8] if isinstance(replied.id, str) else None
             line = f"  ⟫  @{handle} replied in {where}" + (f" · {short}" if short else "")
-            typer.secho(line, fg=typer.colors.GREEN)
+            terminal.secho(line, fg=typer.colors.GREEN)
             # A hub from before this names no one.
             working = [str(h) for h in replied.working] if isinstance(replied.working, list) else []
             for note in working_note(room_name, handle or "", short, working):
-                typer.echo(note)
+                terminal.echo(note)
     except KeyboardInterrupt:
-        typer.echo("\n  [Stopped]")
+        terminal.echo("\n  [Stopped]")
     except Exception as e:
         verbose = ctx.obj.get("verbose", False) if ctx.obj else False
         print_error(e, verbose=verbose)

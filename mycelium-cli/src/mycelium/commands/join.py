@@ -21,13 +21,13 @@ from pathlib import Path
 
 import httpx
 import typer
-from rich.console import Console
 
-from mycelium import caller
+from mycelium import caller, terminal
 from mycelium.agent_credentials import redeem_join_code
 from mycelium.client import hub_error_detail
 from mycelium.config import MyceliumConfig
 from mycelium.doc_ref import doc_ref
+from mycelium.terminal import Console
 from mycelium_backend_client.models import MembershipRead
 
 console = Console()
@@ -89,7 +89,7 @@ def join(
         token_expires_at=expires.isoformat() if isinstance(expires, datetime) else None,
     )
     if json_output:
-        typer.echo(
+        terminal.echo(
             json_module.dumps(
                 {
                     "room": member.room,
