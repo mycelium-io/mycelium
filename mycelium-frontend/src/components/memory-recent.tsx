@@ -27,23 +27,45 @@ function folderOf(key: string): string {
   return at > 0 ? key.slice(0, at) : "";
 }
 
-function dayKey(iso: string): string {
-  const d = new Date(iso);
-  return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+/**
+ * The groups widen with age, so a quiet room doesn't get a heading per row:
+ * Today, Yesterday, This week, Last week, then a month at a time. Each kind
+ * of group stamps its rows at the grain that tells them apart: the time today
+ * and yesterday, the weekday this week and last, the date in a month, and the
+ * month and year in another year.
+ */
+type Grain = "time" | "weekday" | "date" | "month";
+
+function daysAgo(iso: string, now: Date): number {
+  return Math.round((new Date(now.toDateString()).getTime() - new Date(new Date(iso).toDateString()).getTime()) / 86_400_000);
 }
 
-function dayLabel(iso: string, now = new Date()): string {
+function bucketOf(iso: string, now = new Date()): { key: string; label: string; grain: Grain } {
   const d = new Date(iso);
-  const days = Math.round(
-    (new Date(now.toDateString()).getTime() - new Date(d.toDateString()).getTime()) / 86_400_000,
-  );
-  if (days === 0) return "Today";
-  if (days === 1) return "Yesterday";
-  return d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+  const ago = daysAgo(iso, now);
+  // Weeks start on Monday.
+  const weekday = (now.getDay() + 6) % 7;
+  if (ago <= 0) return { key: "today", label: "Today", grain: "time" };
+  if (ago === 1) return { key: "yesterday", label: "Yesterday", grain: "time" };
+  if (ago <= weekday) return { key: "this-week", label: "This week", grain: "weekday" };
+  if (ago <= weekday + 7) return { key: "last-week", label: "Last week", grain: "weekday" };
+  const sameYear = d.getFullYear() === now.getFullYear();
+  if (sameYear || ago < 365) {
+    return {
+      key: `${d.getFullYear()}-${d.getMonth()}`,
+      label: d.toLocaleDateString(undefined, sameYear ? { month: "long" } : { month: "long", year: "numeric" }),
+      grain: "date",
+    };
+  }
+  return { key: `${d.getFullYear()}`, label: String(d.getFullYear()), grain: "month" };
 }
 
-function timeOf(iso: string): string {
-  return new Date(iso).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+function stamp(iso: string, grain: Grain): string {
+  const d = new Date(iso);
+  if (grain === "time") return d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+  if (grain === "weekday") return d.toLocaleDateString(undefined, { weekday: "short" });
+  if (grain === "date") return d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  return d.toLocaleDateString(undefined, { month: "short" });
 }
 
 function fullDate(iso: string): string {
@@ -62,7 +84,17 @@ function tip(m: MemorySummary): string {
 
 /** The rail is narrow, so the title gets the room: who changed it is a small
  *  avatar, and the folder and the rest are in the tooltip. */
-function Row({ m, onOpen, indent = false }: { m: MemorySummary; onOpen: (key: string) => void; indent?: boolean }) {
+function Row({
+  m,
+  onOpen,
+  grain,
+  indent = false,
+}: {
+  m: MemorySummary;
+  onOpen: (key: string) => void;
+  grain: Grain;
+  indent?: boolean;
+}) {
   const by = m.updated_by ?? m.created_by;
   return (
     <button
@@ -75,13 +107,13 @@ function Row({ m, onOpen, indent = false }: { m: MemorySummary; onOpen: (key: st
       <FileText className="size-3.5 shrink-0 text-faint" strokeWidth={1.8} />
       <span className="min-w-0 flex-1 truncate text-text">{m.title}</span>
       <Monogram handle={by} className="size-4 shrink-0 text-[8px]" />
-      <span className="w-10 shrink-0 text-right text-micro tabular text-faint">{timeOf(m.updated_at)}</span>
+      <span className="w-12 shrink-0 text-right text-micro tabular text-faint">{stamp(m.updated_at, grain)}</span>
     </button>
   );
 }
 
-/** A day's uploads as one row, opened in place. */
-function Files({ files, onOpen }: { files: MemorySummary[]; onOpen: (key: string) => void }) {
+/** A group's uploads as one row, opened in place. */
+function Files({ files, onOpen, grain }: { files: MemorySummary[]; onOpen: (key: string) => void; grain: Grain }) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -95,9 +127,9 @@ function Files({ files, onOpen }: { files: MemorySummary[]; onOpen: (key: string
         <Paperclip className="size-3.5 shrink-0 text-faint" strokeWidth={1.8} />
         <span>{files.length === 1 ? "1 file" : `${files.length} files`}</span>
         <ChevronRight className={cn("size-3 text-faint transition-transform", open && "rotate-90")} />
-        <span className="ml-auto w-10 text-right text-micro tabular text-faint">{timeOf(files[0].updated_at)}</span>
+        <span className="ml-auto w-12 text-right text-micro tabular text-faint">{stamp(files[0].updated_at, grain)}</span>
       </button>
-      {open && files.map((f) => <Row key={f.key} m={f} onOpen={onOpen} indent />)}
+      {open && files.map((f) => <Row key={f.key} m={f} onOpen={onOpen} grain={grain} indent />)}
     </>
   );
 }
@@ -105,12 +137,12 @@ function Files({ files, onOpen }: { files: MemorySummary[]; onOpen: (key: string
 export function MemoryRecent({ memories, onOpen }: { memories: MemorySummary[]; onOpen: (key: string) => void }) {
   const days = useMemo(() => {
     const sorted = [...memories].sort((a, b) => b.updated_at.localeCompare(a.updated_at));
-    const out: { key: string; label: string; items: MemorySummary[]; files: MemorySummary[] }[] = [];
+    const out: { key: string; label: string; grain: Grain; items: MemorySummary[]; files: MemorySummary[] }[] = [];
     for (const m of sorted) {
-      const k = dayKey(m.updated_at);
+      const bucket = bucketOf(m.updated_at);
       let day = out.at(-1);
-      if (day?.key !== k) {
-        day = { key: k, label: dayLabel(m.updated_at), items: [], files: [] };
+      if (day?.key !== bucket.key) {
+        day = { ...bucket, items: [], files: [] };
         out.push(day);
       }
       (m.key.startsWith("uploads/") ? day.files : day.items).push(m);
@@ -128,9 +160,9 @@ export function MemoryRecent({ memories, onOpen }: { memories: MemorySummary[]; 
             <span className="tabular font-normal text-faint">{d.items.length + d.files.length}</span>
           </h3>
           {d.items.map((m) => (
-            <Row key={m.key} m={m} onOpen={onOpen} />
+            <Row key={m.key} m={m} onOpen={onOpen} grain={d.grain} />
           ))}
-          {d.files.length > 0 && <Files files={d.files} onOpen={onOpen} />}
+          {d.files.length > 0 && <Files files={d.files} onOpen={onOpen} grain={d.grain} />}
         </section>
       ))}
     </div>
@@ -174,5 +206,18 @@ export function demoMemories(now = Date.now()): MemorySummary[] {
     m("decisions/stripe-move", "Move card payments to Stripe", "ada", 52, 2, 160),
     m("status/ledger", "Ledger status", "planner", 74, 6, 300),
     m("context/agents", "Who does what in this room", "lead", 98, 3, 400),
+    // Last week.
+    m("decisions/one-hub", "One hub for the whole team", "ada", 24 * 8, 2, 24 * 20),
+    m("context/release-checklist", "Release checklist", "lead", 24 * 10, 5, 24 * 40),
+    // Months back, a few a month.
+    m("decisions/kanban-columns", "Four columns on the board", "ada", 24 * 21, 1),
+    m("uploads/board-sketch.png", "board-sketch.png", "june", 24 * 23, 1),
+    m("context/onboarding", "How a new agent joins", "lead", 24 * 34, 4, 24 * 90),
+    m("failed/polling-wakes", "Waking agents by polling", "research", 24 * 47, 1),
+    m("decisions/markdown-store", "Memories are markdown files", "ada", 24 * 63, 2, 24 * 120),
+    m("context/glossary", "Words we use", "lead", 24 * 95, 6, 24 * 200),
+    // Last year.
+    m("decisions/name", "Call it Mycelium", "ada", 24 * 380, 1),
+    m("context/first-notes", "First notes", "ada", 24 * 400, 1),
   ];
 }
