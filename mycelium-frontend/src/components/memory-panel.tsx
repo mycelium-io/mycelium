@@ -629,11 +629,19 @@ export function MemoryPanel({
           </div>
         )}
 
-        {/* By when each changed. The name filter narrows this list too. */}
+        {/* By when each changed. The filter narrows this list too, matching
+            titles as well as keys, since a row here shows its title. */}
         {!searchResults && shownView === "recent" && (
           <div className="px-1">
             <MemoryRecent
-              memories={trimmedFilter ? memories.filter(m => m.key.toLowerCase().includes(trimmedFilter)) : memories}
+              room={roomName}
+              memories={
+                trimmedFilter
+                  ? memories.filter(
+                      m => m.key.toLowerCase().includes(trimmedFilter) || m.title?.toLowerCase().includes(trimmedFilter),
+                    )
+                  : memories
+              }
               onOpen={openMemoryByKey}
             />
           </div>

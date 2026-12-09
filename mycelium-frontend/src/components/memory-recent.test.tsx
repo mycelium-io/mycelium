@@ -1,10 +1,17 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Mycelium Contributors
 
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import type { MemorySummary } from "@/lib/api";
+
+vi.mock("@/lib/room-data", () => ({
+  useRoomMemories: () => ({ memories: [], loading: false, refresh: () => {} }),
+  useRoomRevalidate: () => () => {},
+  useRoomUploads: () => ({ uploads: [], loading: false }),
+}));
+
 import { MemoryRecent } from "@/components/memory-recent";
 
 const NOW = new Date(2026, 11, 9, 15, 0);
@@ -26,7 +33,7 @@ const MEMORIES = [
 ];
 
 function recent(onOpen = vi.fn()) {
-  render(<MemoryRecent memories={MEMORIES} onOpen={onOpen} now={NOW} />);
+  render(<MemoryRecent room="checkout" memories={MEMORIES} onOpen={onOpen} now={NOW} />);
   return onOpen;
 }
 
@@ -57,8 +64,19 @@ describe("<MemoryRecent />", () => {
     expect(within(today).getByText("uploads/receipt.png")).toBeInTheDocument();
   });
 
+  it("gives each row, uploads too, the menu a memory has everywhere", async () => {
+    recent();
+    fireEvent.contextMenu(screen.getByRole("button", { name: /Retries reuse/ }), { clientX: 10, clientY: 10 });
+    expect(within(await screen.findByRole("menu")).getByRole("menuitem", { name: "Open" })).toBeInTheDocument();
+    await userEvent.keyboard("{Escape}");
+
+    await userEvent.click(screen.getByRole("button", { name: /2 files/ }));
+    fireEvent.contextMenu(screen.getByRole("button", { name: /uploads\/receipt\.png/ }), { clientX: 10, clientY: 10 });
+    expect(await screen.findByRole("menu")).toHaveTextContent("Copy link");
+  });
+
   it("says so when the filter leaves nothing", () => {
-    render(<MemoryRecent memories={[]} onOpen={vi.fn()} now={NOW} />);
+    render(<MemoryRecent room="checkout" memories={[]} onOpen={vi.fn()} now={NOW} />);
     expect(screen.getByText("No memories match.")).toBeInTheDocument();
   });
 });

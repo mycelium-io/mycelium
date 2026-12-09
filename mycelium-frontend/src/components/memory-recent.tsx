@@ -14,6 +14,7 @@
 
 import { useMemo, useState } from "react";
 import { ChevronRight, FileText, Paperclip } from "lucide-react";
+import { MemoryMenu } from "@/components/menus/memory-menu";
 import { Monogram } from "@/components/ui/monogram";
 import type { MemorySummary } from "@/lib/api";
 import { groupRecent, stampOf, type Grain } from "@/lib/memory-recent";
@@ -37,11 +38,13 @@ function tooltip(m: MemorySummary): string {
 }
 
 function Row({
+  room,
   memory: m,
   grain,
   onOpen,
   indent = false,
 }: {
+  room: string;
   memory: MemorySummary;
   grain: Grain;
   onOpen: (key: string) => void;
@@ -50,6 +53,7 @@ function Row({
   // A title that's only the file's name says nothing the key doesn't.
   const titled = Boolean(m.title) && m.title !== m.key && m.title !== m.key.split("/").pop();
   return (
+    <MemoryMenu room={room} memoryKey={m.key} memory={m} onOpen={onOpen}>
     <button
       type="button"
       title={tooltip(m)}
@@ -69,11 +73,22 @@ function Row({
       <Monogram handle={m.updated_by ?? m.created_by} className="size-4 shrink-0 text-[8px]" />
       <span className="w-12 shrink-0 text-right text-micro tabular text-faint">{stampOf(m.updated_at, grain)}</span>
     </button>
+    </MemoryMenu>
   );
 }
 
 /** A group's uploads as one row, opened in place. */
-function Files({ files, grain, onOpen }: { files: MemorySummary[]; grain: Grain; onOpen: (key: string) => void }) {
+function Files({
+  room,
+  files,
+  grain,
+  onOpen,
+}: {
+  room: string;
+  files: MemorySummary[];
+  grain: Grain;
+  onOpen: (key: string) => void;
+}) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -89,16 +104,18 @@ function Files({ files, grain, onOpen }: { files: MemorySummary[]; grain: Grain;
         <ChevronRight className={cn("size-3 text-faint transition-transform", open && "rotate-90")} aria-hidden />
         <span className="ml-auto w-12 text-right text-micro tabular text-faint">{stampOf(files[0].updated_at, grain)}</span>
       </button>
-      {open && files.map((f) => <Row key={f.key} memory={f} grain={grain} onOpen={onOpen} indent />)}
+      {open && files.map((f) => <Row key={f.key} room={room} memory={f} grain={grain} onOpen={onOpen} indent />)}
     </>
   );
 }
 
 export function MemoryRecent({
+  room,
   memories,
   onOpen,
   now,
 }: {
+  room: string;
   memories: readonly MemorySummary[];
   onOpen: (key: string) => void;
   /** Seen from when; tests pass one. */
@@ -116,9 +133,9 @@ export function MemoryRecent({
           </h3>
           {g.entries.map((e) =>
             e.kind === "memory" ? (
-              <Row key={e.memory.key} memory={e.memory} grain={g.grain} onOpen={onOpen} />
+              <Row key={e.memory.key} room={room} memory={e.memory} grain={g.grain} onOpen={onOpen} />
             ) : (
-              <Files key={`files-${g.key}`} files={e.files} grain={g.grain} onOpen={onOpen} />
+              <Files key={`files-${g.key}`} room={room} files={e.files} grain={g.grain} onOpen={onOpen} />
             ),
           )}
         </section>
