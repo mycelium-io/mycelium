@@ -173,5 +173,16 @@ app.add_typer(demo.app, name="demo")
 app.add_typer(hub.app, name="hub")
 
 
-if __name__ == "__main__":
+def run() -> None:
+    """The ``mycelium`` command. Bare, in a person's terminal, it opens the
+    TUI; anywhere else (an agent, a script, a pipe) a bare ``mycelium`` prints
+    the help as it always has, so nothing that runs it unattended ever lands
+    in a full-screen app."""
+    if len(sys.argv) == 1 and tui.opens_bare():
+        tui.open_bare()
+        return
     app()
+
+
+if __name__ == "__main__":
+    run()

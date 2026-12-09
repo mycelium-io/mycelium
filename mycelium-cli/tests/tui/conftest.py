@@ -1,18 +1,13 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Mycelium Contributors
 
-"""The TUI's tests need Textual, which comes with the ``tui`` extra (and the
-dev group). Without it they're skipped, as the TUI is."""
+"""What the TUI's tests share: a room, a clock, and messages to fill it."""
 
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
 
-import pytest
-
-pytest.importorskip("textual")
-
-from mycelium.tui.state.model import (  # noqa: E402 - after the skip
+from mycelium.tui.state.model import (
     Episode,
     Handle,
     MessageId,
@@ -21,7 +16,7 @@ from mycelium.tui.state.model import (  # noqa: E402 - after the skip
     RoomName,
     Said,
 )
-from mycelium.tui.state.room import RoomState  # noqa: E402 - after the skip
+from mycelium.tui.state.room import RoomState
 
 ROOM = RoomName("acme")
 T0 = datetime(2026, 8, 28, 12, 0, tzinfo=UTC)
