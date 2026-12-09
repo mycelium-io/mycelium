@@ -127,6 +127,23 @@ def picking(placeholder: str | None = None) -> Step:
     return step
 
 
+def searched(query: str) -> Step:
+    """Until the search has drawn the hub's answer to ``query``."""
+
+    async def step(app: MyceliumApp, pilot: Pilot) -> None:
+        from mycelium.tui.shots.camera import until
+        from mycelium.tui.ui.screens.search import SearchScreen
+
+        def answered() -> bool:
+            screen = app.screen
+            return isinstance(screen, SearchScreen) and screen.answered_for == query
+
+        await until(pilot, answered)
+        await pilot.pause()
+
+    return step
+
+
 def waiting_for_page(key: str) -> Step:
     """Until ``key``'s page is read."""
 
@@ -176,6 +193,23 @@ SCENES: tuple[Scene, ...] = (
     Scene("threads-picker", steps=(keys("ctrl+x", "t"), picking())),
     Scene("files-picker", steps=(keys("ctrl+x", "f"), picking())),
     Scene("people-picker", steps=(keys("ctrl+x", "at"), picking())),
+    Scene("search", steps=(keys("slash"), searched(""))),
+    Scene("search-typed", steps=(keys("slash", *"double"), searched("double"))),
+    Scene("search-light", dark=False, steps=(keys("slash", *"double"), searched("double"))),
+    # The hub reads the scope out of the query, and the chips say what it read.
+    Scene(
+        "search-scoped", steps=(keys("slash", *"memory: @builder"), searched("memory: @builder"))
+    ),
+    # Chosen: a memory's page opens beside the chat.
+    Scene(
+        "search-to-page",
+        steps=(
+            keys("slash", *"memory: test plan"),
+            searched("memory: test plan"),
+            keys("enter"),
+            waiting_for_page("uploads/double-click-test-plan.markdown"),
+        ),
+    ),
     Scene("memory-page", steps=(opening_page(PAGE),)),
     Scene("memory-page-light", dark=False, steps=(opening_page(PAGE),)),
     # Enter on its first link: that page, with esc back to this one.

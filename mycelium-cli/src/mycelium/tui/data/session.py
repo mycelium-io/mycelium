@@ -19,14 +19,23 @@ from typing import TYPE_CHECKING
 
 import httpx
 
-from mycelium import chat, files, memory, rooms
+from mycelium import chat, files, memory, rooms, search
 from mycelium.board import tasks
 from mycelium.exceptions import HubError
 from mycelium.tui.data import clean, frames, pages, reads
 from mycelium.tui.state import events as ev
 from mycelium.tui.state.board import Waiting
 from mycelium.tui.state.memory import Listing, Upload
-from mycelium.tui.state.model import Entry, Episode, Handle, MemoryKey, RoomListing, RoomName
+from mycelium.tui.state.model import (
+    Entry,
+    Episode,
+    Handle,
+    MemoryKey,
+    RoomListing,
+    RoomName,
+    Said,
+)
+from mycelium.tui.state.search import Found
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -140,6 +149,22 @@ class Session:
             return pages.uploads(files.list_files(self.client, room))
         except (HubError, httpx.HTTPError) as err:
             return ev.Problem(f"Couldn't list the room's files: {_reason(err)}")
+
+    def search(self, query: str) -> Found | ev.Problem:
+        """Search everything this person can see, best first (``/``)."""
+        try:
+            answer = search.everything(self.client, query, viewer=self.handle)
+        except (HubError, httpx.HTTPError) as err:
+            return ev.Problem(f"Couldn't search: {_reason(err)}")
+        return reads.found(answer)
+
+    def message(self, room: RoomName, message_id: str) -> Said | None | ev.Problem:
+        """One message, to say which thread it's in; None when it's gone."""
+        try:
+            read = chat.message(self.client, room, message_id)
+        except (HubError, httpx.HTTPError) as err:
+            return ev.Problem(f"Couldn't read that message: {_reason(err)}")
+        return None if read is None else reads.said(read, room)
 
     def page(self, room: RoomName, key: MemoryKey) -> ev.PageLoaded | ev.Problem:
         """One memory and its links. Its links are a second read the page

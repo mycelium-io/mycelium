@@ -45,6 +45,10 @@ class ShowKeys(Message):
     """Show every key."""
 
 
+class Search(Message):
+    """Search everything."""
+
+
 class ClosePeek(Message):
     """Close the peek beside the chat."""
 

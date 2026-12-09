@@ -138,6 +138,43 @@ export function addUpload(room: string, fx: RoomFixture, filename: string, bytes
   return record;
 }
 
+/**
+ * A fixture's own `uploads/` memories are files already in its room, as they
+ * would be on the hub: each is stored, from its text, the first time the room's
+ * uploads are read. Its filename is `meta.filename` (else the key's name) and
+ * its time is the memory's, so the list is the same on every run.
+ */
+function withFixtureFiles(room: string, fx: RoomFixture): Map<string, Stored> {
+  const store = roomStore(room);
+  for (const memory of fx.memories) {
+    if (!memory.key.startsWith("uploads/") || store.has(memory.key)) continue;
+    const name = memory.key.slice("uploads/".length);
+    const filename = String(memory.meta?.filename ?? name);
+    const kind = KINDS[extensionOf(filename)] ?? KINDS.txt;
+    const text = memory.content_text ?? (typeof memory.value === "string" ? memory.value : "");
+    const bytes = new TextEncoder().encode(text);
+    const raw = `/api/rooms/${encodeURIComponent(room)}/uploads/${encodeURIComponent(name)}`;
+    store.set(memory.key, {
+      record: {
+        name,
+        key: memory.key,
+        filename,
+        kind: kind[0],
+        content_type: kind[1],
+        size: bytes.byteLength,
+        sha256: [...memory.key].map((c) => c.charCodeAt(0).toString(16)).join("").padEnd(64, "0").slice(0, 64),
+        created_by: memory.created_by,
+        created_at: memory.updated_at ?? new Date(0).toISOString(),
+        episode: null,
+        url: `${raw}/raw`,
+        thumb_url: kind[0] === "image" ? `${raw}/thumb` : null,
+      },
+      bytes: bytes.buffer as ArrayBuffer,
+    });
+  }
+  return store;
+}
+
 /** `/api/rooms/:room/uploads/...`, or null for a route this doesn't serve. */
 export async function handleUploads(
   req: Request,
@@ -145,7 +182,7 @@ export async function handleUploads(
   fx: RoomFixture,
   sub: string[],
 ): Promise<Response | null> {
-  const store = roomStore(room);
+  const store = withFixtureFiles(room, fx);
   const method = req.method;
   const [, name, tail] = sub.map(decodeURIComponent);
 

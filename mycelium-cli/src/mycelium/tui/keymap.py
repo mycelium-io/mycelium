@@ -68,6 +68,7 @@ KEYS: tuple[Key, ...] = (
     Key("t", "t", "threads", "a task's thread, picked by name", Where.LEADER, named="Open a task's thread"),
     Key("f", "f", "files", "a [[link]] to a file, in the draft", Where.LEADER, named="Link a file"),
     Key("at", "@", "people", "someone to @mention, in the draft", Where.LEADER, named="Mention someone"),
+    Key("slash", "/", "search", "search everything (/ in an empty draft)", Where.LEADER, named="Search everything"),
     Key("ctrl+x", "", "leader", "", Where.APP, first=True),
     Key("ctrl+p", "ctrl+p", "palette", "every command, by name", Where.APP, first=True),
     Key("ctrl+r", "ctrl+r", "rooms", "switch room", Where.APP, named="Switch room"),

@@ -19,6 +19,7 @@ from typing import TYPE_CHECKING, ClassVar
 
 from textual import events, on
 from textual.containers import Horizontal, Vertical
+from textual.message import Message
 from textual.widgets import Static, TextArea
 
 from mycelium.tui import keymap
@@ -28,6 +29,10 @@ from mycelium.tui.ui import intents
 if TYPE_CHECKING:
     from textual.app import ComposeResult
     from textual.binding import BindingType
+
+
+#: What a key does when the draft is empty: the app's, not a character.
+EMPTY_DRAFT_KEYS: dict[str, type[Message]] = {"?": intents.ShowKeys, "/": intents.Search}
 
 
 class Draft(TextArea):
@@ -41,11 +46,12 @@ class Draft(TextArea):
         )
 
     async def _on_key(self, event: events.Key) -> None:
-        # `?` in an empty draft shows the keys; anywhere else it's a question mark.
-        if event.character == "?" and not self.text:
+        # In an empty draft, `?` shows the keys and `/` searches; anywhere
+        # else they're a question mark and a slash.
+        if event.character in EMPTY_DRAFT_KEYS and not self.text:
             event.stop()
             event.prevent_default()
-            self.post_message(intents.ShowKeys())
+            self.post_message(EMPTY_DRAFT_KEYS[event.character]())
             return
         await super()._on_key(event)
 

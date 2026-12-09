@@ -104,6 +104,15 @@ class Timeline(VerticalScroll, can_focus=True):
             views[new].add_class("-cursor")
             self.scroll_to_widget(views[new], animate=False)
 
+    def land(self, row_id: str) -> bool:
+        """The cursor on the row ``row_id``, if it's drawn: whether it was."""
+        for at, view in enumerate(self.views):
+            if view.row.id == row_id:
+                self.focus()
+                self.cursor = at
+                return True
+        return False
+
     def action_move(self, step: int) -> None:
         count = len(self.views)
         if count:

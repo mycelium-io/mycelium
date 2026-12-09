@@ -892,6 +892,34 @@ const checkout: RoomFixture = {
       episode: checkoutEpisode("b9d1f3"),
     },
     ...checkoutBoardRows,
+    // Files put in the room (uploads.ts stores each from its text). The hub
+    // writes a `.md` file under a `.markdown` key.
+    {
+      key: "uploads/stripe-webhook-sample.json",
+      value:
+        '{\n  "type": "charge.succeeded",\n  "data": { "object": { "amount": 1450, "currency": "usd" } },\n  "request": { "idempotency_key": "chk_8f2a" }\n}\n',
+      meta: { filename: "stripe-webhook-sample.json" },
+      created_by: "builder",
+      version: 1,
+      updated_at: iso(95),
+    },
+    {
+      key: "uploads/refunds-march.csv",
+      value: "order,charged,refunded,reason\n10432,2,1,double click\n10467,2,1,double click\n10511,2,1,slow network\n",
+      meta: { filename: "refunds-march.csv" },
+      created_by: "reviewer",
+      version: 1,
+      updated_at: iso(64),
+    },
+    {
+      key: "uploads/double-click-test-plan.markdown",
+      value:
+        "# Double-click test plan\n\n- Tap Pay twice within 300 ms: one charge.\n- Throttle to 3G and tap five times: one charge.\n- Kill the network after the charge: refunded within a minute.\n",
+      meta: { filename: "double-click-test-plan.md" },
+      created_by: "builder",
+      version: 1,
+      updated_at: iso(22),
+    },
   ],
   // The channel is the room's whole history, so every row on the board is a thing
   // it once filed: the chat lines below set up each filing, and the task-created
