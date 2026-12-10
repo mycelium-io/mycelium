@@ -20,9 +20,12 @@ from pathlib import Path
 
 import pytest
 
+from mycelium.tui.app import MyceliumApp
 from mycelium.tui.shots import camera
+from mycelium.tui.shots.panes import StandIn
 from mycelium.tui.shots.recorded import Replay
 from mycelium.tui.shots.scenes import SCENES, Scene
+from mycelium.tui.state.model import RoomName
 
 HERE = Path(__file__).parent
 SAVED = HERE / "snapshots"
@@ -45,3 +48,36 @@ def test_scene_looks_as_saved(scene: Scene, tmp_path: Path) -> None:
     assert shot == saved.read_text("utf-8"), (
         f"{scene.name} looks different: run with MYCELIUM_TUI_SNAPSHOTS=update and look at the diff"
     )
+
+
+#: The draft's cursor in the room's first scene: column 4 of its last line,
+#: and its colour while it's drawn.
+DRAFT_CURSOR, CURSOR_COLOUR = 'x="48.8" y="831.1"', "#6ee7ff"
+
+
+def cursor_shown(svg: str) -> bool:
+    cell = svg.split(DRAFT_CURSOR, 1)[0].rsplit("<rect", 1)[1]
+    return f'fill="{CURSOR_COLOUR}"' in cell
+
+
+def test_a_cursor_caught_mid_blink_is_drawn_steady() -> None:
+    """A text cursor blinks twice a second, so a shot taken a moment later
+    caught it off and the same scene looked different (``stream-to-thread``
+    on CI). The camera stops it blinking and draws it again, so it shows."""
+
+    async def shots() -> tuple[str, str]:
+        session = camera.session("http://recorded", Replay.load(HERE / "mock-hub.json"))
+        app = MyceliumApp(session, RoomName("checkout"), clock=lambda: camera.NOW, panes=StandIn())
+        async with app.run_test(size=(120, 36)) as pilot:
+            await camera.until(pilot, lambda: app.ready)
+            draft = app.window.composer.draft
+            await camera.until(pilot, lambda: not draft._cursor_visible)  # noqa: SLF001 - the blink's own state
+            await pilot.pause()
+            off = app.export_screenshot()
+            camera.steady(app)
+            await pilot.pause(0.1)
+            return off, app.export_screenshot()
+
+    off, steadied = asyncio.run(shots())
+    assert not cursor_shown(off)
+    assert cursor_shown(steadied)
