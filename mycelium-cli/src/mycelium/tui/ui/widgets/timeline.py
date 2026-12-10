@@ -21,7 +21,7 @@ from textual.widgets import Static
 
 from mycelium.tui import keymap
 from mycelium.tui.render import rows
-from mycelium.tui.state.timeline import MessageRow, PingRow, Row
+from mycelium.tui.state.timeline import DayRow, MessageRow, PingRow, Row
 from mycelium.tui.ui import intents
 
 if TYPE_CHECKING:
@@ -50,6 +50,9 @@ class Timeline(VerticalScroll, can_focus=True):
     BINDINGS: ClassVar[list[BindingType]] = keymap.bindings(keymap.Where.TIMELINE)
 
     cursor: reactive[int | None] = reactive(None)
+    #: Whether the cursor was put on a row by the app (find, search, a link)
+    #: and hasn't been moved since.
+    landed = False
 
     def __init__(self, *, id: str | None = None) -> None:  # noqa: A002 - Textual's name
         super().__init__(id=id)
@@ -110,14 +113,21 @@ class Timeline(VerticalScroll, can_focus=True):
             if view.row.id == row_id:
                 self.focus()
                 self.cursor = at
+                self.landed = True
                 return True
         return False
 
     def action_move(self, step: int) -> None:
-        count = len(self.views)
-        if count:
-            at = count - 1 if self.cursor is None else self.cursor + step
-            self.cursor = max(0, min(count - 1, at))
+        """The cursor ``step`` rows on, over any day line: a day is read, not stood on."""
+        self.landed = False
+        stops = [i for i, v in enumerate(self.views) if not isinstance(v.row, DayRow)]
+        if not stops:
+            return
+        if self.cursor is None:
+            self.cursor = stops[-1]
+            return
+        here = next((n for n, i in enumerate(stops) if i >= self.cursor), len(stops) - 1)
+        self.cursor = stops[max(0, min(len(stops) - 1, here + step))]
 
     def action_activate(self) -> None:
         views = self.views
@@ -135,10 +145,16 @@ class Timeline(VerticalScroll, can_focus=True):
             view.redraw(row, view.look, open_=row.id in self.opened)
 
     def action_to_draft(self) -> None:
+        if self.landed:
+            # Brought here, not moved here: esc goes back as the view says.
+            self.landed = False
+            self.post_message(intents.GoBack())
+            return
         self.post_message(intents.FocusDraft())
 
     def on_blur(self) -> None:
         self.cursor = None
+        self.landed = False
 
     def on_key(self, event: events.Key) -> None:
         # Typing goes back to the draft, so the cursor never eats a message.
@@ -150,6 +166,8 @@ class Timeline(VerticalScroll, can_focus=True):
 def _classes(row: Row, above: Row | None) -> str:
     """A message, set apart from what's above unless it continues its sender's
     run; or a one-line row, close under another one-line row."""
+    if isinstance(row, DayRow):
+        return "day"
     if isinstance(row, MessageRow):
-        return "message -continued" if row.continued else "message"
+        return "message -continued" if row.continued or isinstance(above, DayRow) else "message"
     return "line -run" if above is not None and not isinstance(above, MessageRow) else "line"

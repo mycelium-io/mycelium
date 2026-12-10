@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 
 
 def ago(at: datetime | None, now: datetime) -> str:
@@ -17,3 +17,15 @@ def ago(at: datetime | None, now: datetime) -> str:
         if seconds >= size:
             return f"{seconds // size}{unit}"
     return "now"
+
+
+def day_label(day: date, now: datetime) -> str:
+    """``Today``, ``Yesterday``, or the weekday and date, with the year when
+    it isn't this one's."""
+    here = now.astimezone().date()
+    if day == here:
+        return "Today"
+    if (here - day).days == 1:
+        return "Yesterday"
+    said = f"{day:%A}, {day:%b} {day.day}"
+    return said if day.year == here.year else f"{said}, {day.year}"

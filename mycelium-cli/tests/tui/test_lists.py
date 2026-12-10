@@ -161,11 +161,16 @@ def test_a_schedules_menu_is_the_apps() -> None:
     assert deleting.title == 'Delete the schedule "lease-check"?'
 
 
-def test_next_run_is_said_the_apps_way() -> None:
-    assert until(T0 + timedelta(seconds=30), T0) == "due"
-    assert until(T0 + timedelta(minutes=12), T0) == "in 12m"
-    assert until(T0 + timedelta(hours=3), T0) == "in 3h"
-    assert until(None, T0) == "–"
+def test_the_next_run_reads_as_a_whole_phrase() -> None:
+    assert until(T0 - timedelta(minutes=5), T0) == "due now"
+    assert until(T0 + timedelta(seconds=30), T0) == "due now"
+    assert until(T0 + timedelta(minutes=12), T0) == "due in 12m"
+    assert until(T0 + timedelta(hours=3), T0) == "due in 3h"
+    later = T0 + timedelta(days=3)
+    assert until(later, T0) == f"due {later.astimezone():%a %H:%M}"
+    far = T0 + timedelta(days=11)
+    assert until(far, T0) == f"due {far.astimezone():%b} {far.astimezone().day}"
+    assert until(None, T0) == "not scheduled"
 
 
 def test_rows_say_whose_it_is_and_what_its_last_run_did() -> None:

@@ -21,13 +21,17 @@ a room reads the same in both:
   chat, and stays out.
 
 A thread's own view is its messages, oldest first.
+
+Both say the day above its first row and wherever it changes, as the app's
+stream does (:class:`DayRow`): a row's own time is the hour alone, so a
+message from months ago doesn't read as today's.
 """
 
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass
-from datetime import datetime
+from dataclasses import dataclass, replace
+from datetime import date, datetime
 
 from mycelium.tui.state.model import (
     Entry,
@@ -101,11 +105,48 @@ class RaisedRow:
         return self.raised.at
 
 
-Row = MessageRow | PingRow | NoticeRow | RaisedRow
+@dataclass(frozen=True)
+class DayRow:
+    """The day the rows under it were said, in the person's own zone. A line
+    to read, not to stand on: the chat's cursor passes over it."""
+
+    day: date
+
+    @property
+    def id(self) -> MessageId:
+        return MessageId(f"day:{self.day.isoformat()}")
+
+
+Row = MessageRow | PingRow | NoticeRow | RaisedRow | DayRow
+
+
+def day_of(at: datetime) -> date:
+    return at.astimezone().date()
+
+
+def with_days(rows: Sequence[Row]) -> list[Row]:
+    """``rows`` with the day above the first and wherever it changes. A row
+    after a day line names its sender again."""
+    out: list[Row] = []
+    day: date | None = None
+    for row in rows:
+        assert not isinstance(row, DayRow)  # noqa: S101 - only added here
+        today = day_of(row.at)
+        if today != day:
+            day = today
+            out.append(DayRow(today))
+            if isinstance(row, MessageRow) and row.continued:
+                row = replace(row, continued=False)  # noqa: PLW2901 - the row as drawn
+        out.append(row)
+    return out
 
 
 def room_rows(state: RoomState) -> list[Row]:
-    """The room's chat, oldest first."""
+    """The room's chat, oldest first, with its days."""
+    return with_days(_room_rows(state))
+
+
+def _room_rows(state: RoomState) -> list[Row]:
     candidates = [e for e in state.entries if _in_chat(e, state)]
     rows: list[Row] = []
     run: list[Ping] = []
@@ -125,9 +166,13 @@ def room_rows(state: RoomState) -> list[Row]:
 
 
 def thread_rows(state: RoomState, episode: Episode) -> list[Row]:
-    """One thread's messages, oldest first. A thread started from a message
-    opens with that message, when it's loaded, so its replies read in reply
-    to something."""
+    """One thread's messages, oldest first, with their days. A thread started
+    from a message opens with that message, when it's loaded, so its replies
+    read in reply to something."""
+    return with_days(_thread_rows(state, episode))
+
+
+def _thread_rows(state: RoomState, episode: Episode) -> list[Row]:
     rows: list[Row] = []
     started = state.message_threads.get(episode)
     parent = state.said(started.parent) if started else None

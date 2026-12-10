@@ -70,6 +70,20 @@ class FocusDraft(Message):
         self.typed = typed
 
 
+class GoBack(Message):
+    """Esc on a message the app landed on (from find, search or a link): back
+    where the view says esc goes, out of a thread to the room, not only out
+    of the chat into the draft."""
+
+
+class Say(Message):
+    """Say ``said`` on the problem line: something a key couldn't do."""
+
+    def __init__(self, said: str) -> None:
+        super().__init__()
+        self.said = said
+
+
 class FocusTimeline(Message):
     """Move through the chat, from its newest row."""
 

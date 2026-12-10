@@ -10,12 +10,17 @@ import io
 import sys
 
 import pytest
+import typer
 from rich.text import Text
 
 from mycelium import caller, cli, hub_check
 from mycelium.commands import tui
 from mycelium.config import MyceliumConfig
 from mycelium.tui.data import ready
+from mycelium.tui.first_room import FirstRoom
+from mycelium.tui.state import events as ev
+from mycelium.tui.state.model import RoomListing, RoomName
+from mycelium.tui.ui.screens.pick import PickScreen
 
 
 class Terminal(io.StringIO):
@@ -125,12 +130,51 @@ def test_a_hub_that_wants_a_sign_in_says_how(monkeypatch: pytest.MonkeyPatch) ->
     assert "mycelium login" in said.said
 
 
-def test_no_room_says_how_to_pick_one(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_no_room_opens_on_the_room_switcher(monkeypatch: pytest.MonkeyPatch) -> None:
     hub(monkeypatch, answers=True)
     room(monkeypatch, None)
-    said = ready.check(MyceliumConfig())
-    assert isinstance(said, ready.NotReady)
-    assert "mycelium room use <name>" in said.said
+    assert ready.check(MyceliumConfig()) == ready.NoRoom()
+
+
+class Listing:
+    """A session whose room list is ``listed``."""
+
+    def __init__(self, listed: object) -> None:
+        self.listed = listed
+
+    def rooms(self) -> object:
+        return self.listed
+
+
+@pytest.mark.parametrize(
+    ("listed", "first"),
+    [([], ""), (ev.Problem("Couldn't list the rooms: 503"), "Couldn't list the rooms: 503\n")],
+)
+def test_no_rooms_to_pick_says_how_to_get_one(
+    listed: object, first: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    with pytest.raises(typer.Exit):
+        tui._first_room(Listing(listed), light=False)  # ty: ignore[invalid-argument-type]  # noqa: SLF001
+    said = capsys.readouterr().err
+    assert said.startswith(first + "Pick a room to open first:")
+    assert "mycelium room use <name>" in said
+
+
+async def test_the_room_switcher_hands_back_the_room_picked_or_none() -> None:
+    listed = [RoomListing(RoomName("checkout"), False), RoomListing(RoomName("scratch"), True)]
+    picker = FirstRoom(listed)
+    async with picker.run_test() as pilot:
+        await pilot.pause()
+        assert isinstance(picker.screen, PickScreen)
+        assert picker.screen.placeholder == "Pick a room to open"
+        await pilot.press(*"scr", "enter")
+    assert picker.return_value == RoomName("scratch")
+
+    leaving = FirstRoom(listed)
+    async with leaving.run_test() as pilot:
+        await pilot.pause()
+        await pilot.press("escape")
+    assert leaving.return_value is None
 
 
 def test_ready_with_the_terminals_room_or_the_one_given(monkeypatch: pytest.MonkeyPatch) -> None:

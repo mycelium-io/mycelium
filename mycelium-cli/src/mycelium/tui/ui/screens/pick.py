@@ -10,7 +10,6 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, ClassVar
 
 from rich.style import Style
-from rich.table import Table
 from rich.text import Text
 from textual import events, on
 from textual.binding import Binding
@@ -19,6 +18,7 @@ from textual.screen import ModalScreen
 from textual.widgets import Input, OptionList
 from textual.widgets.option_list import Option
 
+from mycelium.tui.render.pieces import Labelled
 from mycelium.tui.state.pick import Choice, narrow
 
 if TYPE_CHECKING:
@@ -47,13 +47,10 @@ class PickScreen(ModalScreen[str | None]):
         said = "Nothing matches." if self.choices else "Nothing here yet."
         return [Option(Text(said, Style(color=self.palette.faint)), disabled=True)]
 
-    def _line(self, choice: Choice) -> Table:
-        """One line a choice: its label cut short to fit, its detail kept."""
-        line = Table.grid(expand=True, padding=(0, 2), pad_edge=False)
-        line.add_column(ratio=1, no_wrap=True, overflow="ellipsis")
-        line.add_column(justify="right", no_wrap=True)
-        line.add_row(Text(choice.label), Text(choice.detail, Style(color=self.palette.dim)))
-        return line
+    def _line(self, choice: Choice) -> Labelled:
+        """One line a choice: its label whole where it fits, and its detail in
+        what's left, cut from the left (a key's end is what tells it apart)."""
+        return Labelled(Text(choice.label), Text(choice.detail, Style(color=self.palette.dim)))
 
     @on(Input.Changed)
     def narrowed(self, event: Input.Changed) -> None:

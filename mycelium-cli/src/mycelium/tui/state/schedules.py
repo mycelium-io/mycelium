@@ -51,17 +51,23 @@ class Schedule:
 
 
 def until(at: datetime | None, now: datetime) -> str:
-    """``in 12m``, ``in 3h``, ``in 2d``; ``due`` once it has passed."""
+    """When the next run is due, as a phrase that reads whole on its own line:
+    ``due now``, ``due in 12m``, ``due in 3h``, then the day and time in the
+    person's own zone within the week (``due Mon 09:00``), else the date
+    (``due Dec 21``). The app's table says the same in a "next" column."""
     if at is None:
-        return "–"
+        return "not scheduled"
     minutes = int((at - now).total_seconds() // 60)
     if minutes < 1:
-        return "due"
+        return "due now"
     if minutes < 60:  # noqa: PLR2004
-        return f"in {minutes}m"
+        return f"due in {minutes}m"
     if minutes < 60 * 24:
-        return f"in {minutes // 60}h"
-    return f"in {minutes // (60 * 24)}d"
+        return f"due in {minutes // 60}h"
+    local = at.astimezone()
+    if minutes < 60 * 24 * 7:
+        return f"due {local:%a %H:%M}"
+    return f"due {local:%b} {local.day}"
 
 
 class ScheduleAct(Enum):

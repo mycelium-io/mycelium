@@ -256,6 +256,17 @@ class MyceliumApp(Lists):
         if intent.typed:
             draft.insert(intent.typed)
 
+    @on(intents.Say)
+    def say(self, intent: intents.Say) -> None:
+        self.dispatch(ev.Problem(intent.said))
+
+    @on(intents.GoBack)
+    def go_back(self) -> None:
+        if isinstance(self.trail.here, ThreadRoute):
+            self.action_leave_thread()
+        else:
+            self.window.composer.draft.focus()
+
     @on(intents.FocusTimeline)
     def to_timeline(self) -> None:
         timeline = self.window.timeline

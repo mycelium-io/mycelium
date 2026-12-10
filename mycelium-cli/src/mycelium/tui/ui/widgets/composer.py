@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import os
 import shlex
+import shutil
 import subprocess
 import tempfile
 from pathlib import Path
@@ -60,8 +61,12 @@ class Draft(TextArea):
         self.post_message(intents.FocusTimeline())
 
     def action_edit(self) -> None:
-        """Write the draft in ``$VISUAL`` or ``$EDITOR``, the TUI set aside meanwhile."""
-        editor = os.environ.get("VISUAL") or os.environ.get("EDITOR") or "vi"
+        """Write the draft in the person's editor (:func:`...state.draft.editor`),
+        the TUI set aside meanwhile; with none, say how to choose one."""
+        editor = draft.editor(os.environ, lambda name: shutil.which(name) is not None)
+        if editor is None:
+            self.post_message(intents.Say(draft.NO_EDITOR))
+            return
         with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False, encoding="utf-8") as f:
             f.write(self.text)
             path = Path(f.name)
