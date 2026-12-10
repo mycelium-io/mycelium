@@ -63,6 +63,17 @@ Composer {
 }
 Composer:focus-within { border-top: solid $rule; border-bottom: solid $rule; }
 Composer Horizontal { height: auto; }
+Composer #mentions {
+    height: auto;
+    max-height: 10;
+    width: auto;
+    min-width: 30;
+    max-width: 60;
+    border: none;
+    padding: 0 0 0 2;
+    margin: 0 0 1 0;
+    background: $background;
+}
 Composer #prompt { width: 2; color: $faint; }
 Composer:focus-within #prompt { color: $accent; text-style: bold; }
 Draft {

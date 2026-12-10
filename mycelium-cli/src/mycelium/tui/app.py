@@ -134,6 +134,7 @@ class MyceliumApp(Lists):
             following=self.connect is not None,
             screen=self.screen_shown,
         )
+        self.window.composer.know(self.state.members, self.session.handle)
         self.window.draw(
             drawn.rows,
             drawn.look,

@@ -217,6 +217,7 @@ SCENES: tuple[Scene, ...] = (
     Scene("cursor", steps=(keys("alt+up", "up"),)),
     Scene("composer-4-lines", steps=(typing(DRAFT_4),)),
     Scene("composer-capped", steps=(pasting(DRAFT_LONG),)),
+    Scene("mention-list", steps=(keys(*"thanks @b"),)),
     Scene("keys", steps=(keys("question_mark"),)),
     Scene("rooms", steps=(keys("ctrl+r"), keys(*"sc"))),
     Scene("empty-room", room=ROOMS[1]),
