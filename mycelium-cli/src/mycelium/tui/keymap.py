@@ -68,6 +68,7 @@ KEYS: tuple[Key, ...] = (
     Key("a", "a", "agents", "who's here, and their terminals", Where.LEADER, named="Show who's here"),
     Key("c", "c", "schedules", "each agent's check-ins", Where.LEADER, named="Show the schedules"),
     Key("l", "l", "links", "what the room's messages linked to", Where.LEADER, named="Show the links"),
+    Key("slash", "/", "find", "the room's messages, or the thread's", Where.LEADER, named="Find in this room"),
     Key("s", "s", "stream", "everything that happens, beside the chat", Where.LEADER, named="Show the stream"),
     Key("t", "t", "threads", "a task's thread, picked by name", Where.LEADER, named="Open a task's thread"),
     Key("f", "f", "files", "a [[link]] to a file, in the draft", Where.LEADER, named="Link a file"),

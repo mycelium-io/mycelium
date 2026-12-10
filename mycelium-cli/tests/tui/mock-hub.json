@@ -21,7 +21,7 @@
        "holder": "builder",
        "key": "work/turn-on-apple-pay",
        "latest": {
-        "at": "2026-12-10T00:43:54.612Z",
+        "at": "2026-12-10T01:13:33.398Z",
         "sender": "builder",
         "text": "Turn Apple Pay on for everyone on Friday at 9:00"
        },
@@ -29,7 +29,7 @@
        "parts_done": 0,
        "state": "waiting",
        "title": "Turn on Apple Pay for everyone",
-       "updated_at": "2026-12-10T00:07:54.612Z",
+       "updated_at": "2026-12-10T00:37:33.398Z",
        "waiting_on": [
         "work/add-apple-pay",
         "work/review-double-charge-fix",
@@ -47,7 +47,7 @@
        "parts_done": 0,
        "state": "blocked",
        "title": "Test Apple Pay on a real iPhone",
-       "updated_at": "2026-12-10T00:07:54.612Z",
+       "updated_at": "2026-12-10T00:37:33.398Z",
        "waiting_on": [
         "work/add-apple-pay"
        ]
@@ -59,7 +59,7 @@
        "holder": "reviewer",
        "key": "work/review-double-charge-fix",
        "latest": {
-        "at": "2026-12-10T00:38:54.612Z",
+        "at": "2026-12-10T01:08:33.398Z",
         "sender": "reviewer",
         "text": "reading #504 now. the refund path looks right, checking the retry case."
        },
@@ -67,7 +67,7 @@
        "parts_done": 0,
        "state": "working",
        "title": "Review the double-charge fix (PR #504)",
-       "updated_at": "2026-12-10T00:35:54.612Z",
+       "updated_at": "2026-12-10T01:05:33.398Z",
        "waiting_on": []
       },
       {
@@ -77,7 +77,7 @@
        "holder": "builder",
        "key": "work/add-apple-pay",
        "latest": {
-        "at": "2026-12-10T00:29:54.612Z",
+        "at": "2026-12-10T00:59:33.398Z",
         "sender": "reviewer",
         "text": "approved #502. ci is green, so it can go to staging."
        },
@@ -85,7 +85,7 @@
        "parts_done": 0,
        "state": "working",
        "title": "Add Apple Pay to checkout",
-       "updated_at": "2026-12-10T00:35:54.612Z",
+       "updated_at": "2026-12-10T01:05:33.398Z",
        "waiting_on": []
       },
       {
@@ -99,7 +99,7 @@
        "parts_done": 0,
        "state": "done",
        "title": "Move card payments to Stripe",
-       "updated_at": "2026-12-09T23:45:54.612Z",
+       "updated_at": "2026-12-10T00:15:33.398Z",
        "waiting_on": []
       }
      ],
@@ -121,7 +121,7 @@
      ],
      "title": "Apple Pay for everyone",
      "total": 5,
-     "updated_at": "2026-12-08T23:47:54.612Z",
+     "updated_at": "2026-12-09T00:17:33.398Z",
      "waiting_on": []
     }
    ],
@@ -133,7 +133,7 @@
      "holder": "builder",
      "key": "work/remove-old-card-form",
      "latest": {
-      "at": "2026-12-10T00:32:54.612Z",
+      "at": "2026-12-10T01:02:33.398Z",
       "sender": "builder",
       "text": "cleared the cache. every order today went through stripe."
      },
@@ -141,7 +141,7 @@
      "parts_done": 0,
      "state": "waiting",
      "title": "Remove the old card form after the sale",
-     "updated_at": "2026-12-10T00:07:54.612Z",
+     "updated_at": "2026-12-10T00:37:33.398Z",
      "waiting_on": [
       "work/turn-on-apple-pay"
      ]
@@ -157,7 +157,7 @@
      "parts_done": 0,
      "state": "working",
      "title": "Alert us when payments start failing",
-     "updated_at": "2026-12-10T00:44:54.612Z",
+     "updated_at": "2026-12-10T01:14:33.398Z",
      "waiting_on": []
     }
    ]
@@ -1112,6 +1112,446 @@
     "text": ""
    },
    "total": 3
+  },
+  "status": 200
+ },
+ "GET /api/rooms/checkout/messages/search?context=0&limit=50&q=double": {
+  "body": {
+   "facets": {
+    "day": [
+     {
+      "count": 5,
+      "label": "2026-08-28",
+      "value": "2026-08-28"
+     },
+     {
+      "count": 1,
+      "label": "2026-08-26",
+      "value": "2026-08-26"
+     },
+     {
+      "count": 1,
+      "label": "2026-08-27",
+      "value": "2026-08-27"
+     }
+    ],
+    "from": [
+     {
+      "count": 3,
+      "label": "builder",
+      "value": "builder"
+     },
+     {
+      "count": 2,
+      "label": "operator",
+      "value": "operator"
+     },
+     {
+      "count": 1,
+      "label": "builder:tests",
+      "value": "builder:tests"
+     },
+     {
+      "count": 1,
+      "label": "reviewer",
+      "value": "reviewer"
+     }
+    ],
+    "has": [
+     {
+      "count": 3,
+      "label": "mention",
+      "value": "mention"
+     },
+     {
+      "count": 1,
+      "label": "link",
+      "value": "link"
+     },
+     {
+      "count": 1,
+      "label": "ref",
+      "value": "ref"
+     }
+    ],
+    "in": [
+     {
+      "count": 6,
+      "label": "channel",
+      "value": "channel"
+     },
+     {
+      "count": 1,
+      "label": "thread",
+      "value": "thread"
+     }
+    ],
+    "mentions": [
+     {
+      "count": 2,
+      "label": "reviewer",
+      "value": "reviewer"
+     },
+     {
+      "count": 1,
+      "label": "builder",
+      "value": "builder"
+     },
+     {
+      "count": 1,
+      "label": "operator",
+      "value": "operator"
+     }
+    ],
+    "ref": [
+     {
+      "count": 1,
+      "label": "tracker:1229",
+      "value": "tracker:1229"
+     }
+    ],
+    "task": [
+     {
+      "count": 1,
+      "label": "Double charges: refund automatically, or send to support first?",
+      "value": "decisions/double-charge-refunds"
+     }
+    ],
+    "type": [
+     {
+      "count": 7,
+      "label": "broadcast",
+      "value": "broadcast"
+     }
+    ]
+   },
+   "fields": [
+    "from",
+    "to",
+    "mentions",
+    "task",
+    "in",
+    "type",
+    "kind",
+    "status",
+    "stance",
+    "step",
+    "is",
+    "has",
+    "day",
+    "thread"
+   ],
+   "hits": [
+    {
+     "context_after": [],
+     "context_before": [],
+     "mentions": [
+      "operator"
+     ],
+     "message": {
+      "content": "@operator we agreed to refund double charges under $50 automatically and send the rest to support. Can I close this?",
+      "created_at": "2026-08-28T17:28:00.000Z",
+      "episode": "urn:mycelium:episode:checkout:a1c3e5",
+      "id": "6f008c8c-5be9-50a7-9521-9b312eca740d",
+      "message_type": "broadcast",
+      "metadata": null,
+      "recipient_handle": null,
+      "room_name": "checkout",
+      "sender_handle": "reviewer"
+     },
+     "recipients": [],
+     "score": 1,
+     "snippet": "@operator we agreed to refund double charges under $50 automatically and send the rest to support. Can I close this?",
+     "stance": null,
+     "task_key": "decisions/double-charge-refunds",
+     "task_title": "Double charges: refund automatically, or send to support first?",
+     "thread": "urn:mycelium:episode:checkout:a1c3e5"
+    },
+    {
+     "context_after": [],
+     "context_before": [],
+     "mentions": [],
+     "message": {
+      "content": "refund tests pass on staging: 41 of 41, including the double-click case.",
+      "created_at": "2026-08-28T17:27:00.000Z",
+      "episode": null,
+      "id": "28d0cf80-7b9d-57f1-8438-d14f8f2615a1",
+      "message_type": "broadcast",
+      "metadata": null,
+      "recipient_handle": null,
+      "room_name": "checkout",
+      "sender_handle": "builder:tests"
+     },
+     "recipients": [],
+     "score": 1,
+     "snippet": "refund tests pass on staging: 41 of 41, including the double-click case.",
+     "stance": null,
+     "task_key": null,
+     "task_title": null,
+     "thread": null
+    },
+    {
+     "context_after": [],
+     "context_before": [],
+     "mentions": [],
+     "message": {
+      "content": "Thanks, this is exactly what I wanted. Two follow-ups and then a decision.\n\nFirst: can we get an alert if one order is ever charged twice again? The fix should stop it, but I'd rather hear about it from an alert than from a customer.\n\nSecond: the apology is good. Can we add a 10% code to it? Being charged twice is a bad experience, and I want those people back for the sale.\n\nDecision: the fix goes out thursday, before Apple Pay, like builder said. If it isn't reviewed by thursday afternoon, Apple Pay waits for it. I'd rather launch a day late than launch with a known double-charge bug. Filing both follow-ups now.",
+      "created_at": "2026-08-28T17:19:00.000Z",
+      "episode": null,
+      "id": "69523b05-54b1-5a84-89a5-e9976e1d68cc",
+      "message_type": "broadcast",
+      "metadata": null,
+      "recipient_handle": null,
+      "room_name": "checkout",
+      "sender_handle": "operator"
+     },
+     "recipients": [],
+     "score": 1,
+     "snippet": "\u2026r it. I'd rather launch a day late than launch with a known double-charge bug. Filing both follow-ups now.",
+     "stance": null,
+     "task_key": null,
+     "task_title": null,
+     "thread": null
+    },
+    {
+     "context_after": [],
+     "context_before": [],
+     "mentions": [
+      "reviewer"
+     ],
+     "message": {
+      "content": "Here's what was causing the double charges, so it's written down somewhere.\n\nWhat happened: when the Pay button is slow to respond, some people click it again. Each click sent its own payment request, and Stripe charged both. It only happens when the page takes more than a second or two, which is why we mostly saw it on phones with a weak signal. 23 customers were charged twice in the last month.\n\nThe fix (#504): every checkout now gets one payment ID when the page loads, and every click sends that same ID. Stripe sees the second request is the same payment and returns the first result instead of charging again. The Pay button also greys out after the first click, but the ID is what actually stops the charge.\n\nWhat I checked: I clicked Pay five times as fast as I could on a slowed-down connection, on a laptop and on a phone. One charge every time. I also refunded the 23 double charges from last month and sent each of those customers a short apology.\n\nWhat's left: this should go out before Apple Pay, since Apple Pay uses the same button. @reviewer has it for review.",
+      "created_at": "2026-08-28T17:17:00.000Z",
+      "episode": null,
+      "id": "595346a1-d512-5ed9-bc4b-42f5d0b5baca",
+      "message_type": "broadcast",
+      "metadata": null,
+      "recipient_handle": null,
+      "room_name": "checkout",
+      "sender_handle": "builder"
+     },
+     "recipients": [],
+     "score": 2,
+     "snippet": "Here's what was causing the double charges, so it's written down somewhere. What happened: when the Pay button is slow to respond, some people click it again. Each click sent its o\u2026",
+     "stance": null,
+     "task_key": null,
+     "task_title": null,
+     "thread": null
+    },
+    {
+     "context_after": [],
+     "context_before": [],
+     "mentions": [],
+     "message": {
+      "content": "the double-charge fix is up for review, #504.",
+      "created_at": "2026-08-28T17:16:00.000Z",
+      "episode": null,
+      "id": "20dfb077-494d-51df-ad92-1cf0c1edfdeb",
+      "message_type": "broadcast",
+      "metadata": null,
+      "recipient_handle": null,
+      "room_name": "checkout",
+      "sender_handle": "builder"
+     },
+     "recipients": [],
+     "score": 1,
+     "snippet": "the double-charge fix is up for review, #504.",
+     "stance": null,
+     "task_key": null,
+     "task_title": null,
+     "thread": null
+    },
+    {
+     "context_after": [],
+     "context_before": [],
+     "mentions": [
+      "builder",
+      "reviewer"
+     ],
+     "message": {
+      "content": "setting up checkout for the spring sale. two things: add apple pay, and stop the double charges. @builder @reviewer can you take the code and the testing?",
+      "created_at": "2026-08-27T16:30:00.000Z",
+      "episode": null,
+      "id": "368a7d4f-4a07-5a24-8b86-627603011178",
+      "message_type": "broadcast",
+      "metadata": null,
+      "recipient_handle": null,
+      "room_name": "checkout",
+      "sender_handle": "operator"
+     },
+     "recipients": [],
+     "score": 1,
+     "snippet": "setting up checkout for the spring sale. two things: add apple pay, and stop the double charges. @builder @reviewer can you take the code and the testing?",
+     "stance": null,
+     "task_key": null,
+     "task_title": null,
+     "thread": null
+    },
+    {
+     "context_after": [],
+     "context_before": [],
+     "mentions": [],
+     "message": {
+      "content": "double charges look like tracker:1229. same cause as [Retry captures with the same key](https://github.com/acme/payments/pull/412).",
+      "created_at": "2026-08-26T17:30:00.000Z",
+      "episode": null,
+      "id": "57973e82-341c-50f3-9ac7-d681208dd686",
+      "message_type": "broadcast",
+      "metadata": null,
+      "recipient_handle": null,
+      "room_name": "checkout",
+      "sender_handle": "builder"
+     },
+     "recipients": [],
+     "score": 1,
+     "snippet": "double charges look like tracker:1229. same cause as [Retry captures with the same key](https://github.com/acme/payments/pull/412).",
+     "stance": null,
+     "task_key": null,
+     "task_title": null,
+     "thread": null
+    }
+   ],
+   "next_cursor": null,
+   "query": "double",
+   "scanned": 50,
+   "scope": {
+    "after": null,
+    "before": null,
+    "clauses": [],
+    "problems": [],
+    "sort": "newest",
+    "text": "double"
+   },
+   "total": 7
+  },
+  "status": 200
+ },
+ "GET /api/rooms/checkout/messages/search?context=0&limit=50&q=thread%3Aurn%3Amycelium%3Aepisode%3Acheckout%3Af1a5c7+test": {
+  "body": {
+   "facets": {
+    "day": [
+     {
+      "count": 2,
+      "label": "2026-08-28",
+      "value": "2026-08-28"
+     }
+    ],
+    "from": [
+     {
+      "count": 1,
+      "label": "builder",
+      "value": "builder"
+     },
+     {
+      "count": 1,
+      "label": "reviewer",
+      "value": "reviewer"
+     }
+    ],
+    "in": [
+     {
+      "count": 2,
+      "label": "thread",
+      "value": "thread"
+     }
+    ],
+    "task": [
+     {
+      "count": 2,
+      "label": "Turn on Apple Pay for everyone",
+      "value": "work/turn-on-apple-pay"
+     }
+    ],
+    "type": [
+     {
+      "count": 2,
+      "label": "broadcast",
+      "value": "broadcast"
+     }
+    ]
+   },
+   "fields": [
+    "from",
+    "to",
+    "mentions",
+    "task",
+    "in",
+    "type",
+    "kind",
+    "status",
+    "stance",
+    "step",
+    "is",
+    "has",
+    "day",
+    "thread"
+   ],
+   "hits": [
+    {
+     "context_after": [],
+     "context_before": [],
+     "mentions": [],
+     "message": {
+      "content": "reviewer approved #502, so i'm putting it on staging for the test orders.",
+      "created_at": "2026-08-28T17:11:00.000Z",
+      "episode": "urn:mycelium:episode:checkout:f1a5c7",
+      "id": "03ddb7da-202a-52e2-862b-deeb625b4935",
+      "message_type": "broadcast",
+      "metadata": null,
+      "recipient_handle": null,
+      "room_name": "checkout",
+      "sender_handle": "builder"
+     },
+     "recipients": [],
+     "score": 1,
+     "snippet": "reviewer approved #502, so i'm putting it on staging for the test orders.",
+     "stance": null,
+     "task_key": "work/turn-on-apple-pay",
+     "task_title": "Turn on Apple Pay for everyone",
+     "thread": "urn:mycelium:episode:checkout:f1a5c7"
+    },
+    {
+     "context_after": [],
+     "context_before": [],
+     "mentions": [],
+     "message": {
+      "content": "don't switch it on until i've placed test orders on a real phone. i'll post the results here.",
+      "created_at": "2026-08-28T17:09:00.000Z",
+      "episode": "urn:mycelium:episode:checkout:f1a5c7",
+      "id": "01c44830-7a7b-53dd-9635-d6097c26399d",
+      "message_type": "broadcast",
+      "metadata": null,
+      "recipient_handle": null,
+      "room_name": "checkout",
+      "sender_handle": "reviewer"
+     },
+     "recipients": [],
+     "score": 1,
+     "snippet": "don't switch it on until i've placed test orders on a real phone. i'll post the results here.",
+     "stance": null,
+     "task_key": "work/turn-on-apple-pay",
+     "task_title": "Turn on Apple Pay for everyone",
+     "thread": "urn:mycelium:episode:checkout:f1a5c7"
+    }
+   ],
+   "next_cursor": null,
+   "query": "thread:urn:mycelium:episode:checkout:f1a5c7 test",
+   "scanned": 50,
+   "scope": {
+    "after": null,
+    "before": null,
+    "clauses": [
+     {
+      "field": "thread",
+      "negate": false,
+      "value": "urn:mycelium:episode:checkout:f1a5c7"
+     }
+    ],
+    "problems": [],
+    "sort": "newest",
+    "text": "test"
+   },
+   "total": 2
   },
   "status": 200
  },
@@ -3681,7 +4121,7 @@
    "items": [
     {
      "ask_kind": "approve",
-     "at": "2026-12-10T00:47:03.707Z",
+     "at": "2026-12-10T01:16:47.974Z",
      "count": 1,
      "epic": null,
      "epic_title": null,
@@ -3695,7 +4135,7 @@
     },
     {
      "ask_kind": "question",
-     "at": "2026-12-10T00:46:03.707Z",
+     "at": "2026-12-10T01:15:47.974Z",
      "count": 1,
      "epic": null,
      "epic_title": null,
@@ -3709,7 +4149,7 @@
     },
     {
      "ask_kind": "choose",
-     "at": "2026-12-10T00:45:03.707Z",
+     "at": "2026-12-10T01:14:47.974Z",
      "count": 1,
      "epic": null,
      "epic_title": null,
@@ -3723,7 +4163,7 @@
     },
     {
      "ask_kind": "approve",
-     "at": "2026-12-10T00:44:03.707Z",
+     "at": "2026-12-10T01:13:47.974Z",
      "count": 1,
      "epic": "work/apple-pay-for-everyone",
      "epic_title": "Apple Pay for everyone",
@@ -3736,7 +4176,7 @@
      "title": "Turn on Apple Pay for everyone"
     },
     {
-     "at": "2026-12-10T00:46:03.707Z",
+     "at": "2026-12-10T01:15:47.974Z",
      "count": 1,
      "epic": null,
      "epic_title": null,
@@ -3749,7 +4189,7 @@
      "title": "Double charges: refund automatically, or send to support first?"
     },
     {
-     "at": "2026-12-10T00:42:03.707Z",
+     "at": "2026-12-10T01:11:47.974Z",
      "count": 1,
      "epic": null,
      "epic_title": null,
@@ -3762,7 +4202,7 @@
      "title": "Remove the old card form after the sale"
     },
     {
-     "at": "2026-12-10T00:45:03.707Z",
+     "at": "2026-12-10T01:14:47.974Z",
      "count": 1,
      "epic": null,
      "epic_title": null,
