@@ -14,6 +14,7 @@ from dataclasses import dataclass
 
 from mycelium.tui.state.agents import Roster
 from mycelium.tui.state.board import Board, Waiting
+from mycelium.tui.state.links import Links
 from mycelium.tui.state.memory import Page
 from mycelium.tui.state.model import (
     Activity,
@@ -29,6 +30,7 @@ from mycelium.tui.state.model import (
     Said,
     ThreadName,
 )
+from mycelium.tui.state.schedules import Schedule
 
 
 @dataclass(frozen=True)
@@ -51,6 +53,22 @@ class RosterLoaded:
 
     room: RoomName
     roster: Roster
+
+
+@dataclass(frozen=True)
+class SchedulesLoaded:
+    """The room's schedules, while the schedules peek is open."""
+
+    room: RoomName
+    schedules: tuple[Schedule, ...]
+
+
+@dataclass(frozen=True)
+class LinksLoaded:
+    """What the room's messages pointed at, when the links peek opens."""
+
+    room: RoomName
+    links: Links
 
 
 @dataclass(frozen=True)
@@ -167,6 +185,8 @@ Event = (
     Loaded
     | BoardLoaded
     | RosterLoaded
+    | SchedulesLoaded
+    | LinksLoaded
     | WaitingLoaded
     | MemoryChanged
     | PageLoaded

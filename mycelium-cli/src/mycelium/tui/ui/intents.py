@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from textual.message import Message
 
+from mycelium.tui.state.links import Reference, WebLink
 from mycelium.tui.state.model import Episode, Handle, MemoryKey, MessageId
 
 
@@ -35,6 +36,22 @@ class ChooseMember(Message):
     def __init__(self, handle: Handle) -> None:
         super().__init__()
         self.handle = handle
+
+
+class ChooseLink(Message):
+    """A link or a reference in the links peek was chosen."""
+
+    def __init__(self, link: WebLink | Reference) -> None:
+        super().__init__()
+        self.link = link
+
+
+class ChooseSchedule(Message):
+    """A schedule in the schedules peek was chosen."""
+
+    def __init__(self, name: str) -> None:
+        super().__init__()
+        self.name = name
 
 
 class Send(Message):

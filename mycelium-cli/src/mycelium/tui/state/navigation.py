@@ -41,6 +41,10 @@ class Peek(StrEnum):
     STREAM = "stream"
     #: Who's in the room; an agent's terminal opens in it.
     AGENTS = "agents"
+    #: Each agent's check-ins, fired by the hub.
+    SCHEDULES = "schedules"
+    #: What the room's messages linked to and named.
+    LINKS = "links"
 
 
 @dataclass(frozen=True)

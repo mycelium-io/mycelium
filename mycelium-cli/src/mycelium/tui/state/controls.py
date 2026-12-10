@@ -13,10 +13,10 @@ out are each asked about first (:class:`Asking`), with what happens said.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from enum import Enum
 
 from mycelium.tui.state.agents import Agent, Roster, same
+from mycelium.tui.state.asking import Asking
 from mycelium.tui.state.model import Handle, RoomName
 
 
@@ -36,17 +36,6 @@ LABELS = {
     Act.UNREGISTER: ("Unregister…", "asks first"),
     Act.REMOVE: ("Remove from the room…", "asks first"),
 }
-
-
-@dataclass(frozen=True)
-class Asking:
-    """The question before an act that can't be taken back in a key."""
-
-    title: str
-    #: What happens, in the app's words.
-    says: str
-    #: The button that does it.
-    does: str
 
 
 def acts(handle: Handle, roster: Roster, me: Handle | None) -> tuple[Act, ...]:

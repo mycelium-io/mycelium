@@ -21,7 +21,7 @@
        "holder": "builder",
        "key": "work/turn-on-apple-pay",
        "latest": {
-        "at": "2026-12-10T00:17:43.268Z",
+        "at": "2026-12-10T00:43:54.612Z",
         "sender": "builder",
         "text": "Turn Apple Pay on for everyone on Friday at 9:00"
        },
@@ -29,7 +29,7 @@
        "parts_done": 0,
        "state": "waiting",
        "title": "Turn on Apple Pay for everyone",
-       "updated_at": "2026-12-09T23:41:43.268Z",
+       "updated_at": "2026-12-10T00:07:54.612Z",
        "waiting_on": [
         "work/add-apple-pay",
         "work/review-double-charge-fix",
@@ -47,7 +47,7 @@
        "parts_done": 0,
        "state": "blocked",
        "title": "Test Apple Pay on a real iPhone",
-       "updated_at": "2026-12-09T23:41:43.268Z",
+       "updated_at": "2026-12-10T00:07:54.612Z",
        "waiting_on": [
         "work/add-apple-pay"
        ]
@@ -59,7 +59,7 @@
        "holder": "reviewer",
        "key": "work/review-double-charge-fix",
        "latest": {
-        "at": "2026-12-10T00:12:43.268Z",
+        "at": "2026-12-10T00:38:54.612Z",
         "sender": "reviewer",
         "text": "reading #504 now. the refund path looks right, checking the retry case."
        },
@@ -67,7 +67,7 @@
        "parts_done": 0,
        "state": "working",
        "title": "Review the double-charge fix (PR #504)",
-       "updated_at": "2026-12-10T00:09:43.268Z",
+       "updated_at": "2026-12-10T00:35:54.612Z",
        "waiting_on": []
       },
       {
@@ -77,7 +77,7 @@
        "holder": "builder",
        "key": "work/add-apple-pay",
        "latest": {
-        "at": "2026-12-10T00:03:43.268Z",
+        "at": "2026-12-10T00:29:54.612Z",
         "sender": "reviewer",
         "text": "approved #502. ci is green, so it can go to staging."
        },
@@ -85,7 +85,7 @@
        "parts_done": 0,
        "state": "working",
        "title": "Add Apple Pay to checkout",
-       "updated_at": "2026-12-10T00:09:43.268Z",
+       "updated_at": "2026-12-10T00:35:54.612Z",
        "waiting_on": []
       },
       {
@@ -99,7 +99,7 @@
        "parts_done": 0,
        "state": "done",
        "title": "Move card payments to Stripe",
-       "updated_at": "2026-12-09T23:19:43.268Z",
+       "updated_at": "2026-12-09T23:45:54.612Z",
        "waiting_on": []
       }
      ],
@@ -121,7 +121,7 @@
      ],
      "title": "Apple Pay for everyone",
      "total": 5,
-     "updated_at": "2026-12-08T23:21:43.268Z",
+     "updated_at": "2026-12-08T23:47:54.612Z",
      "waiting_on": []
     }
    ],
@@ -133,7 +133,7 @@
      "holder": "builder",
      "key": "work/remove-old-card-form",
      "latest": {
-      "at": "2026-12-10T00:06:43.268Z",
+      "at": "2026-12-10T00:32:54.612Z",
       "sender": "builder",
       "text": "cleared the cache. every order today went through stripe."
      },
@@ -141,7 +141,7 @@
      "parts_done": 0,
      "state": "waiting",
      "title": "Remove the old card form after the sale",
-     "updated_at": "2026-12-09T23:41:43.268Z",
+     "updated_at": "2026-12-10T00:07:54.612Z",
      "waiting_on": [
       "work/turn-on-apple-pay"
      ]
@@ -157,7 +157,7 @@
      "parts_done": 0,
      "state": "working",
      "title": "Alert us when payments start failing",
-     "updated_at": "2026-12-10T00:18:43.268Z",
+     "updated_at": "2026-12-10T00:44:54.612Z",
      "waiting_on": []
     }
    ]
@@ -772,6 +772,346 @@
    "updated_at": "2026-08-28T17:08:00.000Z",
    "value": "# Double-click test plan\n\n- Tap Pay twice within 300 ms: one charge.\n- Throttle to 3G and tap five times: one charge.\n- Kill the network after the charge: refunded within a minute.\n",
    "version": 1
+  },
+  "status": 200
+ },
+ "GET /api/rooms/checkout/messages/search?context=0&limit=200&q=has%3Alink": {
+  "body": {
+   "facets": {
+    "day": [
+     {
+      "count": 2,
+      "label": "2026-08-26",
+      "value": "2026-08-26"
+     }
+    ],
+    "from": [
+     {
+      "count": 1,
+      "label": "builder",
+      "value": "builder"
+     },
+     {
+      "count": 1,
+      "label": "reviewer",
+      "value": "reviewer"
+     }
+    ],
+    "has": [
+     {
+      "count": 6,
+      "label": "mention",
+      "value": "mention"
+     },
+     {
+      "count": 3,
+      "label": "ref",
+      "value": "ref"
+     },
+     {
+      "count": 2,
+      "label": "link",
+      "value": "link"
+     },
+     {
+      "count": 1,
+      "label": "code",
+      "value": "code"
+     }
+    ],
+    "in": [
+     {
+      "count": 2,
+      "label": "channel",
+      "value": "channel"
+     }
+    ],
+    "ref": [
+     {
+      "count": 1,
+      "label": "tracker:1229",
+      "value": "tracker:1229"
+     }
+    ],
+    "type": [
+     {
+      "count": 2,
+      "label": "broadcast",
+      "value": "broadcast"
+     }
+    ]
+   },
+   "fields": [
+    "from",
+    "to",
+    "mentions",
+    "task",
+    "in",
+    "type",
+    "kind",
+    "status",
+    "stance",
+    "step",
+    "is",
+    "has",
+    "day",
+    "thread"
+   ],
+   "hits": [
+    {
+     "context_after": [],
+     "context_before": [],
+     "mentions": [],
+     "message": {
+      "content": "double charges look like tracker:1229. same cause as [Retry captures with the same key](https://github.com/acme/payments/pull/412).",
+      "created_at": "2026-08-26T17:30:00.000Z",
+      "episode": null,
+      "id": "57973e82-341c-50f3-9ac7-d681208dd686",
+      "message_type": "broadcast",
+      "metadata": null,
+      "recipient_handle": null,
+      "room_name": "checkout",
+      "sender_handle": "builder"
+     },
+     "recipients": [],
+     "score": 0,
+     "snippet": "double charges look like tracker:1229. same cause as [Retry captures with the same key](https://github.com/acme/payments/pull/412).",
+     "stance": null,
+     "task_key": null,
+     "task_title": null,
+     "thread": null
+    },
+    {
+     "context_after": [],
+     "context_before": [],
+     "mentions": [],
+     "message": {
+      "content": "reading before we start: [Idempotent requests](https://docs.stripe.com/api/idempotent_requests) and https://developer.apple.com/apple-pay/planning/",
+      "created_at": "2026-08-26T15:30:00.000Z",
+      "episode": null,
+      "id": "97102008-6f29-5455-a4d5-c6342fb84a43",
+      "message_type": "broadcast",
+      "metadata": null,
+      "recipient_handle": null,
+      "room_name": "checkout",
+      "sender_handle": "reviewer"
+     },
+     "recipients": [],
+     "score": 0,
+     "snippet": "reading before we start: [Idempotent requests](https://docs.stripe.com/api/idempotent_requests) and https://developer.apple.com/apple-pay/planning/",
+     "stance": null,
+     "task_key": null,
+     "task_title": null,
+     "thread": null
+    }
+   ],
+   "next_cursor": null,
+   "query": "has:link",
+   "scanned": 50,
+   "scope": {
+    "after": null,
+    "before": null,
+    "clauses": [
+     {
+      "field": "has",
+      "negate": false,
+      "value": "link"
+     }
+    ],
+    "problems": [],
+    "sort": "newest",
+    "text": ""
+   },
+   "total": 2
+  },
+  "status": 200
+ },
+ "GET /api/rooms/checkout/messages/search?context=0&limit=200&q=has%3Aref": {
+  "body": {
+   "facets": {
+    "day": [
+     {
+      "count": 3,
+      "label": "2026-08-26",
+      "value": "2026-08-26"
+     }
+    ],
+    "from": [
+     {
+      "count": 2,
+      "label": "operator",
+      "value": "operator"
+     },
+     {
+      "count": 1,
+      "label": "builder",
+      "value": "builder"
+     }
+    ],
+    "has": [
+     {
+      "count": 6,
+      "label": "mention",
+      "value": "mention"
+     },
+     {
+      "count": 3,
+      "label": "ref",
+      "value": "ref"
+     },
+     {
+      "count": 2,
+      "label": "link",
+      "value": "link"
+     },
+     {
+      "count": 1,
+      "label": "code",
+      "value": "code"
+     }
+    ],
+    "in": [
+     {
+      "count": 3,
+      "label": "channel",
+      "value": "channel"
+     }
+    ],
+    "ref": [
+     {
+      "count": 2,
+      "label": "tracker:1229",
+      "value": "tracker:1229"
+     },
+     {
+      "count": 1,
+      "label": "figma:k2Lx@v3",
+      "value": "figma:k2Lx@v3"
+     },
+     {
+      "count": 1,
+      "label": "figma:k2Lx@v4",
+      "value": "figma:k2Lx@v4"
+     },
+     {
+      "count": 1,
+      "label": "tracker:1187",
+      "value": "tracker:1187"
+     }
+    ],
+    "type": [
+     {
+      "count": 3,
+      "label": "broadcast",
+      "value": "broadcast"
+     }
+    ]
+   },
+   "fields": [
+    "from",
+    "to",
+    "mentions",
+    "task",
+    "in",
+    "type",
+    "kind",
+    "status",
+    "stance",
+    "step",
+    "is",
+    "has",
+    "day",
+    "thread"
+   ],
+   "hits": [
+    {
+     "context_after": [],
+     "context_before": [],
+     "mentions": [],
+     "message": {
+      "content": "updated the screens, they're figma:k2Lx@v4 now. still tracking tracker:1229.",
+      "created_at": "2026-08-26T18:30:00.000Z",
+      "episode": null,
+      "id": "34d8efb2-d331-55e7-949e-6531a614b625",
+      "message_type": "broadcast",
+      "metadata": null,
+      "recipient_handle": null,
+      "room_name": "checkout",
+      "sender_handle": "operator"
+     },
+     "recipients": [],
+     "score": 0,
+     "snippet": "updated the screens, they're figma:k2Lx@v4 now. still tracking tracker:1229.",
+     "stance": null,
+     "task_key": null,
+     "task_title": null,
+     "thread": null
+    },
+    {
+     "context_after": [],
+     "context_before": [],
+     "mentions": [],
+     "message": {
+      "content": "double charges look like tracker:1229. same cause as [Retry captures with the same key](https://github.com/acme/payments/pull/412).",
+      "created_at": "2026-08-26T17:30:00.000Z",
+      "episode": null,
+      "id": "57973e82-341c-50f3-9ac7-d681208dd686",
+      "message_type": "broadcast",
+      "metadata": null,
+      "recipient_handle": null,
+      "room_name": "checkout",
+      "sender_handle": "builder"
+     },
+     "recipients": [],
+     "score": 0,
+     "snippet": "double charges look like tracker:1229. same cause as [Retry captures with the same key](https://github.com/acme/payments/pull/412).",
+     "stance": null,
+     "task_key": null,
+     "task_title": null,
+     "thread": null
+    },
+    {
+     "context_after": [],
+     "context_before": [],
+     "mentions": [],
+     "message": {
+      "content": "the new checkout screens are figma:k2Lx@v3, and the old bug is tracker:1187.",
+      "created_at": "2026-08-26T16:30:00.000Z",
+      "episode": null,
+      "id": "b08e08e0-5783-5f3c-a2a4-fe474c0deba0",
+      "message_type": "broadcast",
+      "metadata": null,
+      "recipient_handle": null,
+      "room_name": "checkout",
+      "sender_handle": "operator"
+     },
+     "recipients": [],
+     "score": 0,
+     "snippet": "the new checkout screens are figma:k2Lx@v3, and the old bug is tracker:1187.",
+     "stance": null,
+     "task_key": null,
+     "task_title": null,
+     "thread": null
+    }
+   ],
+   "next_cursor": null,
+   "query": "has:ref",
+   "scanned": 50,
+   "scope": {
+    "after": null,
+    "before": null,
+    "clauses": [
+     {
+      "field": "has",
+      "negate": false,
+      "value": "ref"
+     }
+    ],
+    "problems": [],
+    "sort": "newest",
+    "text": ""
+   },
+   "total": 3
   },
   "status": 200
  },
@@ -3001,6 +3341,109 @@
   },
   "status": 200
  },
+ "GET /api/rooms/checkout/schedules": {
+  "body": {
+   "checks": {
+    "always": "wake every time (no pre-check)",
+    "assigned": "open rows for the owner that nobody holds",
+    "mentions": "messages addressed to the owner since the last run",
+    "search:<query>": "messages matching a room search since the last run",
+    "silent": "rows someone else holds whose lease lapsed while they are absent",
+    "stale": "rows the owner holds whose lease is stale or expired",
+    "task": "the schedule's task thread moved since the last run"
+   },
+   "schedules": [
+    {
+     "check": "stale",
+     "created_at": "2026-08-27T15:30:00.000Z",
+     "created_by": "julia",
+     "cron": null,
+     "every": "30m",
+     "expires_at": "2026-09-03T17:30:00.000Z",
+     "history": [
+      {
+       "at": "2026-08-28T17:12:00.000Z",
+       "detail": null,
+       "found": [],
+       "found_total": 0,
+       "missed": 0,
+       "result": "quiet",
+       "trigger": "schedule"
+      },
+      {
+       "at": "2026-08-28T16:42:00.000Z",
+       "detail": null,
+       "found": [],
+       "found_total": 0,
+       "missed": 0,
+       "result": "quiet",
+       "trigger": "schedule"
+      },
+      {
+       "at": "2026-08-28T16:12:00.000Z",
+       "detail": null,
+       "found": [
+        "work/turn-on-apple-pay \"Turn on Apple Pay for everyone\": your lease is stale"
+       ],
+       "found_total": 1,
+       "missed": 0,
+       "result": "woke",
+       "trigger": "schedule"
+      },
+      {
+       "at": "2026-08-28T15:42:00.000Z",
+       "detail": null,
+       "found": [],
+       "found_total": 0,
+       "missed": 2,
+       "result": "quiet",
+       "trigger": "schedule"
+      }
+     ],
+     "last_result": "quiet",
+     "last_run": "2026-08-28T17:12:00.000Z",
+     "name": "lease-check",
+     "next_run": "2026-08-28T17:42:00.000Z",
+     "owner": "builder",
+     "paused": false,
+     "prompt": "Renew or hand back anything you hold that has gone stale.",
+     "quiet": 49,
+     "runs": 52,
+     "state": "active",
+     "task": null,
+     "updated_at": "2026-08-27T15:30:00.000Z",
+     "wakes": 3
+    },
+    {
+     "check": "silent",
+     "created_at": "2026-08-25T17:30:00.000Z",
+     "created_by": "julia",
+     "cron": "0 9 * * 1-5",
+     "every": null,
+     "expires_at": "2026-09-01T17:30:00.000Z",
+     "history": [],
+     "last_result": "woke",
+     "last_run": "2026-08-27T14:30:00.000Z",
+     "name": "quiet-holders",
+     "next_run": "2026-08-29T13:30:00.000Z",
+     "owner": "reviewer",
+     "paused": true,
+     "paused_at": "2026-08-28T14:30:00.000Z",
+     "paused_by": "julia",
+     "prompt": "Someone holds a row and went quiet. Ask them in its thread, or release it.",
+     "quiet": 2,
+     "runs": 3,
+     "state": "paused",
+     "task": null,
+     "updated_at": "2026-08-28T14:30:00.000Z",
+     "updated_by": "julia",
+     "wakes": 1
+    }
+   ],
+   "total": 2
+  },
+  "status": 200
+ },
  "GET /api/rooms/checkout/sessions/members": {
   "body": {
    "floors": [
@@ -3238,7 +3681,7 @@
    "items": [
     {
      "ask_kind": "approve",
-     "at": "2026-12-10T00:20:52.279Z",
+     "at": "2026-12-10T00:47:03.707Z",
      "count": 1,
      "epic": null,
      "epic_title": null,
@@ -3252,7 +3695,7 @@
     },
     {
      "ask_kind": "question",
-     "at": "2026-12-10T00:19:52.279Z",
+     "at": "2026-12-10T00:46:03.707Z",
      "count": 1,
      "epic": null,
      "epic_title": null,
@@ -3266,7 +3709,7 @@
     },
     {
      "ask_kind": "choose",
-     "at": "2026-12-10T00:18:52.279Z",
+     "at": "2026-12-10T00:45:03.707Z",
      "count": 1,
      "epic": null,
      "epic_title": null,
@@ -3280,7 +3723,7 @@
     },
     {
      "ask_kind": "approve",
-     "at": "2026-12-10T00:17:52.279Z",
+     "at": "2026-12-10T00:44:03.707Z",
      "count": 1,
      "epic": "work/apple-pay-for-everyone",
      "epic_title": "Apple Pay for everyone",
@@ -3293,7 +3736,7 @@
      "title": "Turn on Apple Pay for everyone"
     },
     {
-     "at": "2026-12-10T00:19:52.279Z",
+     "at": "2026-12-10T00:46:03.707Z",
      "count": 1,
      "epic": null,
      "epic_title": null,
@@ -3306,7 +3749,7 @@
      "title": "Double charges: refund automatically, or send to support first?"
     },
     {
-     "at": "2026-12-10T00:15:52.279Z",
+     "at": "2026-12-10T00:42:03.707Z",
      "count": 1,
      "epic": null,
      "epic_title": null,
@@ -3319,7 +3762,7 @@
      "title": "Remove the old card form after the sale"
     },
     {
-     "at": "2026-12-10T00:18:52.279Z",
+     "at": "2026-12-10T00:45:03.707Z",
      "count": 1,
      "epic": null,
      "epic_title": null,

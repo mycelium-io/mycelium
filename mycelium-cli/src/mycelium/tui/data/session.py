@@ -19,10 +19,11 @@ from typing import TYPE_CHECKING
 
 import httpx
 
-from mycelium import agents, chat, files, memory, rooms, search
+from mycelium import agents, chat, files, memory, message_search, rooms, search
+from mycelium import schedules as schedule_reads
 from mycelium.board import tasks
 from mycelium.exceptions import HubError
-from mycelium.tui.data import clean, frames, pages, reads, roster
+from mycelium.tui.data import clean, frames, lists, pages, reads, roster
 from mycelium.tui.state import events as ev
 from mycelium.tui.state.board import Waiting
 from mycelium.tui.state.controls import Act
@@ -36,6 +37,7 @@ from mycelium.tui.state.model import (
     RoomName,
     Said,
 )
+from mycelium.tui.state.schedules import ScheduleAct
 from mycelium.tui.state.search import Found
 
 if TYPE_CHECKING:
@@ -138,6 +140,56 @@ class Session:
         except (HubError, httpx.HTTPError) as err:
             return ev.Problem(f"Couldn't read who's here: {_reason(err)}")
         return ev.RosterLoaded(room, read)
+
+    def schedules(self, room: RoomName) -> ev.SchedulesLoaded | ev.Problem:
+        """The room's schedules, every agent's."""
+        try:
+            body = schedule_reads.list_schedules(self.client, room)
+        except (HubError, httpx.HTTPError) as err:
+            return ev.Problem(f"Couldn't read the schedules: {_reason(err)}")
+        return ev.SchedulesLoaded(room, lists.schedules(body))
+
+    def links(self, room: RoomName) -> ev.LinksLoaded | ev.Problem:
+        """What the room's messages linked to and named, from message search."""
+        try:
+            web = self._all_found(room, "has:link")
+            refs = self._all_found(room, "has:ref")
+        except (HubError, httpx.HTTPError) as err:
+            return ev.Problem(f"Couldn't read the links: {_reason(err)}")
+        return ev.LinksLoaded(room, lists.links(web, refs, room))
+
+    def _all_found(self, room: RoomName, query: str) -> list[dict]:
+        """Every hit for ``query``, newest first, up to :data:`lists.LINK_MESSAGES`."""
+        hits: list[dict] = []
+        cursor: str | None = None
+        while True:
+            page = message_search.search(
+                self.client, room, query, limit=lists.LINK_PAGE, cursor=cursor
+            )
+            hits += [h for h in page.get("hits") or () if isinstance(h, dict)]
+            cursor = page.get("next_cursor")
+            if not cursor or len(hits) >= lists.LINK_MESSAGES:
+                return hits
+
+    def schedule_act(self, room: RoomName, name: str, act: ScheduleAct) -> ev.Problem | None:
+        """Do ``act`` to the schedule ``name``, recorded as this person's."""
+        try:
+            if act is ScheduleAct.RUN:
+                schedule_reads.run(self.client, room, name)
+            elif act is ScheduleAct.DELETE:
+                schedule_reads.delete(self.client, room, name)
+            else:
+                change = (
+                    {"paused": act is ScheduleAct.PAUSE}
+                    if act is not ScheduleAct.RENEW
+                    else {"renew": True}
+                )
+                schedule_reads.update(
+                    self.client, room, name, {**change, "updated_by": self.handle}
+                )
+        except (HubError, httpx.HTTPError) as err:
+            return ev.Problem(f"Couldn't {act.value} {name}: {_reason(err)}")
+        return None
 
     def act(self, room: RoomName, handle: Handle, act: Act) -> ev.Problem | None:
         """Do ``act`` to ``handle``, as this person; a Problem when the hub

@@ -42,6 +42,8 @@ TITLES = {
     Peek.MEMORY: "Memory",
     Peek.STREAM: "Stream",
     Peek.AGENTS: "Who's here",
+    Peek.SCHEDULES: "Schedules",
+    Peek.LINKS: "Links",
 }
 
 

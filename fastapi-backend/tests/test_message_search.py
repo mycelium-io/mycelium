@@ -357,6 +357,10 @@ _CONTRACT = json.loads(
 )
 
 
+def test_a_reference_is_matched_as_the_contract_freezes_it():
+    assert message_search._REF.pattern == _CONTRACT["reference"]
+
+
 def test_the_grammar_matches_the_frozen_contract():
     assert list(message_search.FIELDS) == _CONTRACT["fields"]
     assert _CONTRACT["aliases"] == message_search.ALIASES

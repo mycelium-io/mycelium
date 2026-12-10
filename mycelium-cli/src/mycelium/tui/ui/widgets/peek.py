@@ -143,7 +143,11 @@ class Peek(VerticalScroll, can_focus=True):
         line = self._at()
         if line is None:
             return
-        if line.memory is not None:
+        if line.link is not None:
+            self.post_message(intents.ChooseLink(line.link))
+        elif line.schedule is not None:
+            self.post_message(intents.ChooseSchedule(line.schedule))
+        elif line.memory is not None:
             self.post_message(intents.OpenMemory(line.memory))
         elif line.episode is not None:
             self.post_message(intents.OpenThread(line.episode))

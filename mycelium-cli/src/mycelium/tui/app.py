@@ -22,7 +22,7 @@ from textual import on, work
 
 from mycelium.tui import keymap, view
 from mycelium.tui.data import feed
-from mycelium.tui.members import Members
+from mycelium.tui.lists import Lists
 from mycelium.tui.peeks import TITLES
 from mycelium.tui.render.palette import DARK
 from mycelium.tui.state import events as ev
@@ -52,7 +52,7 @@ if TYPE_CHECKING:
 TICK_S = 5.0
 
 
-class MyceliumApp(Members):
+class MyceliumApp(Lists):
     TITLE = "mycelium"
     CSS_PATH = Path(__file__).parent / "ui" / "styles.tcss"
     ENABLE_COMMAND_PALETTE = False

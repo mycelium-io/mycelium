@@ -112,6 +112,19 @@ def opening_stream() -> Step:
     return step
 
 
+def opening_list(key: str) -> Step:
+    """``ctrl+x`` and ``key``, then wait for the list to be read."""
+
+    async def step(app: MyceliumApp, pilot: Pilot) -> None:
+        from mycelium.tui.shots.camera import until
+
+        await pilot.press("ctrl+x", key)
+        await until(pilot, lambda: bool(app.window.peek.stops))
+        await pilot.pause()
+
+    return step
+
+
 def opening_agents() -> Step:
     """``ctrl+x a``, then wait for who's here to be read."""
 
@@ -216,6 +229,13 @@ SCENES: tuple[Scene, ...] = (
     Scene("stream-busy", room=ROOMS[2], size=(140, 40), steps=(opening_stream(),)),
     # Enter on a thread's line opens the thread, with the stream still beside it.
     Scene("stream-to-thread", steps=(opening_stream(), keys("up", "up", "enter"))),
+    Scene("schedules", steps=(opening_list("c"),)),
+    Scene("schedules-light", dark=False, steps=(opening_list("c"),)),
+    # Enter on a schedule: the app's row menu.
+    Scene("schedule-chosen", steps=(opening_list("c"), keys("enter"), picking("lease-check"))),
+    Scene("links", steps=(opening_list("l"),)),
+    # Enter on a link: open it, copy it, or show where it was said.
+    Scene("link-chosen", steps=(opening_list("l"), keys("enter"), picking())),
     Scene("agents", steps=(opening_agents(),)),
     Scene("agents-light", dark=False, steps=(opening_agents(),)),
     Scene("agents-busy", room=ROOMS[2], size=(140, 40), steps=(opening_agents(),)),
