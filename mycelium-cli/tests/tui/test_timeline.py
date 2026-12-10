@@ -6,6 +6,8 @@
 from __future__ import annotations
 
 import json
+from dataclasses import replace
+from datetime import timedelta
 from pathlib import Path
 
 from mycelium.message_format import RAISE_UP_TYPES
@@ -25,12 +27,17 @@ from tests.tui.conftest import ROOM, at, notice, ping, said
 THREAD = "urn:mycelium:episode:acme:t1"
 
 
+def said_rows(drawn: list[timeline.Row]) -> list[timeline.Row]:
+    """The rows without their day lines, which have tests of their own."""
+    return [r for r in drawn if not isinstance(r, timeline.DayRow)]
+
+
 def rows(*entries, threads=(), settings=None):  # noqa: ANN001, ANN002, ANN202
     state = reduce(
         RoomState(ROOM),
         ev.Loaded(ROOM, tuple(entries), (), (), tuple(threads), settings or RoomSettings()),
     )
-    return timeline.room_rows(state)
+    return said_rows(timeline.room_rows(state))
 
 
 def kinds(drawn) -> list[str]:  # noqa: ANN001
@@ -105,7 +112,7 @@ def test_a_threads_view_is_its_messages() -> None:
         RoomState(ROOM),
         ev.Loaded(ROOM, (said("a", 1), said("t", 2, episode=THREAD)), (), (), (), RoomSettings()),
     )
-    assert [r.id for r in timeline.thread_rows(state, Episode(THREAD))] == ["t"]
+    assert [r.id for r in said_rows(timeline.thread_rows(state, Episode(THREAD)))] == ["t"]
 
 
 def test_a_message_thread_opens_with_the_message_it_was_started_from() -> None:
@@ -121,8 +128,65 @@ def test_a_message_thread_opens_with_the_message_it_was_started_from() -> None:
             RoomSettings(),
         ),
     )
-    drawn = timeline.thread_rows(state, Episode(THREAD))
+    drawn = said_rows(timeline.thread_rows(state, Episode(THREAD)))
     assert [r.id for r in drawn] == ["a", "r"]
     first = drawn[0]
     assert isinstance(first, timeline.MessageRow)
     assert first.thread is None  # its own thread line isn't drawn inside the thread
+
+
+# ── Days
+
+
+def test_the_day_is_said_above_its_first_row_and_wherever_it_changes() -> None:
+    day = timedelta(days=1)
+    first, second = said("a", 1), said("b", 2)
+    later = replace(said("c", 3), at=at(3) + day)
+    drawn = timeline.with_days([timeline.MessageRow(s) for s in (first, second, later)])
+    assert [type(r).__name__ for r in drawn] == [
+        "DayRow",
+        "MessageRow",
+        "MessageRow",
+        "DayRow",
+        "MessageRow",
+    ]
+    assert drawn[0].day == timeline.day_of(at(1))  # ty: ignore[unresolved-attribute]
+    assert drawn[3].day == timeline.day_of(at(3) + day)  # ty: ignore[unresolved-attribute]
+
+
+def test_a_new_day_names_its_sender_again() -> None:
+    first = said("a", 1, sender="ana")
+    next_day = replace(said("b", 2, sender="ana"), at=at(2) + timedelta(days=1))
+    drawn = said_rows(
+        timeline.with_days(
+            [timeline.MessageRow(first), timeline.MessageRow(next_day, continued=True)]
+        )
+    )
+    assert [r.continued for r in drawn] == [False, False]  # ty: ignore[unresolved-attribute]
+
+
+async def test_the_chats_cursor_steps_over_day_lines() -> None:
+    from textual.app import App, ComposeResult  # noqa: PLC0415 - only this test draws
+
+    from mycelium.tui.render.palette import DARK  # noqa: PLC0415
+    from mycelium.tui.render.rows import Look  # noqa: PLC0415
+    from mycelium.tui.ui.widgets.timeline import Timeline  # noqa: PLC0415
+
+    first = said("a", 1)
+    later = replace(said("b", 2), at=at(2) + timedelta(days=1))
+    drawn = timeline.with_days([timeline.MessageRow(first), timeline.MessageRow(later)])
+
+    class Chat(App[None]):
+        def compose(self) -> ComposeResult:
+            yield Timeline()
+
+    app = Chat()
+    async with app.run_test() as pilot:
+        chat = app.query_one(Timeline)
+        chat.show(drawn, Look(DARK, now=at(2)))
+        await pilot.pause()
+        landed = []
+        for step in (-1, -1, -1, 1, 1):  # past the top, and back past the end
+            chat.action_move(step)
+            landed.append(chat.views[chat.cursor].row.id)  # ty: ignore[invalid-argument-type]
+        assert landed == ["b", "a", "a", "b", "b"]

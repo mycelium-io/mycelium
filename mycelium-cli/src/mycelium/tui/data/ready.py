@@ -27,18 +27,33 @@ class Ready:
 
 
 @dataclass(frozen=True)
+class NoRoom:
+    """The hub answers, but no room was chosen and this terminal isn't in
+    one: the TUI opens on the room switcher (:mod:`..first_room`)."""
+
+
+#: What's said when there's no room to open and none to pick from.
+PICK_A_ROOM = (
+    "Pick a room to open first:\n"
+    "  mycelium ls               lists the rooms\n"
+    "  mycelium room use <name>  makes one this terminal's room\n"
+    "or open one by name: mycelium tui --room <name>"
+)
+
+
+@dataclass(frozen=True)
 class NotReady:
     #: What's missing and what to run, as plain lines for the terminal.
     said: str
 
 
-def check(config: MyceliumConfig, room: str | None = None) -> Ready | NotReady:
+def check(config: MyceliumConfig, room: str | None = None) -> Ready | NoRoom | NotReady:
     """``Ready`` with the room to open, or what to run first, with no control
     character from the hub in it (:mod:`.clean`)."""
     return clean.scrub(_check(config, room))
 
 
-def _check(config: MyceliumConfig, room: str | None = None) -> Ready | NotReady:
+def _check(config: MyceliumConfig, room: str | None = None) -> Ready | NoRoom | NotReady:
     """``Ready`` with the room to open, or what to run first. ``room`` is one
     already chosen (``--room``); without one, it's the room this terminal is in."""
     url = config.server.api_url
@@ -57,10 +72,5 @@ def _check(config: MyceliumConfig, room: str | None = None) -> Ready | NotReady:
         )
     chosen = room or caller.room(config, None).value
     if not chosen:
-        return NotReady(
-            "Pick a room to open first:\n"
-            "  mycelium ls               lists the rooms\n"
-            "  mycelium room use <name>  makes one this terminal's room\n"
-            "or open one by name: mycelium tui --room <name>"
-        )
+        return NoRoom()
     return Ready(chosen)

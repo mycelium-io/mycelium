@@ -24,6 +24,7 @@ RowView.message { margin-top: 1; }
 RowView.-continued { margin-top: 0; }
 RowView.line { margin-top: 1; }
 RowView.-run { margin-top: 0; }
+RowView.day { margin-top: 1; }
 RowView.-cursor { background: $sel; }
 
 #body { height: 1fr; }

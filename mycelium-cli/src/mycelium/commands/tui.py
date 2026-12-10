@@ -6,11 +6,16 @@
 from __future__ import annotations
 
 import sys
+from typing import TYPE_CHECKING
 
 import typer
 
 from mycelium.cli_options import acts_as, in_room
 from mycelium.doc_ref import doc_ref
+
+if TYPE_CHECKING:
+    from mycelium.tui.data.session import Session
+    from mycelium.tui.state.model import RoomName
 
 
 @doc_ref(
@@ -21,10 +26,13 @@ from mycelium.doc_ref import doc_ref
     ),
     group="room",
 )
-@in_room()
+@in_room(
+    resolve=False,
+    help="Room to open. Without one, this terminal's room, else pick one from the hub's rooms.",
+)
 @acts_as(optional=True)
 def tui(
-    room: str,
+    room: str | None,
     handle: str | None,
     light: bool = typer.Option(
         False, "--light", help="Start in the light theme (ctrl+t switches)."
@@ -92,9 +100,35 @@ def _open(room: str | None, handle: str | None, *, light: bool) -> None:
     # With nobody to write as, the chat is read-only and says so.
     acting = caller.handle(config, handle).value
     with typed_client(config, handle=acting) as client:
+        session = Session(client, Handle(acting) if acting else None)
+        chosen = (
+            RoomName(said.room)
+            if isinstance(said, ready.Ready)
+            else _first_room(session, light=light)
+        )
+        if chosen is None:
+            return
         MyceliumApp(
-            Session(client, Handle(acting) if acting else None),
-            RoomName(said.room),
+            session,
+            chosen,
             dark=not light,
             connect=lambda: hub_client(config, timeout=None, handle=acting),
         ).run()
+
+
+def _first_room(session: Session, *, light: bool) -> RoomName | None:
+    """No room was chosen and this terminal isn't in one: pick one on the
+    room switcher. None when nothing's picked. With no rooms to pick from,
+    or none listed, it says what to run instead, as before."""
+    from mycelium.tui.data import ready
+    from mycelium.tui.first_room import FirstRoom
+    from mycelium.tui.state import events as ev
+
+    listed = session.rooms()
+    if isinstance(listed, ev.Problem):
+        typer.echo(f"{listed.reason}\n{ready.PICK_A_ROOM}", err=True)
+        raise typer.Exit(1)
+    if not listed:
+        typer.echo(ready.PICK_A_ROOM, err=True)
+        raise typer.Exit(1)
+    return FirstRoom(listed, dark=not light).run()

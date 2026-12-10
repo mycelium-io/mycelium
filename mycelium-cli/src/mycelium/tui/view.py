@@ -76,6 +76,7 @@ def frame(  # noqa: PLR0913 - everything a frame is drawn from
         loading = state.status is Status.LOADING
     look = Look(
         palette,
+        now=now,
         people=frozenset(
             {m.handle for m in state.members.values() if m.kind is MemberKind.PERSON}
             | ({handle} if handle else set())

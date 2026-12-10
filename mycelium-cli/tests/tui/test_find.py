@@ -184,6 +184,31 @@ async def test_find_in_a_thread_asks_the_thread_and_lands_on_its_reply() -> None
         timeline = app.window.timeline
         assert timeline.cursor is not None
         assert timeline.views[timeline.cursor].row.id == "m-reply"
+        # One esc from where it landed goes back as the thread says: to the room.
+        await pilot.press("escape")
+        await pilot.pause()
+        assert not isinstance(app.trail.here, ThreadRoute)
+        assert app.focused is app.window.composer.draft
+
+
+async def test_esc_from_a_landed_message_after_moving_only_leaves_the_chat() -> None:
+    session = Finding()
+    app = MyceliumApp(session, ROOM, clock=lambda: T0)  # ty: ignore[invalid-argument-type]
+    async with app.run_test() as pilot:
+        await pilot.pause()
+        app.go_to_thread(THREAD)
+        await app.workers.wait_for_complete()
+        await pilot.pause()
+        await find(app, pilot, "charge")
+        await pilot.press("enter")
+        await app.workers.wait_for_complete()
+        await pilot.pause()
+        # Moved from where it landed, the cursor is the person's own: esc
+        # goes to the draft and the thread stays.
+        await pilot.press("up", "escape")
+        await pilot.pause()
+        assert app.trail.here == ThreadRoute(ROOM, THREAD)
+        assert app.focused is app.window.composer.draft
 
 
 def test_more_than_are_listed_says_so_and_how_to_narrow_it() -> None:

@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from rich.cells import cell_len
 from rich.segment import Segment
 from rich.style import Style
 from rich.text import Text
@@ -80,3 +81,50 @@ class Folded:
 def height(body: RenderableType, console: Console, width: int) -> int:
     """How many lines ``body`` takes at ``width``."""
     return len(console.render_lines(body, console.options.update_width(width), pad=False))
+
+
+def from_the_left(path: str, width: int) -> str:
+    """``path`` in ``width`` cells, cut from the left, since its end is the
+    part that tells one key from another: whole segments from the end where
+    they fit (``…/double-click-test-plan``), else its last characters."""
+    if cell_len(path) <= width:
+        return path
+    if width <= 1:
+        return "…"[:width]
+    parts = path.split("/")
+    for start in range(1, len(parts)):
+        tail = "…/" + "/".join(parts[start:])
+        if cell_len(tail) <= width:
+            return tail
+    kept = ""
+    for ch in reversed(path):
+        if cell_len(ch + kept) > width - 1:
+            break
+        kept = ch + kept
+    return "…" + kept
+
+
+#: The fewest cells a choice's detail keeps, however long its label.
+DETAIL_LEAST = 12
+#: The cells between a label and its detail.
+APART = 2
+
+
+class Labelled:
+    """A label and its detail on one line: the label gets the room it needs,
+    leaving the detail at least :data:`DETAIL_LEAST` cells; the detail has the
+    rest, right-aligned and cut from the left (:func:`from_the_left`)."""
+
+    def __init__(self, label: Text, detail: Text) -> None:
+        self.label, self.detail = label, detail
+
+    def __rich_console__(self, console: Console, options: ConsoleOptions) -> RenderResult:
+        width = options.max_width
+        detail_wants = cell_len(self.detail.plain)
+        room = width - min(detail_wants, DETAIL_LEAST) - (APART if detail_wants else 0)
+        label = self.label.copy()
+        label.truncate(max(1, min(cell_len(label.plain), room)), overflow="ellipsis")
+        left = width - cell_len(label.plain) - APART
+        detail = Text(from_the_left(self.detail.plain, max(0, left)), self.detail.style)
+        gap = width - cell_len(label.plain) - cell_len(detail.plain)
+        yield Text.assemble(label, " " * max(0, gap), detail, no_wrap=True)

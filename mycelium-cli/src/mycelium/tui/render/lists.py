@@ -59,7 +59,7 @@ def _schedule(s: Schedule, p: Palette, now: datetime) -> Line:
     if s.paused_by:
         row.append(f" by @{s.paused_by}", Style(color=p.faint))
     if s.state == "active":
-        row.append(f"  next {until(s.next_run, now)}", Style(color=p.dim))
+        row.append(f"  {until(s.next_run, now)}", Style(color=p.dim))
     if s.last_run and s.last_result:
         tone = p.red if s.last_result == "error" else p.dim
         row.append(f"  last {RESULTS.get(s.last_result, s.last_result)}", Style(color=tone))

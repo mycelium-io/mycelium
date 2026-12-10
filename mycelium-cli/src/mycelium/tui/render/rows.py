@@ -19,14 +19,15 @@ from datetime import datetime
 from rich.console import Group, RenderableType
 from rich.padding import Padding
 from rich.style import Style
+from rich.table import Table
 from rich.text import Text
 
-from mycelium.tui.render import labels
+from mycelium.tui.render import labels, when
 from mycelium.tui.render.markdown import Context, render
 from mycelium.tui.render.palette import Palette
 from mycelium.tui.render.pieces import Folded
 from mycelium.tui.state.model import Handle, MessageThread, Said
-from mycelium.tui.state.timeline import MessageRow, NoticeRow, PingRow, RaisedRow, Row
+from mycelium.tui.state.timeline import DayRow, MessageRow, NoticeRow, PingRow, RaisedRow, Row
 
 #: How many lines a message shows before it folds, unless it's open.
 MESSAGE_FOLD = 12
@@ -43,6 +44,9 @@ class Look:
     people: frozenset[Handle] = frozenset()
     #: A thread's short id to its episode and title (:class:`.markdown.Context`).
     threads: Mapping[str, tuple[str, str | None]] = field(default_factory=dict)
+    #: When it's drawn, so a day reads as "Today" or "Yesterday"; None draws
+    #: every day by its date.
+    now: datetime | None = None
 
     def text(self, color: str, *, bold: bool = False, italic: bool = False) -> Style:
         return Style(color=color, bold=bold or None, italic=italic or None)
@@ -58,6 +62,16 @@ def row(drawn: Row, look: Look, *, open_: bool = False) -> RenderableType:
             return notice(drawn, look)
         case RaisedRow():
             return raised(drawn, look)
+        case DayRow():
+            return day(drawn, look)
+
+
+def day(drawn: DayRow, look: Look) -> Text:
+    """The day the rows under it were said, as the stream says it."""
+    said = (
+        when.day_label(drawn.day, look.now) if look.now else f"{drawn.day:%A, %b} {drawn.day.day}"
+    )
+    return Text(said, look.text(look.palette.dim, bold=True))
 
 
 def message(drawn: MessageRow, look: Look, *, open_: bool) -> RenderableType:
@@ -88,7 +102,7 @@ def message(drawn: MessageRow, look: Look, *, open_: bool) -> RenderableType:
 
 def ping(drawn: PingRow, look: Look) -> RenderableType:
     p = look.palette
-    line = _gutter(drawn.at, look)
+    line = Text()
     line.append("▸ ", look.text(p.accent))
     line.append(f"@{drawn.sender} ", look.text(p.fg, bold=True))
     line.append(drawn.title or "a thread", look.text(p.accent))
@@ -96,7 +110,7 @@ def ping(drawn: PingRow, look: Look) -> RenderableType:
     line.append(drawn.quote, look.text(p.fg))
     if drawn.count > 1:
         line.append(f" · {drawn.count} messages", look.text(p.faint))
-    return _one_line(line)
+    return _hanging(drawn.at, line, look)
 
 
 def notice(drawn: NoticeRow, look: Look) -> RenderableType:
@@ -105,7 +119,7 @@ def notice(drawn: NoticeRow, look: Look) -> RenderableType:
     color = {"green": p.green, "yellow": p.yellow, "red": p.red, "quiet": p.dim}.get(
         labels.tone(moved), p.accent
     )
-    line = _gutter(drawn.at, look)
+    line = Text()
     line.append("◆ ", look.text(color))
     line.append(labels.label(moved), look.text(color, bold=True))
     line.append("  ")
@@ -113,16 +127,16 @@ def notice(drawn: NoticeRow, look: Look) -> RenderableType:
     said = labels.detail(moved)
     if said:
         line.append(f"  {said}", look.text(p.dim))
-    return _one_line(line)
+    return _hanging(drawn.at, line, look)
 
 
 def raised(drawn: RaisedRow, look: Look) -> RenderableType:
     p = look.palette
-    line = _gutter(drawn.at, look)
+    line = Text()
     agreed = drawn.raised.type == "coordination_consensus"
     line.append("✓ " if agreed else "+ ", look.text(p.green if agreed else p.dim))
     line.append(drawn.raised.text, look.text(p.dim))
-    return _one_line(line)
+    return _hanging(drawn.at, line, look)
 
 
 def clock(at: datetime) -> str:
@@ -198,7 +212,11 @@ def _indent(body: RenderableType) -> RenderableType:
     return Padding(body, (0, 0, 0, GUTTER))
 
 
-def _one_line(line: Text) -> Text:
-    line.no_wrap = True
-    line.overflow = "ellipsis"
+def _hanging(at: datetime, body: Text, look: Look) -> Table:
+    """A one-line row: its time in the gutter, and its text beside it, wrapped
+    under itself rather than back under the time."""
+    line = Table.grid(expand=True)
+    line.add_column(width=GUTTER, no_wrap=True)
+    line.add_column(ratio=1)
+    line.add_row(_gutter(at, look), body)
     return line

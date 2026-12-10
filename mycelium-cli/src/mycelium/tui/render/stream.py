@@ -20,6 +20,7 @@ from rich.text import Text
 from mycelium.tui.render import labels, peek
 from mycelium.tui.render.peek import Line
 from mycelium.tui.render.rows import clock
+from mycelium.tui.render.when import day_label
 from mycelium.tui.state.model import MemoryKey, Notice, Said, Saved
 from mycelium.tui.state.stream import Lane, lanes
 
@@ -69,18 +70,6 @@ def lines(  # noqa: PLR0913 - everything a stream row is drawn from
         drawn.append_text(_body(line, laid, p, title_of, people))
         out.append(_line(line, drawn))
     return out
-
-
-def day_label(day: date, now: datetime) -> str:
-    """``Today``, ``Yesterday``, or the weekday and date, with the year when
-    it isn't this one's."""
-    here = now.astimezone().date()
-    if day == here:
-        return "Today"
-    if (here - day).days == 1:
-        return "Yesterday"
-    said = f"{day:%A}, {day:%b} {day.day}"
-    return said if day.year == here.year else f"{said}, {day.year}"
 
 
 def _line(line: model.Line, drawn: Text) -> Line:
