@@ -62,6 +62,12 @@ class Timeline(VerticalScroll, can_focus=True):
     def compose(self):  # noqa: ANN201 - Textual's ComposeResult
         yield self.note
 
+    def on_mount(self) -> None:
+        # At its end, the chat stays there through any change of size (a side
+        # panel opening narrows it and its rows rewrap taller), not only when
+        # rows are added. Moving up lets go; coming back to the end holds again.
+        self.anchor()
+
     @property
     def views(self) -> list[RowView]:
         return list(self.query(RowView))
