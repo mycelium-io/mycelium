@@ -630,6 +630,27 @@ body {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.4; }
 }
+@media (prefers-reduced-motion: reduce) {
+  .square-dot.pulse { animation: none; }
+}
+
+/* Looping animations with no end: they stop when motion is reduced. A spinner
+ * keeps turning (it says something is still loading, and goes away when it's
+ * done); a pulse or a ping that only draws the eye stops. */
+@media (prefers-reduced-motion: reduce) {
+  .animate-pulse,
+  .animate-ping { animation: none; }
+}
+
+/* Nothing moves while the window can't be seen (minimized, hidden to the tray,
+ * a lid closed): `lib/window-hidden.ts` marks <html>, and every animation
+ * holds where it is until the window is seen again. WebKit on Linux keeps
+ * drawing a hidden window's animations otherwise. */
+html[data-window-hidden] *,
+html[data-window-hidden] *::before,
+html[data-window-hidden] *::after {
+  animation-play-state: paused !important;
+}
 
 /* "… is responding": a soft light sweeping across the words, painted through
  * the text itself so it needs no extra element. The words keep their usual
