@@ -7,11 +7,15 @@ hub's answers read into rows, a schedule's menu, and the peeks in the app."""
 from __future__ import annotations
 
 import json
+import webbrowser
 from datetime import timedelta
 from pathlib import Path
 from typing import Any
 
+import pytest
+
 from mycelium.tui.app import MyceliumApp
+from mycelium.tui.data import addresses
 from mycelium.tui.data import lists as read
 from mycelium.tui.render import lists as drawn
 from mycelium.tui.render.palette import DARK
@@ -19,9 +23,11 @@ from mycelium.tui.state import events as ev
 from mycelium.tui.state.links import (
     REF,
     Links,
+    Reference,
     Said,
     WebLink,
     addresses_in,
+    href,
     references,
     references_in,
     web_links,
@@ -259,3 +265,49 @@ async def test_ctrl_x_l_shows_the_links_and_a_link_can_be_copied() -> None:
         await pilot.press(*"copy", "enter")
         await pilot.pause()
         assert copied == ["https://a.com/x"]
+
+
+# ── A reference opens where the person's own [links] says
+
+
+LOCAL = {"tracker": "https://tracker.example.com/issue/{id}", "ftp": "ftp://x/{id}"}
+
+
+def test_a_reference_opens_at_its_schemes_address_with_the_id_encoded() -> None:
+    assert href(LOCAL, "tracker:1229") == "https://tracker.example.com/issue/1229"
+    # The whole id, any @version included, as the app's encodeURIComponent.
+    assert href(LOCAL, "tracker:PAY-7@v2") == "https://tracker.example.com/issue/PAY-7%40v2"
+
+
+def test_a_scheme_with_no_entry_or_no_web_address_opens_nothing() -> None:
+    assert href(LOCAL, "figma:k2Lx") is None
+    assert href(LOCAL, "ftp:1") is None
+    assert href({}, "tracker:1") is None
+
+
+def test_links_are_read_as_the_desktop_reads_them(tmp_path: Path) -> None:
+    config = tmp_path / "config.toml"
+    config.write_text(
+        '[links]\ntracker = "https://tracker.example.com/issue/{id}"\n'
+        'http = "https://taken.example/{id}"\nbad = "https://no-id.example/"\n'
+    )
+    assert dict(addresses.local(config)) == {"tracker": "https://tracker.example.com/issue/{id}"}
+    assert dict(addresses.local(tmp_path / "missing.toml")) == {}
+
+
+async def test_a_reference_with_an_entry_can_be_opened(monkeypatch: pytest.MonkeyPatch) -> None:
+    session = Kept()
+    ref = Reference(said("m2", 2, "tracker:1229"), "tracker", "tracker:1229", "tracker:1229")
+    session.links = lambda room: ev.LinksLoaded(room, Links(refs=(ref,)))  # ty: ignore[invalid-assignment]
+    app = MyceliumApp(session, ROOM, clock=lambda: T0, addresses=lambda: LOCAL)  # ty: ignore[invalid-argument-type]
+    browsed: list[str] = []
+    monkeypatch.setattr(webbrowser, "open", browsed.append)
+    async with app.run_test() as pilot:
+        await opened(app, pilot, "l")
+        await pilot.press("enter")
+        await pilot.pause()
+        assert isinstance(app.screen, PickScreen)
+        assert [c.id for c in app.screen.choices] == ["open", "copy", "show"]
+        await pilot.press(*"open", "enter")
+        await pilot.pause()
+        assert browsed == ["https://tracker.example.com/issue/1229"]

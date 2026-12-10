@@ -36,7 +36,7 @@ from mycelium.tui.ui.screens.room import RoomScreen
 from mycelium.tui.ui.theme import DARK_NAME, LIGHT_NAME, THEMES, variables
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Mapping
 
     import httpx
     from textual.binding import BindingType
@@ -67,6 +67,7 @@ class MyceliumApp(Lists):
         connect: Callable[[], httpx.Client] | None = None,
         clock: Callable[[], datetime] | None = None,
         panes: Panes | None = None,
+        addresses: Callable[[], Mapping[str, str]] | None = None,
     ) -> None:
         """``connect`` dials the live stream; without one the room is read once
         and not followed (the shots run that way)."""
@@ -74,6 +75,8 @@ class MyceliumApp(Lists):
         self.session = session
         if panes is not None:
             self.panes = panes
+        if addresses is not None:
+            self.addresses_of = addresses
         self.connect = connect
         self.clock = clock or (lambda: datetime.now(UTC))
         self.start_dark = dark

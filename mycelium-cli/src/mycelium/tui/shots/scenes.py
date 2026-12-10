@@ -235,6 +235,11 @@ SCENES: tuple[Scene, ...] = (
     Scene("schedule-chosen", steps=(opening_list("c"), keys("enter"), picking("lease-check"))),
     Scene("links", steps=(opening_list("l"),)),
     # Enter on a link: open it, copy it, or show where it was said.
+    # A reference with an entry in the person's [links] opens too.
+    Scene(
+        "reference-chosen",
+        steps=(opening_list("l"), keys(*["down"] * 4, "enter"), picking("tracker:1229")),
+    ),
     Scene("link-chosen", steps=(opening_list("l"), keys("enter"), picking())),
     Scene("agents", steps=(opening_agents(),)),
     Scene("agents-light", dark=False, steps=(opening_agents(),)),

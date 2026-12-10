@@ -39,9 +39,20 @@ def client(hub: str, transport: httpx.BaseTransport):  # noqa: ANN201 - the gene
     return Client(base_url=hub, httpx_args={"transport": transport})
 
 
+#: The person's ``[links]`` in a shot: made up, never this machine's config.
+ADDRESSES = {"tracker": "https://tracker.example.com/issue/{id}"}
+
+
 async def shoot(scene: Scene, session: Session, out: Path) -> Path:
     """Run ``scene`` and save its screen as ``out/<name>.svg``."""
-    app = MyceliumApp(session, scene.room, dark=scene.dark, clock=lambda: NOW, panes=StandIn())
+    app = MyceliumApp(
+        session,
+        scene.room,
+        dark=scene.dark,
+        clock=lambda: NOW,
+        panes=StandIn(),
+        addresses=lambda: ADDRESSES,
+    )
     async with app.run_test(size=scene.size) as pilot:
         await until(pilot, lambda: app.ready)
         await pilot.pause()

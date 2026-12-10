@@ -14,9 +14,10 @@ room last wrote it, with how many messages named it.
 from __future__ import annotations
 
 import re
+from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from datetime import datetime
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
 
 from mycelium.tui.state.model import Episode, Handle, MemoryKey, MessageId
 
@@ -134,3 +135,21 @@ def by_scheme(refs: tuple[Reference, ...]) -> list[tuple[str, list[Reference]]]:
     for ref in refs:
         out.setdefault(ref.scheme, []).append(ref)
     return list(out.items())
+
+
+def href(addresses: Mapping[str, str], token: str) -> str | None:
+    """Where a reference opens, by the person's own ``[links]``: the address
+    for its scheme with the whole id, any ``@version`` included, URL-encoded
+    into ``{id}``. None for a scheme with no entry, or an address that isn't
+    http or https (the app's ``linkHref``)."""
+    scheme, colon, rest = token.partition(":")
+    address = addresses.get(scheme) if colon and scheme else None
+    if not address:
+        return None
+    # As JavaScript's encodeURIComponent, which the app uses.
+    url = address.replace("{id}", quote(rest, safe="-_.!~*'()"))
+    try:
+        parts = urlsplit(url)
+    except ValueError:
+        return None
+    return url if parts.scheme in ("http", "https") and parts.netloc else None

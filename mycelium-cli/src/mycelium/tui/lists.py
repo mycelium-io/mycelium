@@ -11,17 +11,20 @@ it's open, since a run moves them with no frame on the feed. The links
 Choosing a schedule offers its menu, as the app's row menu does: run it now,
 pause or resume it, renew it, delete it (which asks first), mention its agent
 or open its task. Choosing a link offers to open it in the browser, copy it,
-or show where it was said.
+or show where it was said. A reference opens only where the person's own
+``[links]`` says its scheme goes (:mod:`.data.addresses`), as in the app.
 """
 
 from __future__ import annotations
 
 import webbrowser
+from collections.abc import Callable, Mapping
 
 from textual import on, work
 
+from mycelium.tui.data import addresses
 from mycelium.tui.members import Members
-from mycelium.tui.state.links import Reference, WebLink
+from mycelium.tui.state.links import Reference, WebLink, host_of, href
 from mycelium.tui.state.model import RoomName
 from mycelium.tui.state.navigation import Peek
 from mycelium.tui.state.pick import Choice
@@ -31,6 +34,14 @@ from mycelium.tui.ui.screens.confirm import ConfirmScreen
 
 
 class Lists(Members):
+    def __init__(self) -> None:
+        super().__init__()
+        #: Where the person's ``[links]`` are read from: this computer's
+        #: config, or a stand-in.
+        self.addresses_of: Callable[[], Mapping[str, str]] = addresses.local
+        #: ``[links]`` as last read, when the links peek opened.
+        self.addresses: Mapping[str, str] = {}
+
     # ── Opening
 
     def action_schedules(self) -> None:
@@ -70,6 +81,10 @@ class Lists(Members):
 
     @work(thread=True, exclusive=True, group="links")
     def load_links(self, room: RoomName) -> None:
+        # Read again each time, so an entry added to the file opens without
+        # a restart, as the desktop app reads it again when it changes.
+        local = self.addresses_of()
+        self.call_from_thread(setattr, self, "addresses", local)
         self.call_from_thread(self.dispatch, self.session.links(room))
 
     # ── A schedule
@@ -117,15 +132,17 @@ class Lists(Members):
     def chose_link(self, intent: intents.ChooseLink) -> None:
         link = intent.link
         offered: list[Choice] = []
-        if isinstance(link, WebLink):
-            offered.append(Choice("open", "Open in the browser", link.host))
+        opens = _opens(link, self.addresses)
+        if opens is not None:
+            offered.append(Choice("open", "Open in the browser", host_of(opens) or ""))
         offered.append(Choice("copy", "Copy it", "to the clipboard"))
         offered.append(Choice("show", "Show where it was said", f"@{link.said.by}"))
         self._pick(_text(link), offered, lambda chosen: self.do_for_link(link, chosen))
 
     def do_for_link(self, link: WebLink | Reference, chosen: str | None) -> None:
-        if chosen == "open" and isinstance(link, WebLink):
-            webbrowser.open(link.url)
+        opens = _opens(link, self.addresses)
+        if chosen == "open" and opens is not None:
+            webbrowser.open(opens)
         elif chosen == "copy":
             self.copy_to_clipboard(_text(link))
         elif chosen == "show":
@@ -135,6 +152,12 @@ class Lists(Members):
             else:
                 self.trail = self.trail.home()
                 self.land_on(said.message)
+
+
+def _opens(link: WebLink | Reference, local: Mapping[str, str]) -> str | None:
+    """Where it opens: a web link's own address, or a reference's by the
+    person's ``[links]``; None for a scheme with no entry."""
+    return link.url if isinstance(link, WebLink) else href(local, link.latest)
 
 
 def _text(link: WebLink | Reference) -> str:
