@@ -112,7 +112,7 @@ def test_a_message_off_the_feed_draws_no_escape(monkeypatch: pytest.MonkeyPatch)
     assert framed is not None
     assert "\x1b]52" in chat_drawn(reduce(RoomState(ROOM), ev.Arrived(framed)))  # ty: ignore[invalid-argument-type]
 
-    def stream(_http: Any, _room: str):  # noqa: ANN202, ANN401
+    def stream(_http: Any, _room: str, _opened: Any = None):  # noqa: ANN202, ANN401
         yield raw
         stop.set()
 

@@ -29,7 +29,7 @@ from mycelium.message_format import envelope_of, frame_kind
 from mycelium.names import who
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Callable, Iterator
 
     from mycelium.config import MyceliumConfig
     from mycelium_backend_client import Client
@@ -248,15 +248,23 @@ def wire(
     return [item.to_dict() for item in answered(resp, list)]
 
 
-def stream(http: Any, room: str) -> Iterator[dict[str, Any] | None]:
+def stream(
+    http: Any,  # noqa: ANN401 - a raw httpx client
+    room: str,
+    opened: Callable[[Any], None] | None = None,
+) -> Iterator[dict[str, Any] | None]:
     """The room's messages as they arrive, through a raw ``httpx`` client.
 
     Each item is one message, or ``None`` for a line that carried none (a
     keep-alive), so a caller can check a deadline between messages.
+    ``opened`` is handed the response once it's open, so a caller can end a
+    read that's waiting on a quiet room (``tui.data.feed.hang_up``).
     """
     from urllib.parse import quote
 
     with http.stream("GET", f"/api/rooms/{quote(room, safe='')}/messages/stream") as response:
+        if opened is not None:
+            opened(response)
         for raw in response.iter_lines():
             line = raw.strip()
             if not line.startswith("data:"):
