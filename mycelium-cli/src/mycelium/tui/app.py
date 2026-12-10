@@ -26,7 +26,7 @@ from mycelium.tui.lists import Lists
 from mycelium.tui.peeks import TITLES
 from mycelium.tui.render.palette import DARK
 from mycelium.tui.state import events as ev
-from mycelium.tui.state.model import RoomName
+from mycelium.tui.state.model import Episode, RoomName
 from mycelium.tui.state.navigation import Peek, ThreadRoute, Trail
 from mycelium.tui.state.room import RoomState, draft_taken, reduce
 from mycelium.tui.ui import intents
@@ -133,6 +133,12 @@ class MyceliumApp(Lists):
             self.clock(),
             following=self.connect is not None,
             screen=self.screen_shown,
+        )
+        route = self.trail.here
+        self.window.composer.know(
+            self.state.members,
+            self.session.handle,
+            route.episode if isinstance(route, ThreadRoute) else None,
         )
         self.window.draw(
             drawn.rows,
@@ -255,6 +261,16 @@ class MyceliumApp(Lists):
         draft.focus()
         if intent.typed:
             draft.insert(intent.typed)
+
+    @on(intents.CountReach)
+    @work(thread=True, exclusive=True, group="reach")
+    def count_reach(self, intent: intents.CountReach) -> None:
+        episode = Episode(intent.episode) if intent.episode else None
+        read = self.session.reach(self.state.room, episode)
+        # Uncounted, the list still says where each group reaches: no problem
+        # line over a label.
+        if not isinstance(read, ev.Problem):
+            self.call_from_thread(self.window.composer.reached, episode, read)
 
     @on(intents.Say)
     def say(self, intent: intents.Say) -> None:

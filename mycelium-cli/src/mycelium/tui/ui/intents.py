@@ -76,6 +76,15 @@ class GoBack(Message):
     of the chat into the draft."""
 
 
+class CountReach(Message):
+    """Ask how many ``@here`` and ``@all`` reach in ``episode`` (the room's
+    channel without one), for the mention list to say."""
+
+    def __init__(self, episode: str | None) -> None:
+        super().__init__()
+        self.episode = episode
+
+
 class Say(Message):
     """Say ``said`` on the problem line: something a key couldn't do."""
 

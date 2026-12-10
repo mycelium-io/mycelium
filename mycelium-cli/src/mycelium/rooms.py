@@ -18,6 +18,7 @@ if TYPE_CHECKING:
     from mycelium_backend_client import Client
     from mycelium_backend_client.models import (
         A2ABridgeState,
+        MentionGroups,
         ParticipantListResponse,
         RoomMembers,
         RoomPresenceRead,
@@ -125,6 +126,24 @@ def presence(client: Client, room: str) -> RoomPresenceRead:
     from mycelium_backend_client.models import RoomPresenceRead
 
     return answered(presence_api.sync_detailed(room, client=client), RoomPresenceRead)
+
+
+def mention_groups(
+    client: Client, room: str, *, episode: str | None, sender: str | None
+) -> MentionGroups:
+    """Who ``@here`` and ``@all`` reach for ``sender`` writing in ``episode``
+    (the room's channel without one): the same answer a sent message's groups
+    are resolved to, so who it counts is who is woken."""
+    from mycelium.client import answered
+    from mycelium_backend_client.api.messages import (
+        mention_groups_api_rooms_room_name_mentions_groups_get as groups_api,
+    )
+    from mycelium_backend_client.models import MentionGroups
+
+    return answered(
+        groups_api.sync_detailed(room, client=client, episode=episode, sender=sender),
+        MentionGroups,
+    )
 
 
 def sessions(client: Client, room: str) -> ParticipantListResponse:
