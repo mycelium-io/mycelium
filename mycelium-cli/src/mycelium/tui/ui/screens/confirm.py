@@ -23,7 +23,7 @@ if TYPE_CHECKING:
     from textual.app import ComposeResult
     from textual.binding import BindingType
 
-    from mycelium.tui.state.controls import Asking
+    from mycelium.tui.state.asking import Asking
 
 
 class ConfirmScreen(ModalScreen[bool]):

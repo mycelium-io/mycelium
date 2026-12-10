@@ -44,7 +44,7 @@ export interface Reference extends LinkOrigin {
 // The hub's `message_search._REF`, so a reference here is one search answers
 // `ref:` for. Nothing that would make it part of a longer word, path or
 // address may come right before or after it.
-const REF = /(?<![\w:/.@-])([A-Za-z][\w-]*:[A-Za-z0-9](?:[\w./-]*[A-Za-z0-9])?(?:@[\w.-]*[A-Za-z0-9])?)(?![\w:/@-])/g;
+export const REF = /(?<![\w:/.@-])([A-Za-z][\w-]*:[A-Za-z0-9](?:[\w./-]*[A-Za-z0-9])?(?:@[\w.-]*[A-Za-z0-9])?)(?![\w:/@-])/g;
 
 /** The `scheme:id[@version]` references `text` names, first-seen, as the hub reads them. */
 export function referencesIn(text: string): string[] {

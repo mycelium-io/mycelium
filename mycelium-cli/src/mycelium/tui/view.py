@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING
 
 from mycelium.tui.render import agents as agent_lines
 from mycelium.tui.render import board as board_lines
+from mycelium.tui.render import lists as list_lines
 from mycelium.tui.render import memory as memory_lines
 from mycelium.tui.render import stream as stream_lines
 from mycelium.tui.render import tokens
@@ -109,6 +110,14 @@ def _peek(  # noqa: PLR0913 - everything a peek is drawn from
     palette = look.palette
     if trail.peek is Peek.AGENTS and trail.watching is not None:
         return agent_lines.screen(trail.watching, screen, palette)
+    if trail.peek is Peek.SCHEDULES:
+        if state.schedules is None:
+            return [quiet("loading…", palette)]
+        return list_lines.schedules(state.schedules, palette, now)
+    if trail.peek is Peek.LINKS:
+        if state.links is None:
+            return [quiet("reading the room's messages…", palette)]
+        return list_lines.links(state.links, palette, now)
     if trail.peek is Peek.AGENTS:
         if state.roster is None:
             return [quiet("loading…", palette)]

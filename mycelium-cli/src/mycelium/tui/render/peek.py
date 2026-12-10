@@ -15,6 +15,7 @@ from rich.table import Table
 from rich.text import Text
 
 from mycelium.tui.render.palette import Palette
+from mycelium.tui.state.links import Reference, WebLink
 from mycelium.tui.state.model import Episode, Handle, MemoryKey, MessageId
 
 
@@ -38,6 +39,10 @@ class Line:
     message: MessageId | None = None
     #: The member enter offers things to do with (the agents peek).
     member: Handle | None = None
+    #: The schedule enter offers things to do with (the schedules peek).
+    schedule: str | None = None
+    #: The link or reference enter offers to open, copy or trace.
+    link: WebLink | Reference | None = None
 
 
 def head(title: str, said: Text, palette: Palette, *, closes: str = "esc close") -> Line:

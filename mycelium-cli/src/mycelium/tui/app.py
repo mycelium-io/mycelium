@@ -22,7 +22,7 @@ from textual import on, work
 
 from mycelium.tui import keymap, view
 from mycelium.tui.data import feed
-from mycelium.tui.members import Members
+from mycelium.tui.lists import Lists
 from mycelium.tui.peeks import TITLES
 from mycelium.tui.render.palette import DARK
 from mycelium.tui.state import events as ev
@@ -36,7 +36,7 @@ from mycelium.tui.ui.screens.room import RoomScreen
 from mycelium.tui.ui.theme import DARK_NAME, LIGHT_NAME, THEMES, variables
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Mapping
 
     import httpx
     from textual.binding import BindingType
@@ -52,7 +52,7 @@ if TYPE_CHECKING:
 TICK_S = 5.0
 
 
-class MyceliumApp(Members):
+class MyceliumApp(Lists):
     TITLE = "mycelium"
     CSS_PATH = Path(__file__).parent / "ui" / "styles.tcss"
     ENABLE_COMMAND_PALETTE = False
@@ -67,6 +67,7 @@ class MyceliumApp(Members):
         connect: Callable[[], httpx.Client] | None = None,
         clock: Callable[[], datetime] | None = None,
         panes: Panes | None = None,
+        addresses: Callable[[], Mapping[str, str]] | None = None,
     ) -> None:
         """``connect`` dials the live stream; without one the room is read once
         and not followed (the shots run that way)."""
@@ -74,6 +75,8 @@ class MyceliumApp(Members):
         self.session = session
         if panes is not None:
             self.panes = panes
+        if addresses is not None:
+            self.addresses_of = addresses
         self.connect = connect
         self.clock = clock or (lambda: datetime.now(UTC))
         self.start_dark = dark
