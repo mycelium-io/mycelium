@@ -107,3 +107,23 @@ PickScreen OptionList, SearchScreen OptionList { border: none; background: $pane
 SearchScreen > Vertical { width: 90; }
 SearchScreen #scope { margin-bottom: 1; }
 SearchScreen #said { margin-top: 1; }
+
+/* The question before an act that can't be taken back. */
+ConfirmScreen { align: center top; background: $background 60%; }
+ConfirmScreen > Vertical {
+    width: 60;
+    height: auto;
+    margin-top: 3;
+    background: $panel;
+    border: round $rule;
+    padding: 1 2;
+}
+ConfirmScreen #title { text-style: bold; margin-bottom: 1; }
+ConfirmScreen #says { color: $dim; margin-bottom: 1; }
+ConfirmScreen Horizontal { height: auto; align: right middle; }
+/* Only the focused button stands out, so the act never looks chosen
+   before it is; the act turns red once it has the focus. */
+ConfirmScreen Button { margin-left: 2; background: $panel; color: $dim; text-style: none; }
+ConfirmScreen Button:focus { background: $sel; color: $foreground; text-style: bold; }
+ConfirmScreen #do { color: $error; }
+ConfirmScreen #do:focus { background: $error; color: $background; }

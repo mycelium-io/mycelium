@@ -221,6 +221,18 @@ SCENES: tuple[Scene, ...] = (
     Scene("agents-busy", room=ROOMS[2], size=(140, 40), steps=(opening_agents(),)),
     # Enter on an agent: what can be done with it.
     Scene("agents-chosen", steps=(opening_agents(), keys("enter"), picking("@builder"))),
+    # What can be done to @reviewer, which has no owner on record.
+    Scene("agents-acts", steps=(opening_agents(), keys("down", "enter"), picking("@reviewer"))),
+    # Unregistering asks first, and says what happens.
+    Scene(
+        "agents-unregister",
+        steps=(
+            opening_agents(),
+            keys("down", "enter"),
+            picking("@reviewer"),
+            keys(*"unregister", "enter"),
+        ),
+    ),
     # Its terminal, read on this machine (a stand-in here, shots/panes.py).
     Scene(
         "agents-terminal",

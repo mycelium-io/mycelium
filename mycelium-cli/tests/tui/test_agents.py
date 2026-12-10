@@ -17,9 +17,11 @@ from mycelium.tui.data.panes import NOT_HERE, Screen
 from mycelium.tui.render import agents as drawn
 from mycelium.tui.render.palette import DARK
 from mycelium.tui.state import events as ev
-from mycelium.tui.state.agents import Agent, Floor, Present, Roster, groups, standing
-from mycelium.tui.state.model import Episode, Handle, MemoryKey, RoomSettings
+from mycelium.tui.state.agents import Agent, Floor, Person, Present, Roster, groups, standing
+from mycelium.tui.state.controls import Act, acts, asking
+from mycelium.tui.state.model import Episode, Handle, MemoryKey, RoomName, RoomSettings
 from mycelium.tui.state.navigation import Peek, Trail
+from mycelium.tui.ui.screens.confirm import ConfirmScreen
 from mycelium.tui.ui.screens.pick import PickScreen
 from mycelium_backend_client.models import RoomMembers, RoomPresenceRead
 from tests.tui.conftest import ROOM, T0
@@ -202,7 +204,14 @@ async def test_an_agent_here_can_be_watched_and_left() -> None:
         await pilot.press("enter")
         await pilot.pause()
         assert isinstance(app.screen, PickScreen)
-        assert [c.id for c in app.screen.choices] == ["mention", "profile", "watch"]
+        assert [c.id for c in app.screen.choices] == [
+            "mention",
+            "profile",
+            "watch",
+            "resume",
+            "stop",
+            "unregister",
+        ]
         await pilot.press(*"watch", "enter")
         await app.workers.wait_for_complete()
         await pilot.pause()
@@ -222,7 +231,100 @@ async def test_an_agent_elsewhere_offers_no_terminal() -> None:
         await pilot.press("down", "down", "enter")
         await pilot.pause()
         assert isinstance(app.screen, PickScreen)
-        assert [c.id for c in app.screen.choices] == ["mention", "profile"]
+        assert [c.id for c in app.screen.choices] == ["mention", "profile", "pause", "unregister"]
         await pilot.press("enter")
         await pilot.pause()
         assert app.window.composer.draft.text == "@bo "
+
+
+# ── Acting on someone
+
+
+def test_the_owner_may_pause_and_stop_anyone_may_pause_no_owner() -> None:
+    sam, kim = Handle("sam"), Handle("kim")
+    roster = Roster(
+        agents=(Agent(ADA, sam), Agent(BO), Agent(Handle("kit"), kim), Agent(CON, engine=True)),
+        people=(Person(sam, "created"),),
+        paused={BO: sam},
+    )
+    assert acts(ADA, roster, sam) == (Act.PAUSE, Act.STOP, Act.UNREGISTER)
+    assert acts(BO, roster, sam) == (Act.RESUME, Act.UNREGISTER)
+    assert acts(Handle("kit"), roster, sam) == (Act.UNREGISTER,)
+    assert acts(ADA, roster, None) == (Act.UNREGISTER,)
+    assert acts(CON, roster, sam) == (Act.UNREGISTER,)
+    assert acts(sam, roster, sam) == (Act.REMOVE,)
+    assert acts(Handle("eve"), roster, sam) == ()
+
+
+def test_what_can_not_be_taken_back_asks_first_and_says_what_happens() -> None:
+    room = RoomName("acme")
+    assert asking(Act.PAUSE, ADA, room) is None
+    assert asking(Act.RESUME, ADA, room) is None
+    stop = asking(Act.STOP, ADA, room)
+    assert stop is not None
+    assert stop.says == "Stop @ada to free its memory? Its pane stays, so it can be started again."
+    gone = asking(Act.UNREGISTER, ADA, room)
+    assert gone is not None
+    assert (
+        gone.says
+        == "This removes @ada from acme. Its notes and logs stay, so it can be registered again."
+    )
+    assert asking(Act.REMOVE, Handle("sam"), room) is not None
+
+
+class Owning(Roomful):
+    """A room where @sam owns @ada, and every act is recorded, not sent."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.done: list[tuple[str, Act]] = []
+
+    def act(self, room: Any, handle: Handle, act: Act) -> None:  # noqa: ANN401
+        self.done.append((handle, act))
+
+
+async def choosing(app: MyceliumApp, pilot: Any, act: str) -> None:  # noqa: ANN401
+    """Open the peek, enter on @ada, and choose ``act``."""
+    await opened(app, pilot)
+    await pilot.press("enter")
+    await pilot.pause()
+    await pilot.press(*act, "enter")
+    await pilot.pause()
+
+
+async def test_pause_is_done_when_chosen() -> None:
+    session = Owning()
+    app = MyceliumApp(session, ROOM, clock=lambda: T0, panes=Terminals())  # ty: ignore[invalid-argument-type]
+    async with app.run_test() as pilot:
+        # @ada is paused in members(), so the menu offers resume.
+        await choosing(app, pilot, "resume")
+        await app.workers.wait_for_complete()
+        assert session.done == [(ADA, Act.RESUME)]
+
+
+async def test_stop_asks_and_no_single_key_does_it() -> None:
+    session = Owning()
+    app = MyceliumApp(session, ROOM, clock=lambda: T0, panes=Terminals())  # ty: ignore[invalid-argument-type]
+    async with app.run_test() as pilot:
+        await choosing(app, pilot, "stop")
+        assert isinstance(app.screen, ConfirmScreen)
+        # Enter on what has the focus is cancel.
+        await pilot.press("enter")
+        await pilot.pause()
+        assert not isinstance(app.screen, ConfirmScreen)
+        assert session.done == []
+        await pilot.press("enter")
+        await pilot.pause()
+        await pilot.press(*"stop", "enter")
+        await pilot.pause()
+        await pilot.press("escape")
+        await pilot.pause()
+        assert session.done == []
+        await pilot.press("enter")
+        await pilot.pause()
+        await pilot.press(*"stop", "enter")
+        await pilot.pause()
+        await pilot.press("right", "enter")
+        await app.workers.wait_for_complete()
+        await pilot.pause()
+        assert session.done == [(ADA, Act.STOP)]

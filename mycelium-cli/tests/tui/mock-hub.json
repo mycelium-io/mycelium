@@ -21,7 +21,7 @@
        "holder": "builder",
        "key": "work/turn-on-apple-pay",
        "latest": {
-        "at": "2026-12-10T00:08:13.963Z",
+        "at": "2026-12-10T00:17:43.268Z",
         "sender": "builder",
         "text": "Turn Apple Pay on for everyone on Friday at 9:00"
        },
@@ -29,7 +29,7 @@
        "parts_done": 0,
        "state": "waiting",
        "title": "Turn on Apple Pay for everyone",
-       "updated_at": "2026-12-09T23:32:13.963Z",
+       "updated_at": "2026-12-09T23:41:43.268Z",
        "waiting_on": [
         "work/add-apple-pay",
         "work/review-double-charge-fix",
@@ -47,7 +47,7 @@
        "parts_done": 0,
        "state": "blocked",
        "title": "Test Apple Pay on a real iPhone",
-       "updated_at": "2026-12-09T23:32:13.963Z",
+       "updated_at": "2026-12-09T23:41:43.268Z",
        "waiting_on": [
         "work/add-apple-pay"
        ]
@@ -59,7 +59,7 @@
        "holder": "reviewer",
        "key": "work/review-double-charge-fix",
        "latest": {
-        "at": "2026-12-10T00:03:13.963Z",
+        "at": "2026-12-10T00:12:43.268Z",
         "sender": "reviewer",
         "text": "reading #504 now. the refund path looks right, checking the retry case."
        },
@@ -67,7 +67,7 @@
        "parts_done": 0,
        "state": "working",
        "title": "Review the double-charge fix (PR #504)",
-       "updated_at": "2026-12-10T00:00:13.963Z",
+       "updated_at": "2026-12-10T00:09:43.268Z",
        "waiting_on": []
       },
       {
@@ -77,7 +77,7 @@
        "holder": "builder",
        "key": "work/add-apple-pay",
        "latest": {
-        "at": "2026-12-09T23:54:13.963Z",
+        "at": "2026-12-10T00:03:43.268Z",
         "sender": "reviewer",
         "text": "approved #502. ci is green, so it can go to staging."
        },
@@ -85,7 +85,7 @@
        "parts_done": 0,
        "state": "working",
        "title": "Add Apple Pay to checkout",
-       "updated_at": "2026-12-10T00:00:13.963Z",
+       "updated_at": "2026-12-10T00:09:43.268Z",
        "waiting_on": []
       },
       {
@@ -99,7 +99,7 @@
        "parts_done": 0,
        "state": "done",
        "title": "Move card payments to Stripe",
-       "updated_at": "2026-12-09T23:10:13.963Z",
+       "updated_at": "2026-12-09T23:19:43.268Z",
        "waiting_on": []
       }
      ],
@@ -121,7 +121,7 @@
      ],
      "title": "Apple Pay for everyone",
      "total": 5,
-     "updated_at": "2026-12-08T23:12:13.963Z",
+     "updated_at": "2026-12-08T23:21:43.268Z",
      "waiting_on": []
     }
    ],
@@ -133,7 +133,7 @@
      "holder": "builder",
      "key": "work/remove-old-card-form",
      "latest": {
-      "at": "2026-12-09T23:57:13.963Z",
+      "at": "2026-12-10T00:06:43.268Z",
       "sender": "builder",
       "text": "cleared the cache. every order today went through stripe."
      },
@@ -141,7 +141,7 @@
      "parts_done": 0,
      "state": "waiting",
      "title": "Remove the old card form after the sale",
-     "updated_at": "2026-12-09T23:32:13.963Z",
+     "updated_at": "2026-12-09T23:41:43.268Z",
      "waiting_on": [
       "work/turn-on-apple-pay"
      ]
@@ -157,7 +157,7 @@
      "parts_done": 0,
      "state": "working",
      "title": "Alert us when payments start failing",
-     "updated_at": "2026-12-10T00:09:13.963Z",
+     "updated_at": "2026-12-10T00:18:43.268Z",
      "waiting_on": []
     }
    ]
@@ -3238,7 +3238,7 @@
    "items": [
     {
      "ask_kind": "approve",
-     "at": "2026-12-10T00:11:23.126Z",
+     "at": "2026-12-10T00:20:52.279Z",
      "count": 1,
      "epic": null,
      "epic_title": null,
@@ -3252,7 +3252,7 @@
     },
     {
      "ask_kind": "question",
-     "at": "2026-12-10T00:10:23.126Z",
+     "at": "2026-12-10T00:19:52.279Z",
      "count": 1,
      "epic": null,
      "epic_title": null,
@@ -3266,7 +3266,7 @@
     },
     {
      "ask_kind": "choose",
-     "at": "2026-12-10T00:09:23.126Z",
+     "at": "2026-12-10T00:18:52.279Z",
      "count": 1,
      "epic": null,
      "epic_title": null,
@@ -3280,7 +3280,7 @@
     },
     {
      "ask_kind": "approve",
-     "at": "2026-12-10T00:08:23.126Z",
+     "at": "2026-12-10T00:17:52.279Z",
      "count": 1,
      "epic": "work/apple-pay-for-everyone",
      "epic_title": "Apple Pay for everyone",
@@ -3293,7 +3293,7 @@
      "title": "Turn on Apple Pay for everyone"
     },
     {
-     "at": "2026-12-10T00:10:23.126Z",
+     "at": "2026-12-10T00:19:52.279Z",
      "count": 1,
      "epic": null,
      "epic_title": null,
@@ -3306,7 +3306,7 @@
      "title": "Double charges: refund automatically, or send to support first?"
     },
     {
-     "at": "2026-12-10T00:06:23.126Z",
+     "at": "2026-12-10T00:15:52.279Z",
      "count": 1,
      "epic": null,
      "epic_title": null,
@@ -3319,7 +3319,7 @@
      "title": "Remove the old card form after the sale"
     },
     {
-     "at": "2026-12-10T00:09:23.126Z",
+     "at": "2026-12-10T00:18:52.279Z",
      "count": 1,
      "epic": null,
      "epic_title": null,

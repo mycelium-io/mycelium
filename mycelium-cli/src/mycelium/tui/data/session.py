@@ -19,12 +19,13 @@ from typing import TYPE_CHECKING
 
 import httpx
 
-from mycelium import chat, files, memory, rooms, search
+from mycelium import agents, chat, files, memory, rooms, search
 from mycelium.board import tasks
 from mycelium.exceptions import HubError
 from mycelium.tui.data import clean, frames, pages, reads, roster
 from mycelium.tui.state import events as ev
 from mycelium.tui.state.board import Waiting
+from mycelium.tui.state.controls import Act
 from mycelium.tui.state.memory import Listing, Upload
 from mycelium.tui.state.model import (
     Entry,
@@ -137,6 +138,20 @@ class Session:
         except (HubError, httpx.HTTPError) as err:
             return ev.Problem(f"Couldn't read who's here: {_reason(err)}")
         return ev.RosterLoaded(room, read)
+
+    def act(self, room: RoomName, handle: Handle, act: Act) -> ev.Problem | None:
+        """Do ``act`` to ``handle``, as this person; a Problem when the hub
+        refuses. Whatever asks first has asked by now (:mod:`..state.controls`)."""
+        try:
+            if act is Act.UNREGISTER:
+                agents.delete_manifest(self.client, room, f"agents/{handle}")
+            elif act is Act.REMOVE:
+                rooms.remove_person(self.client, room, handle)
+            else:
+                agents.control(self.client, room, handle, act.value, by=self.handle)
+        except (HubError, httpx.HTTPError) as err:
+            return ev.Problem(f"Couldn't {act.value} @{handle}: {_reason(err)}")
+        return None
 
     def waiting(self, room: RoomName) -> ev.WaitingLoaded | None:
         """What waits on this person, read again; None when there's nothing to
