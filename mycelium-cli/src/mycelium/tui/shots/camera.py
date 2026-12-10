@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import os
+import re
 import time
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
@@ -43,8 +44,11 @@ def client(hub: str, transport: httpx.BaseTransport):  # noqa: ANN201 - the gene
 ADDRESSES = {"tracker": "https://tracker.example.com/issue/{id}"}
 
 
-async def shoot(scene: Scene, session: Session, out: Path) -> Path:
-    """Run ``scene`` and save its screen as ``out/<name>.svg``."""
+async def shoot(scene: Scene, session: Session, out: Path, *, cursor_off: bool = False) -> Path:
+    """Run ``scene`` and save its screen as ``out/<name>.svg``. With
+    ``cursor_off``, the scene starts once the draft's cursor has blinked off,
+    as it can on a slow runner: a picker opened then freezes it off, since a
+    screen under another doesn't blink. The shot must come out the same."""
     app = MyceliumApp(
         session,
         scene.room,
@@ -56,23 +60,54 @@ async def shoot(scene: Scene, session: Session, out: Path) -> Path:
     async with app.run_test(size=scene.size) as pilot:
         await until(pilot, lambda: app.ready)
         await pilot.pause()
+        if cursor_off:
+            draft = app.window.composer.draft
+            await until(pilot, lambda: not draft._cursor_visible)  # noqa: SLF001 - the blink's own state
         for step in scene.steps:
             await step(app, pilot)
             await app.workers.wait_for_complete()
             await pilot.pause()
         steady(app)
-        await pilot.pause(0.1)
+        shot = await settled(app, pilot, title=f"mycelium tui · {scene.name}")
         out.mkdir(parents=True, exist_ok=True)
         path = out / f"{scene.name}.svg"
-        path.write_text(app.export_screenshot(title=f"mycelium tui · {scene.name}"), "utf-8")
+        path.write_text(shot, "utf-8")
     return path
 
 
+#: How often the screen is looked at while it settles, how many looks in a
+#: row must agree, and how long it may take.
+SETTLE_LOOK_S = 0.1
+SETTLE_LOOKS = 3
+SETTLE_S = 5.0
+
+
+async def settled(app: MyceliumApp, pilot: Pilot, *, title: str) -> str:
+    """The screen once it has stopped changing: the same in
+    :data:`SETTLE_LOOKS` looks in a row. A scene whose last read, timer or
+    redraw lands a moment late is shot after it lands, not before, so a slow
+    runner draws what a fast one does. One that never settles is an error,
+    not a snapshot."""
+    deadline = time.monotonic() + SETTLE_S
+    last, same = None, 0
+    while same < SETTLE_LOOKS:
+        await pilot.pause(SETTLE_LOOK_S)
+        shot = plain(app.export_screenshot(title=title))
+        same = same + 1 if shot == last else 1
+        last = shot
+        if time.monotonic() > deadline:
+            msg = f"{title} kept changing for {SETTLE_S:.0f}s, so it has no one look to save"
+            raise TimeoutError(msg)
+    return app.export_screenshot(title=title)
+
+
 def steady(app: MyceliumApp) -> None:
-    """Stop every text cursor on screen blinking, so it's drawn the same in
-    every shot: a blinking one is caught on or off by the clock, and the same
-    scene looked different from run to run."""
-    for field in app.screen.query("TextArea, Input"):
+    """Stop every text cursor blinking, so it's drawn the same in every shot:
+    a blinking one is caught on or off by the clock, and the same scene looked
+    different from run to run. Every screen's, not only the top one: the
+    draft under an open picker shows through it, dimmed."""
+    fields = [f for screen in app.screen_stack for f in screen.query("TextArea, Input")]
+    for field in fields:
         if isinstance(field, TextArea | Input):
             field.cursor_blink = False
             # Caught mid-blink, a text area marks its cursor shown but keeps
@@ -80,6 +115,11 @@ def steady(app: MyceliumApp) -> None:
             # cursor once blinking is off. A style update empties that cache.
             field.notify_style_update()
             field.refresh()
+
+
+def plain(svg: str) -> str:
+    """A shot without the ids Rich makes up for each export."""
+    return re.sub(r"terminal-\d+", "terminal", svg)
 
 
 def session(hub: str, transport: httpx.BaseTransport) -> Session:

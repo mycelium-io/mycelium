@@ -81,3 +81,15 @@ def test_a_cursor_caught_mid_blink_is_drawn_steady() -> None:
     off, steadied = asyncio.run(shots())
     assert not cursor_shown(off)
     assert cursor_shown(steadied)
+
+
+@pytest.mark.parametrize("name", ["palette-to-threads", "agents-unregister", "stream-to-thread"])
+def test_a_scene_started_with_the_cursor_off_looks_as_saved(name: str, tmp_path: Path) -> None:
+    """The draft's cursor caught off when a picker or a question opens over
+    it stays off under it (``palette-to-threads`` on CI). The camera draws
+    every screen's cursor steady, so the scene looks as saved either way."""
+    scene = next(s for s in SCENES if s.name == name)
+    session = camera.session("http://recorded", Replay.load(HERE / "mock-hub.json"))
+    shot = asyncio.run(camera.shoot(scene, session, tmp_path, cursor_off=True)).read_text("utf-8")
+    saved = (HERE / "snapshots" / f"{name}.svg").read_text("utf-8")
+    assert camera.plain(shot) == camera.plain(saved)
