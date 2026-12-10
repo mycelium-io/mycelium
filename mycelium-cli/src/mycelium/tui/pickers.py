@@ -24,18 +24,27 @@ from textual import work
 from mycelium.tui import choices
 from mycelium.tui.peeks import Peeks
 from mycelium.tui.state import events as ev
+from mycelium.tui.state import found
 from mycelium.tui.state.model import Episode, Handle, MemoryKey, RoomName, Said
+from mycelium.tui.state.navigation import ThreadRoute
 from mycelium.tui.state.search import Hit, HitKind
+from mycelium.tui.ui.screens.find import FindScreen
 from mycelium.tui.ui.screens.pick import PickScreen
 from mycelium.tui.ui.screens.search import SearchScreen
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+    from datetime import datetime
+
     from textual.screen import ScreenResultCallbackType
 
     from mycelium.tui.state.pick import Choice
 
 
 class Pickers(Peeks):
+    #: The app's clock, which a shot fixes (:class:`..app.MyceliumApp`).
+    clock: Callable[[], datetime]
+
     # ── What the app provides
 
     def go_to_thread(self, episode: Episode) -> None:
@@ -101,6 +110,32 @@ class Pickers(Peeks):
     def action_search(self) -> None:
         self.push_screen(SearchScreen(self.session.search, self.palette), self.go_to)
 
+    def action_find(self) -> None:
+        """Find in what's in front: the thread's messages in a thread, else the room's."""
+        room = self.state.room
+        here = self.trail.here
+        thread = here.episode if isinstance(here, ThreadRoute) else None
+        where = "this thread" if thread is not None else f"#{room}"
+        screen = FindScreen(
+            lambda query: self.session.find(room, query, thread),
+            self.palette,
+            where=where,
+            now=self.clock,
+            in_thread=thread is not None,
+        )
+        self.push_screen(screen, lambda said: self.open_found(room, said))
+
+    def open_found(self, room: RoomName, said: found.Said | None) -> None:
+        """A found message, opened: its thread, or the chat, with the cursor on it."""
+        if said is None:
+            return
+        self.switch_to(room)
+        if said.thread is not None:
+            self.go_to_thread(said.thread)
+        else:
+            self.trail = self.trail.home()
+        self.land_on(said.message)
+
     def go_to(self, hit: Hit | None) -> None:
         """Open what a search found: a room, a memory's page, a message in its
         thread or in the chat; a member is @mentioned in the draft. One in
@@ -135,8 +170,8 @@ class Pickers(Peeks):
         self.switch_to(room)
         if said.episode is not None:
             self.go_to_thread(said.episode)
-            return
-        self.trail = self.trail.home()
+        else:
+            self.trail = self.trail.home()
         self.land_on(said.id)
 
     # ── What choosing does

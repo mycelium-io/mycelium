@@ -22,7 +22,8 @@ from rich.text import Text
 from mycelium.tui.render import peek
 from mycelium.tui.render.peek import Line
 from mycelium.tui.render.when import ago
-from mycelium.tui.state.links import Links, Reference, Said, WebLink, by_scheme
+from mycelium.tui.state.found import Said
+from mycelium.tui.state.links import Links, Reference, WebLink, by_scheme
 from mycelium.tui.state.schedules import RESULTS, Schedule, until
 
 if TYPE_CHECKING:

@@ -89,16 +89,18 @@ async def settled(app: MyceliumApp, pilot: Pilot, *, title: str) -> str:
     runner draws what a fast one does. One that never settles is an error,
     not a snapshot."""
     deadline = time.monotonic() + SETTLE_S
-    last, same = None, 0
+    shot, last, same = "", None, 0
     while same < SETTLE_LOOKS:
         await pilot.pause(SETTLE_LOOK_S)
-        shot = plain(app.export_screenshot(title=title))
-        same = same + 1 if shot == last else 1
-        last = shot
+        shot = app.export_screenshot(title=title)
+        look = plain(shot)
+        same = same + 1 if look == last else 1
+        last = look
         if time.monotonic() > deadline:
             msg = f"{title} kept changing for {SETTLE_S:.0f}s, so it has no one look to save"
             raise TimeoutError(msg)
-    return app.export_screenshot(title=title)
+    # The last look itself, not a fresh one: nothing can change in between.
+    return shot
 
 
 def steady(app: MyceliumApp) -> None:

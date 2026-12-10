@@ -162,10 +162,17 @@ class MyceliumApp(Lists):
             return
         if self.window.timeline.land(self.landing):
             self.landing = None
-        elif self.ready:
+        elif self.read_here():
             # Read, and not there: further back than the chat reads.
             self.landing = None
             self.dispatch(ev.Problem("That message is further back than the chat goes."))
+
+    def read_here(self) -> bool:
+        """Whether what's in front, the room's chat or a thread, has been read."""
+        here = self.trail.here
+        if isinstance(here, ThreadRoute):
+            return here.episode in self.state.threads_read
+        return self.ready
 
     def tick(self) -> None:
         self.peeks_tick()

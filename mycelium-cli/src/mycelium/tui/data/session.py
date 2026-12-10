@@ -23,10 +23,12 @@ from mycelium import agents, chat, files, memory, message_search, rooms, search
 from mycelium import schedules as schedule_reads
 from mycelium.board import tasks
 from mycelium.exceptions import HubError
-from mycelium.tui.data import clean, frames, lists, pages, reads, roster
+from mycelium.tui.data import clean, found, frames, lists, pages, reads, roster
 from mycelium.tui.state import events as ev
+from mycelium.tui.state import find
 from mycelium.tui.state.board import Waiting
 from mycelium.tui.state.controls import Act
+from mycelium.tui.state.find import Matches
 from mycelium.tui.state.memory import Listing, Upload
 from mycelium.tui.state.model import (
     Entry,
@@ -49,6 +51,8 @@ if TYPE_CHECKING:
 HISTORY_PAGE = 200
 #: How much of one thread its first read takes.
 THREAD_PAGE = 500
+#: How many messages find lists, newest first; it says how many more match.
+FIND_LIMIT = 50
 
 
 @clean.scrubbed_calls
@@ -232,6 +236,19 @@ class Session:
         except (HubError, httpx.HTTPError) as err:
             return ev.Problem(f"Couldn't search: {_reason(err)}")
         return reads.found(answer)
+
+    def find(
+        self, room: RoomName, query: str, thread: Episode | None = None
+    ) -> Matches | ev.Problem:
+        """The room's messages that match ``query``, newest first; in
+        ``thread``, only that thread's (``ctrl+x /``)."""
+        try:
+            answer = message_search.search(
+                self.client, room, find.scoped(query, thread), limit=FIND_LIMIT
+            )
+        except (HubError, httpx.HTTPError) as err:
+            return ev.Problem(f"Couldn't find: {_reason(err)}")
+        return found.matches(answer, query, room)
 
     def message(self, room: RoomName, message_id: str) -> Said | None | ev.Problem:
         """One message, to say which thread it's in; None when it's gone."""

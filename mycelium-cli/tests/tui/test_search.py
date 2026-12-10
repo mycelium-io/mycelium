@@ -22,7 +22,8 @@ from mycelium.tui.state.model import (
 )
 from mycelium.tui.state.navigation import ThreadRoute
 from mycelium.tui.state.search import Found, Hit, HitKind
-from mycelium.tui.ui.screens.search import SETTLE_S, SearchScreen
+from mycelium.tui.ui.screens.query import SETTLE_S
+from mycelium.tui.ui.screens.search import SearchScreen
 from mycelium_backend_client.models.search_response import SearchResponse
 from tests.tui.conftest import ROOM, T0, said
 
