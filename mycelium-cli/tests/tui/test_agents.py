@@ -254,6 +254,9 @@ def test_the_owner_may_pause_and_stop_anyone_may_pause_no_owner() -> None:
     assert acts(CON, roster, sam) == (Act.UNREGISTER,)
     assert acts(sam, roster, sam) == (Act.REMOVE,)
     assert acts(Handle("eve"), roster, sam) == ()
+    # An owner is matched without regard to case, as the app and hub match it.
+    shouting = Roster(agents=(Agent(ADA, Handle("Sam")),))
+    assert acts(ADA, shouting, sam) == (Act.PAUSE, Act.STOP, Act.UNREGISTER)
 
 
 def test_what_can_not_be_taken_back_asks_first_and_says_what_happens() -> None:

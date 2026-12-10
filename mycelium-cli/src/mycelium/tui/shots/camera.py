@@ -11,6 +11,7 @@ from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
 import httpx
+from textual.widgets import Input, TextArea
 
 from mycelium.tui.app import MyceliumApp
 from mycelium.tui.data.session import Session
@@ -48,11 +49,26 @@ async def shoot(scene: Scene, session: Session, out: Path) -> Path:
             await step(app, pilot)
             await app.workers.wait_for_complete()
             await pilot.pause()
+        steady(app)
         await pilot.pause(0.1)
         out.mkdir(parents=True, exist_ok=True)
         path = out / f"{scene.name}.svg"
         path.write_text(app.export_screenshot(title=f"mycelium tui · {scene.name}"), "utf-8")
     return path
+
+
+def steady(app: MyceliumApp) -> None:
+    """Stop every text cursor on screen blinking, so it's drawn the same in
+    every shot: a blinking one is caught on or off by the clock, and the same
+    scene looked different from run to run."""
+    for field in app.screen.query("TextArea, Input"):
+        if isinstance(field, TextArea | Input):
+            field.cursor_blink = False
+            # Caught mid-blink, a text area marks its cursor shown but keeps
+            # the line it drew without one: its line cache doesn't key on the
+            # cursor once blinking is off. A style update empties that cache.
+            field.notify_style_update()
+            field.refresh()
 
 
 def session(hub: str, transport: httpx.BaseTransport) -> Session:

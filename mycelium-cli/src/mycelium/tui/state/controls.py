@@ -16,7 +16,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from enum import Enum
 
-from mycelium.tui.state.agents import Agent, Roster
+from mycelium.tui.state.agents import Agent, Roster, same
 from mycelium.tui.state.model import Handle, RoomName
 
 
@@ -61,10 +61,10 @@ def acts(handle: Handle, roster: Roster, me: Handle | None) -> tuple[Act, ...]:
 
 
 def _controls(agent: Agent, roster: Roster, me: Handle | None) -> tuple[Act, ...]:
-    if me is None or (agent.owner is not None and agent.owner != me):
+    if me is None or (agent.owner is not None and not same(agent.owner, me)):
         return ()
     pause = Act.RESUME if agent.handle in roster.paused else Act.PAUSE
-    return (pause, Act.STOP) if agent.owner == me else (pause,)
+    return (pause, Act.STOP) if same(agent.owner, me) else (pause,)
 
 
 def asking(act: Act, handle: Handle, room: RoomName) -> Asking | None:
