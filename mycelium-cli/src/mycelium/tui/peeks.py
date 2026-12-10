@@ -37,7 +37,12 @@ if TYPE_CHECKING:
     from mycelium.tui.data.session import Session
 
 #: What each peek is called, for the window.
-TITLES = {Peek.BOARD: "Board", Peek.MEMORY: "Memory", Peek.STREAM: "Stream"}
+TITLES = {
+    Peek.BOARD: "Board",
+    Peek.MEMORY: "Memory",
+    Peek.STREAM: "Stream",
+    Peek.AGENTS: "Who's here",
+}
 
 
 class Peeks(App[None]):

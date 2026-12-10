@@ -22,7 +22,7 @@ import httpx
 from mycelium import chat, files, memory, rooms, search
 from mycelium.board import tasks
 from mycelium.exceptions import HubError
-from mycelium.tui.data import clean, frames, pages, reads
+from mycelium.tui.data import clean, frames, pages, reads, roster
 from mycelium.tui.state import events as ev
 from mycelium.tui.state.board import Waiting
 from mycelium.tui.state.memory import Listing, Upload
@@ -127,6 +127,16 @@ class Session:
         except (HubError, httpx.HTTPError) as err:
             return ev.Problem(f"Couldn't read the board: {_reason(err)}")
         return ev.BoardLoaded(room, read, self._waiting(room))
+
+    def roster(self, room: RoomName) -> ev.RosterLoaded | ev.Problem:
+        """Who's in the room, and what each is doing now."""
+        try:
+            read = roster.roster(
+                rooms.members(self.client, room), rooms.presence(self.client, room)
+            )
+        except (HubError, httpx.HTTPError) as err:
+            return ev.Problem(f"Couldn't read who's here: {_reason(err)}")
+        return ev.RosterLoaded(room, read)
 
     def waiting(self, room: RoomName) -> ev.WaitingLoaded | None:
         """What waits on this person, read again; None when there's nothing to

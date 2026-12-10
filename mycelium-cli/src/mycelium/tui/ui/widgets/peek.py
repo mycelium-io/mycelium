@@ -149,6 +149,8 @@ class Peek(VerticalScroll, can_focus=True):
             self.post_message(intents.OpenThread(line.episode))
         elif line.message is not None:
             self.post_message(intents.ShowMessage(line.message))
+        elif line.member is not None:
+            self.post_message(intents.ChooseMember(line.member))
 
     def action_link(self) -> None:
         """A ``[[link]]`` to the row's memory, in the draft."""

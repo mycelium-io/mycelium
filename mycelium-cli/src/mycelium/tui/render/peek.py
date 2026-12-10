@@ -15,7 +15,7 @@ from rich.table import Table
 from rich.text import Text
 
 from mycelium.tui.render.palette import Palette
-from mycelium.tui.state.model import Episode, MemoryKey, MessageId
+from mycelium.tui.state.model import Episode, Handle, MemoryKey, MessageId
 
 
 @dataclass(frozen=True)
@@ -36,6 +36,8 @@ class Line:
     names: MemoryKey | None = None
     #: The message in the room's chat enter puts the chat's cursor on.
     message: MessageId | None = None
+    #: The member enter offers things to do with (the agents peek).
+    member: Handle | None = None
 
 
 def head(title: str, said: Text, palette: Palette, *, closes: str = "esc close") -> Line:

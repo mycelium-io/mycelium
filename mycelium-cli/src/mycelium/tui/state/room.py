@@ -19,6 +19,7 @@ from enum import StrEnum
 from types import MappingProxyType
 
 from mycelium.tui.state import events as ev
+from mycelium.tui.state.agents import Roster
 from mycelium.tui.state.board import Board, Waiting
 from mycelium.tui.state.memory import Page
 from mycelium.tui.state.model import (
@@ -67,6 +68,9 @@ class RoomState:
     feed_up: bool = False
     #: The board; None until it's been read, which is only while it's open.
     board: Board | None = None
+    #: Who's in the room and what each is doing; None until the agents peek
+    #: reads it, which is only while it's open.
+    roster: Roster | None = None
     #: Memories read for the peek, by key; one is read again when it changes.
     pages: Mapping[MemoryKey, Page] = field(default_factory=_frozen)
     #: What waits on the person; None until read, or with no handle to ask for.
@@ -119,6 +123,8 @@ def reduce(state: RoomState, event: ev.Event) -> RoomState:  # noqa: PLR0911
             # None is "couldn't ask"; an empty tuple is "nothing waits on you".
             waiting = state.waiting if event.waiting is None else event.waiting
             return replace(state, board=event.board, waiting=waiting)
+        case ev.RosterLoaded():
+            return state if event.room != state.room else replace(state, roster=event.roster)
         case ev.WaitingLoaded():
             return state if event.room != state.room else replace(state, waiting=event.waiting)
         case ev.LoadFailed():

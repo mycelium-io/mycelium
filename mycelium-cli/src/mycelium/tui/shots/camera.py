@@ -14,6 +14,7 @@ import httpx
 
 from mycelium.tui.app import MyceliumApp
 from mycelium.tui.data.session import Session
+from mycelium.tui.shots.panes import StandIn
 from mycelium.tui.state.model import Handle
 
 if TYPE_CHECKING:
@@ -39,7 +40,7 @@ def client(hub: str, transport: httpx.BaseTransport):  # noqa: ANN201 - the gene
 
 async def shoot(scene: Scene, session: Session, out: Path) -> Path:
     """Run ``scene`` and save its screen as ``out/<name>.svg``."""
-    app = MyceliumApp(session, scene.room, dark=scene.dark, clock=lambda: NOW)
+    app = MyceliumApp(session, scene.room, dark=scene.dark, clock=lambda: NOW, panes=StandIn())
     async with app.run_test(size=scene.size) as pilot:
         await until(pilot, lambda: app.ready)
         await pilot.pause()

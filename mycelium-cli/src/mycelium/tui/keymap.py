@@ -65,6 +65,7 @@ KEYS: tuple[Key, ...] = (
     Key("escape", "esc", "close", "back a page, or close the peek", Where.PEEK),
     Key("b", "b", "board", "the board, beside the chat", Where.LEADER, named="Show the board"),
     Key("m", "m", "memory", "a memory's page, picked by name", Where.LEADER, named="Open a memory"),
+    Key("a", "a", "agents", "who's here, and their terminals", Where.LEADER, named="Show who's here"),
     Key("s", "s", "stream", "everything that happens, beside the chat", Where.LEADER, named="Show the stream"),
     Key("t", "t", "threads", "a task's thread, picked by name", Where.LEADER, named="Open a task's thread"),
     Key("f", "f", "files", "a [[link]] to a file, in the draft", Where.LEADER, named="Link a file"),
