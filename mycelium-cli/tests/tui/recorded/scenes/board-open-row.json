@@ -1,0 +1,4 @@
+{
+ "GET /api/rooms/checkout/board": "1e196963930aaea4",
+ "GET /api/rooms/checkout/messages?episode=urn%3Amycelium%3Aepisode%3Acheckout%3Ad2b8e0&limit=500&offset=0": "34b862082bf4ad04"
+}

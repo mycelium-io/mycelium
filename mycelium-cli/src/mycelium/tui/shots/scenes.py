@@ -258,6 +258,16 @@ SCENES: tuple[Scene, ...] = (
             keys(*"unregister", "enter"),
         ),
     ),
+    # One of the person's machines runs @builder, so it can be stopped there too.
+    Scene(
+        "agents-unregister-stop",
+        steps=(
+            opening_agents(),
+            keys("enter"),
+            picking("@builder"),
+            keys(*"unregister", "enter"),
+        ),
+    ),
     # Its terminal, read on this machine (a stand-in here, shots/panes.py).
     Scene(
         "agents-terminal",

@@ -323,6 +323,15 @@ def control_mine(
     return answered(resp, AgentsControlRead)
 
 
+def listed(client: Client, room: str) -> list[AgentRead]:
+    """Every agent registered in ``room``, with the runner that started each."""
+    from mycelium.client import answered
+    from mycelium_backend_client.api.agents import list_agents_api_rooms_room_name_agents_get
+
+    resp = list_agents_api_rooms_room_name_agents_get.sync_detailed(room, client=client)
+    return answered(resp, list)
+
+
 def running(client: Client, owner: str) -> AgentsRunningRead:
     """Every agent ``owner`` has, with the state each is in."""
     from mycelium.client import answered

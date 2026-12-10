@@ -1,0 +1,60 @@
+{
+ "body": {
+  "floors": [],
+  "members": [
+   {
+    "handle": "task-462",
+    "kind": "herdr",
+    "last_seen": null,
+    "status": "working"
+   },
+   {
+    "handle": "fix-455",
+    "kind": "herdr",
+    "last_seen": null,
+    "status": "working"
+   },
+   {
+    "handle": "fix-456",
+    "kind": "herdr",
+    "last_seen": null,
+    "status": "working"
+   },
+   {
+    "handle": "task-461",
+    "kind": "herdr",
+    "last_seen": null,
+    "status": "working"
+   },
+   {
+    "handle": "task-428",
+    "kind": "herdr",
+    "last_seen": null,
+    "status": "working"
+   },
+   {
+    "handle": "task-454",
+    "kind": "lease",
+    "last_seen": "2026-08-28T17:28:00.000Z"
+   },
+   {
+    "handle": "task-458",
+    "kind": "lease",
+    "last_seen": "2026-08-28T17:26:00.000Z"
+   },
+   {
+    "handle": "task-459",
+    "kind": "lease",
+    "last_seen": "2026-08-28T17:29:00.000Z"
+   },
+   {
+    "handle": "conductor",
+    "kind": "lease",
+    "last_seen": "2026-08-28T17:25:00.000Z"
+   }
+  ],
+  "paused": [],
+  "subscriptions": []
+ },
+ "status": 200
+}

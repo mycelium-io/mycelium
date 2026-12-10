@@ -3,8 +3,9 @@
 
 """Each scene (``mycelium.tui.shots``) against its saved screen.
 
-The scenes run on a recording of the app's mock hub (``mock-hub.json``), so
-these need no server. When a change to how the TUI looks is meant, save the
+The scenes run on a recording of the app's mock hub (``recorded/``: each
+room's opening, with each scene's own reads on top, :mod:`mycelium.tui.shots.recorded`),
+so these need no server. When a change to how the TUI looks is meant, save the
 new screens and look at them before committing:
 
     MYCELIUM_TUI_SNAPSHOTS=update uv run pytest tests/tui/test_snapshots.py
@@ -15,6 +16,7 @@ To refresh the recording after the mock changes: ``pnpm tui:shots --record``.
 from __future__ import annotations
 
 import asyncio
+import json
 import os
 from pathlib import Path
 
@@ -23,19 +25,26 @@ import pytest
 from mycelium.tui.app import MyceliumApp
 from mycelium.tui.shots import camera
 from mycelium.tui.shots.panes import StandIn
-from mycelium.tui.shots.recorded import Replay
-from mycelium.tui.shots.scenes import SCENES, Scene
+from mycelium.tui.shots.recorded import Replay, read_id
+from mycelium.tui.shots.scenes import ROOMS, SCENES, Scene
 from mycelium.tui.state.model import RoomName
 
 HERE = Path(__file__).parent
 SAVED = HERE / "snapshots"
+RECORDED = HERE / "recorded"
+
+
+def replaying(scene: Scene) -> Replay:
+    return Replay.for_scene(RECORDED, scene.room, scene.name)
+
+
 UPDATE = os.environ.get("MYCELIUM_TUI_SNAPSHOTS") == "update"
 
 
 @pytest.mark.parametrize("scene", SCENES, ids=lambda s: s.name)
 def test_scene_looks_as_saved(scene: Scene, tmp_path: Path) -> None:
     camera.utc_clock()
-    session = camera.session("http://recorded", Replay.load(HERE / "mock-hub.json"))
+    session = camera.session("http://recorded", replaying(scene))
     shot = asyncio.run(camera.shoot(scene, session, tmp_path)).read_text("utf-8")
     saved = SAVED / f"{scene.name}.svg"
     if UPDATE:
@@ -66,7 +75,9 @@ def test_a_cursor_caught_mid_blink_is_drawn_steady() -> None:
     on CI). The camera stops it blinking and draws it again, so it shows."""
 
     async def shots() -> tuple[str, str]:
-        session = camera.session("http://recorded", Replay.load(HERE / "mock-hub.json"))
+        session = camera.session(
+            "http://recorded", Replay.for_scene(RECORDED, RoomName("checkout"))
+        )
         app = MyceliumApp(session, RoomName("checkout"), clock=lambda: camera.NOW, panes=StandIn())
         async with app.run_test(size=(120, 36)) as pilot:
             await camera.until(pilot, lambda: app.ready)
@@ -89,7 +100,26 @@ def test_a_scene_started_with_the_cursor_off_looks_as_saved(name: str, tmp_path:
     it stays off under it (``palette-to-threads`` on CI). The camera draws
     every screen's cursor steady, so the scene looks as saved either way."""
     scene = next(s for s in SCENES if s.name == name)
-    session = camera.session("http://recorded", Replay.load(HERE / "mock-hub.json"))
+    session = camera.session("http://recorded", replaying(scene))
     shot = asyncio.run(camera.shoot(scene, session, tmp_path, cursor_off=True)).read_text("utf-8")
     saved = (HERE / "snapshots" / f"{name}.svg").read_text("utf-8")
     assert camera.plain(shot) == camera.plain(saved)
+
+
+def test_each_scene_and_room_has_its_recording_and_nothing_else_does() -> None:
+    """Recorded with the scenes, so a scene added, renamed or removed without
+    recording again fails here by name, not as a 404 deep in a shot."""
+    rooms = {p.stem for p in (RECORDED / "rooms").glob("*.json")}
+    scenes = {p.stem for p in (RECORDED / "scenes").glob("*.json")}
+    assert rooms == set(ROOMS)
+    assert scenes == {s.name for s in SCENES}
+    # Every answer a scene names is kept, under the name of what it holds, and
+    # no answer is kept that no scene reads.
+    named = {
+        i
+        for p in (RECORDED / "scenes").glob("*.json")
+        for i in json.loads(p.read_text("utf-8")).values()
+    }
+    reads = {p.stem: json.loads(p.read_text("utf-8")) for p in (RECORDED / "reads").glob("*.json")}
+    assert set(reads) == named
+    assert all(read_id(answer) == i for i, answer in reads.items())

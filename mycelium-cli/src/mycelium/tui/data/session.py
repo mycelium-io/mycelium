@@ -14,18 +14,21 @@ text (:mod:`.clean`).
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import UTC, datetime
+from types import MappingProxyType
 from typing import TYPE_CHECKING
 
 import httpx
 
-from mycelium import agents, chat, files, memory, message_search, rooms, search
+from mycelium import agents, chat, files, memory, message_search, rooms, runners, search
 from mycelium import schedules as schedule_reads
 from mycelium.board import tasks
 from mycelium.exceptions import HubError
-from mycelium.tui.data import clean, found, frames, lists, pages, reads, roster
+from mycelium.tui.data import clean, found, frames, lists, machines, pages, reads, roster
 from mycelium.tui.state import events as ev
 from mycelium.tui.state import find
+from mycelium.tui.state.agents import Machine
 from mycelium.tui.state.board import Waiting
 from mycelium.tui.state.controls import Act
 from mycelium.tui.state.find import Matches
@@ -43,7 +46,7 @@ from mycelium.tui.state.schedules import ScheduleAct
 from mycelium.tui.state.search import Found
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Mapping
 
     from mycelium_backend_client import Client
 
@@ -60,11 +63,18 @@ class Session:
     """One person's connection, acting as ``handle``; read-only without one."""
 
     def __init__(
-        self, client: Client, handle: Handle | None, clock: Callable[[], datetime] | None = None
+        self,
+        client: Client,
+        handle: Handle | None,
+        clock: Callable[[], datetime] | None = None,
+        *,
+        here: Callable[[], str | None] = machines.here,
     ) -> None:
         self.client = client
         self.handle = handle
         self.clock = clock or (lambda: datetime.now(UTC))
+        #: This computer's runner id; a shot's knows none (:mod:`.machines`).
+        self.here = here
 
     def load(self, room: RoomName) -> ev.Loaded | ev.LoadFailed:
         """The room's newest page and what names its threads.
@@ -143,7 +153,18 @@ class Session:
             )
         except (HubError, httpx.HTTPError) as err:
             return ev.Problem(f"Couldn't read who's here: {_reason(err)}")
-        return ev.RosterLoaded(room, read)
+        return ev.RosterLoaded(room, replace(read, machines=self._machines(room)))
+
+    def _machines(self, room: RoomName) -> Mapping[Handle, Machine]:
+        """The room's agents the person's own machines started. Unread, it's
+        none: nothing then offers to stop one on its machine, as in the app
+        before its machines are read."""
+        try:
+            listed = agents.listed(self.client, room)
+            yours = machines.mine(runners.listed(self.client), here=self.here(), me=self.handle)
+        except (HubError, httpx.HTTPError):
+            return MappingProxyType({})
+        return machines.running(listed, yours)
 
     def schedules(self, room: RoomName) -> ev.SchedulesLoaded | ev.Problem:
         """The room's schedules, every agent's."""
@@ -195,9 +216,23 @@ class Session:
             return ev.Problem(f"Couldn't {act.value} {name}: {_reason(err)}")
         return None
 
-    def act(self, room: RoomName, handle: Handle, act: Act) -> ev.Problem | None:
+    def act(
+        self, room: RoomName, handle: Handle, act: Act, *, stop_on: Machine | None = None
+    ) -> ev.Problem | None:
         """Do ``act`` to ``handle``, as this person; a Problem when the hub
-        refuses. Whatever asks first has asked by now (:mod:`..state.controls`)."""
+        refuses. Whatever asks first has asked by now (:mod:`..state.controls`).
+
+        Unregistering with ``stop_on`` stops the agent on that machine first,
+        as the app does: the stop names the agent, and if it fails the agent
+        stays registered, to try again."""
+        if stop_on is not None and act is Act.UNREGISTER:
+            try:
+                runners.stop_agent(self.client, stop_on.id, room, handle)
+            except (HubError, httpx.HTTPError) as err:
+                why = _reason(err)
+                return ev.Problem(
+                    f"Couldn't stop @{handle} on {stop_on.name}, so it's still here: {why}"
+                )
         try:
             if act is Act.UNREGISTER:
                 agents.delete_manifest(self.client, room, f"agents/{handle}")

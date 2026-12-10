@@ -1,0 +1,196 @@
+{
+ "body": {
+  "counts": {
+   "agent": 1,
+   "memory": 8,
+   "message": 7
+  },
+  "query": "double",
+  "results": [
+   {
+    "id": "decisions/double-charge-refunds",
+    "kind": "decisions",
+    "room": "checkout",
+    "score": 0.6666666666666666,
+    "snippet": "When a customer is charged twice, do we refund the second charge automatically, or send it to support to check first? Nobody's called it yet.",
+    "subtitle": "checkout \u00b7 decisions",
+    "timestamp": "2026-08-28T17:24:00.000Z",
+    "title": "decisions/double-charge-refunds",
+    "type": "memory"
+   },
+   {
+    "id": "work/review-double-charge-fix",
+    "kind": "work",
+    "room": "checkout",
+    "score": 0.6666666666666666,
+    "snippet": "PR #504 on fix/double-charge; CI green; wants a review.",
+    "subtitle": "checkout \u00b7 work",
+    "timestamp": "2026-08-28T17:18:00.000Z",
+    "title": "work/review-double-charge-fix",
+    "type": "memory"
+   },
+   {
+    "id": "uploads/double-click-test-plan.markdown",
+    "kind": "uploads",
+    "room": "checkout",
+    "score": 0.6666666666666666,
+    "snippet": "# Double-click test plan\n\n- Tap Pay twice within 300 ms: one charge.\n- Throttle to 3G and tap five times: one charge.\n- Kill the network after the charge: refun",
+    "subtitle": "checkout \u00b7 uploads",
+    "timestamp": "2026-08-28T17:08:00.000Z",
+    "title": "uploads/double-click-test-plan.markdown",
+    "type": "memory"
+   },
+   {
+    "id": "6f008c8c-5be9-50a7-9521-9b312eca740d",
+    "kind": "broadcast",
+    "room": "checkout",
+    "score": 0.3333333333333333,
+    "snippet": "@operator we agreed to refund double charges under $50 automatically and send the rest to support. Can I close this?",
+    "subtitle": "checkout \u00b7 @reviewer",
+    "timestamp": "2026-08-28T17:28:00.000Z",
+    "title": "@operator we agreed to refund double charges under $50 automatically and send the rest to support. Can I close this?",
+    "type": "message"
+   },
+   {
+    "id": "28d0cf80-7b9d-57f1-8438-d14f8f2615a1",
+    "kind": "broadcast",
+    "room": "checkout",
+    "score": 0.3333333333333333,
+    "snippet": "refund tests pass on staging: 41 of 41, including the double-click case.",
+    "subtitle": "checkout \u00b7 @builder:tests",
+    "timestamp": "2026-08-28T17:27:00.000Z",
+    "title": "refund tests pass on staging: 41 of 41, including the double-click case.",
+    "type": "message"
+   },
+   {
+    "id": "69523b05-54b1-5a84-89a5-e9976e1d68cc",
+    "kind": "broadcast",
+    "room": "checkout",
+    "score": 0.3333333333333333,
+    "snippet": "Thanks, this is exactly what I wanted. Two follow-ups and then a decision.\n\nFirst: can we get an alert if one order is ever charged twice again? The fix should ",
+    "subtitle": "checkout \u00b7 @operator",
+    "timestamp": "2026-08-28T17:19:00.000Z",
+    "title": "Thanks, this is exactly what I wanted. Two follow-ups and then a decision.\n\nFirst: can we get an alert if one order is ever charged twice again? The fix should ",
+    "type": "message"
+   },
+   {
+    "id": "595346a1-d512-5ed9-bc4b-42f5d0b5baca",
+    "kind": "broadcast",
+    "room": "checkout",
+    "score": 0.3333333333333333,
+    "snippet": "Here's what was causing the double charges, so it's written down somewhere.\n\nWhat happened: when the Pay button is slow to respond, some people click it again. ",
+    "subtitle": "checkout \u00b7 @builder",
+    "timestamp": "2026-08-28T17:17:00.000Z",
+    "title": "Here's what was causing the double charges, so it's written down somewhere.\n\nWhat happened: when the Pay button is slow to respond, some people click it again. ",
+    "type": "message"
+   },
+   {
+    "id": "20dfb077-494d-51df-ad92-1cf0c1edfdeb",
+    "kind": "broadcast",
+    "room": "checkout",
+    "score": 0.3333333333333333,
+    "snippet": "the double-charge fix is up for review, #504.",
+    "subtitle": "checkout \u00b7 @builder",
+    "timestamp": "2026-08-28T17:16:00.000Z",
+    "title": "the double-charge fix is up for review, #504.",
+    "type": "message"
+   },
+   {
+    "id": "context/briefing",
+    "kind": "context",
+    "room": "checkout",
+    "score": 0.3333333333333333,
+    "snippet": "Checkout briefing: Apple Pay on friday morning after test orders; Stripe live; double-charge fix in review.\n\nThe goal this all serves, embedded verbatim:\n\n![[co",
+    "subtitle": "checkout \u00b7 context",
+    "timestamp": "2026-08-28T16:52:00.000Z",
+    "title": "context/briefing",
+    "type": "memory"
+   },
+   {
+    "id": "uploads/refunds-march.csv",
+    "kind": "uploads",
+    "room": "checkout",
+    "score": 0.3333333333333333,
+    "snippet": "order,charged,refunded,reason\n10432,2,1,double click\n10467,2,1,double click\n10511,2,1,slow network\n",
+    "subtitle": "checkout \u00b7 uploads",
+    "timestamp": "2026-08-28T16:26:00.000Z",
+    "title": "uploads/refunds-march.csv",
+    "type": "memory"
+   },
+   {
+    "id": "agents/builder",
+    "kind": "agents",
+    "room": "checkout",
+    "score": 0.3333333333333333,
+    "snippet": "adapter: claude_code\ndescription: \"Writes the checkout code: Apple Pay and the double-charge fix.\"\n",
+    "subtitle": "checkout \u00b7 agents",
+    "timestamp": "2026-08-27T21:30:00.000Z",
+    "title": "agents/builder",
+    "type": "memory"
+   },
+   {
+    "id": "context/goal",
+    "kind": "context",
+    "room": "checkout",
+    "score": 0.3333333333333333,
+    "snippet": "Make checkout faster and stop double charges before the spring sale.",
+    "subtitle": "checkout \u00b7 context",
+    "timestamp": "2026-08-27T16:30:00.000Z",
+    "title": "context/goal",
+    "type": "memory"
+   },
+   {
+    "id": "work/apple-pay-for-everyone",
+    "kind": "work",
+    "room": "checkout",
+    "score": 0.3333333333333333,
+    "snippet": "Apple Pay at checkout for everyone before the spring sale, without double charges.",
+    "subtitle": "checkout \u00b7 work",
+    "timestamp": "2026-08-27T16:30:00.000Z",
+    "title": "work/apple-pay-for-everyone",
+    "type": "memory"
+   },
+   {
+    "id": "368a7d4f-4a07-5a24-8b86-627603011178",
+    "kind": "broadcast",
+    "room": "checkout",
+    "score": 0.3333333333333333,
+    "snippet": "setting up checkout for the spring sale. two things: add apple pay, and stop the double charges. @builder @reviewer can you take the code and the testing?",
+    "subtitle": "checkout \u00b7 @operator",
+    "timestamp": "2026-08-27T16:30:00.000Z",
+    "title": "setting up checkout for the spring sale. two things: add apple pay, and stop the double charges. @builder @reviewer can you take the code and the testing?",
+    "type": "message"
+   },
+   {
+    "id": "57973e82-341c-50f3-9ac7-d681208dd686",
+    "kind": "broadcast",
+    "room": "checkout",
+    "score": 0.3333333333333333,
+    "snippet": "double charges look like tracker:1229. same cause as [Retry captures with the same key](https://github.com/acme/payments/pull/412).",
+    "subtitle": "checkout \u00b7 @builder",
+    "timestamp": "2026-08-26T17:30:00.000Z",
+    "title": "double charges look like tracker:1229. same cause as [Retry captures with the same key](https://github.com/acme/payments/pull/412).",
+    "type": "message"
+   },
+   {
+    "id": "builder",
+    "kind": "claude_code",
+    "room": "checkout",
+    "score": 0.3333333333333333,
+    "snippet": "adapter: claude_code\ndescription: \"Writes the checkout code: Apple Pay and the double-charge fix.\"\n",
+    "subtitle": "checkout \u00b7 claude_code",
+    "timestamp": "",
+    "title": "builder",
+    "type": "agent"
+   }
+  ],
+  "scope": {
+   "actors": [],
+   "kinds": [],
+   "rooms": [],
+   "text": "double",
+   "types": []
+  }
+ },
+ "status": 200
+}

@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from enum import Enum
 
-from mycelium.tui.state.agents import Agent, Roster, same
+from mycelium.tui.state.agents import Agent, Machine, Roster, same
 from mycelium.tui.state.asking import Asking
 from mycelium.tui.state.model import Handle, RoomName
 
@@ -56,8 +56,13 @@ def _controls(agent: Agent, roster: Roster, me: Handle | None) -> tuple[Act, ...
     return (pause, Act.STOP) if same(agent.owner, me) else (pause,)
 
 
-def asking(act: Act, handle: Handle, room: RoomName) -> Asking | None:
-    """The question asked before ``act``; None for one done when chosen."""
+def asking(
+    act: Act, handle: Handle, room: RoomName, machine: Machine | None = None
+) -> Asking | None:
+    """The question asked before ``act``; None for one done when chosen. An
+    agent one of the person's machines runs can be stopped there too when
+    it's unregistered: a session left running would go on acting as a handle
+    the room no longer lists."""
     if act is Act.STOP:
         return Asking(
             f"Stop @{handle}?",
@@ -69,6 +74,7 @@ def asking(act: Act, handle: Handle, room: RoomName) -> Asking | None:
             f"Unregister @{handle}?",
             f"This removes @{handle} from {room}. Its notes and logs stay, so it can be registered again.",
             "Unregister",
+            also=f"Also stop it on {machine.name}" if machine is not None else None,
         )
     if act is Act.REMOVE:
         return Asking(

@@ -1,0 +1,103 @@
+{
+ "GET /api/rooms/scratch/members": {
+  "body": {
+   "agents": [],
+   "engines": [],
+   "others": [],
+   "people": [
+    {
+     "handle": "operator",
+     "joined_at": "2026-08-28T17:26:00.000Z",
+     "via": "seeded"
+    }
+   ]
+  },
+  "status": 200
+ },
+ "GET /api/rooms/scratch/memory/summaries?limit=500&offset=0": {
+  "body": [],
+  "status": 200
+ },
+ "GET /api/rooms/scratch/messages/wire?limit=200": {
+  "body": [],
+  "status": 200
+ },
+ "GET /api/rooms/scratch/messages?limit=200&offset=0": {
+  "body": {
+   "messages": [],
+   "total": 0
+  },
+  "status": 200
+ },
+ "GET /api/rooms/scratch/settings": {
+  "body": [
+   {
+    "hub_value": [
+     "filed",
+     "resolved"
+    ],
+    "id": "chat-board-moves",
+    "inherits": null,
+    "kind": "set",
+    "max": null,
+    "min": null,
+    "options": [
+     "filed",
+     "claimed",
+     "released",
+     "blocked",
+     "unblocked",
+     "expired",
+     "resolved"
+    ],
+    "reason": null,
+    "source": "default",
+    "updated_at": null,
+    "updated_by": null,
+    "value": [
+     "filed",
+     "resolved"
+    ],
+    "version": null
+   },
+   {
+    "hub_value": false,
+    "id": "dependency-gate",
+    "inherits": "board.dependency_gate",
+    "kind": "bool",
+    "max": null,
+    "min": null,
+    "options": [],
+    "reason": null,
+    "source": "hub",
+    "updated_at": null,
+    "updated_by": null,
+    "value": false,
+    "version": null
+   },
+   {
+    "hub_value": 60,
+    "id": "worker-turns",
+    "inherits": "worker.max_turns_per_room",
+    "kind": "int",
+    "max": 60,
+    "min": 1,
+    "options": [],
+    "reason": null,
+    "source": "hub",
+    "updated_at": null,
+    "updated_by": null,
+    "value": 60,
+    "version": null
+   }
+  ],
+  "status": 200
+ },
+ "GET /api/rooms/scratch/waiting?for=operator": {
+  "body": {
+   "handle": "operator",
+   "items": []
+  },
+  "status": 200
+ }
+}

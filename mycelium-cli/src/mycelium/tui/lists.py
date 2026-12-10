@@ -24,6 +24,7 @@ from textual import on, work
 
 from mycelium.tui.data import addresses
 from mycelium.tui.members import Members
+from mycelium.tui.state.asking import Yes
 from mycelium.tui.state.links import Reference, WebLink, host_of, href
 from mycelium.tui.state.model import RoomName
 from mycelium.tui.state.navigation import Peek
@@ -113,8 +114,8 @@ class Lists(Members):
                 self.act_on_schedule(room, schedule.name, act)
                 return
 
-            def answered(yes: bool | None) -> None:
-                if yes:
+            def answered(yes: Yes | None) -> None:
+                if yes is not None:
                     self.act_on_schedule(room, schedule.name, act)
 
             self.push_screen(ConfirmScreen(asked), answered)

@@ -25,6 +25,8 @@ from textual import on, work
 
 from mycelium.tui.data.panes import Local, Screen
 from mycelium.tui.pickers import Pickers
+from mycelium.tui.state.agents import Machine
+from mycelium.tui.state.asking import Yes
 from mycelium.tui.state.controls import LABELS, Act, acts, asking
 from mycelium.tui.state.model import Handle, MemoryKey, RoomName
 from mycelium.tui.state.navigation import Peek
@@ -113,20 +115,24 @@ class Members(Pickers):
     def ask_then(self, handle: Handle, act: Act) -> None:
         """Do ``act``, once it's been asked about if it's one that asks."""
         room = self.state.room
-        asked = asking(act, handle, room)
+        roster = self.state.roster
+        machine = roster.machine_of(handle) if roster is not None else None
+        asked = asking(act, handle, room, machine)
         if asked is None:
             self.act_on(room, handle, act)
             return
 
-        def answered(yes: bool | None) -> None:
-            if yes:
-                self.act_on(room, handle, act)
+        def answered(yes: Yes | None) -> None:
+            if yes is not None:
+                self.act_on(room, handle, act, machine if yes.also else None)
 
         self.push_screen(ConfirmScreen(asked), answered)
 
     @work(thread=True, group="act")
-    def act_on(self, room: RoomName, handle: Handle, act: Act) -> None:
-        problem = self.session.act(room, handle, act)
+    def act_on(
+        self, room: RoomName, handle: Handle, act: Act, stop_on: Machine | None = None
+    ) -> None:
+        problem = self.session.act(room, handle, act, stop_on=stop_on)
         if problem is not None:
             self.call_from_thread(self.dispatch, problem)
         # What it did shows in the roster: paused, gone, or still there.

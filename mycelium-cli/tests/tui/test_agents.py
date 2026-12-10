@@ -282,7 +282,7 @@ class Owning(Roomful):
         super().__init__()
         self.done: list[tuple[str, Act]] = []
 
-    def act(self, room: Any, handle: Handle, act: Act) -> None:  # noqa: ANN401
+    def act(self, room: Any, handle: Handle, act: Act, **_: Any) -> None:  # noqa: ANN401
         self.done.append((handle, act))
 
 
