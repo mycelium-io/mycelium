@@ -19,7 +19,7 @@ from rich.text import Text
 
 from mycelium.tui.render import peek
 from mycelium.tui.render.peek import Line
-from mycelium.tui.state.agents import Agent, Roster, groups, standing
+from mycelium.tui.state.agents import Agent, Roster, groups, same, standing
 
 if TYPE_CHECKING:
     from mycelium.tui.data.panes import Screen
@@ -88,7 +88,7 @@ def _agent(agent: Agent, roster: Roster, p: Palette, you: Handle | None) -> Line
     paused = roster.paused.get(agent.handle)
     if paused:
         row.append(f"  paused by @{paused}", Style(color=p.yellow))
-    if agent.owner and agent.owner != you:
+    if agent.owner and not same(agent.owner, you):
         row.append(f"  @{agent.owner}'s", Style(color=p.faint))
     present = roster.present.get(agent.handle)
     if present is not None and present.wake_pending:
@@ -103,7 +103,7 @@ def _agent(agent: Agent, roster: Roster, p: Palette, you: Handle | None) -> Line
 def _person(person: Person, p: Palette, you: Handle | None) -> Line:
     row = Text(no_wrap=True, overflow="ellipsis", end="")
     row.append(f"@{person.handle}", Style(color=p.yellow, bold=True))
-    if person.handle == you:
+    if same(person.handle, you):
         row.append("  you", Style(color=p.accent))
     row.append(f"  {VIA.get(person.via, person.via)}", Style(color=p.faint))
     return Line(row, key=f"member:{person.handle}", member=person.handle)

@@ -106,6 +106,12 @@ class Roster:
         return len(self.people) + len(self.agents)
 
 
+def same(a: Handle | None, b: Handle | None) -> bool:
+    """Whether two handles name the same member: the hub and the app match
+    them without regard to case, so an owner written ``@Avery`` is ``avery``."""
+    return a is not None and b is not None and a.lower() == b.lower()
+
+
 def floors_by_handle(floors: tuple[Floor, ...]) -> Mapping[Handle, Floor]:
     """Each handle's floor: the one it holds, or was given a turn on."""
     out: dict[Handle, Floor] = {}
