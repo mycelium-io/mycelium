@@ -383,7 +383,10 @@ def _message_hits(query: ParsedQuery, rooms: list[str]) -> list[Hit]:
     terms = query.terms
     hits: list[Hit] = []
     for room in rooms:
-        messages = persister.room_conversation(room)
+        # Only what was said. The rest of the feed is system records (a memory
+        # write, a consensus) whose content is a serialized envelope; a memory
+        # write is found as the memory itself.
+        messages = persister.prose_messages(room)
         messages.sort(key=lambda m: m.created_at, reverse=True)
         for msg in messages[:MESSAGE_SCAN]:
             if not _matches_actor(query, msg.sender_handle, msg.recipient_handle):
