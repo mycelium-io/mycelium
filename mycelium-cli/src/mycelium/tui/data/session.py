@@ -33,6 +33,7 @@ from mycelium.tui.state.board import Waiting
 from mycelium.tui.state.controls import Act
 from mycelium.tui.state.find import Matches
 from mycelium.tui.state.memory import Listing, Upload
+from mycelium.tui.state.mentioning import Reach
 from mycelium.tui.state.model import (
     Entry,
     Episode,
@@ -249,6 +250,15 @@ class Session:
         say (no handle, or the hub won't), and the count stays as it was."""
         read = self._waiting(room)
         return None if read is None else ev.WaitingLoaded(room, read)
+
+    def reach(self, room: RoomName, episode: Episode | None) -> Reach | ev.Problem:
+        """How many ``@here`` and ``@all`` wake for this person writing in
+        ``episode`` (the room's channel without one), as the hub resolves them."""
+        try:
+            read = rooms.mention_groups(self.client, room, episode=episode, sender=self.handle)
+        except (HubError, httpx.HTTPError) as err:
+            return ev.Problem(f"Couldn't count who @here and @all reach: {_reason(err)}")
+        return Reach(read.here.count, read.all_.count, in_task=episode is not None)
 
     def memories(self, room: RoomName) -> list[Listing] | ev.Problem:
         """The room's memories, for the picker, the one written last first."""

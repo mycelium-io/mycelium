@@ -20,6 +20,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from mycelium import mentions
+from mycelium.tui.state.agents import same
 from mycelium.tui.state.model import MemberKind
 
 if TYPE_CHECKING:
@@ -47,6 +48,17 @@ class Typing:
     end: int
     sigil: str
     query: str
+
+
+@dataclass(frozen=True)
+class Reach:
+    """How many ``@here`` and ``@all`` wake for this person writing here, as
+    the hub resolves them; ``in_task`` when here is a task's thread, where
+    ``@here`` is the people taking part."""
+
+    here: int
+    all: int
+    in_task: bool
 
 
 @dataclass(frozen=True)
@@ -87,27 +99,45 @@ def rank(query: str, handle: str) -> int | None:
     return 2 if all(c in letters for c in q) else None
 
 
-def offered(typing: Typing, members: Mapping[Handle, Member], you: Handle | None) -> list[Offer]:
+def offered(
+    typing: Typing,
+    members: Mapping[Handle, Member],
+    you: Handle | None,
+    *,
+    in_task: bool = False,
+    reach: Reach | None = None,
+) -> list[Offer]:
     """Who the mention being typed could be: the room's members but you, best
     match first, then people before agents before engines, then by handle;
     after them ``@here`` and ``@all`` for what they start with, so reaching
-    many is never what a quick pick lands on. Each keeps the sigil typed."""
+    many is never what a quick pick lands on. Each keeps the sigil typed.
+
+    A group says its reach, as the app's does, since it wakes many at once:
+    how many (once ``reach`` is read) and where, ``@here`` in a task's thread
+    being the people taking part in it."""
     order = {MemberKind.PERSON: 0, MemberKind.AGENT: 1, MemberKind.ENGINE: 2}
     ranked = sorted(
         (
             (score, order.get(m.kind, 3), m.handle, m)
             for m in members.values()
-            if m.handle != you and (score := rank(typing.query, m.handle)) is not None
+            if not same(m.handle, you) and (score := rank(typing.query, m.handle)) is not None
         ),
         key=lambda found: found[:3],
     )
     people = [Offer(m.handle, f"@{typing.sigil}{m.handle}", _who(m)) for *_, m in ranked[:MOST]]
     groups = [
-        Offer(g, f"@{typing.sigil}{g}", "group")
+        Offer(g, f"@{typing.sigil}{g}", f"group · {_reach(g, in_task=in_task, reach=reach)}")
         for g in sorted(mentions.GROUPS, key=["here", "all"].index)
         if g.startswith(typing.query)
     ]
     return people + groups
+
+
+def _reach(group: str, *, in_task: bool, reach: Reach | None) -> str:
+    where = "in this task" if group == "here" and in_task else "in the room"
+    if reach is None:
+        return where
+    return f"{reach.here if group == 'here' else reach.all} {where}"
 
 
 def put(text: str, typing: Typing, offer: Offer) -> tuple[str, int]:

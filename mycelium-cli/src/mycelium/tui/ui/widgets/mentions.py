@@ -43,11 +43,15 @@ class MentionList(OptionList, can_focus=False):
             self.close()
             return
         same = [o.handle for o in found] == [o.handle for o in self.found]
+        redraw = found != self.found
+        lit = self.highlighted if same else 0
         self.typing, self.found = typing, found
-        if not same:
+        if redraw:
+            # A group's count arriving changes its line, not who's listed: the
+            # same row stays lit.
             self.clear_options()
             self.add_options(Option(_line(o, palette), id=o.handle) for o in found)
-            self.highlighted = 0
+            self.highlighted = lit
         self.display = True
 
     def move(self, step: int) -> None:

@@ -6,14 +6,15 @@ could be, what a pick puts in, and the draft's keys while the list is open."""
 
 from __future__ import annotations
 
+import threading
 from typing import Any
 
 import pytest
 
 from mycelium.tui.app import MyceliumApp
 from mycelium.tui.state import events as ev
-from mycelium.tui.state.mentioning import Offer, Typing, offered, put, rank, typing_at
-from mycelium.tui.state.model import Handle, Member, MemberKind, RoomSettings
+from mycelium.tui.state.mentioning import Offer, Reach, Typing, offered, put, rank, typing_at
+from mycelium.tui.state.model import Episode, Handle, Member, MemberKind, RoomSettings
 from tests.tui.conftest import ROOM, T0
 
 SAM = Handle("sam")
@@ -82,8 +83,8 @@ def test_offers_are_best_first_then_people_then_agents_then_engines_never_you() 
         "person",
         "agent · @zed's",
         "engine",
-        "group",
-        "group",
+        "group · in the room",
+        "group · in the room",
     ]
     b = offered(Typing(0, 2, "", "b"), MEMBERS, SAM)
     assert [o.handle for o in b] == ["bolt", "builder"]
@@ -93,6 +94,28 @@ def test_an_offer_keeps_the_sigil_typed_and_groups_come_for_what_they_start() ->
     found = offered(Typing(0, 3, "!", "h"), MEMBERS, SAM)
     assert [o.insert for o in found] == ["@!here"]
     assert [o.insert for o in offered(Typing(0, 3, "~", "zed"), MEMBERS, SAM)] == ["@~zed"]
+
+
+def test_a_group_says_how_many_it_reaches_and_where() -> None:
+    def said(*, in_task: bool, reach: Reach | None) -> list[str]:
+        return [
+            o.detail for o in offered(Typing(0, 1, "", ""), {}, None, in_task=in_task, reach=reach)
+        ]
+
+    assert said(in_task=True, reach=None) == ["group · in this task", "group · in the room"]
+    assert said(in_task=False, reach=Reach(12, 12, in_task=False)) == [
+        "group · 12 in the room",
+        "group · 12 in the room",
+    ]
+    assert said(in_task=True, reach=Reach(3, 12, in_task=True)) == [
+        "group · 3 in this task",
+        "group · 12 in the room",
+    ]
+
+
+def test_you_are_left_out_whatever_the_case() -> None:
+    found = offered(Typing(0, 1, "", ""), MEMBERS, Handle("SAM"))
+    assert "sam" not in [o.handle for o in found]
 
 
 def test_no_more_than_eight_members_are_offered() -> None:
@@ -130,12 +153,21 @@ class Members:
     def __init__(self) -> None:
         self.handle = SAM
         self.sent: list[str] = []
+        self.counted: list[Any] = []
+        #: Set to let the hub answer how many a group reaches.
+        self.answer = threading.Event()
+        self.answer.set()
 
     def load(self, room: Any) -> ev.Loaded:  # noqa: ANN401
         return ev.Loaded(room, (), tuple(MEMBERS.values()), (), (), RoomSettings(), ())
 
     def waiting(self, room: Any) -> None:  # noqa: ANN401
         return None
+
+    def reach(self, room: Any, episode: Any) -> Reach:  # noqa: ANN401
+        self.counted.append(episode)
+        self.answer.wait(5)
+        return Reach(2, 4, in_task=episode is not None)
 
     def send(self, room: Any, text: str, episode: Any) -> ev.Problem:  # noqa: ANN401
         self.sent.append(text)
@@ -190,3 +222,53 @@ async def test_an_at_in_an_email_opens_no_list_and_the_arrows_move_the_cursor() 
         assert not composer.mentions.open
         await pilot.press("ctrl+j", *"x", "up")
         assert composer.draft.cursor_location[0] == 0
+
+
+async def test_the_groups_reach_is_asked_once_each_time_the_list_opens() -> None:
+    session = Members()
+    session.answer.clear()
+    app = MyceliumApp(session, ROOM, clock=lambda: T0)  # ty: ignore[invalid-argument-type]
+    async with app.run_test() as pilot:
+        await pilot.pause()
+        composer = app.window.composer
+        await pilot.press("@", "h")
+        # The list is drawn before the hub answers, as on a real hub.
+        assert [o.detail for o in composer.mentions.found] == ["group · in the room"]
+        session.answer.set()
+        await app.workers.wait_for_complete()
+        await pilot.pause()
+        assert session.counted == [None]
+        assert [o.detail for o in composer.mentions.found] == ["group · 2 in the room"]
+        # Drawn so, not only known.
+        assert "2 in the room" in str(composer.mentions.get_option_at_index(0).prompt)
+        # Typing on doesn't ask again; a new mention does.
+        await pilot.press("e", "space", "@")
+        await app.workers.wait_for_complete()
+        assert session.counted == [None, None]
+
+
+def test_the_reach_is_the_hubs_count_for_who_writes_where() -> None:
+    import httpx  # noqa: PLC0415 - only this test talks to a hub
+
+    from mycelium.tui.shots import camera  # noqa: PLC0415
+
+    asked: list[httpx.QueryParams] = []
+
+    def hub(request: httpx.Request) -> httpx.Response:
+        asked.append(request.url.params)
+        assert request.url.path == f"/api/rooms/{ROOM}/mentions/groups"
+        one = {"handle": "ada", "kind": "agent"}
+        return httpx.Response(
+            200,
+            json={
+                "here": {"count": 1, "members": [one]},
+                "all": {"count": 3, "members": [one] * 3},
+            },
+        )
+
+    session = camera.session("http://hub", httpx.MockTransport(hub))
+    assert session.reach(ROOM, None) == Reach(1, 3, in_task=False)
+    assert session.reach(ROOM, Episode("e-1")) == Reach(1, 3, in_task=True)
+    assert asked[0]["sender"] == camera.PERSON
+    assert "episode" not in asked[0]
+    assert asked[1]["episode"] == "e-1"

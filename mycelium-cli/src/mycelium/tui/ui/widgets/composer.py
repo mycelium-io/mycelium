@@ -29,6 +29,7 @@ from textual.actions import SkipAction
 from textual.containers import Horizontal, Vertical
 from textual.widgets import Static, TextArea
 
+from mycelium import mentions
 from mycelium.tui import keymap
 from mycelium.tui.state import draft, mentioning
 from mycelium.tui.ui import intents
@@ -40,7 +41,7 @@ if TYPE_CHECKING:
     from textual.app import ComposeResult
     from textual.binding import BindingType
 
-    from mycelium.tui.state.model import Handle, Member
+    from mycelium.tui.state.model import Episode, Handle, Member
 
 
 class Draft(TextArea):
@@ -139,6 +140,13 @@ class Composer(Vertical):
         #: whom a mention can name.
         self.members: Mapping[Handle, Member] = {}
         self.you: Handle | None = None
+        #: The thread being written in, None for the room's channel.
+        self.episode: Episode | None = None
+        #: How many the groups reach here, once read, and for which thread.
+        self.reach: tuple[Episode | None, mentioning.Reach] | None = None
+        #: Where the list last opened with a group in it: its reach is asked
+        #: once each time the list opens, not on every key.
+        self.asked: tuple[Episode | None, int] | None = None
 
     def compose(self) -> ComposeResult:
         yield MentionList()
@@ -154,9 +162,17 @@ class Composer(Vertical):
     def mentions(self) -> MentionList:
         return self.query_one(MentionList)
 
-    def know(self, members: Mapping[Handle, Member], you: Handle | None) -> None:
-        """Whom a mention can name: the room's members, and who's writing."""
-        self.members, self.you = members, you
+    def know(
+        self, members: Mapping[Handle, Member], you: Handle | None, episode: Episode | None
+    ) -> None:
+        """Whom a mention can name: the room's members, who's writing, and in
+        which thread (None for the room's channel)."""
+        self.members, self.you, self.episode = members, you, episode
+
+    def reached(self, episode: Episode | None, reach: mentioning.Reach) -> None:
+        """How many the groups reach in ``episode``, read: the list says so."""
+        self.reach = (episode, reach)
+        self.offer()
 
     def on_mount(self) -> None:
         self.fit(self.app.size.height)
@@ -188,7 +204,18 @@ class Composer(Vertical):
         if text.selection.is_empty:
             cursor = _index(text.text, text.cursor_location)
             typing = mentioning.typing_at(text.text, cursor)
-        found = mentioning.offered(typing, self.members, self.you) if typing else []
+        if typing is None:
+            self.asked = None
+            self.mentions.offer(None, [], self.app.palette)  # ty: ignore[unresolved-attribute]
+            return
+        reach = self.reach[1] if self.reach and self.reach[0] == self.episode else None
+        found = mentioning.offered(
+            typing, self.members, self.you, in_task=self.episode is not None, reach=reach
+        )
+        here = (self.episode, typing.start)
+        if self.asked != here and any(o.handle in mentions.GROUPS for o in found):
+            self.asked = here
+            self.post_message(intents.CountReach(self.episode))
         self.mentions.offer(typing, found, self.app.palette)  # ty: ignore[unresolved-attribute]
 
     def update_rules(self) -> None:
