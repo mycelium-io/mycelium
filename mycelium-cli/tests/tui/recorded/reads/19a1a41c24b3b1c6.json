@@ -1,0 +1,50 @@
+{
+ "body": [
+  {
+   "a2a_card": null,
+   "a2a_endpoint": null,
+   "a2a_skills": [],
+   "adapter": "claude_code",
+   "allow_from": [],
+   "cwd": null,
+   "description": "Writes the checkout code: Apple Pay and the double-charge fix.",
+   "framework": "claude",
+   "handle": "builder",
+   "kind": null,
+   "owner": null,
+   "runner": "morgans-mbp",
+   "team": null
+  },
+  {
+   "a2a_card": null,
+   "a2a_endpoint": null,
+   "a2a_skills": [],
+   "adapter": "claude_code",
+   "allow_from": [],
+   "cwd": null,
+   "description": "Reviews checkout changes and places test orders on real phones.",
+   "framework": null,
+   "handle": "reviewer",
+   "kind": null,
+   "owner": null,
+   "runner": null,
+   "team": null
+  },
+  {
+   "a2a_card": null,
+   "a2a_endpoint": null,
+   "a2a_skills": [],
+   "adapter": "engine",
+   "allow_from": [],
+   "cwd": null,
+   "description": "Runs a flow in a task's thread, like helping members agree.",
+   "framework": null,
+   "handle": "conductor",
+   "kind": null,
+   "owner": null,
+   "runner": null,
+   "team": null
+  }
+ ],
+ "status": 200
+}

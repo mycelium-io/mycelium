@@ -91,8 +91,8 @@ LeaderScreen > Static {
     padding: 0 2;
     background: $panel;
 }
-PickScreen, SearchScreen { align: center top; background: $background 60%; }
-PickScreen > Vertical, SearchScreen > Vertical {
+PickScreen, SearchScreen, FindScreen { align: center top; background: $background 60%; }
+PickScreen > Vertical, SearchScreen > Vertical, FindScreen > Vertical {
     width: 60;
     height: auto;
     max-height: 70%;
@@ -101,12 +101,12 @@ PickScreen > Vertical, SearchScreen > Vertical {
     border: round $rule;
     padding: 0 1;
 }
-PickScreen Input, SearchScreen Input { border: none; background: $panel; padding: 0; height: 1; margin: 1 0; }
-PickScreen OptionList, SearchScreen OptionList { border: none; background: $panel; height: auto; max-height: 20; }
+PickScreen Input, SearchScreen Input, FindScreen Input { border: none; background: $panel; padding: 0; height: 1; margin: 1 0; }
+PickScreen OptionList, SearchScreen OptionList, FindScreen OptionList { border: none; background: $panel; height: auto; max-height: 20; }
 /* Search is wider: a row says what it is, its title and where it is. */
-SearchScreen > Vertical { width: 90; }
-SearchScreen #scope { margin-bottom: 1; }
-SearchScreen #said { margin-top: 1; }
+SearchScreen > Vertical, FindScreen > Vertical { width: 90; }
+SearchScreen #scope, FindScreen #scope { margin-bottom: 1; }
+SearchScreen #said, FindScreen #said { margin-top: 1; }
 
 /* The question before an act that can't be taken back. */
 ConfirmScreen { align: center top; background: $background 60%; }

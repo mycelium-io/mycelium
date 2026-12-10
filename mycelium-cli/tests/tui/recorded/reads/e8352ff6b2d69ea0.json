@@ -1,0 +1,75 @@
+{
+ "body": {
+  "floors": [
+   {
+    "episode": "urn:mycelium:episode:checkout:f1a5c7",
+    "holder": "conductor",
+    "key": "work/turn-on-apple-pay",
+    "speakers": [
+     "builder"
+    ],
+    "thread": "f1a5c7",
+    "title": "Turn on Apple Pay for everyone"
+   },
+   {
+    "episode": "urn:mycelium:episode:checkout:d2b8e0",
+    "holder": "conductor",
+    "key": "work/remove-old-card-form",
+    "speakers": [
+     "operator"
+    ],
+    "thread": "d2b8e0",
+    "title": "Remove the old card form after the sale"
+   },
+   {
+    "episode": "urn:mycelium:episode:checkout:d6f8b0",
+    "holder": "conductor",
+    "key": "work/add-apple-pay",
+    "speakers": [
+     "reviewer"
+    ],
+    "thread": "d6f8b0",
+    "title": "Add Apple Pay to checkout"
+   }
+  ],
+  "members": [
+   {
+    "handle": "builder",
+    "kind": "herdr",
+    "last_seen": null,
+    "status": "working"
+   },
+   {
+    "handle": "reviewer",
+    "kind": "lease",
+    "last_seen": "2026-08-28T17:29:00.000Z"
+   }
+  ],
+  "paused": [],
+  "subscriptions": [
+   {
+    "created_at": "2026-08-28T15:10:00.000Z",
+    "describe": "work/add-apple-pay and its parts",
+    "handle": "reviewer",
+    "id": "5c1e0a7b",
+    "kind": "task",
+    "parts": true,
+    "target": "work/add-apple-pay",
+    "task": null,
+    "until": null
+   },
+   {
+    "created_at": "2026-08-28T12:10:00.000Z",
+    "describe": "upstream:merged notices",
+    "handle": "reviewer",
+    "id": "9d42f3e1",
+    "kind": "notice",
+    "parts": false,
+    "target": "upstream:merged",
+    "task": null,
+    "until": null
+   }
+  ]
+ },
+ "status": 200
+}

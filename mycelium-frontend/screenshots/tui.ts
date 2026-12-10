@@ -23,7 +23,7 @@ import { ensureMockServer, stopMockServer } from "../../shotkit/src/app.mjs";
 
 const CLI_DIR = resolve(import.meta.dirname, "../../mycelium-cli");
 const OUT_DIR = resolve(import.meta.dirname, "../../.shotkit/tui");
-const RECORDING = join(CLI_DIR, "tests/tui/mock-hub.json");
+const RECORDING = join(CLI_DIR, "tests/tui/recorded");
 
 function log(msg: string): void {
   process.stdout.write(`[tui:shots] ${msg}\n`);

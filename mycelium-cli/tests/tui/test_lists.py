@@ -16,15 +16,16 @@ import pytest
 
 from mycelium.tui.app import MyceliumApp
 from mycelium.tui.data import addresses
+from mycelium.tui.data import found as found_read
 from mycelium.tui.data import lists as read
 from mycelium.tui.render import lists as drawn
 from mycelium.tui.render.palette import DARK
 from mycelium.tui.state import events as ev
+from mycelium.tui.state.found import Said
 from mycelium.tui.state.links import (
     REF,
     Links,
     Reference,
-    Said,
     WebLink,
     addresses_in,
     href,
@@ -107,12 +108,12 @@ def test_a_hit_reads_as_who_said_it_where() -> None:
         "task_key": "work/refunds",
         "task_title": "Refunds",
     }
-    found = read.said(hit, ROOM)
+    found = found_read.said(hit, ROOM)
     assert found is not None
     assert found.by == ADA
     assert found.thread == Episode(f"urn:mycelium:episode:{ROOM}:t1")
     assert found.task == MemoryKey("work/refunds")
-    assert read.said({"message": {"id": "x"}}, ROOM) is None
+    assert found_read.said({"message": {"id": "x"}}, ROOM) is None
 
 
 def test_a_schedule_reads_as_the_hub_wrote_it() -> None:

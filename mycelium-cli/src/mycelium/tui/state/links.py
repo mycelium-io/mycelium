@@ -16,10 +16,9 @@ from __future__ import annotations
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass, replace
-from datetime import datetime
 from urllib.parse import quote, urlsplit
 
-from mycelium.tui.state.model import Episode, Handle, MemoryKey, MessageId
+from mycelium.tui.state.found import Said
 
 #: The hub's ``message_search._REF``, so a reference here is one search
 #: answers ``ref:`` for. Nothing that would make it part of a longer word,
@@ -31,20 +30,6 @@ REF = re.compile(
 MD_LINK = re.compile(r"\[([^\]\n]+)\]\((https?://[^\s)]+)\)")
 #: A bare address, stopped before punctuation that ends its sentence.
 BARE = re.compile(r"https?://[^\s<>()\[\]`\"']+[^\s<>()\[\]`\"'.,;:!?]")
-
-
-@dataclass(frozen=True)
-class Said:
-    """A message search found: who said it, when, where, and its text."""
-
-    message: MessageId
-    by: Handle
-    at: datetime
-    text: str
-    #: The thread it was said in; None in the channel.
-    thread: Episode | None = None
-    task: MemoryKey | None = None
-    task_title: str | None = None
 
 
 @dataclass(frozen=True)

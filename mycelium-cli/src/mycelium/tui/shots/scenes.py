@@ -170,15 +170,15 @@ def picking(placeholder: str | None = None) -> Step:
 
 
 def searched(query: str) -> Step:
-    """Until the search has drawn the hub's answer to ``query``."""
+    """Until the search or find in front has drawn the hub's answer to ``query``."""
 
     async def step(app: MyceliumApp, pilot: Pilot) -> None:
         from mycelium.tui.shots.camera import until
-        from mycelium.tui.ui.screens.search import SearchScreen
+        from mycelium.tui.ui.screens.query import QueryScreen
 
         def answered() -> bool:
             screen = app.screen
-            return isinstance(screen, SearchScreen) and screen.answered_for == query
+            return isinstance(screen, QueryScreen) and screen.answered_for == query
 
         await until(pilot, answered)
         await pilot.pause()
@@ -287,6 +287,16 @@ SCENES: tuple[Scene, ...] = (
     Scene("people-picker", steps=(keys("ctrl+x", "at"), picking())),
     Scene("search", steps=(keys("ctrl+f"), searched(""))),
     Scene("search-typed", steps=(keys("ctrl+f", *"double"), searched("double"))),
+    Scene("find", steps=(keys("ctrl+x", "slash"), searched(""))),
+    Scene("find-typed", steps=(keys("ctrl+x", "slash", *"double"), searched("double"))),
+    Scene(
+        "find-in-thread",
+        steps=(
+            opening_thread("Turn on Apple Pay for everyone"),
+            keys("ctrl+x", "slash", *"test"),
+            searched("test"),
+        ),
+    ),
     Scene("search-light", dark=False, steps=(keys("ctrl+f", *"double"), searched("double"))),
     # The hub reads the scope out of the query, and the chips say what it read.
     Scene(

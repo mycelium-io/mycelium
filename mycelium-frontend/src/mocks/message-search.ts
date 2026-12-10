@@ -143,6 +143,7 @@ export function mockMessageSearch(fx: RoomFixture, raw: string, limit: number): 
           has,
           ref: referencesIn(m.content),
           day: [m.created_at.slice(0, 10)],
+          thread: thread ? [thread] : [],
         },
       };
     });
@@ -154,6 +155,8 @@ export function mockMessageSearch(fx: RoomFixture, raw: string, limit: number): 
     // As `message_search._ref_matches`: `scheme:` is any of the scheme's, a bare
     // id any version of it, and `id@version` exactly that one.
     if (field === "ref") return t.endsWith(":") ? v.startsWith(t) : t.includes("@") ? v === t : v === t || v.startsWith(`${t}@`);
+    // As `message_search._thread_matches`: the whole id, or its short id's start.
+    if (field === "thread") return t === v || v.endsWith(`:${t}`) || (v.split(":").pop() ?? "").startsWith(t);
     return t === v;
   };
   const passes = (doc: Doc, field: string) => {

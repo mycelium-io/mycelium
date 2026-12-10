@@ -1,0 +1,31 @@
+{
+ "body": {
+  "backlinks": [
+   {
+    "anchor": null,
+    "error": null,
+    "kind": "transclusion",
+    "label": null,
+    "raw": "![[context/goal]]",
+    "relation": null,
+    "resolved": true,
+    "source": "context/briefing",
+    "target": "context/goal"
+   },
+   {
+    "anchor": null,
+    "error": null,
+    "kind": "relation",
+    "label": null,
+    "raw": "depends-on: [[context/goal]]",
+    "relation": "depends-on",
+    "resolved": true,
+    "source": "decisions/apple-pay-launch",
+    "target": "context/goal"
+   }
+  ],
+  "key": "context/goal",
+  "outbound": []
+ },
+ "status": 200
+}

@@ -1,0 +1,165 @@
+{
+ "body": {
+  "epics": [
+   {
+    "assignee": "builder",
+    "blocked_by": null,
+    "done": 1,
+    "episode": "urn:mycelium:episode:checkout:e0a2c4",
+    "holder": "builder",
+    "key": "work/apple-pay-for-everyone",
+    "latest": null,
+    "lead": "builder",
+    "parts": 5,
+    "parts_done": 1,
+    "path": [
+     {
+      "assignee": "builder",
+      "blocked_by": null,
+      "episode": "urn:mycelium:episode:checkout:f1a5c7",
+      "holder": "builder",
+      "key": "work/turn-on-apple-pay",
+      "latest": {
+       "at": "2026-12-10T01:34:34.479Z",
+       "sender": "builder",
+       "text": "Turn Apple Pay on for everyone on Friday at 9:00"
+      },
+      "parts": 0,
+      "parts_done": 0,
+      "state": "waiting",
+      "title": "Turn on Apple Pay for everyone",
+      "updated_at": "2026-12-10T00:58:34.480Z",
+      "waiting_on": [
+       "work/add-apple-pay",
+       "work/review-double-charge-fix",
+       "failed/test-on-real-iphone"
+      ]
+     },
+     {
+      "assignee": null,
+      "blocked_by": "#502",
+      "episode": "urn:mycelium:episode:checkout:b4d6f8",
+      "holder": "operator",
+      "key": "failed/test-on-real-iphone",
+      "latest": null,
+      "parts": 0,
+      "parts_done": 0,
+      "state": "blocked",
+      "title": "Test Apple Pay on a real iPhone",
+      "updated_at": "2026-12-10T00:58:34.480Z",
+      "waiting_on": [
+       "work/add-apple-pay"
+      ]
+     },
+     {
+      "assignee": null,
+      "blocked_by": null,
+      "episode": "urn:mycelium:episode:checkout:c5e7a9",
+      "holder": "reviewer",
+      "key": "work/review-double-charge-fix",
+      "latest": {
+       "at": "2026-12-10T01:29:34.479Z",
+       "sender": "reviewer",
+       "text": "reading #504 now. the refund path looks right, checking the retry case."
+      },
+      "parts": 0,
+      "parts_done": 0,
+      "state": "working",
+      "title": "Review the double-charge fix (PR #504)",
+      "updated_at": "2026-12-10T01:26:34.480Z",
+      "waiting_on": []
+     },
+     {
+      "assignee": null,
+      "blocked_by": null,
+      "episode": "urn:mycelium:episode:checkout:d6f8b0",
+      "holder": "builder",
+      "key": "work/add-apple-pay",
+      "latest": {
+       "at": "2026-12-10T01:20:34.479Z",
+       "sender": "reviewer",
+       "text": "approved #502. ci is green, so it can go to staging."
+      },
+      "parts": 0,
+      "parts_done": 0,
+      "state": "working",
+      "title": "Add Apple Pay to checkout",
+      "updated_at": "2026-12-10T01:26:34.480Z",
+      "waiting_on": []
+     },
+     {
+      "assignee": null,
+      "blocked_by": null,
+      "episode": "urn:mycelium:episode:checkout:a9c1e3",
+      "holder": "builder",
+      "key": "work/stripe-payments",
+      "latest": null,
+      "parts": 0,
+      "parts_done": 0,
+      "state": "done",
+      "title": "Move card payments to Stripe",
+      "updated_at": "2026-12-10T00:36:34.480Z",
+      "waiting_on": []
+     }
+    ],
+    "state": "working",
+    "steps": [
+     [
+      "work/stripe-payments"
+     ],
+     [
+      "work/review-double-charge-fix",
+      "work/add-apple-pay"
+     ],
+     [
+      "failed/test-on-real-iphone"
+     ],
+     [
+      "work/turn-on-apple-pay"
+     ]
+    ],
+    "title": "Apple Pay for everyone",
+    "total": 5,
+    "updated_at": "2026-12-09T00:38:34.479Z",
+    "waiting_on": []
+   }
+  ],
+  "tasks": [
+   {
+    "assignee": "builder",
+    "blocked_by": null,
+    "episode": "urn:mycelium:episode:checkout:d2b8e0",
+    "holder": "builder",
+    "key": "work/remove-old-card-form",
+    "latest": {
+     "at": "2026-12-10T01:23:34.479Z",
+     "sender": "builder",
+     "text": "cleared the cache. every order today went through stripe."
+    },
+    "parts": 0,
+    "parts_done": 0,
+    "state": "waiting",
+    "title": "Remove the old card form after the sale",
+    "updated_at": "2026-12-10T00:58:34.480Z",
+    "waiting_on": [
+     "work/turn-on-apple-pay"
+    ]
+   },
+   {
+    "assignee": null,
+    "blocked_by": null,
+    "episode": "urn:mycelium:episode:checkout:e7a9c1",
+    "holder": "operator",
+    "key": "work/payment-alerts",
+    "latest": null,
+    "parts": 0,
+    "parts_done": 0,
+    "state": "working",
+    "title": "Alert us when payments start failing",
+    "updated_at": "2026-12-10T01:35:34.480Z",
+    "waiting_on": []
+   }
+  ]
+ },
+ "status": 200
+}
