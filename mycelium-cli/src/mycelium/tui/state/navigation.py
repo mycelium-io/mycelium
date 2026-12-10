@@ -37,6 +37,8 @@ class Peek(StrEnum):
     BOARD = "board"
     #: A memory's page; following its links makes a trail of pages.
     MEMORY = "memory"
+    #: Everything that happens in the room, one line each.
+    STREAM = "stream"
 
 
 @dataclass(frozen=True)

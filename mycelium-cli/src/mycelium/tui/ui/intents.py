@@ -12,13 +12,21 @@ from __future__ import annotations
 
 from textual.message import Message
 
-from mycelium.tui.state.model import Episode, MemoryKey
+from mycelium.tui.state.model import Episode, MemoryKey, MessageId
 
 
 class OpenThread(Message):
     def __init__(self, episode: Episode) -> None:
         super().__init__()
         self.episode = episode
+
+
+class ShowMessage(Message):
+    """The chat's cursor on a message in the room's channel."""
+
+    def __init__(self, message: MessageId) -> None:
+        super().__init__()
+        self.message = message
 
 
 class Send(Message):

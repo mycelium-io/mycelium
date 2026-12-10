@@ -20,7 +20,6 @@ from mycelium.live_view import describe_line
 from mycelium.message_format import (
     envelope_of,
     frame_kind,
-    human_text_of,
     is_room_episode,
     notice_of,
     payload_data_of,
@@ -38,6 +37,7 @@ from mycelium.tui.state.model import (
     Ping,
     Raised,
     Said,
+    Saved,
 )
 
 #: Message types that are someone talking (``CHAT_TYPES`` in ``lib/room-events.ts``).
@@ -50,6 +50,9 @@ ACTIVITY_TTL = timedelta(seconds=90)
 
 #: What a frame can turn into.
 Framed = Entry | ev.Reacted | ev.Amended | ev.Working | ev.Done | ev.MemoryChanged
+
+#: How the hub's record of a memory write begins its text, before the key.
+SAVED_TEXT = "memory updated → "
 
 #: The frame the hub raises when a memory is written: a board row among them.
 MEMORY_CHANGED_TYPE = "memory_changed"
@@ -75,6 +78,8 @@ def frame(raw: dict[str, Any], room: str, now: datetime) -> Framed | None:
         return _exchange(raw, room, content, ident, sender, at)
     if kind == "commit" and content is not None:
         return _commit(room, content, ident, sender, at)
+    if kind == "knowledge" and content is not None:
+        return _saved(content, ident, sender, at)
     if mtype == "coordination_join" and content is not None:
         who = content.get("handle") or sender
         intent = content.get("intent")
@@ -150,8 +155,8 @@ def _exchange(  # noqa: PLR0913 - one frame's parts, read once by frame()
             reaction.get("on") is not False,
         )
     if subkind == "amend" and parent is not None:
-        return ev.Amended(parent, sender, message_context.split(human_text_of(content)).prose)
-    text = human_text_of(content)
+        return ev.Amended(parent, sender, message_context.split(_text_of(content)).prose)
+    text = _text_of(content)
     if not text.strip():
         return None
     split = message_context.split(text)
@@ -167,6 +172,32 @@ def _exchange(  # noqa: PLR0913 - one frame's parts, read once by frame()
         conductor=conductor_line(payload_data_of(content).get("conductor")),
         wire_id=raw.get("id"),
     )
+
+
+def _text_of(content: dict[str, Any]) -> str:
+    """What a frame says, from its text field, as the app reads it
+    (``room-stream.ts``). Not :func:`human_text_of`: that joins every string
+    in a frame with no text, for an agent's turn, which on screen is noise."""
+    for name in ("content", "text"):
+        value = content.get(name)
+        if isinstance(value, str):
+            return value
+    return ""
+
+
+def _saved(content: dict[str, Any], ident: MessageId, sender: Handle, at: datetime) -> Saved | None:
+    """A memory write the hub recorded (``routes/memory.py``): the key it
+    carries, else the one its text names, and who wrote it."""
+    data = payload_data_of(content)
+    key = data.get("key")
+    if not isinstance(key, str) or not key:
+        said = content.get("content")
+        named = isinstance(said, str) and said.startswith(SAVED_TEXT)
+        key = said.removeprefix(SAVED_TEXT).strip() if named else ""
+    if not key:
+        return None
+    by = _handle(data.get("updated_by")) or _handle(data.get("created_by"))
+    return Saved(ident, at, MemoryKey(key), by or (None if sender == "system" else sender))
 
 
 def _notice(data: dict[str, Any], ident: MessageId, at: datetime) -> Notice:

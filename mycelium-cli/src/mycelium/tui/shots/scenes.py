@@ -19,7 +19,7 @@ from mycelium.tui.app import MyceliumApp
 from mycelium.tui.state.model import MemoryKey, RoomName
 
 #: The rooms a recording reads: a busy one, and one where nothing's been said.
-ROOMS = (RoomName("checkout"), RoomName("scratch"))
+ROOMS = (RoomName("checkout"), RoomName("scratch"), RoomName("storefront"))
 
 #: A page that links both ways, one of its links to nothing.
 PAGE = "decisions/apple-pay-launch"
@@ -91,6 +91,22 @@ def opening_board() -> Step:
 
         await pilot.press("ctrl+x", "b")
         await until(pilot, lambda: app.state.board is not None and bool(app.window.peek.stops))
+        await pilot.pause()
+
+    return step
+
+
+def opening_stream() -> Step:
+    """``ctrl+x s`` once the room is read, then wait for the stream's rows."""
+
+    async def step(app: MyceliumApp, pilot: Pilot) -> None:
+        from mycelium.tui.shots.camera import until
+
+        await until(pilot, lambda: app.ready)
+        await pilot.press("ctrl+x", "s")
+        await until(
+            pilot, lambda: bool(app.window.peek.stops) and app.window.peek.cursor is not None
+        )
         await pilot.pause()
 
     return step
@@ -181,6 +197,12 @@ SCENES: tuple[Scene, ...] = (
     Scene("board", steps=(opening_board(),)),
     Scene("board-light", dark=False, steps=(opening_board(),)),
     Scene("board-open-row", steps=(opening_board(), keys(*["down"] * 5, "enter"))),
+    Scene("stream", steps=(opening_stream(),)),
+    Scene("stream-light", dark=False, steps=(opening_stream(),)),
+    # The room under load: threads running side by side, each in its lane.
+    Scene("stream-busy", room=ROOMS[2], size=(140, 40), steps=(opening_stream(),)),
+    # Enter on a thread's line opens the thread, with the stream still beside it.
+    Scene("stream-to-thread", steps=(opening_stream(), keys("up", "up", "enter"))),
     Scene("memory-picker", steps=(keys("ctrl+x", "m"), picking(), keys(*"apple"))),
     Scene("palette", steps=(keys("ctrl+p"), picking())),
     Scene("palette-light", dark=False, steps=(keys("ctrl+p"), picking())),

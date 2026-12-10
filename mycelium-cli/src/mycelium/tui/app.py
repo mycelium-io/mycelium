@@ -27,7 +27,7 @@ from mycelium.tui.pickers import Pickers
 from mycelium.tui.render.palette import DARK
 from mycelium.tui.state import events as ev
 from mycelium.tui.state.model import RoomName
-from mycelium.tui.state.navigation import ThreadRoute, Trail
+from mycelium.tui.state.navigation import Peek, ThreadRoute, Trail
 from mycelium.tui.state.room import RoomState, draft_taken, reduce
 from mycelium.tui.ui import intents
 from mycelium.tui.ui.screens.keys import KeysScreen
@@ -134,7 +134,7 @@ class MyceliumApp(Pickers):
             problem=drawn.problem,
             peek=None
             if drawn.peek is None or self.trail.peek is None
-            else (TITLES[self.trail.peek], drawn.peek),
+            else (TITLES[self.trail.peek], drawn.peek, self.trail.peek is Peek.STREAM),
         )
         if self.landing is not None:
             self.call_after_refresh(self.land)
