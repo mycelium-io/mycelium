@@ -22,8 +22,8 @@ from textual import on, work
 
 from mycelium.tui import keymap, view
 from mycelium.tui.data import feed
+from mycelium.tui.members import Members
 from mycelium.tui.peeks import TITLES
-from mycelium.tui.pickers import Pickers
 from mycelium.tui.render.palette import DARK
 from mycelium.tui.state import events as ev
 from mycelium.tui.state.model import RoomName
@@ -42,6 +42,7 @@ if TYPE_CHECKING:
     from textual.binding import BindingType
 
     from mycelium.tui.data.session import Session
+    from mycelium.tui.members import Panes
     from mycelium.tui.state.model import Episode, MessageId
 
 #: How often the window is drawn again with nothing new, so someone who
@@ -51,7 +52,7 @@ if TYPE_CHECKING:
 TICK_S = 5.0
 
 
-class MyceliumApp(Pickers):
+class MyceliumApp(Members):
     TITLE = "mycelium"
     CSS_PATH = Path(__file__).parent / "ui" / "styles.tcss"
     ENABLE_COMMAND_PALETTE = False
@@ -65,11 +66,14 @@ class MyceliumApp(Pickers):
         dark: bool = True,
         connect: Callable[[], httpx.Client] | None = None,
         clock: Callable[[], datetime] | None = None,
+        panes: Panes | None = None,
     ) -> None:
         """``connect`` dials the live stream; without one the room is read once
         and not followed (the shots run that way)."""
         super().__init__()
         self.session = session
+        if panes is not None:
+            self.panes = panes
         self.connect = connect
         self.clock = clock or (lambda: datetime.now(UTC))
         self.start_dark = dark
@@ -125,6 +129,7 @@ class MyceliumApp(Pickers):
             self.session.handle,
             self.clock(),
             following=self.connect is not None,
+            screen=self.screen_shown,
         )
         self.window.draw(
             drawn.rows,
@@ -134,7 +139,12 @@ class MyceliumApp(Pickers):
             problem=drawn.problem,
             peek=None
             if drawn.peek is None or self.trail.peek is None
-            else (TITLES[self.trail.peek], drawn.peek, self.trail.peek is Peek.STREAM),
+            else (
+                TITLES[self.trail.peek],
+                drawn.peek,
+                # The stream's newest line is its last; so is a terminal's.
+                self.trail.peek is Peek.STREAM or self.trail.watching is not None,
+            ),
         )
         if self.landing is not None:
             self.call_after_refresh(self.land)

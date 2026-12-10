@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from textual.message import Message
 
-from mycelium.tui.state.model import Episode, MemoryKey, MessageId
+from mycelium.tui.state.model import Episode, Handle, MemoryKey, MessageId
 
 
 class OpenThread(Message):
@@ -27,6 +27,14 @@ class ShowMessage(Message):
     def __init__(self, message: MessageId) -> None:
         super().__init__()
         self.message = message
+
+
+class ChooseMember(Message):
+    """Someone in the agents peek was chosen: what can be done with them."""
+
+    def __init__(self, handle: Handle) -> None:
+        super().__init__()
+        self.handle = handle
 
 
 class Send(Message):

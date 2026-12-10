@@ -12,7 +12,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime
+from typing import TYPE_CHECKING
 
+from mycelium.tui.render import agents as agent_lines
 from mycelium.tui.render import board as board_lines
 from mycelium.tui.render import memory as memory_lines
 from mycelium.tui.render import stream as stream_lines
@@ -31,6 +33,10 @@ from mycelium.tui.state.timeline import Row
 
 #: The stream shows the room's newest lines, at most this many.
 STREAM_LINES = 300
+
+
+if TYPE_CHECKING:
+    from mycelium.tui.data.panes import Screen
 
 
 @dataclass(frozen=True)
@@ -53,6 +59,7 @@ def frame(  # noqa: PLR0913 - everything a frame is drawn from
     now: datetime,
     *,
     following: bool = True,
+    screen: Screen | None = None,
 ) -> Frame:
     """The frame for ``state`` at ``trail``'s end. ``following`` is whether the
     live stream is meant to be up, so a stream that's down says so."""
@@ -87,14 +94,25 @@ def frame(  # noqa: PLR0913 - everything a frame is drawn from
         handle=handle,
     )
     note = _note(rows, loading=loading, in_thread=in_thread)
-    side = _peek(state, trail, look, handle, now)
+    side = _peek(state, trail, look, handle, now, screen)
     return Frame(rows, look, here, note, state.problem, side)
 
 
-def _peek(
-    state: RoomState, trail: Trail, look: Look, handle: Handle | None, now: datetime
+def _peek(  # noqa: PLR0913 - everything a peek is drawn from
+    state: RoomState,
+    trail: Trail,
+    look: Look,
+    handle: Handle | None,
+    now: datetime,
+    screen: Screen | None,
 ) -> list[Line] | None:
     palette = look.palette
+    if trail.peek is Peek.AGENTS and trail.watching is not None:
+        return agent_lines.screen(trail.watching, screen, palette)
+    if trail.peek is Peek.AGENTS:
+        if state.roster is None:
+            return [quiet("loading…", palette)]
+        return agent_lines.lines(state.roster, palette, handle)
     if trail.peek is Peek.BOARD:
         if state.board is None:
             return [quiet("loading…", palette)]

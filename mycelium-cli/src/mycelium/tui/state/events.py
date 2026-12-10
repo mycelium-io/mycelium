@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from mycelium.tui.state.agents import Roster
 from mycelium.tui.state.board import Board, Waiting
 from mycelium.tui.state.memory import Page
 from mycelium.tui.state.model import (
@@ -42,6 +43,14 @@ class Loaded:
     settings: RoomSettings
     #: What waits on the person; None with no handle, or when the hub wouldn't say.
     waiting: tuple[Waiting, ...] | None = None
+
+
+@dataclass(frozen=True)
+class RosterLoaded:
+    """Who's in the room and what each is doing, while the agents peek is open."""
+
+    room: RoomName
+    roster: Roster
 
 
 @dataclass(frozen=True)
@@ -157,6 +166,7 @@ class SendFailed:
 Event = (
     Loaded
     | BoardLoaded
+    | RosterLoaded
     | WaitingLoaded
     | MemoryChanged
     | PageLoaded

@@ -112,6 +112,19 @@ def opening_stream() -> Step:
     return step
 
 
+def opening_agents() -> Step:
+    """``ctrl+x a``, then wait for who's here to be read."""
+
+    async def step(app: MyceliumApp, pilot: Pilot) -> None:
+        from mycelium.tui.shots.camera import until
+
+        await pilot.press("ctrl+x", "a")
+        await until(pilot, lambda: app.state.roster is not None and bool(app.window.peek.stops))
+        await pilot.pause()
+
+    return step
+
+
 def opening_page(key: str) -> Step:
     """A memory's page in the peek, as choosing it in the picker opens it."""
 
@@ -203,6 +216,16 @@ SCENES: tuple[Scene, ...] = (
     Scene("stream-busy", room=ROOMS[2], size=(140, 40), steps=(opening_stream(),)),
     # Enter on a thread's line opens the thread, with the stream still beside it.
     Scene("stream-to-thread", steps=(opening_stream(), keys("up", "up", "enter"))),
+    Scene("agents", steps=(opening_agents(),)),
+    Scene("agents-light", dark=False, steps=(opening_agents(),)),
+    Scene("agents-busy", room=ROOMS[2], size=(140, 40), steps=(opening_agents(),)),
+    # Enter on an agent: what can be done with it.
+    Scene("agents-chosen", steps=(opening_agents(), keys("enter"), picking("@builder"))),
+    # Its terminal, read on this machine (a stand-in here, shots/panes.py).
+    Scene(
+        "agents-terminal",
+        steps=(opening_agents(), keys("enter"), picking("@builder"), keys(*"watch", "enter")),
+    ),
     Scene("memory-picker", steps=(keys("ctrl+x", "m"), picking(), keys(*"apple"))),
     Scene("palette", steps=(keys("ctrl+p"), picking())),
     Scene("palette-light", dark=False, steps=(keys("ctrl+p"), picking())),
