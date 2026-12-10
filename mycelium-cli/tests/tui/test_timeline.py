@@ -190,3 +190,40 @@ async def test_the_chats_cursor_steps_over_day_lines() -> None:
             chat.action_move(step)
             landed.append(chat.views[chat.cursor].row.id)  # ty: ignore[invalid-argument-type]
         assert landed == ["b", "a", "a", "b", "b"]
+
+
+async def test_the_chat_keeps_to_its_end_when_it_narrows_until_moved_up() -> None:
+    from textual.app import App, ComposeResult  # noqa: PLC0415 - only this test draws
+
+    from mycelium.tui.render.palette import DARK  # noqa: PLC0415
+    from mycelium.tui.render.rows import Look  # noqa: PLC0415
+    from mycelium.tui.ui.widgets.timeline import Timeline  # noqa: PLC0415
+
+    long = " ".join(["words that wrap once the chat is narrower"] * 3)
+    drawn = [timeline.MessageRow(replace(said(str(i), i), text=long)) for i in range(30)]
+
+    class Chat(App[None]):
+        def compose(self) -> ComposeResult:
+            yield Timeline()
+
+    app = Chat()
+    async with app.run_test(size=(140, 20)) as pilot:
+        chat = app.query_one(Timeline)
+        chat.show(drawn, Look(DARK))
+        await pilot.pause()
+        assert chat.scroll_y == chat.max_scroll_y
+        chat.styles.width = 60  # as a side panel opening does
+        await pilot.pause()
+        await pilot.pause()
+        assert chat.max_scroll_y > 0
+        assert chat.scroll_y == chat.max_scroll_y
+        # Moved up, the chat stays where the person put it as it narrows again.
+        chat.action_move(-1)
+        chat.action_move(-25)
+        await pilot.pause()
+        where = chat.scroll_y
+        assert where < chat.max_scroll_y
+        chat.styles.width = 50
+        await pilot.pause()
+        await pilot.pause()
+        assert chat.scroll_y < chat.max_scroll_y
