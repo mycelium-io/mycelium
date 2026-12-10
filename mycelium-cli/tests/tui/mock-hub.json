@@ -1,4 +1,54 @@
 {
+ "GET /api/rooms/checkout/agents": {
+  "body": [
+   {
+    "a2a_card": null,
+    "a2a_endpoint": null,
+    "a2a_skills": [],
+    "adapter": "claude_code",
+    "allow_from": [],
+    "cwd": null,
+    "description": "Writes the checkout code: Apple Pay and the double-charge fix.",
+    "framework": "claude",
+    "handle": "builder",
+    "kind": null,
+    "owner": null,
+    "runner": "morgans-mbp",
+    "team": null
+   },
+   {
+    "a2a_card": null,
+    "a2a_endpoint": null,
+    "a2a_skills": [],
+    "adapter": "claude_code",
+    "allow_from": [],
+    "cwd": null,
+    "description": "Reviews checkout changes and places test orders on real phones.",
+    "framework": null,
+    "handle": "reviewer",
+    "kind": null,
+    "owner": null,
+    "runner": null,
+    "team": null
+   },
+   {
+    "a2a_card": null,
+    "a2a_endpoint": null,
+    "a2a_skills": [],
+    "adapter": "engine",
+    "allow_from": [],
+    "cwd": null,
+    "description": "Runs a flow in a task's thread, like helping members agree.",
+    "framework": null,
+    "handle": "conductor",
+    "kind": null,
+    "owner": null,
+    "runner": null,
+    "team": null
+   }
+  ],
+  "status": 200
+ },
  "GET /api/rooms/checkout/board": {
   "body": {
    "epics": [
@@ -21,7 +71,7 @@
        "holder": "builder",
        "key": "work/turn-on-apple-pay",
        "latest": {
-        "at": "2026-12-10T00:43:54.612Z",
+        "at": "2026-12-10T01:24:57.322Z",
         "sender": "builder",
         "text": "Turn Apple Pay on for everyone on Friday at 9:00"
        },
@@ -29,7 +79,7 @@
        "parts_done": 0,
        "state": "waiting",
        "title": "Turn on Apple Pay for everyone",
-       "updated_at": "2026-12-10T00:07:54.612Z",
+       "updated_at": "2026-12-10T00:48:57.322Z",
        "waiting_on": [
         "work/add-apple-pay",
         "work/review-double-charge-fix",
@@ -47,7 +97,7 @@
        "parts_done": 0,
        "state": "blocked",
        "title": "Test Apple Pay on a real iPhone",
-       "updated_at": "2026-12-10T00:07:54.612Z",
+       "updated_at": "2026-12-10T00:48:57.322Z",
        "waiting_on": [
         "work/add-apple-pay"
        ]
@@ -59,7 +109,7 @@
        "holder": "reviewer",
        "key": "work/review-double-charge-fix",
        "latest": {
-        "at": "2026-12-10T00:38:54.612Z",
+        "at": "2026-12-10T01:19:57.322Z",
         "sender": "reviewer",
         "text": "reading #504 now. the refund path looks right, checking the retry case."
        },
@@ -67,7 +117,7 @@
        "parts_done": 0,
        "state": "working",
        "title": "Review the double-charge fix (PR #504)",
-       "updated_at": "2026-12-10T00:35:54.612Z",
+       "updated_at": "2026-12-10T01:16:57.322Z",
        "waiting_on": []
       },
       {
@@ -77,7 +127,7 @@
        "holder": "builder",
        "key": "work/add-apple-pay",
        "latest": {
-        "at": "2026-12-10T00:29:54.612Z",
+        "at": "2026-12-10T01:10:57.322Z",
         "sender": "reviewer",
         "text": "approved #502. ci is green, so it can go to staging."
        },
@@ -85,7 +135,7 @@
        "parts_done": 0,
        "state": "working",
        "title": "Add Apple Pay to checkout",
-       "updated_at": "2026-12-10T00:35:54.612Z",
+       "updated_at": "2026-12-10T01:16:57.322Z",
        "waiting_on": []
       },
       {
@@ -99,7 +149,7 @@
        "parts_done": 0,
        "state": "done",
        "title": "Move card payments to Stripe",
-       "updated_at": "2026-12-09T23:45:54.612Z",
+       "updated_at": "2026-12-10T00:26:57.322Z",
        "waiting_on": []
       }
      ],
@@ -121,7 +171,7 @@
      ],
      "title": "Apple Pay for everyone",
      "total": 5,
-     "updated_at": "2026-12-08T23:47:54.612Z",
+     "updated_at": "2026-12-09T00:28:57.322Z",
      "waiting_on": []
     }
    ],
@@ -133,7 +183,7 @@
      "holder": "builder",
      "key": "work/remove-old-card-form",
      "latest": {
-      "at": "2026-12-10T00:32:54.612Z",
+      "at": "2026-12-10T01:13:57.322Z",
       "sender": "builder",
       "text": "cleared the cache. every order today went through stripe."
      },
@@ -141,7 +191,7 @@
      "parts_done": 0,
      "state": "waiting",
      "title": "Remove the old card form after the sale",
-     "updated_at": "2026-12-10T00:07:54.612Z",
+     "updated_at": "2026-12-10T00:48:57.322Z",
      "waiting_on": [
       "work/turn-on-apple-pay"
      ]
@@ -157,7 +207,7 @@
      "parts_done": 0,
      "state": "working",
      "title": "Alert us when payments start failing",
-     "updated_at": "2026-12-10T00:44:54.612Z",
+     "updated_at": "2026-12-10T01:25:57.322Z",
      "waiting_on": []
     }
    ]
@@ -3681,7 +3731,7 @@
    "items": [
     {
      "ask_kind": "approve",
-     "at": "2026-12-10T00:47:03.707Z",
+     "at": "2026-12-10T01:28:08.525Z",
      "count": 1,
      "epic": null,
      "epic_title": null,
@@ -3695,7 +3745,7 @@
     },
     {
      "ask_kind": "question",
-     "at": "2026-12-10T00:46:03.707Z",
+     "at": "2026-12-10T01:27:08.525Z",
      "count": 1,
      "epic": null,
      "epic_title": null,
@@ -3709,7 +3759,7 @@
     },
     {
      "ask_kind": "choose",
-     "at": "2026-12-10T00:45:03.707Z",
+     "at": "2026-12-10T01:26:08.525Z",
      "count": 1,
      "epic": null,
      "epic_title": null,
@@ -3723,7 +3773,7 @@
     },
     {
      "ask_kind": "approve",
-     "at": "2026-12-10T00:44:03.707Z",
+     "at": "2026-12-10T01:25:08.525Z",
      "count": 1,
      "epic": "work/apple-pay-for-everyone",
      "epic_title": "Apple Pay for everyone",
@@ -3736,7 +3786,7 @@
      "title": "Turn on Apple Pay for everyone"
     },
     {
-     "at": "2026-12-10T00:46:03.707Z",
+     "at": "2026-12-10T01:27:08.525Z",
      "count": 1,
      "epic": null,
      "epic_title": null,
@@ -3749,7 +3799,7 @@
      "title": "Double charges: refund automatically, or send to support first?"
     },
     {
-     "at": "2026-12-10T00:42:03.707Z",
+     "at": "2026-12-10T01:23:08.525Z",
      "count": 1,
      "epic": null,
      "epic_title": null,
@@ -3762,7 +3812,7 @@
      "title": "Remove the old card form after the sale"
     },
     {
-     "at": "2026-12-10T00:45:03.707Z",
+     "at": "2026-12-10T01:26:08.525Z",
      "count": 1,
      "epic": null,
      "epic_title": null,
@@ -3877,6 +3927,553 @@
    "handle": "operator",
    "items": []
   },
+  "status": 200
+ },
+ "GET /api/rooms/storefront/agents": {
+  "body": [
+   {
+    "a2a_card": null,
+    "a2a_endpoint": null,
+    "a2a_skills": [],
+    "adapter": "claude_code",
+    "allow_from": [],
+    "cwd": null,
+    "description": "Working on 412: product photos load slowly on phones.",
+    "framework": null,
+    "handle": "fix-412",
+    "kind": null,
+    "owner": "operator@example.com",
+    "runner": null,
+    "team": null
+   },
+   {
+    "a2a_card": null,
+    "a2a_endpoint": null,
+    "a2a_skills": [],
+    "adapter": "claude_code",
+    "allow_from": [],
+    "cwd": null,
+    "description": "Working on 418: gift messages on orders.",
+    "framework": null,
+    "handle": "task-418",
+    "kind": null,
+    "owner": "operator@example.com",
+    "runner": null,
+    "team": null
+   },
+   {
+    "a2a_card": null,
+    "a2a_endpoint": null,
+    "a2a_skills": [],
+    "adapter": "claude_code",
+    "allow_from": [],
+    "cwd": null,
+    "description": "Working on 426: back-in-stock labels.",
+    "framework": null,
+    "handle": "task-426",
+    "kind": null,
+    "owner": "operator@example.com",
+    "runner": null,
+    "team": null
+   },
+   {
+    "a2a_card": null,
+    "a2a_endpoint": null,
+    "a2a_skills": [],
+    "adapter": "claude_code",
+    "allow_from": [],
+    "cwd": null,
+    "description": "Working on 427: search for decaf.",
+    "framework": null,
+    "handle": "task-427",
+    "kind": null,
+    "owner": "operator@example.com",
+    "runner": null,
+    "team": null
+   },
+   {
+    "a2a_card": null,
+    "a2a_endpoint": null,
+    "a2a_skills": [],
+    "adapter": "claude_code",
+    "allow_from": [],
+    "cwd": null,
+    "description": "Working on 428: shipping to Canada.",
+    "framework": null,
+    "handle": "task-428",
+    "kind": null,
+    "owner": "operator@example.com",
+    "runner": null,
+    "team": null
+   },
+   {
+    "a2a_card": null,
+    "a2a_endpoint": null,
+    "a2a_skills": [],
+    "adapter": "claude_code",
+    "allow_from": [],
+    "cwd": null,
+    "description": "Working on 429: review stars.",
+    "framework": null,
+    "handle": "task-429",
+    "kind": null,
+    "owner": "operator@example.com",
+    "runner": null,
+    "team": null
+   },
+   {
+    "a2a_card": null,
+    "a2a_endpoint": null,
+    "a2a_skills": [],
+    "adapter": "claude_code",
+    "allow_from": [],
+    "cwd": null,
+    "description": "Working on 421: the password reset link.",
+    "framework": null,
+    "handle": "fix-421",
+    "kind": null,
+    "owner": "operator@example.com",
+    "runner": null,
+    "team": null
+   },
+   {
+    "a2a_card": null,
+    "a2a_endpoint": null,
+    "a2a_skills": [],
+    "adapter": "claude_code",
+    "allow_from": [],
+    "cwd": null,
+    "description": "Write the spring sale newsletter.",
+    "framework": null,
+    "handle": "newsletter-copy",
+    "kind": null,
+    "owner": "june@example.com",
+    "runner": null,
+    "team": null
+   },
+   {
+    "a2a_card": null,
+    "a2a_endpoint": null,
+    "a2a_skills": [],
+    "adapter": "claude_code",
+    "allow_from": [],
+    "cwd": null,
+    "description": "Fix the menu that won't close on phones.",
+    "framework": null,
+    "handle": "mobile-menu-fix",
+    "kind": null,
+    "owner": "kesh@example.com",
+    "runner": null,
+    "team": null
+   },
+   {
+    "a2a_card": null,
+    "a2a_endpoint": null,
+    "a2a_skills": [],
+    "adapter": "claude_code",
+    "allow_from": [],
+    "cwd": null,
+    "description": "Remove the discount popup on the first visit.",
+    "framework": null,
+    "handle": "remove-popup",
+    "kind": null,
+    "owner": "milo@example.com",
+    "runner": null,
+    "team": null
+   },
+   {
+    "a2a_card": null,
+    "a2a_endpoint": null,
+    "a2a_skills": [],
+    "adapter": "claude_code",
+    "allow_from": [],
+    "cwd": null,
+    "description": "Add a grind size guide to every product page.",
+    "framework": null,
+    "handle": "grind-guide",
+    "kind": null,
+    "owner": "priya@example.com",
+    "runner": null,
+    "team": null
+   },
+   {
+    "a2a_card": null,
+    "a2a_endpoint": null,
+    "a2a_skills": [],
+    "adapter": "claude_code",
+    "allow_from": [],
+    "cwd": null,
+    "description": "Update the shipping FAQ with the new rates.",
+    "framework": null,
+    "handle": "shipping-faq",
+    "kind": null,
+    "owner": "dre@example.com",
+    "runner": null,
+    "team": null
+   },
+   {
+    "a2a_card": null,
+    "a2a_endpoint": null,
+    "a2a_skills": [],
+    "adapter": "claude_code",
+    "allow_from": [],
+    "cwd": null,
+    "description": "Cart forgets items after logging in (#431).",
+    "framework": null,
+    "handle": "fix-431",
+    "kind": null,
+    "owner": "sol@example.com",
+    "runner": null,
+    "team": null
+   },
+   {
+    "a2a_card": null,
+    "a2a_endpoint": null,
+    "a2a_skills": [],
+    "adapter": "claude_code",
+    "allow_from": [],
+    "cwd": null,
+    "description": "Order history is blank for older accounts (#433).",
+    "framework": null,
+    "handle": "fix-433",
+    "kind": null,
+    "owner": "wen@example.com",
+    "runner": null,
+    "team": null
+   },
+   {
+    "a2a_card": null,
+    "a2a_endpoint": null,
+    "a2a_skills": [],
+    "adapter": "claude_code",
+    "allow_from": [],
+    "cwd": null,
+    "description": "Discount codes only work in capitals (#435).",
+    "framework": null,
+    "handle": "fix-435",
+    "kind": null,
+    "owner": "tomas@example.com",
+    "runner": null,
+    "team": null
+   },
+   {
+    "a2a_card": null,
+    "a2a_endpoint": null,
+    "a2a_skills": [],
+    "adapter": "claude_code",
+    "allow_from": [],
+    "cwd": null,
+    "description": "Show the roast date on product pages.",
+    "framework": null,
+    "handle": "task-436",
+    "kind": null,
+    "owner": "ada@example.com",
+    "runner": null,
+    "team": null
+   },
+   {
+    "a2a_card": null,
+    "a2a_endpoint": null,
+    "a2a_skills": [],
+    "adapter": "claude_code",
+    "allow_from": [],
+    "cwd": null,
+    "description": "Add a ",
+    "framework": null,
+    "handle": "task-437",
+    "kind": null,
+    "owner": "nour@example.com",
+    "runner": null,
+    "team": null
+   },
+   {
+    "a2a_card": null,
+    "a2a_endpoint": null,
+    "a2a_skills": [],
+    "adapter": "claude_code",
+    "allow_from": [],
+    "cwd": null,
+    "description": "Let people sort the shop by roast level.",
+    "framework": null,
+    "handle": "task-439",
+    "kind": null,
+    "owner": "bex@example.com",
+    "runner": null,
+    "team": null
+   },
+   {
+    "a2a_card": null,
+    "a2a_endpoint": null,
+    "a2a_skills": [],
+    "adapter": "claude_code",
+    "allow_from": [],
+    "cwd": null,
+    "description": "Translate checkout into French.",
+    "framework": null,
+    "handle": "task-440",
+    "kind": null,
+    "owner": "operator@example.com",
+    "runner": null,
+    "team": null
+   },
+   {
+    "a2a_card": null,
+    "a2a_endpoint": null,
+    "a2a_skills": [],
+    "adapter": "claude_code",
+    "allow_from": [],
+    "cwd": null,
+    "description": "Add alt text to every product photo.",
+    "framework": null,
+    "handle": "task-442",
+    "kind": null,
+    "owner": "june@example.com",
+    "runner": null,
+    "team": null
+   },
+   {
+    "a2a_card": null,
+    "a2a_endpoint": null,
+    "a2a_skills": [],
+    "adapter": "claude_code",
+    "allow_from": [],
+    "cwd": null,
+    "description": "Make the home page load faster on slow connections.",
+    "framework": null,
+    "handle": "task-443",
+    "kind": null,
+    "owner": "kesh@example.com",
+    "runner": null,
+    "team": null
+   },
+   {
+    "a2a_card": null,
+    "a2a_endpoint": null,
+    "a2a_skills": [],
+    "adapter": "claude_code",
+    "allow_from": [],
+    "cwd": null,
+    "description": "Let subscribers skip a month.",
+    "framework": null,
+    "handle": "task-445",
+    "kind": null,
+    "owner": "milo@example.com",
+    "runner": null,
+    "team": null
+   },
+   {
+    "a2a_card": null,
+    "a2a_endpoint": null,
+    "a2a_skills": [],
+    "adapter": "claude_code",
+    "allow_from": [],
+    "cwd": null,
+    "description": "Attach a PDF receipt to order emails.",
+    "framework": null,
+    "handle": "task-446",
+    "kind": null,
+    "owner": "priya@example.com",
+    "runner": null,
+    "team": null
+   },
+   {
+    "a2a_card": null,
+    "a2a_endpoint": null,
+    "a2a_skills": [],
+    "adapter": "claude_code",
+    "allow_from": [],
+    "cwd": null,
+    "description": "Add a map of partner cafes.",
+    "framework": null,
+    "handle": "task-448",
+    "kind": null,
+    "owner": "dre@example.com",
+    "runner": null,
+    "team": null
+   },
+   {
+    "a2a_card": null,
+    "a2a_endpoint": null,
+    "a2a_skills": [],
+    "adapter": "claude_code",
+    "allow_from": [],
+    "cwd": null,
+    "description": "Show tax before the last checkout step.",
+    "framework": null,
+    "handle": "task-449",
+    "kind": null,
+    "owner": "sol@example.com",
+    "runner": null,
+    "team": null
+   },
+   {
+    "a2a_card": null,
+    "a2a_endpoint": null,
+    "a2a_skills": [],
+    "adapter": "claude_code",
+    "allow_from": [],
+    "cwd": null,
+    "description": "Fix the broken links in the footer.",
+    "framework": null,
+    "handle": "task-451",
+    "kind": null,
+    "owner": "wen@example.com",
+    "runner": null,
+    "team": null
+   },
+   {
+    "a2a_card": null,
+    "a2a_endpoint": null,
+    "a2a_skills": [],
+    "adapter": "claude_code",
+    "allow_from": [],
+    "cwd": null,
+    "description": "Add a form for cafes that want to buy wholesale.",
+    "framework": null,
+    "handle": "task-452",
+    "kind": null,
+    "owner": "tomas@example.com",
+    "runner": null,
+    "team": null
+   },
+   {
+    "a2a_card": null,
+    "a2a_endpoint": null,
+    "a2a_skills": [],
+    "adapter": "claude_code",
+    "allow_from": [],
+    "cwd": null,
+    "description": "Shrink product photos when they're uploaded.",
+    "framework": null,
+    "handle": "task-454",
+    "kind": null,
+    "owner": "ada@example.com",
+    "runner": null,
+    "team": null
+   },
+   {
+    "a2a_card": null,
+    "a2a_endpoint": null,
+    "a2a_skills": [],
+    "adapter": "claude_code",
+    "allow_from": [],
+    "cwd": null,
+    "description": "Newsletter sign-up subscribes people twice.",
+    "framework": null,
+    "handle": "fix-455",
+    "kind": null,
+    "owner": "nour@example.com",
+    "runner": null,
+    "team": null
+   },
+   {
+    "a2a_card": null,
+    "a2a_endpoint": null,
+    "a2a_skills": [],
+    "adapter": "claude_code",
+    "allow_from": [],
+    "cwd": null,
+    "description": "Gift cards show the wrong balance.",
+    "framework": null,
+    "handle": "fix-456",
+    "kind": null,
+    "owner": "bex@example.com",
+    "runner": null,
+    "team": null
+   },
+   {
+    "a2a_card": null,
+    "a2a_endpoint": null,
+    "a2a_skills": [],
+    "adapter": "claude_code",
+    "allow_from": [],
+    "cwd": null,
+    "description": "Add dark mode to the account pages.",
+    "framework": null,
+    "handle": "task-458",
+    "kind": null,
+    "owner": "operator@example.com",
+    "runner": null,
+    "team": null
+   },
+   {
+    "a2a_card": null,
+    "a2a_endpoint": null,
+    "a2a_skills": [],
+    "adapter": "claude_code",
+    "allow_from": [],
+    "cwd": null,
+    "description": "Write descriptions for the three new single origins.",
+    "framework": null,
+    "handle": "task-459",
+    "kind": null,
+    "owner": "june@example.com",
+    "runner": null,
+    "team": null
+   },
+   {
+    "a2a_card": null,
+    "a2a_endpoint": null,
+    "a2a_skills": [],
+    "adapter": "claude_code",
+    "allow_from": [],
+    "cwd": null,
+    "description": "Put the sale banner on the home page.",
+    "framework": null,
+    "handle": "task-461",
+    "kind": null,
+    "owner": "kesh@example.com",
+    "runner": null,
+    "team": null
+   },
+   {
+    "a2a_card": null,
+    "a2a_endpoint": null,
+    "a2a_skills": [],
+    "adapter": "claude_code",
+    "allow_from": [],
+    "cwd": null,
+    "description": "Check every page still works on an old iPhone.",
+    "framework": null,
+    "handle": "task-462",
+    "kind": null,
+    "owner": "milo@example.com",
+    "runner": null,
+    "team": null
+   },
+   {
+    "a2a_card": null,
+    "a2a_endpoint": null,
+    "a2a_skills": [],
+    "adapter": "engine",
+    "allow_from": [],
+    "cwd": null,
+    "description": "Runs a flow in a task's thread, like helping members agree.",
+    "framework": null,
+    "handle": "conductor",
+    "kind": null,
+    "owner": null,
+    "runner": null,
+    "team": null
+   },
+   {
+    "a2a_card": "https://shipping-rates.example",
+    "a2a_endpoint": "https://shipping-rates.example/a2a",
+    "a2a_skills": [
+     "quote"
+    ],
+    "adapter": "a2a",
+    "allow_from": [],
+    "cwd": null,
+    "description": "Live shipping prices from the carrier.",
+    "framework": null,
+    "handle": "shipping-rates",
+    "kind": null,
+    "owner": null,
+    "runner": null,
+    "team": null
+   }
+  ],
   "status": 200
  },
  "GET /api/rooms/storefront/members": {
@@ -9300,6 +9897,1884 @@
     "members": [],
     "name": "scratch",
     "owner": "operator"
+   }
+  ],
+  "status": 200
+ },
+ "GET /api/runners": {
+  "body": [
+   {
+    "agents": [
+     {
+      "cwd": "/Users/morgan/code/shop",
+      "detail": null,
+      "framework": "claude",
+      "handle": "builder",
+      "pane": "w3:p1",
+      "room": "checkout",
+      "started_at": "2026-12-10T00:46:04.147Z",
+      "status": "working"
+     }
+    ],
+    "connected": true,
+    "frameworks": [
+     {
+      "command": "claude",
+      "id": "claude",
+      "installed": true,
+      "launchable": true,
+      "name": "Claude Code",
+      "note": null,
+      "path": "/Users/morgan/.local/bin/claude",
+      "sessions": [
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/checkout",
+        "id": "s00000000",
+        "last_used": "2026-12-10T01:08:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "feat/stacking",
+        "folder": "/Users/morgan/code/coupons",
+        "id": "s9e3779b1",
+        "last_used": "2026-12-10T00:43:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/infra",
+        "id": "s3c6ef362",
+        "last_used": "2026-12-09T23:25:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/storefront",
+        "id": "sdaa66d13",
+        "last_used": "2026-12-09T21:14:04.147Z",
+        "member": null
+       },
+       {
+        "branch": null,
+        "folder": "/Users/morgan/code/notes",
+        "id": "s78dde6c4",
+        "last_used": "2026-12-09T18:10:04.147Z",
+        "member": {
+         "handle": "scout",
+         "room": "checkout"
+        }
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/receipts",
+        "id": "s17156075",
+        "last_used": "2026-12-09T14:13:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/payments-api",
+        "id": "sb54cda26",
+        "last_used": "2026-12-09T09:23:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "fix/tax-rounding",
+        "folder": "/Users/morgan/code/checkout",
+        "id": "s538453d7",
+        "last_used": "2026-12-09T03:40:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/coupons",
+        "id": "sf1bbcd88",
+        "last_used": "2026-12-08T21:04:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "feat/refund-queue",
+        "folder": "/Users/morgan/code/admin",
+        "id": "s8ff34739",
+        "last_used": "2026-12-08T20:15:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "feat/delivery-date",
+        "folder": "/Users/morgan/code/storefront",
+        "id": "s2e2ac0ea",
+        "last_used": "2026-12-08T18:33:04.147Z",
+        "member": null
+       },
+       {
+        "branch": null,
+        "folder": "/Users/morgan/code/notes",
+        "id": "scc623a9b",
+        "last_used": "2026-12-08T15:58:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/mobile-app",
+        "id": "s6a99b44c",
+        "last_used": "2026-12-08T12:30:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "feat/webhooks",
+        "folder": "/Users/morgan/code/payments-api",
+        "id": "s08d12dfd",
+        "last_used": "2026-12-08T08:09:04.147Z",
+        "member": {
+         "handle": "apple-pay",
+         "room": "checkout"
+        }
+       },
+       {
+        "branch": "feat/apple-pay",
+        "folder": "/Users/morgan/code/checkout",
+        "id": "sa708a7ae",
+        "last_used": "2026-12-08T02:55:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/design-system",
+        "id": "s4540215f",
+        "last_used": "2026-12-07T20:48:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/admin",
+        "id": "se3779b10",
+        "last_used": "2026-12-07T13:48:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "fix/safari-17",
+        "folder": "/Users/morgan/code/storefront",
+        "id": "s81af14c1",
+        "last_used": "2026-12-07T12:35:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/infra",
+        "id": "s1fe68e72",
+        "last_used": "2026-12-07T10:29:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "feat/wallet",
+        "folder": "/Users/morgan/code/mobile-app",
+        "id": "sbe1e0823",
+        "last_used": "2026-12-07T07:30:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "fix/idempotency",
+        "folder": "/Users/morgan/code/payments-api",
+        "id": "s5c5581d4",
+        "last_used": "2026-12-07T03:38:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/receipts",
+        "id": "sfa8cfb85",
+        "last_used": "2026-12-06T22:53:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/design-system",
+        "id": "s98c47536",
+        "last_used": "2026-12-06T17:15:04.147Z",
+        "member": {
+         "handle": "copywriter",
+         "room": "storefront"
+        }
+       },
+       {
+        "branch": "feat/refund-queue",
+        "folder": "/Users/morgan/code/admin",
+        "id": "s36fbeee7",
+        "last_used": "2026-12-06T10:44:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/coupons",
+        "id": "sd5336898",
+        "last_used": "2026-12-06T10:00:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "chore/node-24",
+        "folder": "/Users/morgan/code/infra",
+        "id": "s736ae249",
+        "last_used": "2026-12-06T08:23:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/mobile-app",
+        "id": "s11a25bfa",
+        "last_used": "2026-12-06T05:53:04.147Z",
+        "member": null
+       },
+       {
+        "branch": null,
+        "folder": "/Users/morgan/code/notes",
+        "id": "safd9d5ab",
+        "last_used": "2026-12-06T02:30:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/receipts",
+        "id": "s4e114f5c",
+        "last_used": "2026-12-05T22:14:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/design-system",
+        "id": "sec48c90d",
+        "last_used": "2026-12-05T17:05:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "feat/apple-pay",
+        "folder": "/Users/morgan/code/checkout",
+        "id": "s8a8042be",
+        "last_used": "2026-12-05T11:03:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "feat/stacking",
+        "folder": "/Users/morgan/code/coupons",
+        "id": "s28b7bc6f",
+        "last_used": "2026-12-05T04:08:04.147Z",
+        "member": {
+         "handle": "scout",
+         "room": "checkout"
+        }
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/infra",
+        "id": "sc6ef3620",
+        "last_used": "2026-12-05T03:00:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/storefront",
+        "id": "s6526afd1",
+        "last_used": "2026-12-05T00:59:04.147Z",
+        "member": null
+       },
+       {
+        "branch": null,
+        "folder": "/Users/morgan/code/notes",
+        "id": "s035e2982",
+        "last_used": "2026-12-04T22:05:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/receipts",
+        "id": "sa195a333",
+        "last_used": "2026-12-04T18:18:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/payments-api",
+        "id": "s3fcd1ce4",
+        "last_used": "2026-12-04T13:38:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "fix/double-charge",
+        "folder": "/Users/morgan/code/checkout",
+        "id": "sde049695",
+        "last_used": "2026-12-04T08:05:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/coupons",
+        "id": "s7c3c1046",
+        "last_used": "2026-12-04T01:39:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "feat/refund-queue",
+        "folder": "/Users/morgan/code/admin",
+        "id": "s1a7389f7",
+        "last_used": "2026-12-04T01:00:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "feat/delivery-date",
+        "folder": "/Users/morgan/code/storefront",
+        "id": "sb8ab03a8",
+        "last_used": "2026-12-03T23:28:04.147Z",
+        "member": {
+         "handle": "apple-pay",
+         "room": "checkout"
+        }
+       },
+       {
+        "branch": null,
+        "folder": "/Users/morgan/code/notes",
+        "id": "s56e27d59",
+        "last_used": "2026-12-03T21:03:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/mobile-app",
+        "id": "sf519f70a",
+        "last_used": "2026-12-03T17:45:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "feat/webhooks",
+        "folder": "/Users/morgan/code/payments-api",
+        "id": "s935170bb",
+        "last_used": "2026-12-03T13:34:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/checkout",
+        "id": "s3188ea6c",
+        "last_used": "2026-12-03T08:30:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/design-system",
+        "id": "scfc0641d",
+        "last_used": "2026-12-03T02:33:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/admin",
+        "id": "s6df7ddce",
+        "last_used": "2026-12-02T19:43:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "fix/safari-17",
+        "folder": "/Users/morgan/code/storefront",
+        "id": "s0c2f577f",
+        "last_used": "2026-12-02T18:40:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/infra",
+        "id": "saa66d130",
+        "last_used": "2026-12-02T16:44:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "feat/wallet",
+        "folder": "/Users/morgan/code/mobile-app",
+        "id": "s489e4ae1",
+        "last_used": "2026-12-02T13:55:04.147Z",
+        "member": {
+         "handle": "copywriter",
+         "room": "storefront"
+        }
+       },
+       {
+        "branch": "fix/idempotency",
+        "folder": "/Users/morgan/code/payments-api",
+        "id": "se6d5c492",
+        "last_used": "2026-12-02T10:13:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/receipts",
+        "id": "s850d3e43",
+        "last_used": "2026-12-02T05:38:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/design-system",
+        "id": "s2344b7f4",
+        "last_used": "2026-12-02T00:10:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "feat/refund-queue",
+        "folder": "/Users/morgan/code/admin",
+        "id": "sc17c31a5",
+        "last_used": "2026-12-01T17:49:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/coupons",
+        "id": "s5fb3ab56",
+        "last_used": "2026-12-01T17:15:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "chore/node-24",
+        "folder": "/Users/morgan/code/infra",
+        "id": "sfdeb2507",
+        "last_used": "2026-12-01T15:48:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/mobile-app",
+        "id": "s9c229eb8",
+        "last_used": "2026-12-01T13:28:04.147Z",
+        "member": null
+       },
+       {
+        "branch": null,
+        "folder": "/Users/morgan/code/notes",
+        "id": "s3a5a1869",
+        "last_used": "2026-12-01T10:15:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/receipts",
+        "id": "sd891921a",
+        "last_used": "2026-12-01T06:09:04.147Z",
+        "member": {
+         "handle": "scout",
+         "room": "checkout"
+        }
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/design-system",
+        "id": "s76c90bcb",
+        "last_used": "2026-12-01T01:10:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/checkout",
+        "id": "s1500857c",
+        "last_used": "2026-11-30T19:18:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "feat/stacking",
+        "folder": "/Users/morgan/code/coupons",
+        "id": "sb337ff2d",
+        "last_used": "2026-11-30T12:33:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/infra",
+        "id": "s516f78de",
+        "last_used": "2026-11-30T11:35:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/storefront",
+        "id": "sefa6f28f",
+        "last_used": "2026-11-30T09:44:04.147Z",
+        "member": null
+       },
+       {
+        "branch": null,
+        "folder": "/Users/morgan/code/notes",
+        "id": "s8dde6c40",
+        "last_used": "2026-11-30T07:00:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/receipts",
+        "id": "s2c15e5f1",
+        "last_used": "2026-11-30T03:23:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/payments-api",
+        "id": "sca4d5fa2",
+        "last_used": "2026-11-29T22:53:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "fix/tax-rounding",
+        "folder": "/Users/morgan/code/checkout",
+        "id": "s6884d953",
+        "last_used": "2026-11-29T17:30:04.147Z",
+        "member": {
+         "handle": "apple-pay",
+         "room": "checkout"
+        }
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/coupons",
+        "id": "s06bc5304",
+        "last_used": "2026-11-29T11:14:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "feat/refund-queue",
+        "folder": "/Users/morgan/code/admin",
+        "id": "sa4f3ccb5",
+        "last_used": "2026-11-29T10:45:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "feat/delivery-date",
+        "folder": "/Users/morgan/code/storefront",
+        "id": "s432b4666",
+        "last_used": "2026-11-29T09:23:04.147Z",
+        "member": null
+       },
+       {
+        "branch": null,
+        "folder": "/Users/morgan/code/notes",
+        "id": "se162c017",
+        "last_used": "2026-11-29T07:08:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/mobile-app",
+        "id": "s7f9a39c8",
+        "last_used": "2026-11-29T04:00:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "feat/webhooks",
+        "folder": "/Users/morgan/code/payments-api",
+        "id": "s1dd1b379",
+        "last_used": "2026-11-28T23:59:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "feat/apple-pay",
+        "folder": "/Users/morgan/code/checkout",
+        "id": "sbc092d2a",
+        "last_used": "2026-11-28T19:05:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/design-system",
+        "id": "s5a40a6db",
+        "last_used": "2026-11-28T13:18:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/admin",
+        "id": "sf878208c",
+        "last_used": "2026-11-28T06:38:04.147Z",
+        "member": {
+         "handle": "copywriter",
+         "room": "storefront"
+        }
+       },
+       {
+        "branch": "fix/safari-17",
+        "folder": "/Users/morgan/code/storefront",
+        "id": "s96af9a3d",
+        "last_used": "2026-11-28T05:45:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/infra",
+        "id": "s34e713ee",
+        "last_used": "2026-11-28T03:59:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "feat/wallet",
+        "folder": "/Users/morgan/code/mobile-app",
+        "id": "sd31e8d9f",
+        "last_used": "2026-11-28T01:20:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "fix/idempotency",
+        "folder": "/Users/morgan/code/payments-api",
+        "id": "s71560750",
+        "last_used": "2026-11-27T21:48:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/receipts",
+        "id": "s0f8d8101",
+        "last_used": "2026-11-27T17:23:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/design-system",
+        "id": "sadc4fab2",
+        "last_used": "2026-11-27T12:05:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "feat/refund-queue",
+        "folder": "/Users/morgan/code/admin",
+        "id": "s4bfc7463",
+        "last_used": "2026-11-27T05:54:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/coupons",
+        "id": "sea33ee14",
+        "last_used": "2026-11-26T22:50:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "chore/node-24",
+        "folder": "/Users/morgan/code/infra",
+        "id": "s886b67c5",
+        "last_used": "2026-11-26T21:33:04.147Z",
+        "member": {
+         "handle": "scout",
+         "room": "checkout"
+        }
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/mobile-app",
+        "id": "s26a2e176",
+        "last_used": "2026-11-26T19:23:04.147Z",
+        "member": null
+       },
+       {
+        "branch": null,
+        "folder": "/Users/morgan/code/notes",
+        "id": "sc4da5b27",
+        "last_used": "2026-11-26T16:20:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/receipts",
+        "id": "s6311d4d8",
+        "last_used": "2026-11-26T12:24:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/design-system",
+        "id": "s01494e89",
+        "last_used": "2026-11-26T07:35:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "feat/apple-pay",
+        "folder": "/Users/morgan/code/checkout",
+        "id": "s9f80c83a",
+        "last_used": "2026-11-26T01:53:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "feat/stacking",
+        "folder": "/Users/morgan/code/coupons",
+        "id": "s3db841eb",
+        "last_used": "2026-11-25T19:18:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/infra",
+        "id": "sdbefbb9c",
+        "last_used": "2026-11-25T18:30:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/storefront",
+        "id": "s7a27354d",
+        "last_used": "2026-11-25T16:49:04.147Z",
+        "member": null
+       },
+       {
+        "branch": null,
+        "folder": "/Users/morgan/code/notes",
+        "id": "s185eaefe",
+        "last_used": "2026-11-25T14:15:04.147Z",
+        "member": {
+         "handle": "apple-pay",
+         "room": "checkout"
+        }
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/receipts",
+        "id": "sb69628af",
+        "last_used": "2026-11-25T10:48:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/payments-api",
+        "id": "s54cda260",
+        "last_used": "2026-11-25T06:28:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "fix/double-charge",
+        "folder": "/Users/morgan/code/checkout",
+        "id": "sf3051c11",
+        "last_used": "2026-11-25T01:15:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/coupons",
+        "id": "s913c95c2",
+        "last_used": "2026-11-24T19:09:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "feat/refund-queue",
+        "folder": "/Users/morgan/code/admin",
+        "id": "s2f740f73",
+        "last_used": "2026-11-24T12:10:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "feat/delivery-date",
+        "folder": "/Users/morgan/code/storefront",
+        "id": "scdab8924",
+        "last_used": "2026-11-24T10:58:04.147Z",
+        "member": null
+       },
+       {
+        "branch": null,
+        "folder": "/Users/morgan/code/notes",
+        "id": "s6be302d5",
+        "last_used": "2026-11-24T08:53:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/mobile-app",
+        "id": "s0a1a7c86",
+        "last_used": "2026-11-24T05:55:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "feat/webhooks",
+        "folder": "/Users/morgan/code/payments-api",
+        "id": "sa851f637",
+        "last_used": "2026-11-24T02:04:04.147Z",
+        "member": {
+         "handle": "copywriter",
+         "room": "storefront"
+        }
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/checkout",
+        "id": "s46896fe8",
+        "last_used": "2026-11-23T21:20:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/design-system",
+        "id": "se4c0e999",
+        "last_used": "2026-11-23T15:43:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/admin",
+        "id": "s82f8634a",
+        "last_used": "2026-11-23T09:13:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "fix/safari-17",
+        "folder": "/Users/morgan/code/storefront",
+        "id": "s212fdcfb",
+        "last_used": "2026-11-23T08:30:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/infra",
+        "id": "sbf6756ac",
+        "last_used": "2026-11-23T06:54:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "feat/wallet",
+        "folder": "/Users/morgan/code/mobile-app",
+        "id": "s5d9ed05d",
+        "last_used": "2026-11-23T04:25:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "fix/idempotency",
+        "folder": "/Users/morgan/code/payments-api",
+        "id": "sfbd64a0e",
+        "last_used": "2026-11-23T01:03:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/receipts",
+        "id": "s9a0dc3bf",
+        "last_used": "2026-11-22T20:48:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/design-system",
+        "id": "s38453d70",
+        "last_used": "2026-11-22T15:40:04.147Z",
+        "member": {
+         "handle": "scout",
+         "room": "checkout"
+        }
+       },
+       {
+        "branch": "feat/refund-queue",
+        "folder": "/Users/morgan/code/admin",
+        "id": "sd67cb721",
+        "last_used": "2026-11-22T09:39:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/coupons",
+        "id": "s74b430d2",
+        "last_used": "2026-11-22T02:45:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "chore/node-24",
+        "folder": "/Users/morgan/code/infra",
+        "id": "s12ebaa83",
+        "last_used": "2026-11-22T01:38:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/mobile-app",
+        "id": "sb1232434",
+        "last_used": "2026-11-21T23:38:04.147Z",
+        "member": null
+       },
+       {
+        "branch": null,
+        "folder": "/Users/morgan/code/notes",
+        "id": "s4f5a9de5",
+        "last_used": "2026-11-21T20:45:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/receipts",
+        "id": "sed921796",
+        "last_used": "2026-11-21T16:59:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/design-system",
+        "id": "s8bc99147",
+        "last_used": "2026-11-21T12:20:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/checkout",
+        "id": "s2a010af8",
+        "last_used": "2026-11-21T06:48:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "feat/stacking",
+        "folder": "/Users/morgan/code/coupons",
+        "id": "sc83884a9",
+        "last_used": "2026-11-21T00:23:04.147Z",
+        "member": {
+         "handle": "apple-pay",
+         "room": "checkout"
+        }
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/infra",
+        "id": "s666ffe5a",
+        "last_used": "2026-11-20T23:45:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/storefront",
+        "id": "s04a7780b",
+        "last_used": "2026-11-20T22:14:04.147Z",
+        "member": null
+       },
+       {
+        "branch": null,
+        "folder": "/Users/morgan/code/notes",
+        "id": "sa2def1bc",
+        "last_used": "2026-11-20T19:50:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/receipts",
+        "id": "s41166b6d",
+        "last_used": "2026-11-20T16:33:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/payments-api",
+        "id": "sdf4de51e",
+        "last_used": "2026-11-20T12:23:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "fix/tax-rounding",
+        "folder": "/Users/morgan/code/checkout",
+        "id": "s7d855ecf",
+        "last_used": "2026-11-20T07:20:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/coupons",
+        "id": "s1bbcd880",
+        "last_used": "2026-11-20T01:24:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "feat/refund-queue",
+        "folder": "/Users/morgan/code/admin",
+        "id": "sb9f45231",
+        "last_used": "2026-11-19T18:35:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "feat/delivery-date",
+        "folder": "/Users/morgan/code/storefront",
+        "id": "s582bcbe2",
+        "last_used": "2026-11-19T17:33:04.147Z",
+        "member": {
+         "handle": "copywriter",
+         "room": "storefront"
+        }
+       },
+       {
+        "branch": null,
+        "folder": "/Users/morgan/code/notes",
+        "id": "sf6634593",
+        "last_used": "2026-11-19T15:38:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/mobile-app",
+        "id": "s949abf44",
+        "last_used": "2026-11-19T12:50:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "feat/webhooks",
+        "folder": "/Users/morgan/code/payments-api",
+        "id": "s32d238f5",
+        "last_used": "2026-11-19T09:09:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "feat/apple-pay",
+        "folder": "/Users/morgan/code/checkout",
+        "id": "sd109b2a6",
+        "last_used": "2026-11-19T04:35:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/design-system",
+        "id": "s6f412c57",
+        "last_used": "2026-11-18T23:08:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/admin",
+        "id": "s0d78a608",
+        "last_used": "2026-11-18T16:48:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "fix/safari-17",
+        "folder": "/Users/morgan/code/storefront",
+        "id": "sabb01fb9",
+        "last_used": "2026-11-18T16:15:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/infra",
+        "id": "s49e7996a",
+        "last_used": "2026-11-18T14:49:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "feat/wallet",
+        "folder": "/Users/morgan/code/mobile-app",
+        "id": "se81f131b",
+        "last_used": "2026-11-18T12:30:04.147Z",
+        "member": {
+         "handle": "scout",
+         "room": "checkout"
+        }
+       },
+       {
+        "branch": "fix/idempotency",
+        "folder": "/Users/morgan/code/payments-api",
+        "id": "s86568ccc",
+        "last_used": "2026-11-18T09:18:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/receipts",
+        "id": "s248e067d",
+        "last_used": "2026-11-18T05:13:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/design-system",
+        "id": "sc2c5802e",
+        "last_used": "2026-11-18T00:15:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "feat/refund-queue",
+        "folder": "/Users/morgan/code/admin",
+        "id": "s60fcf9df",
+        "last_used": "2026-11-17T18:24:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/coupons",
+        "id": "sff347390",
+        "last_used": "2026-11-17T11:40:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "chore/node-24",
+        "folder": "/Users/morgan/code/infra",
+        "id": "s9d6bed41",
+        "last_used": "2026-11-17T10:43:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/mobile-app",
+        "id": "s3ba366f2",
+        "last_used": "2026-11-17T08:53:04.147Z",
+        "member": null
+       },
+       {
+        "branch": null,
+        "folder": "/Users/morgan/code/notes",
+        "id": "sd9dae0a3",
+        "last_used": "2026-11-17T06:10:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/receipts",
+        "id": "s78125a54",
+        "last_used": "2026-11-17T02:34:04.147Z",
+        "member": {
+         "handle": "apple-pay",
+         "room": "checkout"
+        }
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/design-system",
+        "id": "s1649d405",
+        "last_used": "2026-11-16T22:05:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "feat/apple-pay",
+        "folder": "/Users/morgan/code/checkout",
+        "id": "sb4814db6",
+        "last_used": "2026-11-16T16:43:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "feat/stacking",
+        "folder": "/Users/morgan/code/coupons",
+        "id": "s52b8c767",
+        "last_used": "2026-11-16T10:28:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/infra",
+        "id": "sf0f04118",
+        "last_used": "2026-11-16T10:00:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/storefront",
+        "id": "s8f27bac9",
+        "last_used": "2026-11-16T08:39:04.147Z",
+        "member": null
+       },
+       {
+        "branch": null,
+        "folder": "/Users/morgan/code/notes",
+        "id": "s2d5f347a",
+        "last_used": "2026-11-16T06:25:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/receipts",
+        "id": "scb96ae2b",
+        "last_used": "2026-11-16T03:18:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/payments-api",
+        "id": "s69ce27dc",
+        "last_used": "2026-11-15T23:18:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "fix/double-charge",
+        "folder": "/Users/morgan/code/checkout",
+        "id": "s0805a18d",
+        "last_used": "2026-11-15T18:25:04.147Z",
+        "member": {
+         "handle": "copywriter",
+         "room": "storefront"
+        }
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/coupons",
+        "id": "sa63d1b3e",
+        "last_used": "2026-11-15T12:39:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "feat/refund-queue",
+        "folder": "/Users/morgan/code/admin",
+        "id": "s447494ef",
+        "last_used": "2026-11-15T06:00:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "feat/delivery-date",
+        "folder": "/Users/morgan/code/storefront",
+        "id": "se2ac0ea0",
+        "last_used": "2026-11-15T05:08:04.147Z",
+        "member": null
+       },
+       {
+        "branch": null,
+        "folder": "/Users/morgan/code/notes",
+        "id": "s80e38851",
+        "last_used": "2026-11-15T03:23:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/mobile-app",
+        "id": "s1f1b0202",
+        "last_used": "2026-11-15T00:45:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "feat/webhooks",
+        "folder": "/Users/morgan/code/payments-api",
+        "id": "sbd527bb3",
+        "last_used": "2026-11-14T21:14:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/checkout",
+        "id": "s5b89f564",
+        "last_used": "2026-11-14T16:50:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/design-system",
+        "id": "sf9c16f15",
+        "last_used": "2026-11-14T11:33:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/admin",
+        "id": "s97f8e8c6",
+        "last_used": "2026-11-14T05:23:04.147Z",
+        "member": {
+         "handle": "scout",
+         "room": "checkout"
+        }
+       },
+       {
+        "branch": "fix/safari-17",
+        "folder": "/Users/morgan/code/storefront",
+        "id": "s36306277",
+        "last_used": "2026-11-13T22:20:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/infra",
+        "id": "sd467dc28",
+        "last_used": "2026-11-13T21:04:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "feat/wallet",
+        "folder": "/Users/morgan/code/mobile-app",
+        "id": "s729f55d9",
+        "last_used": "2026-11-13T18:55:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "fix/idempotency",
+        "folder": "/Users/morgan/code/payments-api",
+        "id": "s10d6cf8a",
+        "last_used": "2026-11-13T15:53:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/receipts",
+        "id": "saf0e493b",
+        "last_used": "2026-11-13T11:58:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/design-system",
+        "id": "s4d45c2ec",
+        "last_used": "2026-11-13T07:10:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "feat/refund-queue",
+        "folder": "/Users/morgan/code/admin",
+        "id": "seb7d3c9d",
+        "last_used": "2026-11-13T01:29:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/coupons",
+        "id": "s89b4b64e",
+        "last_used": "2026-11-12T18:55:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "chore/node-24",
+        "folder": "/Users/morgan/code/infra",
+        "id": "s27ec2fff",
+        "last_used": "2026-11-12T18:08:04.147Z",
+        "member": {
+         "handle": "apple-pay",
+         "room": "checkout"
+        }
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/mobile-app",
+        "id": "sc623a9b0",
+        "last_used": "2026-11-12T16:28:04.147Z",
+        "member": null
+       },
+       {
+        "branch": null,
+        "folder": "/Users/morgan/code/notes",
+        "id": "s645b2361",
+        "last_used": "2026-11-12T13:55:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/receipts",
+        "id": "s02929d12",
+        "last_used": "2026-11-12T10:29:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/design-system",
+        "id": "sa0ca16c3",
+        "last_used": "2026-11-12T06:10:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/checkout",
+        "id": "s3f019074",
+        "last_used": "2026-11-12T00:58:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "feat/stacking",
+        "folder": "/Users/morgan/code/coupons",
+        "id": "sdd390a25",
+        "last_used": "2026-11-11T18:53:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/infra",
+        "id": "s7b7083d6",
+        "last_used": "2026-11-11T11:55:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/storefront",
+        "id": "s19a7fd87",
+        "last_used": "2026-11-11T10:44:04.147Z",
+        "member": null
+       },
+       {
+        "branch": null,
+        "folder": "/Users/morgan/code/notes",
+        "id": "sb7df7738",
+        "last_used": "2026-11-11T08:40:04.147Z",
+        "member": {
+         "handle": "copywriter",
+         "room": "storefront"
+        }
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/receipts",
+        "id": "s5616f0e9",
+        "last_used": "2026-11-11T05:43:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/payments-api",
+        "id": "sf44e6a9a",
+        "last_used": "2026-11-11T01:53:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "fix/tax-rounding",
+        "folder": "/Users/morgan/code/checkout",
+        "id": "s9285e44b",
+        "last_used": "2026-11-10T21:10:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/coupons",
+        "id": "s30bd5dfc",
+        "last_used": "2026-11-10T15:34:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "feat/refund-queue",
+        "folder": "/Users/morgan/code/admin",
+        "id": "scef4d7ad",
+        "last_used": "2026-11-10T09:05:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "feat/delivery-date",
+        "folder": "/Users/morgan/code/storefront",
+        "id": "s6d2c515e",
+        "last_used": "2026-11-10T08:23:04.147Z",
+        "member": null
+       },
+       {
+        "branch": null,
+        "folder": "/Users/morgan/code/notes",
+        "id": "s0b63cb0f",
+        "last_used": "2026-11-10T06:48:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/mobile-app",
+        "id": "sa99b44c0",
+        "last_used": "2026-11-10T04:20:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "feat/webhooks",
+        "folder": "/Users/morgan/code/payments-api",
+        "id": "s47d2be71",
+        "last_used": "2026-11-10T00:59:04.147Z",
+        "member": {
+         "handle": "scout",
+         "room": "checkout"
+        }
+       },
+       {
+        "branch": "feat/apple-pay",
+        "folder": "/Users/morgan/code/checkout",
+        "id": "se60a3822",
+        "last_used": "2026-11-09T20:45:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/design-system",
+        "id": "s8441b1d3",
+        "last_used": "2026-11-09T15:38:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/admin",
+        "id": "s22792b84",
+        "last_used": "2026-11-09T09:38:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "fix/safari-17",
+        "folder": "/Users/morgan/code/storefront",
+        "id": "sc0b0a535",
+        "last_used": "2026-11-09T02:45:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/infra",
+        "id": "s5ee81ee6",
+        "last_used": "2026-11-09T01:39:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "feat/wallet",
+        "folder": "/Users/morgan/code/mobile-app",
+        "id": "sfd1f9897",
+        "last_used": "2026-11-08T23:40:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "fix/idempotency",
+        "folder": "/Users/morgan/code/payments-api",
+        "id": "s9b571248",
+        "last_used": "2026-11-08T20:48:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/receipts",
+        "id": "s398e8bf9",
+        "last_used": "2026-11-08T17:03:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/design-system",
+        "id": "sd7c605aa",
+        "last_used": "2026-11-08T12:25:04.147Z",
+        "member": {
+         "handle": "apple-pay",
+         "room": "checkout"
+        }
+       },
+       {
+        "branch": "feat/refund-queue",
+        "folder": "/Users/morgan/code/admin",
+        "id": "s75fd7f5b",
+        "last_used": "2026-11-08T06:54:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/coupons",
+        "id": "s1434f90c",
+        "last_used": "2026-11-08T00:30:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "chore/node-24",
+        "folder": "/Users/morgan/code/infra",
+        "id": "sb26c72bd",
+        "last_used": "2026-11-07T23:53:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/mobile-app",
+        "id": "s50a3ec6e",
+        "last_used": "2026-11-07T22:23:04.147Z",
+        "member": null
+       },
+       {
+        "branch": null,
+        "folder": "/Users/morgan/code/notes",
+        "id": "seedb661f",
+        "last_used": "2026-11-07T20:00:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/receipts",
+        "id": "s8d12dfd0",
+        "last_used": "2026-11-07T16:44:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/design-system",
+        "id": "s2b4a5981",
+        "last_used": "2026-11-07T12:35:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "feat/apple-pay",
+        "folder": "/Users/morgan/code/checkout",
+        "id": "sc981d332",
+        "last_used": "2026-11-07T07:33:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "feat/stacking",
+        "folder": "/Users/morgan/code/coupons",
+        "id": "s67b94ce3",
+        "last_used": "2026-11-07T01:38:04.147Z",
+        "member": {
+         "handle": "copywriter",
+         "room": "storefront"
+        }
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/infra",
+        "id": "s05f0c694",
+        "last_used": "2026-11-06T18:50:04.147Z",
+        "member": null
+       },
+       {
+        "branch": "main",
+        "folder": "/Users/morgan/code/storefront",
+        "id": "sa4284045",
+        "last_used": "2026-11-06T17:49:04.147Z",
+        "member": null
+       }
+      ],
+      "version": "2.4.1"
+     },
+     {
+      "command": "opencode",
+      "id": "opencode",
+      "installed": true,
+      "launchable": true,
+      "name": "opencode",
+      "note": null,
+      "path": "/opt/homebrew/bin/opencode",
+      "version": "0.9.3"
+     },
+     {
+      "command": "codex",
+      "id": "codex",
+      "installed": false,
+      "launchable": true,
+      "name": "Codex CLI",
+      "note": null,
+      "path": null,
+      "version": null
+     },
+     {
+      "command": "gemini",
+      "id": "gemini",
+      "installed": false,
+      "launchable": true,
+      "name": "Gemini CLI",
+      "note": null,
+      "path": null,
+      "version": null
+     },
+     {
+      "command": "cursor-agent",
+      "id": "cursor",
+      "installed": false,
+      "launchable": true,
+      "name": "Cursor CLI",
+      "note": null,
+      "path": null,
+      "version": null
+     }
+    ],
+    "herdr": true,
+    "id": "morgans-mbp",
+    "label": "morgans-mbp",
+    "last_seen": "2026-12-10T01:28:50.353Z",
+    "machine": {
+     "herdr": true,
+     "herdr_client": "0.9.3",
+     "herdr_minimum": "0.9.3",
+     "herdr_server": "0.8.0",
+     "machine": "morgans-mbp",
+     "missing_integrations": [
+      "claude",
+      "opencode"
+     ],
+     "problems": [
+      {
+       "fix": "mycelium machine restart --all",
+       "handles": [
+        "reviewer",
+        "scribe"
+       ],
+       "kind": "stopped",
+       "text": "@reviewer and @scribe stopped. Restarting starts each again in its folder, as itself, to catch up from the room."
+      },
+      {
+       "fix": "mycelium machine unbind --gone",
+       "handles": [
+        "poc-review"
+       ],
+       "kind": "lost",
+       "text": "@poc-review has no pane any more and nothing to restart it from. Unbinding forgets the pane. It stays in the room."
+      },
+      {
+       "fix": "mycelium machine integrations --install",
+       "handles": [
+        "builder",
+        "reviewer",
+        "scribe"
+       ],
+       "kind": "no_restore",
+       "text": "If herdr restarts, @builder and @reviewer and @scribe won't come back on their own: herdr's integration for claude, opencode isn't installed (or is out of date). Installing it adds a hook to that agent CLI's own settings."
+      },
+      {
+       "fix": "herdr server stop",
+       "handles": [],
+       "kind": "herdr_update",
+       "text": "herdr's server is 0.8.0, out of date: Mycelium needs 0.9.3 or newer. This machine has 0.9.3, which starts when the old server stops. Restarting herdr's server stops the agents in it; those with herdr's integration come back on their own, and the rest can be restarted from here."
+      }
+     ],
+     "runner": true,
+     "unenrolled": [
+      {
+       "folder": "/Users/morgan/code/shop",
+       "kind": "claude",
+       "pane": "w6:p1",
+       "state": "idle",
+       "suggested_handle": "refunds",
+       "tab_label": "Refunds",
+       "workspace": "w6",
+       "workspace_label": "scratch"
+      },
+      {
+       "folder": "/Users/morgan/code/website",
+       "kind": "codex",
+       "pane": "w6:p2",
+       "state": "working",
+       "suggested_handle": "codex",
+       "tab_label": "2",
+       "workspace": "w6",
+       "workspace_label": "scratch"
+      }
+     ],
+     "workspaces": [
+      {
+       "agents": [
+        {
+         "folder": "/Users/morgan/code/shop",
+         "handle": "builder",
+         "kind": "claude",
+         "pane": "w3:p1",
+         "restartable": false,
+         "restores": false,
+         "resumes": false,
+         "room": "checkout",
+         "state": "working",
+         "workspace": "w3"
+        },
+        {
+         "folder": "/Users/morgan/code/shop",
+         "handle": "reviewer",
+         "kind": "claude",
+         "pane": "w3:p2",
+         "restartable": true,
+         "restores": false,
+         "resumes": true,
+         "room": "checkout",
+         "state": "stopped",
+         "workspace": "w3"
+        }
+       ],
+       "id": "w3",
+       "label": "checkout",
+       "room": "checkout"
+      },
+      {
+       "agents": [
+        {
+         "folder": "/Users/morgan/code/website",
+         "handle": "scribe",
+         "kind": "opencode",
+         "pane": "w5:p1",
+         "restartable": true,
+         "restores": false,
+         "resumes": false,
+         "room": "storefront",
+         "state": "stopped",
+         "workspace": "w5"
+        }
+       ],
+       "id": "w5",
+       "label": "storefront",
+       "room": "storefront"
+      },
+      {
+       "agents": [
+        {
+         "folder": null,
+         "handle": "poc-review",
+         "kind": "claude",
+         "pane": "w2:pV",
+         "restartable": false,
+         "restores": null,
+         "resumes": false,
+         "room": "checkout",
+         "state": "gone",
+         "workspace": null
+        }
+       ],
+       "id": "gone",
+       "label": "Panes that are gone",
+       "room": null
+      }
+     ]
+    },
+    "owner": "operator",
+    "platform": "darwin-arm64",
+    "roots": [
+     "/Users/morgan/code/shop",
+     "/Users/morgan/code/website"
+    ],
+    "started_at": "2026-12-09T23:58:04.147Z",
+    "version": "0.14.0"
+   },
+   {
+    "agents": [],
+    "connected": true,
+    "frameworks": [
+     {
+      "command": "claude",
+      "id": "claude",
+      "installed": true,
+      "launchable": true,
+      "name": "Claude Code",
+      "note": null,
+      "path": "/Users/morgan/.local/bin/claude",
+      "sessions": [],
+      "version": "2.4.1"
+     },
+     {
+      "command": "opencode",
+      "id": "opencode",
+      "installed": true,
+      "launchable": true,
+      "name": "opencode",
+      "note": null,
+      "path": "/opt/homebrew/bin/opencode",
+      "version": "0.9.3"
+     },
+     {
+      "command": "codex",
+      "id": "codex",
+      "installed": false,
+      "launchable": true,
+      "name": "Codex CLI",
+      "note": null,
+      "path": null,
+      "version": null
+     },
+     {
+      "command": "gemini",
+      "id": "gemini",
+      "installed": false,
+      "launchable": true,
+      "name": "Gemini CLI",
+      "note": null,
+      "path": null,
+      "version": null
+     },
+     {
+      "command": "cursor-agent",
+      "id": "cursor",
+      "installed": false,
+      "launchable": true,
+      "name": "Cursor CLI",
+      "note": null,
+      "path": null,
+      "version": null
+     }
+    ],
+    "herdr": true,
+    "id": "studio-mini",
+    "label": "studio-mini",
+    "last_seen": "2026-12-10T01:28:50.353Z",
+    "owner": "operator",
+    "pairings": [
+     {
+      "clis": [
+       "opencode"
+      ],
+      "expires_at": "2027-03-07T01:28:04.148Z",
+      "folders": [
+       "/Users/morgan/models"
+      ],
+      "key": "59802479f5b1936d",
+      "name": "work laptop",
+      "paired_at": "2026-12-07T01:28:04.148Z"
+     }
+    ],
+    "platform": "darwin-arm64",
+    "roots": [
+     "/Users/morgan/models"
+    ],
+    "started_at": "2026-12-09T15:28:04.148Z",
+    "version": "0.14.0"
    }
   ],
   "status": 200

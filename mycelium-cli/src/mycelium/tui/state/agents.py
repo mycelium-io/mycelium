@@ -75,6 +75,16 @@ class Agent:
 
 
 @dataclass(frozen=True)
+class Machine:
+    """One of the person's own machines, running an agent: its runner's id,
+    and the name it goes by. Another person's machine is never one of these,
+    so it's never named (:mod:`..data.machines`)."""
+
+    id: str
+    name: str
+
+
+@dataclass(frozen=True)
 class Person:
     handle: Handle
     #: How they came to be in the room: made it, were added, posted.
@@ -100,10 +110,16 @@ class Roster:
     paused: Mapping[Handle, Handle] = field(default_factory=_frozen)
     #: What each member asked to be woken for, in the hub's words.
     subscriptions: Mapping[Handle, tuple[str, ...]] = field(default_factory=_frozen)
+    #: The agents one of the person's own machines started, and which one.
+    machines: Mapping[Handle, Machine] = field(default_factory=_frozen)
 
     @property
     def members(self) -> int:
         return len(self.people) + len(self.agents)
+
+    def machine_of(self, handle: Handle) -> Machine | None:
+        """The person's machine running ``handle``, if one of theirs is."""
+        return next((m for h, m in self.machines.items() if same(h, handle)), None)
 
 
 def same(a: Handle | None, b: Handle | None) -> bool:

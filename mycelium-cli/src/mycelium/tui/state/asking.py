@@ -17,3 +17,13 @@ class Asking:
     says: str
     #: The button that does it.
     does: str
+    #: A box to tick for something more, ticked to start with, as the app's
+    #: "Also stop it on <machine>" when unregistering an agent; None for none.
+    also: str | None = None
+
+
+@dataclass(frozen=True)
+class Yes:
+    """The act's button was pressed; ``also`` says whether its box was ticked."""
+
+    also: bool = False

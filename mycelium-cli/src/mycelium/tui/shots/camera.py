@@ -123,7 +123,8 @@ def plain(svg: str) -> str:
 
 
 def session(hub: str, transport: httpx.BaseTransport) -> Session:
-    return Session(client(hub, transport), PERSON, clock=lambda: NOW)
+    # This machine's runner is never read: a shot's machines are the hub's alone.
+    return Session(client(hub, transport), PERSON, clock=lambda: NOW, here=lambda: None)
 
 
 async def until(pilot: Pilot, ready: Callable[[], bool], *, seconds: float = 10.0) -> None:
