@@ -94,6 +94,18 @@ def members(client: Client, room: str) -> RoomMembers:
     return answered(members_api.sync_detailed(room, client=client), RoomMembers)
 
 
+def remove_person(client: Client, room: str, handle: str) -> None:
+    """Take a person out of the room. In a room anyone can post in, they
+    come back the next time they post."""
+    from mycelium_backend_client.api.members import (
+        remove_person_api_rooms_room_name_members_handle_delete as remove_api,
+    )
+
+    resp = remove_api.sync_detailed(room, handle.removeprefix("@"), client=client)
+    if resp.status_code >= 400:  # noqa: PLR2004
+        raise HubError(resp.status_code, resp.content)
+
+
 def settings(client: Client, room: str) -> list[RoomSettingRead]:
     """The room's settings, each with its value and where that came from."""
     from mycelium.client import answered

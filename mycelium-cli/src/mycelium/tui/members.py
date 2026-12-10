@@ -7,8 +7,10 @@ terminal.
 :class:`Members` is the app's layer over :class:`~.pickers.Pickers`. The
 roster is read when the peek opens and again each tick while it's open, since
 presence comes with no frame on the feed. Choosing someone offers what can be
-done with them: mention them, open an agent's profile, or watch its terminal
-when it runs on this machine.
+done with them: mention them, open an agent's profile, watch its terminal
+when it runs on this machine, or pause, stop, unregister or take them out
+when this person may (:mod:`.state.controls`). Stop, unregister and taking a
+person out ask first, on a :class:`~.ui.screens.confirm.ConfirmScreen`.
 
 A terminal is read here through the :class:`Panes` the app was handed, every
 :data:`WATCH_S` while it's watched, and goes nowhere but this window
@@ -23,10 +25,12 @@ from textual import on, work
 
 from mycelium.tui.data.panes import Local, Screen
 from mycelium.tui.pickers import Pickers
+from mycelium.tui.state.controls import LABELS, Act, acts, asking
 from mycelium.tui.state.model import Handle, MemoryKey, RoomName
 from mycelium.tui.state.navigation import Peek
 from mycelium.tui.state.pick import Choice
 from mycelium.tui.ui import intents
+from mycelium.tui.ui.screens.confirm import ConfirmScreen
 
 if TYPE_CHECKING:
     from textual.timer import Timer
@@ -88,6 +92,10 @@ class Members(Pickers):
             offered.append(Choice("profile", "Open its profile", f"agents/{handle}"))
             if self.panes.here(self.state.room, handle):
                 offered.append(Choice("watch", "Watch its terminal", "on this machine"))
+        if roster is not None:
+            offered += [
+                Choice(a.value, *LABELS[a]) for a in acts(handle, roster, self.session.handle)
+            ]
         self._pick(f"@{handle}", offered, lambda chosen: self.do_for(handle, chosen))
 
     def do_for(self, handle: Handle, chosen: str | None) -> None:
@@ -97,6 +105,32 @@ class Members(Pickers):
             self.read_page(MemoryKey(f"agents/{handle}"))
         elif chosen == "watch":
             self.open_terminal(handle)
+        elif chosen in {a.value for a in Act}:
+            self.ask_then(handle, Act(chosen))
+
+    # ── Acting on someone
+
+    def ask_then(self, handle: Handle, act: Act) -> None:
+        """Do ``act``, once it's been asked about if it's one that asks."""
+        room = self.state.room
+        asked = asking(act, handle, room)
+        if asked is None:
+            self.act_on(room, handle, act)
+            return
+
+        def answered(yes: bool | None) -> None:
+            if yes:
+                self.act_on(room, handle, act)
+
+        self.push_screen(ConfirmScreen(asked), answered)
+
+    @work(thread=True, group="act")
+    def act_on(self, room: RoomName, handle: Handle, act: Act) -> None:
+        problem = self.session.act(room, handle, act)
+        if problem is not None:
+            self.call_from_thread(self.dispatch, problem)
+        # What it did shows in the roster: paused, gone, or still there.
+        self.call_from_thread(self.dispatch, self.session.roster(room))
 
     # ── Watching a terminal
 
