@@ -15,7 +15,7 @@ from rich.table import Table
 from rich.text import Text
 
 from mycelium.tui.render.palette import Palette
-from mycelium.tui.state.model import Episode, MemoryKey
+from mycelium.tui.state.model import Episode, MemoryKey, MessageId
 
 
 @dataclass(frozen=True)
@@ -34,6 +34,8 @@ class Line:
     #: The memory it's about, for a ``[[link]]`` to it in the draft: a
     #: board row's task, a page's links.
     names: MemoryKey | None = None
+    #: The message in the room's chat enter puts the chat's cursor on.
+    message: MessageId | None = None
 
 
 def head(title: str, said: Text, palette: Palette, *, closes: str = "esc close") -> Line:

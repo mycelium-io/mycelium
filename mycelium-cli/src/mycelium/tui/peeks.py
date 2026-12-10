@@ -4,8 +4,8 @@
 """The peeks beside the chat, and what keeps them up to date.
 
 :class:`Peeks` is what :class:`~.app.MyceliumApp` is built on: the board and
-memory peeks, the reads behind them, their keys (``ctrl+x b``, ``ctrl+x m``)
-and the intents their widget posts. The app holds the room and the one way
+memory peeks and the stream, the reads behind them, their keys (``ctrl+x b``,
+``ctrl+x m``, ``ctrl+x s``) and the intents their widget posts. The app holds the room and the one way
 its state changes (:meth:`dispatch`); this says when a peek is read and what
 opens or closes one.
 
@@ -26,7 +26,7 @@ from mycelium.tui import choices
 from mycelium.tui.render.palette import Palette
 from mycelium.tui.render.palette import of as palette_of
 from mycelium.tui.state import events as ev
-from mycelium.tui.state.model import MemoryKey, Notice, Ping, RoomName
+from mycelium.tui.state.model import MemoryKey, MessageId, Notice, Ping, RoomName
 from mycelium.tui.state.navigation import Peek, Trail
 from mycelium.tui.state.room import RoomState
 from mycelium.tui.ui import intents
@@ -37,7 +37,7 @@ if TYPE_CHECKING:
     from mycelium.tui.data.session import Session
 
 #: What each peek is called, for the window.
-TITLES = {Peek.BOARD: "Board", Peek.MEMORY: "Memory"}
+TITLES = {Peek.BOARD: "Board", Peek.MEMORY: "Memory", Peek.STREAM: "Stream"}
 
 
 class Peeks(App[None]):
@@ -59,6 +59,9 @@ class Peeks(App[None]):
         raise NotImplementedError
 
     def redraw(self) -> None:
+        raise NotImplementedError
+
+    def land_on(self, message: MessageId) -> None:
         raise NotImplementedError
 
     @property
@@ -152,6 +155,16 @@ class Peeks(App[None]):
     def action_memory(self) -> None:
         self.pick_memory(self.state.room)
 
+    def action_stream(self) -> None:
+        """The stream needs no read of its own: it's drawn from what the room
+        already holds, which the live feed keeps up to date."""
+        self.trail = self.trail.toggle(Peek.STREAM)
+        self.redraw()
+        if self.trail.peek is Peek.STREAM:
+            self.window.peek.focus()
+        else:
+            self.window.composer.draft.focus()
+
     @on(intents.ClosePeek)
     def close_peek(self) -> None:
         self.trail = self.trail.page_back()
@@ -162,6 +175,11 @@ class Peeks(App[None]):
     @on(intents.OpenMemory)
     def opened_memory(self, intent: intents.OpenMemory) -> None:
         self.read_page(intent.key)
+
+    @on(intents.ShowMessage)
+    def showed_message(self, intent: intents.ShowMessage) -> None:
+        self.trail = self.trail.home()
+        self.land_on(intent.message)
 
     @on(intents.LinkInDraft)
     def linked(self, intent: intents.LinkInDraft) -> None:

@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, ClassVar
 
+from rich.text import Text
 from textual.containers import VerticalScroll
 from textual.reactive import reactive
 from textual.widgets import Static
@@ -31,6 +32,21 @@ class LineView(Static):
     def __init__(self, line: Line) -> None:
         super().__init__(line.drawn, classes="row" if line.selectable else "heading")
         self.line = line
+        self.set_class(_one_line(line), "-one-line")
+
+    def redraw(self, line: Line) -> None:
+        """Show ``line`` in place of the one it had."""
+        self.line = line
+        self.set_class(line.selectable, "row")
+        self.set_class(not line.selectable, "heading")
+        self.set_class(_one_line(line), "-one-line")
+        self.update(line.drawn)
+
+
+def _one_line(line: Line) -> bool:
+    """A row drawn as text that mustn't wrap is cut short instead: Textual
+    takes that from the widget's style, not from the text."""
+    return isinstance(line.drawn, Text) and bool(line.drawn.no_wrap)
 
 
 class Peek(VerticalScroll, can_focus=True):
@@ -47,24 +63,44 @@ class Peek(VerticalScroll, can_focus=True):
     def __init__(self, *, id: str | None = None) -> None:  # noqa: A002 - Textual's name
         super().__init__(id=id)
         self.lines: tuple[Line, ...] = ()
+        #: Whether the newest row is the last (the stream): the cursor starts
+        #: there, and stays on the last row as rows arrive under it.
+        self.newest_last = False
 
-    def show(self, title: str, lines: Sequence[Line]) -> None:
-        """Draw ``lines``, the cursor on the row it was on, by key."""
+    def show(self, title: str, lines: Sequence[Line], *, newest_last: bool = False) -> None:
+        """Draw ``lines``, the cursor on the row it was on, by key. A row
+        that's the same is left as it is, so a stream that grows by a line
+        draws only that line."""
         self.border_title = title
-        if tuple(lines) == self.lines:
+        if tuple(lines) == self.lines and newest_last == self.newest_last:
             return
         chosen = self.chosen
         was = self.cursor
-        self.lines = tuple(lines)
-        self.remove_children()
-        self.mount_all([LineView(line) for line in lines])
+        following = newest_last and was is not None and was == (self.stops or [None])[-1]
+        old, self.lines, self.newest_last = self.lines, tuple(lines), newest_last
+        self._replace(old)
         stops = self.stops
         found = next((i for i in stops if chosen and self.lines[i].key == chosen), None)
-        if found is None and stops and (was is not None or self.has_focus):
+        if following and stops:
+            found = stops[-1]
+        elif found is None and stops and (was is not None or self.has_focus):
             # Its row went (or it had none yet): the nearest row, or the first.
             found = min(stops, key=lambda i: abs(i - (was or 0)))
         self.set_reactive(Peek.cursor, found)
+        # Now, on the rows already mounted; again once any new ones are.
+        self._paint()
         self.call_after_refresh(self._paint)
+
+    def _replace(self, old: tuple[Line, ...]) -> None:
+        """The mounted rows made :attr:`lines`, changing only what changed."""
+        views = self.views
+        for view, line, before in zip(views, self.lines, old, strict=False):
+            if line != before:
+                view.redraw(line)
+        for view in views[len(self.lines) :]:
+            view.remove()
+        if len(self.lines) > len(views):
+            self.mount_all([LineView(line) for line in self.lines[len(views) :]])
 
     @property
     def chosen(self) -> str | None:
@@ -86,7 +122,9 @@ class Peek(VerticalScroll, can_focus=True):
         self._paint()
 
     def on_focus(self) -> None:
-        if self.cursor is None:
+        if self.cursor is None and self.newest_last and self.stops:
+            self.cursor = self.stops[-1]
+        elif self.cursor is None:
             self.action_move(1)
 
     def action_move(self, step: int) -> None:
@@ -100,7 +138,8 @@ class Peek(VerticalScroll, can_focus=True):
         self.cursor = stops[max(0, min(len(stops) - 1, i))]
 
     def action_activate(self) -> None:
-        """Enter: a link's page here, or a row's thread in the chat."""
+        """Enter: a link's page here, a row's thread in the chat, or a
+        message in the chat."""
         line = self._at()
         if line is None:
             return
@@ -108,6 +147,8 @@ class Peek(VerticalScroll, can_focus=True):
             self.post_message(intents.OpenMemory(line.memory))
         elif line.episode is not None:
             self.post_message(intents.OpenThread(line.episode))
+        elif line.message is not None:
+            self.post_message(intents.ShowMessage(line.message))
 
     def action_link(self) -> None:
         """A ``[[link]]`` to the row's memory, in the draft."""
@@ -127,8 +168,11 @@ class Peek(VerticalScroll, can_focus=True):
         self.post_message(intents.ClosePeek())
 
     def _paint(self) -> None:
-        """Mark the cursor's row, on whichever rows are mounted."""
+        """Mark the cursor's row, on whichever rows are mounted; with no
+        cursor, the newest rows are what's in view."""
         for i, view in enumerate(self.views):
             view.set_class(i == self.cursor, "-cursor")
             if i == self.cursor:
                 self.scroll_to_widget(view, animate=False)
+        if self.cursor is None and self.newest_last:
+            self.scroll_end(animate=False)

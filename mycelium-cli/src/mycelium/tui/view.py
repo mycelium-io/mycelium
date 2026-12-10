@@ -15,6 +15,7 @@ from datetime import datetime
 
 from mycelium.tui.render import board as board_lines
 from mycelium.tui.render import memory as memory_lines
+from mycelium.tui.render import stream as stream_lines
 from mycelium.tui.render import tokens
 from mycelium.tui.render.palette import Palette
 from mycelium.tui.render.peek import Line, quiet
@@ -25,7 +26,11 @@ from mycelium.tui.state.board import sections
 from mycelium.tui.state.model import Handle, MemberKind
 from mycelium.tui.state.navigation import Peek, ThreadRoute, Trail
 from mycelium.tui.state.room import RoomState, Status
+from mycelium.tui.state.stream import stream
 from mycelium.tui.state.timeline import Row
+
+#: The stream shows the room's newest lines, at most this many.
+STREAM_LINES = 300
 
 
 @dataclass(frozen=True)
@@ -95,6 +100,14 @@ def _peek(
             return [quiet("loading…", palette)]
         waiting = state.waiting or ()
         return board_lines.lines(state.board, sections(state.board, waiting), palette, handle, now)
+    if trail.peek is Peek.STREAM:
+        return stream_lines.lines(
+            stream(state.entries, last=STREAM_LINES),
+            palette,
+            now,
+            title_of=state.title,
+            people=look.people,
+        )
     if trail.peek is Peek.MEMORY and trail.page is not None:
         page = state.pages.get(trail.page)
         if page is None:

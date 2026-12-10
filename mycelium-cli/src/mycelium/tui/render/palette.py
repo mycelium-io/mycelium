@@ -44,6 +44,8 @@ class Palette:
     code_fg: str
     #: The Pygments theme code blocks are colored with.
     syntax: str
+    #: One color per thread running at once, in the stream's gutter.
+    lanes: tuple[str, ...]
 
 
 DARK = Palette(
@@ -64,6 +66,7 @@ DARK = Palette(
     code="#1b2136",
     code_fg="#ffb4e6",
     syntax="github-dark",
+    lanes=("#56d4dd", "#e3b341", "#b392f0", "#56d364", "#f78166", "#79c0ff", "#ff9bce", "#c3e88d"),
 )
 
 LIGHT = Palette(
@@ -84,6 +87,7 @@ LIGHT = Palette(
     code="#eceef6",
     code_fg="#a3216f",
     syntax="default",
+    lanes=("#1b7c83", "#9a6700", "#8250df", "#1a7f37", "#bc4c00", "#0969da", "#bf3989", "#4d7a1f"),
 )
 
 

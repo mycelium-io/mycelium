@@ -68,9 +68,7 @@ class Session:
         the wire replay for the rest. The same message in both is one entry.
         """
         try:
-            said = [
-                reads.said(m, room) for m in chat.history(self.client, room, HISTORY_PAGE).messages
-            ]
+            said = reads.talk(chat.history(self.client, room, HISTORY_PAGE).messages, room)
             now = self.clock()
             framed = [frames.frame(f, room, now) for f in chat.wire(self.client, room)]
             summaries = memory.summaries(self.client, room)
@@ -95,7 +93,7 @@ class Session:
             read = chat.history(self.client, room, THREAD_PAGE, episode=episode)
         except (HubError, httpx.HTTPError) as err:
             return ev.Problem(f"Couldn't read the thread: {_reason(err)}")
-        return ev.ThreadLoaded(episode, tuple(reads.said(m, room) for m in read.messages))
+        return ev.ThreadLoaded(episode, reads.talk(read.messages, room))
 
     def send(
         self, room: RoomName, text: str, episode: Episode | None

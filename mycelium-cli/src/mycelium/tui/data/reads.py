@@ -15,7 +15,8 @@ from datetime import datetime
 from typing import TYPE_CHECKING, Any
 
 from mycelium import message_context
-from mycelium.tui.data.frames import conductor_line, episode_in
+from mycelium.message_format import frame_kind
+from mycelium.tui.data.frames import CHAT_TYPES, conductor_line, episode_in
 from mycelium.tui.render.markdown import first_line
 from mycelium.tui.state.board import (
     Board,
@@ -69,6 +70,17 @@ def unset(value: Any) -> Any:
     from mycelium_backend_client.types import Unset
 
     return None if isinstance(value, Unset) else value
+
+
+def talk(messages: list[MessageRead], room: str) -> tuple[Said, ...]:
+    """What was said, from a history read. The read has everything the room
+    recorded, memory writes and commits among them; those come from the wire
+    replay (:mod:`.frames`), which reads their envelopes."""
+    return tuple(
+        said(m, room)
+        for m in messages
+        if m.message_type in CHAT_TYPES or frame_kind(m.message_type) == "exchange"
+    )
 
 
 def said(message: MessageRead, room: str) -> Said:

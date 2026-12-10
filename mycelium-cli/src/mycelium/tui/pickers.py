@@ -24,7 +24,7 @@ from textual import work
 from mycelium.tui import choices
 from mycelium.tui.peeks import Peeks
 from mycelium.tui.state import events as ev
-from mycelium.tui.state.model import Episode, Handle, MemoryKey, MessageId, RoomName, Said
+from mycelium.tui.state.model import Episode, Handle, MemoryKey, RoomName, Said
 from mycelium.tui.state.search import Hit, HitKind
 from mycelium.tui.ui.screens.pick import PickScreen
 from mycelium.tui.ui.screens.search import SearchScreen
@@ -42,9 +42,6 @@ class Pickers(Peeks):
         raise NotImplementedError
 
     def switch_to(self, room: str | None) -> None:
-        raise NotImplementedError
-
-    def land_on(self, message: MessageId) -> None:
         raise NotImplementedError
 
     # ── The palette

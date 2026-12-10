@@ -115,8 +115,21 @@ class Raised:
     episode: Episode | None = None
 
 
-#: One line of a room's channel, as it arrives.
-Entry = Said | Ping | Notice | Raised
+@dataclass(frozen=True)
+class Saved:
+    """A memory was written: the hub records every write on the room's wire.
+    It's never in the chat; the stream shows it."""
+
+    id: MessageId
+    at: datetime
+    key: MemoryKey
+    #: Who wrote it, when the write says; None for the hub's own.
+    by: Handle | None = None
+
+
+#: Something that happened in a room, as it arrives: said in its channel or a
+#: thread, or raised about it.
+Entry = Said | Ping | Notice | Raised | Saved
 
 
 @dataclass(frozen=True)

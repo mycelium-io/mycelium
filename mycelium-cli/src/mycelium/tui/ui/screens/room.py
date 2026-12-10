@@ -55,9 +55,10 @@ class RoomScreen(Screen[None]):
         *,
         note: str = "",
         problem: str | None = None,
-        peek: tuple[str, Sequence[Line]] | None = None,
+        peek: tuple[str, Sequence[Line], bool] | None = None,
     ) -> None:
-        """Draw one frame. ``peek`` is the open peek's title and lines."""
+        """Draw one frame. ``peek`` is the open peek's title, its lines, and
+        whether its newest line is the last (the stream's is)."""
         self.query_one(Status).show(here, look.palette)
         self.timeline.show(rows, look, note)
         shown = self.query_one("#problem", Static)
@@ -66,7 +67,8 @@ class RoomScreen(Screen[None]):
         side = self.peek
         side.display = peek is not None
         if peek is not None:
-            side.show(*peek)
+            title, lines, newest_last = peek
+            side.show(title, lines, newest_last=newest_last)
 
     @property
     def peek(self) -> Peek:

@@ -115,3 +115,18 @@ def test_what_isnt_drawn_is_none() -> None:
         )
         is None
     )
+
+
+def test_a_frame_with_no_text_is_not_a_message() -> None:
+    # A negotiation's tick carries its envelope's fields and no text: the app
+    # draws nothing for it, and neither does the TUI.
+    frame = {
+        "sender_handle": "conductor",
+        "message_type": "envelope_exchange",
+        "created_at": T0.isoformat(),
+        "content": {
+            "header": {"protocol": "ioc", "kind": "exchange", "subkind": "tick"},
+            "payload": {"type": "propose", "data": {"offer": {"launch": "thursday"}}},
+        },
+    }
+    assert frames.frame(frame, ROOM, T0) is None

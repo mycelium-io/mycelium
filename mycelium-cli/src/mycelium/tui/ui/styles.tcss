@@ -47,6 +47,7 @@ Peek {
 Peek:focus { border-left: tall $accent; }
 Peek LineView { padding: 0 1; }
 Peek LineView.-cursor { background: $sel; }
+Peek LineView.-one-line { text-wrap: nowrap; text-overflow: ellipsis; }
 
 #problem { height: auto; padding: 0 3; color: $error; display: none; }
 
