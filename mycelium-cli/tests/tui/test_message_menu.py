@@ -118,10 +118,14 @@ def test_targets_come_in_the_order_the_text_names_them_each_once() -> None:
     assert found[0].detail == "docs.example.com"
 
 
-def test_a_web_address_in_code_is_still_somewhere_to_go() -> None:
-    assert [t.value for t in targets("`curl https://x.example.com/a`")] == [
-        "https://x.example.com/a"
-    ]
+def test_nothing_in_code_is_offered_as_the_chat_links_nothing_there() -> None:
+    text = (
+        "`curl https://x.example.com/a`\n```\nsee https://y.example.com\n```\nhttps://z.example.com"
+    )
+    assert [t.value for t in targets(text)] == ["https://z.example.com"]
+    # Code in a link's own words is still its words, drawn without backticks.
+    (link,) = targets("[run `make`](https://ci.example.com)")
+    assert (link.value, link.lit) == ("https://ci.example.com", "run make")
 
 
 def test_a_threads_short_id_opens_its_thread() -> None:

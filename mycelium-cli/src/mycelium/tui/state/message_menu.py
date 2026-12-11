@@ -8,8 +8,7 @@ message bar does it (``components/message-actions.tsx``).
 A target is a web link, a ``scheme:id`` reference, a ``[[memory]]``, an
 ``@mention`` or a thread's short id. Each says the words the message draws
 for it (``lit``), so the chat can light them in place while it's chosen.
-Code isn't scanned for the room's tokens, as the chat doesn't draw them
-there; a web address in code still counts, since it's still somewhere to go.
+Code isn't scanned, as the chat links nothing inside it (nor does the app).
 """
 
 from __future__ import annotations
@@ -76,12 +75,14 @@ def targets(text: str, threads: Mapping[str, tuple[str, str | None]] | None = No
     """What ``text`` points at, each once, in the order it's named."""
     prose = _CODE.sub(lambda m: " " * len(m.group()), text)
     found: list[tuple[int, int, Target]] = []
-    for m in MD_LINK.finditer(text):
-        url, words = m.group(2), m.group(1).strip()
+    for m in MD_LINK.finditer(prose):
+        # The words as the chat draws them: code in a link's words is still
+        # its words, without the backticks.
+        url, words = m.group(2), text[m.start(1) : m.end(1)].replace("`", "").strip()
         found.append(
             (m.start(), m.end(), Target(Points.WEB, url, words, words, host_of(url) or ""))
         )
-    for m in BARE.finditer(text):
+    for m in BARE.finditer(prose):
         found.append(
             (
                 m.start(),
