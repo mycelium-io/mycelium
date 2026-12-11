@@ -52,10 +52,11 @@ class Look:
         return Style(color=color, bold=bold or None, italic=italic or None)
 
 
-def row(drawn: Row, look: Look, *, open_: bool = False) -> RenderableType:
+def row(drawn: Row, look: Look, *, open_: bool = False, lit: str | None = None) -> RenderableType:
+    """One row; ``lit`` is words in a message to light, what its menu has chosen."""
     match drawn:
         case MessageRow():
-            return message(drawn, look, open_=open_)
+            return message(drawn, look, open_=open_, lit=lit)
         case PingRow():
             return ping(drawn, look)
         case NoticeRow():
@@ -74,7 +75,9 @@ def day(drawn: DayRow, look: Look) -> Text:
     return Text(said, look.text(look.palette.dim, bold=True))
 
 
-def message(drawn: MessageRow, look: Look, *, open_: bool) -> RenderableType:
+def message(
+    drawn: MessageRow, look: Look, *, open_: bool, lit: str | None = None
+) -> RenderableType:
     p = look.palette
     said = drawn.said
     parts: list[RenderableType] = []
@@ -83,7 +86,7 @@ def message(drawn: MessageRow, look: Look, *, open_: bool) -> RenderableType:
     if said.conductor and not open_:
         parts.append(_indent(Text(said.conductor, look.text(p.dim, italic=True))))
     else:
-        body = render(said.text, Context(p, look.threads, open=open_))
+        body = render(said.text, Context(p, look.threads, open=open_, lit=lit))
         if not open_:
             body = Folded(body, MESSAGE_FOLD, lambda n: _more(n, look))
         parts.append(_indent(body))

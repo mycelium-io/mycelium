@@ -19,7 +19,7 @@ from typing import TYPE_CHECKING
 
 import httpx
 
-from mycelium import agents, memory, runners
+from mycelium import agents, chat, memory, runners
 from mycelium import schedules as schedule_writes
 from mycelium.board import tasks
 from mycelium.client import hub_error_detail
@@ -39,6 +39,7 @@ from mycelium.tui.state.commands.plans import (
     StartThread,
     WriteMemory,
 )
+from mycelium.tui.state.model import Episode
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -119,6 +120,26 @@ class Commands:
                 self.client, room, {"key": task.key, "handle": self.handle, "fields": extra}
             )
         return Ran(f"Filed {task.key}.")
+
+    def thread_from(self, room: str, message: str) -> Episode | ev.Problem:
+        """Start a thread from a message in the room's channel, named by the
+        hub after its first line, as the app's "Start a thread" does."""
+        try:
+            made = chat.thread_from(self.client, room, message, self.handle)
+        except (HubError, httpx.HTTPError) as err:
+            return ev.Problem(f"Couldn't start the thread: {_why(err)}")
+        if not isinstance(made.episode, str) or not made.episode:
+            return ev.Problem("Couldn't start the thread: the hub didn't say where it is.")
+        return Episode(made.episode)
+
+    def task_from(self, room: str, title: str, body: str) -> Episode | None | ev.Problem:
+        """File a task made from a message, as the app's "Make a task" does:
+        its thread to open, None if the hub gave it none."""
+        try:
+            task = tasks.create_task(self.client, room, title=title, handle=self.handle, body=body)
+        except (HubError, httpx.HTTPError) as err:
+            return ev.Problem(f"Couldn't make the task: {_why(err)}")
+        return Episode(task.episode) if isinstance(task.episode, str) and task.episode else None
 
     def shown(self, room: str, key: str) -> Shown | ev.Problem:
         """The page at ``key`` as the editor opens on it, read once, so what's

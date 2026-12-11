@@ -14,12 +14,23 @@ from textual.message import Message
 
 from mycelium.tui.state.links import Reference, WebLink
 from mycelium.tui.state.model import Episode, Handle, MemoryKey, MessageId
+from mycelium.tui.state.timeline import MessageRow
 
 
 class OpenThread(Message):
     def __init__(self, episode: Episode) -> None:
         super().__init__()
         self.episode = episode
+
+
+class OpenMessageMenu(Message):
+    """Enter on a message: what it points at, and what can be done with it."""
+
+    def __init__(self, row: MessageRow, *, folded: bool | None) -> None:
+        super().__init__()
+        self.row = row
+        #: Whether it's folded now; None for one too short to fold.
+        self.folded = folded
 
 
 class ShowMessage(Message):

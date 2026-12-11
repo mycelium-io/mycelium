@@ -132,6 +132,22 @@ SearchScreen > Vertical, FindScreen > Vertical { width: 90; }
 SearchScreen #scope, FindScreen #scope { margin-bottom: 1; }
 SearchScreen #said, FindScreen #said { margin-top: 1; }
 
+/* Enter on a message: a short menu at the foot of the chat, the message
+   still in view above it. */
+MessageScreen { align: left bottom; background: $background 0%; }
+MessageScreen > Vertical {
+    width: 64;
+    max-width: 100%;
+    height: auto;
+    max-height: 60%;
+    margin: 0 2 4 2;
+    background: $panel;
+    border: round $rule;
+    padding: 0 1;
+}
+MessageScreen #about { height: 1; text-wrap: nowrap; text-overflow: ellipsis; }
+MessageScreen OptionList { border: none; background: $panel; height: auto; max-height: 20; }
+
 /* The question before an act that can't be taken back. */
 ConfirmScreen { align: center top; background: $background 60%; }
 ConfirmScreen > Vertical {

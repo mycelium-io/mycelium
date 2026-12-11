@@ -21,6 +21,7 @@ from textual.widgets import Static
 
 from mycelium.tui import keymap
 from mycelium.tui.render import rows
+from mycelium.tui.render.pieces import height
 from mycelium.tui.state.timeline import DayRow, MessageRow, PingRow, Row
 from mycelium.tui.ui import intents
 
@@ -38,12 +39,30 @@ class RowView(Static):
     def __init__(self, row: Row, look: rows.Look, *, open_: bool, above: Row | None) -> None:
         super().__init__(rows.row(row, look, open_=open_), classes=_classes(row, above))
         self.row, self.look, self.open = row, look, open_
+        #: Words lit in the message while its menu has them chosen.
+        self.lit: str | None = None
 
     def redraw(self, row: Row, look: rows.Look, *, open_: bool) -> None:
         if (row, look, open_) == (self.row, self.look, self.open):
             return
         self.row, self.look, self.open = row, look, open_
-        self.update(rows.row(row, look, open_=open_))
+        self.update(rows.row(row, look, open_=open_, lit=self.lit))
+
+    def folds(self) -> bool:
+        """Whether the message is long enough to fold: open, it takes more
+        lines than closed."""
+        width = self.content_size.width or self.size.width
+        console = self.app.console
+
+        def lines(open_: bool) -> int:
+            return height(rows.row(self.row, self.look, open_=open_), console, width)
+
+        return lines(open_=True) != lines(open_=False)
+
+    def light(self, lit: str | None) -> None:
+        if lit != self.lit:
+            self.lit = lit
+            self.update(rows.row(self.row, self.look, open_=self.open, lit=lit))
 
 
 class Timeline(VerticalScroll, can_focus=True):
@@ -150,12 +169,28 @@ class Timeline(VerticalScroll, can_focus=True):
         row = view.row
         if isinstance(row, PingRow):
             self.post_message(intents.OpenThread(row.episode))
-        elif isinstance(row, MessageRow) and row.thread is not None and view.open:
-            self.post_message(intents.OpenThread(row.thread.episode))
         elif isinstance(row, MessageRow):
-            # Enter opens a folded message; on an open one with a thread, the thread.
-            self.opened.symmetric_difference_update({row.id})
-            view.redraw(row, view.look, open_=row.id in self.opened)
+            # Enter opens the message's menu: what it points at, then what
+            # can be done with it (folding among them).
+            self.post_message(
+                intents.OpenMessageMenu(row, folded=(not view.open) if view.folds() else None)
+            )
+
+    def fold(self, message: MessageId, *, open_: bool) -> None:
+        """Open a folded message, or fold an open one."""
+        if open_:
+            self.opened.add(message)
+        else:
+            self.opened.discard(message)
+        for view in self.views:
+            if isinstance(view.row, MessageRow) and view.row.id == message:
+                view.redraw(view.row, view.look, open_=open_)
+
+    def light(self, message: MessageId, lit: str | None) -> None:
+        """Light ``lit`` in ``message`` (None for nothing), and nothing elsewhere."""
+        for view in self.views:
+            mine = isinstance(view.row, MessageRow) and view.row.id == message
+            view.light(lit if mine else None)
 
     def action_to_draft(self) -> None:
         if self.landed:
