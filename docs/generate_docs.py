@@ -90,6 +90,7 @@ SECTION_CONFIG: list[tuple[str | None, str, str, str, str]] = [
     ("guides/server.md",              "on-a-server",        "guides",      "Setup",        "Run It on a Server"),
     ("guides/desktop.md",             "desktop",            "guides",      "Setup",        "The Desktop App"),
     ("guides/hub-and-spoke.md",       "hub-and-spoke",      "guides",      "Setup",        "Hub & Spoke"),
+    ("guides/tailscale.md",           "tailscale",          "guides",      "Setup",        "Over Tailscale"),
     ("guides/models.md",              "models",             "guides",      "Setup",        "Models"),
     ("guides/machines.md",            "machines",           "guides",      "Agents",       "Start Agents From the App"),
     ("guides/agents-on-a-machine.md", "agents-on-a-machine", "guides",     "Agents",       "Your Agents on a Machine"),
