@@ -37,7 +37,7 @@ def roster(members: RoomMembers, presence: RoomPresenceRead) -> Roster:
         who = _handle(sub.handle)
         subscriptions[who] = (*subscriptions.get(who, ()), sub.describe)
     return Roster(
-        people=tuple(Person(_handle(p.handle), p.via.value) for p in members.people),
+        people=tuple(Person(_handle(p.handle), str(p.via)) for p in members.people),
         agents=(
             *(_agent(a, engine=False) for a in members.agents),
             *(_agent(a, engine=True) for a in members.engines),

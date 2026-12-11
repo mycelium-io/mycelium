@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING
 
 import typer
 
+from mycelium import terminal
 from mycelium.cli_options import acts_as, in_room
 from mycelium.doc_ref import doc_ref
 
@@ -44,7 +45,7 @@ def tui(
     in an agent's pane, a bare `mycelium` prints this help instead.
     """
     if not in_a_terminal():
-        typer.echo(
+        terminal.echo(
             "The TUI needs a terminal. To follow a room in a pipe, use: mycelium room watch",
             err=True,
         )
@@ -95,7 +96,7 @@ def _open(room: str | None, handle: str | None, *, light: bool) -> None:
     config = MyceliumConfig.load()
     said = ready.check(config, room)
     if isinstance(said, ready.NotReady):
-        typer.echo(said.said, err=True)
+        terminal.echo(said.said, err=True)
         raise typer.Exit(1)
     # Who writes: the person running it, by the one rule (``caller.handle``).
     # With nobody to write as, the chat is read-only and says so.
@@ -128,9 +129,9 @@ def _first_room(session: Session, *, light: bool) -> RoomName | None:
 
     listed = session.rooms()
     if isinstance(listed, ev.Problem):
-        typer.echo(f"{listed.reason}\n{ready.PICK_A_ROOM}", err=True)
+        terminal.echo(f"{listed.reason}\n{ready.PICK_A_ROOM}", err=True)
         raise typer.Exit(1)
     if not listed:
-        typer.echo(ready.PICK_A_ROOM, err=True)
+        terminal.echo(ready.PICK_A_ROOM, err=True)
         raise typer.Exit(1)
     return FirstRoom(listed, dark=not light).run()
