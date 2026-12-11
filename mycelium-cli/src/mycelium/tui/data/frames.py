@@ -63,7 +63,7 @@ def frame(raw: dict[str, Any], room: str, now: datetime) -> Framed | None:
     doesn't draw (a keepalive, a tick, presence)."""
     mtype = raw.get("message_type") or raw.get("type")
     if mtype == ACTIVITY_TYPE:
-        return _activity(raw, now)
+        return _activity(raw, room, now)
     if mtype == MEMORY_CHANGED_TYPE:
         key = raw.get("key")
         return ev.MemoryChanged(MemoryKey(key) if isinstance(key, str) and key else None)
@@ -248,7 +248,7 @@ def _agreed(data: dict[str, Any]) -> str:
     return f"Agreed: {terms}" if terms else "Agreed"
 
 
-def _activity(raw: dict[str, Any], now: datetime) -> ev.Working | ev.Done | None:
+def _activity(raw: dict[str, Any], room: str, now: datetime) -> ev.Working | ev.Done | None:
     handle = raw.get("handle")
     if not isinstance(handle, str) or raw.get("state") not in {"responding", "done"}:
         return None
@@ -257,8 +257,8 @@ def _activity(raw: dict[str, Any], now: datetime) -> ev.Working | ev.Done | None
         return ev.Done(who)
     ttl = raw.get("ttl_s")
     span = timedelta(seconds=ttl) if isinstance(ttl, int | float) and ttl > 0 else ACTIVITY_TTL
-    episode = raw.get("episode")
-    return ev.Working(Activity(who, Episode(episode) if episode else None, now, now + span))
+    # The room's own episode is the chat, None, as a message's is.
+    return ev.Working(Activity(who, episode_in(room, raw.get("episode")), now, now + span))
 
 
 def _episode(room: str, raw: dict[str, Any], content: dict[str, Any]) -> Episode | None:

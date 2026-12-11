@@ -18,8 +18,6 @@ class Here:
     room: RoomName
     #: The open thread's title, or "a thread" when it has none; None in the room.
     thread: str | None
-    #: Who is working right now.
-    working: tuple[Handle, ...] = ()
     #: How many things wait on the person, when the hub says.
     waiting: int | None = None
     #: False while the live stream is dialing again.
@@ -35,9 +33,6 @@ def line(here: Here, p: Palette) -> Text:
     if here.thread is not None:
         out.append("  ›  ", style=p.faint)
         out.append(here.thread, style=f"bold {p.fg}")
-    if here.working:
-        out.append("   ● ", style=p.green)
-        out.append(f"{', '.join(f'@{h}' for h in here.working)} working", style=p.dim)
     if here.waiting:
         out.append(f"   {here.waiting} waiting on you", style=p.yellow)
     if not here.live:
