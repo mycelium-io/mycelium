@@ -25,6 +25,14 @@ class Listing:
 
 
 @dataclass(frozen=True)
+class Skill:
+    """One of the room's skills, as ``/`` completion lists it."""
+
+    name: str
+    description: str = ""
+
+
+@dataclass(frozen=True)
 class Link:
     """One link of a page: where it goes (or, linked from, where it comes from)."""
 

@@ -23,6 +23,7 @@ import httpx
 
 from mycelium import agents, chat, files, memory, message_search, rooms, runners, search
 from mycelium import schedules as schedule_reads
+from mycelium import skills as skill_reads
 from mycelium.board import tasks
 from mycelium.exceptions import HubError
 from mycelium.tui.data import clean, found, frames, lists, machines, pages, reads, roster
@@ -30,10 +31,10 @@ from mycelium.tui.state import events as ev
 from mycelium.tui.state import find
 from mycelium.tui.state.agents import Machine
 from mycelium.tui.state.board import Waiting
+from mycelium.tui.state.completion.mentions import Reach
 from mycelium.tui.state.controls import Act
 from mycelium.tui.state.find import Matches
-from mycelium.tui.state.memory import Listing, Upload
-from mycelium.tui.state.mentioning import Reach
+from mycelium.tui.state.memory import Listing, Skill, Upload
 from mycelium.tui.state.model import (
     Entry,
     Episode,
@@ -260,6 +261,18 @@ class Session:
             return ev.Problem(f"Couldn't count who @here and @all reach: {_reason(err)}")
         return Reach(read.here.count, read.all_.count, in_task=episode is not None)
 
+    def skills(self, room: RoomName) -> list[Skill] | ev.Problem:
+        """The room's skills, for ``/`` completion, the one updated last first,
+        each with the first line of what it's for."""
+        try:
+            listed = skill_reads.list_skills(self.client, room).skills
+        except (HubError, httpx.HTTPError) as err:
+            return ev.Problem(f"Couldn't list the room's skills: {_reason(err)}")
+        return [
+            Skill(s.name, _first_line(s.description if isinstance(s.description, str) else ""))
+            for s in listed
+        ]
+
     def memories(self, room: RoomName) -> list[Listing] | ev.Problem:
         """The room's memories, for the picker, the one written last first."""
         try:
@@ -332,3 +345,7 @@ def _reason(err: Exception) -> str:
     if isinstance(err, HubError):
         return f"the hub answered {err.status_code}"
     return "the hub isn't answering"
+
+
+def _first_line(text: str) -> str:
+    return next((line.strip() for line in text.splitlines() if line.strip()), "")

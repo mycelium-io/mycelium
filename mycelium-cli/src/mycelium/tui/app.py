@@ -136,6 +136,7 @@ class MyceliumApp(Lists):
         )
         route = self.trail.here
         self.window.composer.know(
+            self.state.room,
             self.state.members,
             self.session.handle,
             route.episode if isinstance(route, ThreadRoute) else None,
@@ -271,6 +272,23 @@ class MyceliumApp(Lists):
         # line over a label.
         if not isinstance(read, ev.Problem):
             self.call_from_thread(self.window.composer.reached, episode, read)
+
+    @on(intents.ListMemories)
+    @work(thread=True, exclusive=True, group="complete-memories")
+    def list_memories(self) -> None:
+        room = self.state.room
+        read = self.session.memories(room)
+        # Unread, the list just offers nothing yet: no problem line for it.
+        if not isinstance(read, ev.Problem):
+            self.call_from_thread(self.window.composer.listed_memories, room, read)
+
+    @on(intents.ListSkills)
+    @work(thread=True, exclusive=True, group="complete-skills")
+    def list_skills(self) -> None:
+        room = self.state.room
+        read = self.session.skills(room)
+        if not isinstance(read, ev.Problem):
+            self.call_from_thread(self.window.composer.listed_skills, room, read)
 
     @on(intents.Say)
     def say(self, intent: intents.Say) -> None:

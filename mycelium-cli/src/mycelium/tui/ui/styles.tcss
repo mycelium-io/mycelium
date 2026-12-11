@@ -63,7 +63,7 @@ Composer {
 }
 Composer:focus-within { border-top: solid $rule; border-bottom: solid $rule; }
 Composer Horizontal { height: auto; }
-Composer #mentions {
+Composer #completions {
     height: auto;
     max-height: 10;
     width: auto;

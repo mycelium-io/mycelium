@@ -96,6 +96,10 @@ class Searching:
     def waiting(self, room: Any) -> None:  # noqa: ANN401
         return None
 
+    def skills(self, room: Any) -> list[Any]:  # noqa: ANN401
+        # A `/` in the draft lists the room's skills: this room has none.
+        return []
+
     def search(self, query: str) -> Found:
         self.asked.append(query)
         hits = tuple(h for h in HITS if query.lower() in h.title.lower())
