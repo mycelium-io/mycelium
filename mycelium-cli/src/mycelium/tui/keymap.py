@@ -51,10 +51,10 @@ KEYS: tuple[Key, ...] = (
     Key("ctrl+j,shift+enter", "ctrl+j", "newline", "new line (or shift+enter)", Where.DRAFT),
     Key("ctrl+e", "ctrl+e", "edit", "write the draft in $EDITOR", Where.DRAFT),
     Key("tab", "tab", "complete", "pick from the @, [[ or / list (enter too)", Where.DRAFT),
-    Key("up", "↑ ↓", "offer(-1)", "move in the list", Where.DRAFT),
+    Key("up", "↑ ↓", "offer(-1)", "move in the list, or ↑ into the chat", Where.DRAFT),
     Key("down", "", "offer(1)", "", Where.DRAFT),
     Key("escape", "esc", "dismiss", "close the list", Where.DRAFT),
-    Key("alt+up", "alt+↑", "to_timeline", "move through the chat", Where.DRAFT),
+    Key("alt+up", "alt+↑", "to_timeline", "into the chat from any line", Where.DRAFT),
     Key("up", "↑ ↓", "move(-1)", "move between messages", Where.TIMELINE),
     Key("down", "", "move(1)", "", Where.TIMELINE),
     Key("enter", "enter", "activate", "open a message or its thread", Where.TIMELINE),
@@ -105,7 +105,7 @@ HEADINGS: dict[Where, str] = {
     Where.LEADER: "After ctrl+x",
     Where.PEEK: "In a peek",
     Where.DRAFT: "Writing",
-    Where.TIMELINE: "In the chat  (alt+↑)",
+    Where.TIMELINE: "In the chat  (↑)",
 }
 
 

@@ -186,10 +186,13 @@ async def test_the_chats_cursor_steps_over_day_lines() -> None:
         chat.show(drawn, Look(DARK, now=at(2)))
         await pilot.pause()
         landed = []
-        for step in (-1, -1, -1, 1, 1):  # past the top, and back past the end
+        for step in (-1, -1, -1, 1):  # past the top, and back to the end
             chat.action_move(step)
             landed.append(chat.views[chat.cursor].row.id)  # ty: ignore[invalid-argument-type]
-        assert landed == ["b", "a", "a", "b", "b"]
+        assert landed == ["b", "a", "a", "b"]
+        # Past the end is back to writing: the chat lets go of its cursor.
+        chat.action_move(1)
+        assert chat.cursor is None
 
 
 async def test_the_chat_keeps_to_its_end_when_it_narrows_until_moved_up() -> None:
