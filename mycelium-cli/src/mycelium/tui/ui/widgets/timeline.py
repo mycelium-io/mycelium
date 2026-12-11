@@ -124,16 +124,23 @@ class Timeline(VerticalScroll, can_focus=True):
         return False
 
     def action_move(self, step: int) -> None:
-        """The cursor ``step`` rows on, over any day line: a day is read, not stood on."""
+        """The cursor ``step`` rows on, over any day line: a day is read, not
+        stood on. Down past the last message is back to writing."""
         self.landed = False
         stops = [i for i, v in enumerate(self.views) if not isinstance(v.row, DayRow)]
         if not stops:
+            if step > 0:
+                self.post_message(intents.FocusDraft())
             return
         if self.cursor is None:
             self.cursor = stops[-1]
             return
         here = next((n for n, i in enumerate(stops) if i >= self.cursor), len(stops) - 1)
-        self.cursor = stops[max(0, min(len(stops) - 1, here + step))]
+        if here + step > len(stops) - 1:
+            self.cursor = None
+            self.post_message(intents.FocusDraft())
+            return
+        self.cursor = stops[max(0, here + step)]
 
     def action_activate(self) -> None:
         views = self.views

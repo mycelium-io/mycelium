@@ -102,9 +102,13 @@ class Draft(TextArea):
 
     def action_offer(self, step: int) -> None:
         """Move through the list, open; closed, the arrows move the cursor,
-        as the text area's own keys (which these take the place of) do."""
+        as the text area's own keys (which these take the place of) do, and
+        up from the draft's top line goes up into the chat, as a shell's up
+        goes back through what came before."""
         if self.completions.open:
             self.completions.move(step)
+        elif step < 0 and self.navigator.is_first_wrapped_line(self.cursor_location):
+            self.action_to_timeline()
         elif step < 0:
             self.action_cursor_up()
         else:
