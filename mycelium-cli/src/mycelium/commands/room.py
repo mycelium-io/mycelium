@@ -27,7 +27,7 @@ from typing import TYPE_CHECKING
 import typer
 from rich.markup import escape
 
-from mycelium import chat, rooms
+from mycelium import chat, rooms, terminal
 from mycelium import memory as room_memory
 from mycelium.cli_options import acts_as, confirms, emits_json, in_room, paged
 from mycelium.client import hub_client, hub_error_detail
@@ -67,26 +67,26 @@ def room_main(ctx: typer.Context) -> None:
 
         if not active_room:
             if json_output:
-                typer.echo(json_module.dumps({"active_room": None}))
+                terminal.echo(json_module.dumps({"active_room": None}))
             else:
-                typer.secho("No active room set.", fg=typer.colors.YELLOW)
-                typer.echo("Set a room with: mycelium room use <name>")
+                terminal.secho("No active room set.", fg=typer.colors.YELLOW)
+                terminal.echo("Set a room with: mycelium room use <name>")
             raise typer.Exit(1)
 
         with _typed_client(config) as client:
             found = rooms.list_rooms(client, name=active_room, limit=1, viewer=_viewer(config))
 
         if not found:
-            typer.secho(f"Active room '{active_room}' not found on server.", fg=typer.colors.RED)
+            terminal.secho(f"Active room '{active_room}' not found on server.", fg=typer.colors.RED)
             raise typer.Exit(1)
 
         room = found[0]
         if json_output:
-            typer.echo(json_module.dumps(room.to_dict(), indent=2, default=str))
+            terminal.echo(json_module.dumps(room.to_dict(), indent=2, default=str))
         else:
-            typer.secho(f"Current Room: {room.name}", fg=typer.colors.GREEN, bold=True)
-            typer.echo(f"  ID:      {room.id}")
-            typer.echo(f"  Created: {room.created_at.isoformat()[:10]}")
+            terminal.secho(f"Current Room: {room.name}", fg=typer.colors.GREEN, bold=True)
+            terminal.echo(f"  ID:      {room.id}")
+            terminal.echo(f"  Created: {room.created_at.isoformat()[:10]}")
 
     except Exception as e:
         verbose = ctx.obj.get("verbose", False) if ctx.obj else False
@@ -122,29 +122,29 @@ def list_rooms(
             found = rooms.list_rooms(client, name=name, limit=limit, viewer=_viewer(config))
 
         if json_output:
-            typer.echo(json_module.dumps([r.to_dict() for r in found], indent=2, default=str))
+            terminal.echo(json_module.dumps([r.to_dict() for r in found], indent=2, default=str))
         else:
             if not found:
-                typer.echo("No rooms found.")
-                typer.echo("Create a room with: mycelium room create <name>")
+                terminal.echo("No rooms found.")
+                terminal.echo("Create a room with: mycelium room create <name>")
                 return
 
             active_room = config.get_active_room()
-            typer.secho(f"Rooms ({len(found)})", bold=True)
-            typer.echo("")
+            terminal.secho(f"Rooms ({len(found)})", bold=True)
+            terminal.echo("")
 
             for room in found:
                 is_active = room.name == active_room
                 created_at = room.created_at.isoformat()[:10]
                 private = ", private" if room.is_public is False else ""
                 if is_active:
-                    typer.secho(f"  * {room.name}", fg=typer.colors.GREEN, bold=True, nl=False)
-                    typer.echo(f"  (created {created_at}{private})")
+                    terminal.secho(f"  * {room.name}", fg=typer.colors.GREEN, bold=True, nl=False)
+                    terminal.echo(f"  (created {created_at}{private})")
                 else:
-                    typer.echo(f"    {room.name}  (created {created_at}{private})")
+                    terminal.echo(f"    {room.name}  (created {created_at}{private})")
 
-            typer.echo("")
-            typer.echo("Use 'mycelium room use <name>' to set the active room")
+            terminal.echo("")
+            terminal.echo("Use 'mycelium room use <name>' to set the active room")
 
     except Exception as e:
         verbose = ctx.obj.get("verbose", False) if ctx.obj else False
@@ -191,16 +191,16 @@ def create(
         # local dir an agent needs (e.g. agents/ for a manifest) is created
         # lazily on write, so nothing to pre-create here.
         if json_output:
-            typer.echo(json_module.dumps(created.to_dict(), indent=2, default=str))
+            terminal.echo(json_module.dumps(created.to_dict(), indent=2, default=str))
         else:
-            typer.secho(
+            terminal.secho(
                 f"Created room: {created.name}",
                 fg=typer.colors.GREEN,
             )
-            typer.echo(f"  ID:      {created.id}")
-            typer.echo(f"  Created: {created.created_at.isoformat()[:10]}")
-            typer.echo("")
-            typer.echo(f"  Run 'mycelium room use {name}' to make it your active room")
+            terminal.echo(f"  ID:      {created.id}")
+            terminal.echo(f"  Created: {created.created_at.isoformat()[:10]}")
+            terminal.echo("")
+            terminal.echo(f"  Run 'mycelium room use {name}' to make it your active room")
 
     except Exception as e:
         verbose = ctx.obj.get("verbose", False) if ctx.obj else False
@@ -236,10 +236,10 @@ def use(
         config.save()
 
         if json_output:
-            typer.echo(json_module.dumps({"room": room_name}))
+            terminal.echo(json_module.dumps({"room": room_name}))
         else:
-            typer.secho(f"Room set: {room_name}", fg=typer.colors.GREEN)
-            typer.echo(
+            terminal.secho(f"Room set: {room_name}", fg=typer.colors.GREEN)
+            terminal.echo(
                 "Next: see what needs doing with 'mycelium board', "
                 "and take a task with 'mycelium board claim <id>'"
             )
@@ -273,14 +273,14 @@ def delete(
                 names_list = ", ".join(f"'{n}'" for n in room_names)
                 prompt = f"Delete {len(room_names)} rooms ({names_list})? This cannot be undone."
             if not typer.confirm(prompt):
-                typer.echo("Canceled.")
+                terminal.echo("Canceled.")
                 raise typer.Exit(0)
 
         for room_name in room_names:
             with _typed_client(config) as client:
                 rooms.delete_room(client, room_name)
 
-            typer.secho(f"Room '{room_name}' deleted.", fg=typer.colors.GREEN)
+            terminal.secho(f"Room '{room_name}' deleted.", fg=typer.colors.GREEN)
 
     except Exception as e:
         verbose = ctx.obj.get("verbose", False) if ctx.obj else False
@@ -324,10 +324,10 @@ def clone_room(
         target = rooms_dir / room_name
 
         if target.exists():
-            typer.secho(f"Room directory already exists: {target}", fg=typer.colors.RED)
+            terminal.secho(f"Room directory already exists: {target}", fg=typer.colors.RED)
             raise typer.Exit(1)
 
-        typer.echo(f"Cloning {room_name} from {api_url}...")
+        terminal.echo(f"Cloning {room_name} from {api_url}...")
 
         try:
             with _typed_client(config, base_url=api_url, timeout=60) as client:
@@ -341,28 +341,28 @@ def clone_room(
 
         written, skipped = write_hub_memories(target, memories)
         for why in skipped:
-            typer.echo(f"Skipped: {why}", err=True)
+            terminal.echo(f"Skipped: {why}", err=True)
 
-        typer.secho(f"Cloned room: {room_name} ({written} memories)", fg=typer.colors.GREEN)
+        terminal.secho(f"Cloned room: {room_name} ({written} memories)", fg=typer.colors.GREEN)
 
         config.rooms.active = room_name
         config.save()
 
         # Reindex local copy against the configured backend
-        typer.echo("Re-indexing...")
+        terminal.echo("Re-indexing...")
         try:
             with _typed_client(config, timeout=120) as client:
                 stats = rooms.reindex(client, room_name)
             if stats is None:
                 msg = "reindex refused"
                 raise MyceliumError(msg)  # noqa: TRY301
-            typer.echo(f"  Indexed {stats.indexed} memories")
+            terminal.echo(f"  Indexed {stats.indexed} memories")
         except Exception:
-            typer.echo(
+            terminal.echo(
                 "[dim]  Reindex skipped. Run 'mycelium memory reindex' when backend is available[/dim]"
             )
 
-        typer.echo(f"\nRoom '{room_name}' is now active.")
+        terminal.echo(f"\nRoom '{room_name}' is now active.")
 
     except Exception as e:
         verbose = ctx.obj.get("verbose", False) if ctx.obj else False
@@ -597,12 +597,12 @@ def _watch_room(
     ``agent_activity`` frames, which the view otherwise leaves out."""
     import time
 
-    from rich.console import Console
     from rich.panel import Panel
     from rich.table import Table
     from rich.text import Text
 
     from mycelium.message_format import payload_type_of
+    from mycelium.terminal import Console
 
     console = Console()
     owners = _agent_owner_map(room_name)
@@ -770,14 +770,14 @@ def _watch_room(
                     continue
                 task = tasks.of(msg.get("episode"))
                 if as_json:
-                    typer.echo(json_module.dumps({**msg, "task": task}, default=str))
+                    terminal.echo(json_module.dumps({**msg, "task": task}, default=str))
                 elif line := _activity_line(msg, task, ts()):
                     console.print(line, highlight=False)
                 continue
             rendered = render(msg)
             if rendered:
                 if as_json:
-                    typer.echo(json_module.dumps(msg, default=str))
+                    terminal.echo(json_module.dumps(msg, default=str))
                 else:
                     console.print(rendered, highlight=False)
 
@@ -855,7 +855,7 @@ def watch(
             config, name, timeout, everything=everything, as_json=as_json, activity=activity
         )
     except KeyboardInterrupt:
-        typer.echo("\n  [Stopped]")
+        terminal.echo("\n  [Stopped]")
     except Exception as e:
         verbose = ctx.obj.get("verbose", False) if ctx.obj else False
         print_error(e, verbose=verbose)
@@ -971,7 +971,7 @@ def amend(
             result = chat.amend(client, room_name, message_id, content, sender_handle)
 
         if result is None:
-            typer.secho(
+            terminal.secho(
                 f"  Could not amend {message_id} in {room_name} "
                 "(no such message, or it isn't yours).",
                 fg=typer.colors.RED,
@@ -979,16 +979,18 @@ def amend(
             raise typer.Exit(1)
 
         if json_output:
-            typer.echo(json_module.dumps(result.to_dict(), indent=2, default=str))
+            terminal.echo(json_module.dumps(result.to_dict(), indent=2, default=str))
             return
 
         where = f"the thread of “{result.task}”" if isinstance(result.task, str) else room_name
         # Not `%-d`: Windows' strftime refuses it.
         at = result.created_at.astimezone()
         posted = f"{at:%b} {at.day}, {at:%H:%M}"
-        typer.echo(f"  ✎  {sender_handle} edited {message_id} in {where} (first posted {posted})")
+        terminal.echo(
+            f"  ✎  {sender_handle} edited {message_id} in {where} (first posted {posted})"
+        )
         for line in amend_report(result.replaced, content):
-            typer.secho(line.text, fg=typer.colors.YELLOW if line.warn else None)
+            terminal.secho(line.text, fg=typer.colors.YELLOW if line.warn else None)
 
     except (typer.Exit, typer.Abort):
         raise
@@ -1043,14 +1045,16 @@ def interrupt(
             if e.status_code not in (403, 404, 409, 422):
                 raise
             # Why it can't be done is the hub's to say, in its own words.
-            typer.secho(_refusal(e.content, "Couldn't interrupt with it."), fg=typer.colors.RED)
+            terminal.secho(_refusal(e.content, "Couldn't interrupt with it."), fg=typer.colors.RED)
             raise typer.Exit(1) from None
 
         if json_output:
-            typer.echo(json_module.dumps(result.to_dict(), indent=2, default=str))
+            terminal.echo(json_module.dumps(result.to_dict(), indent=2, default=str))
             return
-        typer.secho(f"  ⚡  @{by} interrupted @{who} with {message_id}", fg=typer.colors.GREEN)
-        typer.echo("     It stops, reads it, then carries on. The message shows a ⚡ in the room.")
+        terminal.secho(f"  ⚡  @{by} interrupted @{who} with {message_id}", fg=typer.colors.GREEN)
+        terminal.echo(
+            "     It stops, reads it, then carries on. The message shows a ⚡ in the room."
+        )
     except (typer.Exit, typer.Abort):
         raise
     except Exception as e:
@@ -1275,9 +1279,9 @@ def wakes(
                 hub_error_detail(e.content) or f"the hub answered {e.status_code}"
             ) from None
         if json_output:
-            typer.echo(json_module.dumps([r.to_dict() for r in records], indent=2))
+            terminal.echo(json_module.dumps([r.to_dict() for r in records], indent=2))
             return
-        from rich.console import Console
+        from mycelium.terminal import Console
 
         console = Console()
         if not records:
@@ -1382,10 +1386,11 @@ def members(
             live = rooms.presence(client, room_name)
         rows = member_rows(known, live)
         if json_output:
-            typer.echo(json_module.dumps(rows, indent=2, default=str))
+            terminal.echo(json_module.dumps(rows, indent=2, default=str))
             return
-        from rich.console import Console
         from rich.table import Table
+
+        from mycelium.terminal import Console
 
         console = Console()
         if not rows:
@@ -1479,7 +1484,7 @@ def export(
         room_name = _resolve_room(config, _one_room(room, room_opt))
         target = Path(out).expanduser() if out else room_export.default_out(room_name)
         if room_export.in_git_work_tree(target):
-            typer.secho(
+            terminal.secho(
                 f"Warning: {target} is inside a git checkout. Keep it out of commits, "
                 "or pick another --out.",
                 fg=typer.colors.YELLOW,
@@ -1494,15 +1499,15 @@ def export(
                 redacted=redact,
             )
         if json_output:
-            typer.echo(json_module.dumps(result.as_dict(), indent=2))
+            terminal.echo(json_module.dumps(result.as_dict(), indent=2))
             return
         verb = "Exported" if result.from_start else "Added"
-        typer.echo(
+        terminal.echo(
             f"{verb} {result.new} message{'' if result.new == 1 else 's'} from {room_name} "
             f"({result.total} in the export) and {result.board_rows} board rows to {target}"
         )
     except room_export.ExportError as e:
-        typer.secho(str(e), fg=typer.colors.RED, err=True)
+        terminal.secho(str(e), fg=typer.colors.RED, err=True)
         raise typer.Exit(1) from e
     except (typer.Exit, typer.Abort):
         raise
@@ -1675,10 +1680,10 @@ def delegate(
             result = chat.send(client, session_id, sender, task, kind="delegate", to=to)
 
         if json_output:
-            typer.echo(json_module.dumps(result.to_dict(), indent=2, default=str))
+            terminal.echo(json_module.dumps(result.to_dict(), indent=2, default=str))
         else:
-            typer.secho("Task delegated", fg=typer.colors.GREEN)
-            typer.echo(f"  {sender} -> {to}: {task[:80]}")
+            terminal.secho("Task delegated", fg=typer.colors.GREEN)
+            terminal.echo(f"  {sender} -> {to}: {task[:80]}")
 
     except Exception as e:
         verbose = ctx.obj.get("verbose", False) if ctx.obj else False

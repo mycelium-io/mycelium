@@ -23,6 +23,7 @@ from typing import TYPE_CHECKING, Any
 
 import typer
 
+from mycelium import terminal
 from mycelium.client import answered
 from mycelium.client import typed_client as _typed_client
 from mycelium.message_format import envelope_of, frame_kind
@@ -81,11 +82,11 @@ def post(
         )
 
     if json_output:
-        typer.echo(json_module.dumps(result.to_dict(), indent=2, default=str))
+        terminal.echo(json_module.dumps(result.to_dict(), indent=2, default=str))
         return
 
     preview = content[:80] + ("…" if len(content) > 80 else "")
-    typer.echo(f"  ↑  {sender_handle} → {destination or room_name}: {preview}")
+    terminal.echo(f"  ↑  {sender_handle} → {destination or room_name}: {preview}")
 
 
 def reply(
@@ -442,9 +443,9 @@ def thread_tasks(config: MyceliumConfig, room_name: str) -> dict[str, tuple[str,
 SAID_TYPES = frozenset({"broadcast", "direct", "announce", "delegate"})
 
 
-#: Control characters, C0 and C1, except the tab: an escape in a message
-#: would move the cursor back over the gutter in a terminal.
-_CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f]")
+#: Control characters, C0 and C1, except the tab and newline: an escape in a
+#: message would move the cursor back over the gutter in a terminal.
+_CONTROL = terminal.CONTROL
 
 
 def plain(text: str) -> str:
@@ -548,12 +549,12 @@ def read(
     if json_output:
         payload: dict[str, Any] = listed.to_dict()
         payload["older_before"] = older_before
-        typer.echo(json_module.dumps(payload, indent=2, default=str))
+        terminal.echo(json_module.dumps(payload, indent=2, default=str))
         return
 
     where = label or room_name
     if not msgs:
-        typer.echo(f"  {where}: {empty_note or 'no messages'}")
+        terminal.echo(f"  {where}: {empty_note or 'no messages'}")
         return
 
     plural = "message" if len(msgs) == 1 else "messages"
@@ -567,8 +568,8 @@ def read(
     )
     tasks = thread_tasks(config, room_name) if threaded else {}
     checks = _checks(config, room_name, since=msgs[-1].created_at)
-    typer.secho(f"\n  {where}  ", fg=typer.colors.CYAN, bold=True, nl=False)
-    typer.secho(f"({len(msgs)} {plural}, newest first)\n", fg=typer.colors.BRIGHT_BLACK)
+    terminal.secho(f"\n  {where}  ", fg=typer.colors.CYAN, bold=True, nl=False)
+    terminal.secho(f"({len(msgs)} {plural}, newest first)\n", fg=typer.colors.BRIGHT_BLACK)
     for m in msgs:
         stamp = m.created_at.strftime("%H:%M")
         rid = str(m.id)[:8]
@@ -579,7 +580,7 @@ def read(
             # A memory saved, a negotiation ended: one quiet line, never a box,
             # so it can't be taken for something somebody said.
             first = next((ln for ln in text.splitlines() if ln.strip()), "")
-            typer.secho(f"  · {stamp}  {first}  {rid}\n", fg=typer.colors.BRIGHT_BLACK)
+            terminal.secho(f"  · {stamp}  {first}  {rid}\n", fg=typer.colors.BRIGHT_BLACK)
             continue
         owner = owners.get(m.sender_handle)
         name = who(m.sender_handle)
@@ -602,17 +603,17 @@ def read(
         if getattr(m, "edited_at", None):
             header += " · edited"
         lines = box(header, text)
-        typer.echo("\n".join(f"  {line}" for line in lines))
+        terminal.echo("\n".join(f"  {line}" for line in lines))
         reacted = reactions_line(getattr(m, "reactions", None))
         if reacted:
-            typer.echo(f"    {reacted}")
+            terminal.echo(f"    {reacted}")
         for line in checks.get(str(m.id), []):
-            typer.secho(f"    ⚠ verifier: {line}", fg=typer.colors.YELLOW)
-        typer.echo()
+            terminal.secho(f"    ⚠ verifier: {line}", fg=typer.colors.YELLOW)
+        terminal.echo()
     if older_before and older_with:
         remaining = total - len(msgs)
-        typer.secho(
+        terminal.secho(
             f"\n  {remaining} older · {older_with} --before {older_before}",
             fg=typer.colors.BRIGHT_BLACK,
         )
-    typer.echo()
+    terminal.echo()

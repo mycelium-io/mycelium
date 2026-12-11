@@ -3,6 +3,7 @@
 
 """Room utilities for Mycelium CLI."""
 
+from mycelium import terminal
 from mycelium.config import MyceliumConfig
 from mycelium.exceptions import MyceliumError
 
@@ -29,12 +30,10 @@ def ensure_room_set(
         )
 
     if target_room != active_room:
-        import typer
-
         if active_room:
-            typer.secho(f"Switching room: {active_room} → {target_room}", dim=True)
+            terminal.secho(f"Switching room: {active_room} → {target_room}", dim=True)
         else:
-            typer.secho(f"Setting room: {target_room}", dim=True)
+            terminal.secho(f"Setting room: {target_room}", dim=True)
         config.init_project(room_name=target_room)
         config.save()
 

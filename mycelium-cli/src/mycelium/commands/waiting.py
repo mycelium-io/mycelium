@@ -17,7 +17,6 @@ import sys
 
 import httpx
 import typer
-from rich.console import Console
 from rich.text import Text
 
 from mycelium.board.epics import waiting_line
@@ -25,6 +24,7 @@ from mycelium.cli_options import acts_as, emits_json, in_room
 from mycelium.client import typed_client
 from mycelium.config import MyceliumConfig
 from mycelium.doc_ref import doc_ref
+from mycelium.terminal import Console
 
 console = Console()
 

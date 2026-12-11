@@ -15,11 +15,10 @@ from typing import Any
 
 import httpx
 import typer
-from rich.console import Console
 from rich.markup import escape
 from rich.table import Table
 
-from mycelium import identity, rooms
+from mycelium import identity, rooms, terminal
 from mycelium import memory as room_memory
 from mycelium.cli_options import acts_as, confirms, emits_json, in_room, paged, room_or_exit
 from mycelium.client import hub_error_detail, typed_client
@@ -30,6 +29,7 @@ from mycelium.filesystem import (
     serialize_memory,
     write_hub_memories,
 )
+from mycelium.terminal import Console
 from mycelium.text_input import takes_text
 from mycelium_backend_client.errors import UnexpectedStatus
 from mycelium_backend_client.models import (
@@ -142,7 +142,7 @@ def _get_active_room(room: str | None) -> str:
 
 def _echo_json(data: Any) -> None:
     """Print ``data`` as JSON and nothing else, for ``--json``."""
-    typer.echo(json.dumps(data, indent=2, default=str))
+    terminal.echo(json.dumps(data, indent=2, default=str))
 
 
 @doc_ref(
@@ -419,7 +419,7 @@ def memory_get(
     if body:
         # Plain stdout, not Rich: no markup, no wrapping, nothing added. A value
         # saved before `set` dropped a file's last newline still carries it.
-        typer.echo(content.rstrip("\n"))
+        terminal.echo(content.rstrip("\n"))
         return
 
     if raw:

@@ -22,13 +22,14 @@ import sys
 from pathlib import Path
 
 import typer
-from rich.console import Console
 from rich.markup import escape
 from rich.table import Table
 
+from mycelium import terminal
 from mycelium.cli_options import emits_json
 from mycelium.config import MyceliumConfig
 from mycelium.doc_ref import doc_ref
+from mycelium.terminal import Console
 
 app = typer.Typer(
     help="Let the app start agents on this machine: scan for agent CLIs, take launches.",
@@ -220,7 +221,7 @@ def _say_hub_refused(e: Exception, state: dict, local: dict | None, *, as_json: 
             said = "The hub hasn't heard from it."
         if as_json:
             state["hub_note"] = said
-            typer.echo(json.dumps(state, indent=2, default=str))
+            terminal.echo(json.dumps(state, indent=2, default=str))
             return
         console.print(f"[dim]{escape(said)}[/dim]")
         return
@@ -236,7 +237,7 @@ def _say_hub_refused(e: Exception, state: dict, local: dict | None, *, as_json: 
         )
     if as_json:
         state["hub_error"] = said
-        typer.echo(json.dumps(state, indent=2, default=str))
+        terminal.echo(json.dumps(state, indent=2, default=str))
     else:
         console.print(f"[yellow]{escape(said)}[/yellow]")
     raise typer.Exit(1)
@@ -285,7 +286,7 @@ def runner_status(
             console.print(f"  {line}")
     if local is not None and not hub:
         if as_json:
-            typer.echo(json.dumps(state, indent=2, default=str))
+            terminal.echo(json.dumps(state, indent=2, default=str))
         return
     try:
         with typed_client(
@@ -302,13 +303,13 @@ def runner_status(
         said = "the hub's answer couldn't be read" if reached else f"hub unreachable: {e}"
         if as_json:
             state["hub_error"] = said if reached else str(e)
-            typer.echo(json.dumps(state, indent=2, default=str))
+            terminal.echo(json.dumps(state, indent=2, default=str))
         else:
             console.print(f"[yellow]{escape(said)}[/yellow]")
         raise typer.Exit(1) from None
     if as_json:
         state["hub"] = seen.to_dict()
-        typer.echo(json.dumps(state, indent=2, default=str))
+        terminal.echo(json.dumps(state, indent=2, default=str))
         return
     connected = "[green]connected[/]" if seen.connected else "[yellow]not connected[/]"
     console.print(f"hub: {connected} · herdr {'yes' if seen.herdr else 'no'}")
@@ -513,7 +514,7 @@ def runner_pairings(as_json: bool = False) -> None:
     found = pairing.load()
     if as_json:
         out = [{**p.wire(), "expired": p.expired()} for p in found]
-        typer.echo(json.dumps(out, indent=2))
+        terminal.echo(json.dumps(out, indent=2))
         return
     if not found:
         console.print("[dim]No paired computers. Pair one with: mycelium runner pair[/dim]")

@@ -6,6 +6,7 @@
 import httpx
 import typer
 
+from mycelium import terminal
 from mycelium.exceptions import APIError, MyceliumError
 
 
@@ -120,6 +121,6 @@ def _format_generic_error(error: Exception, verbose: bool) -> str:
 def print_error(error: Exception | str, verbose: bool = False, exit_code: int = 1) -> None:
     """Print a formatted error message to stderr."""
     message = format_error(error, verbose) if isinstance(error, Exception) else str(error)
-    typer.secho(message, fg=typer.colors.RED, err=True)
+    terminal.secho(message, fg=typer.colors.RED, err=True)
     if exit_code > 0:
         raise typer.Exit(code=exit_code)

@@ -72,7 +72,7 @@ import type {
 } from "@/lib/api";
 import { memorySummaryOf } from "@/lib/memory-preview";
 import { kindOf } from "@/lib/memory-kinds";
-import { withReaction } from "@/lib/room-events";
+import { CHAT_TYPES, withReaction } from "@/lib/room-events";
 import type { SearchHit, SearchResultType } from "@/lib/search";
 import { mockId } from "./ids";
 
@@ -1815,6 +1815,9 @@ function mockSearch(raw: string, limit: number) {
 
     if (wants("message")) {
       for (const msg of fx.messages) {
+        // Only what was said, as on the hub: a memory write or a consensus is
+        // a record whose content is an envelope, never a message hit.
+        if (!CHAT_TYPES.has(msg.message_type)) continue;
         if (!byActor(msg.sender_handle, msg.recipient_handle)) continue;
         if (kinds.length && !kinds.includes(msg.message_type.toLowerCase())) continue;
         push({ type: "message", room, id: msg.id, title: msg.content.slice(0, 160),
