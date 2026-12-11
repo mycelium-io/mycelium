@@ -23837,7 +23837,7 @@
           "kind": {
             "type": "string",
             "title": "Kind",
-            "description": "bool, int or set"
+            "description": "bool, int, set (any of its options) or choice (exactly one)"
           },
           "value": {
             "title": "Value",
@@ -23858,7 +23858,7 @@
             },
             "type": "array",
             "title": "Options",
-            "description": "A set's choices"
+            "description": "A set's or a choice's options"
           },
           "min": {
             "anyOf": [

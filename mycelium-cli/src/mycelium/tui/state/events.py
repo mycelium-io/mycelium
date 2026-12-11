@@ -89,6 +89,14 @@ class WaitingLoaded:
 
 
 @dataclass(frozen=True)
+class SettingsLoaded:
+    """The room's settings read again, after one was written."""
+
+    room: RoomName
+    settings: RoomSettings
+
+
+@dataclass(frozen=True)
 class MemoryChanged:
     """A memory was written (the hub's ``memory_changed``): a board row among
     them, or the page open in the peek. Whatever shows it is read again."""
@@ -196,6 +204,7 @@ Event = (
     | SchedulesLoaded
     | LinksLoaded
     | WaitingLoaded
+    | SettingsLoaded
     | MemoryChanged
     | PageLoaded
     | LoadFailed

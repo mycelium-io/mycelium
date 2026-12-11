@@ -138,6 +138,8 @@ def reduce(state: RoomState, event: ev.Event) -> RoomState:  # noqa: PLR0911
             return state if event.room != state.room else replace(state, roster=event.roster)
         case ev.WaitingLoaded():
             return state if event.room != state.room else replace(state, waiting=event.waiting)
+        case ev.SettingsLoaded():
+            return state if event.room != state.room else replace(state, settings=event.settings)
         case ev.LoadFailed():
             if event.room != state.room:
                 return state

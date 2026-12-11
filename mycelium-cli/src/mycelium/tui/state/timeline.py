@@ -7,15 +7,19 @@ The room's chat follows the app's channel (`components/event-stream.tsx`), so
 a room reads the same in both:
 
 - **What people said in the room.** A thread's prose stays in its thread.
-- **Pings**, one line per run: a ping followed by another from the same
-  thread folds into the later one, which says how many it stands for and
-  quotes the newest of their messages that's loaded. A run with nothing loaded
-  to quote draws nothing. A thread started from a message draws no pings at
-  all; the line under that message says what's been said in it.
+- **Pings**, as the room's ``chat-thread-messages`` setting says
+  (``lib/chat-shows.ts``). With ``each``, the default, every message in a
+  task's thread has a line quoting its first line, and enter on it opens the
+  thread. With ``latest``, a ping followed by another from the same thread
+  folds into the later one, which says how many it stands for and quotes the
+  newest of their messages that's loaded. With ``off``, none. A ping (or run)
+  with nothing loaded to quote draws nothing. A thread started from a message
+  draws no pings at all; the line under that message says what's been said
+  in it.
 - **Board notices** the room picked in its ``chat-board-moves`` setting (by
-  default a task's arrival and its finish), and of a pull request's changes
-  only its opening, its merge and CI going red. The verifier's ``check``
-  notice is never a row.
+  default a task's arrival and its finish), and the pull request changes it
+  picked in ``chat-pr-changes`` (by default its opening, its merge and CI
+  going red). The verifier's ``check`` notice is never a row.
 - **What coordination raises** into the chat (``contracts/channel-surface.json``):
   a join and an agreement. A memory written is the room's activity, not its
   chat, and stays out.
@@ -43,11 +47,9 @@ from mycelium.tui.state.model import (
     Ping,
     Raised,
     Said,
+    ThreadMessages,
 )
 from mycelium.tui.state.room import RoomState
-
-#: The pull request changes the chat shows (`upstreamInChat` in `lib/threads.ts`).
-UPSTREAM_IN_CHAT = frozenset({"opened", "merged", "ci_failed"})
 
 
 @dataclass(frozen=True)
@@ -154,7 +156,8 @@ def _room_rows(state: RoomState) -> list[Row]:
         if isinstance(entry, Ping):
             run.append(entry)
             following = candidates[i + 1] if i + 1 < len(candidates) else None
-            if isinstance(following, Ping) and following.episode == entry.episode:
+            folds = state.settings.thread_messages is ThreadMessages.LATEST
+            if folds and isinstance(following, Ping) and following.episode == entry.episode:
                 continue
             row = _ping_row(run, state)
             run = []
@@ -188,12 +191,13 @@ def _in_chat(entry: Entry, state: RoomState) -> bool:
     if isinstance(entry, Said):
         return entry.episode is None
     if isinstance(entry, Ping):
-        return entry.episode not in state.message_threads
+        shown = state.settings.thread_messages is not ThreadMessages.OFF
+        return shown and entry.episode not in state.message_threads
     if isinstance(entry, Notice):
         if entry.subkind == "check":
             return False
         if entry.subkind == "upstream":
-            return entry.change in UPSTREAM_IN_CHAT
+            return entry.change in state.settings.pr_changes
         return entry.subkind in state.settings.board_moves
     return isinstance(entry, Raised)
 

@@ -113,7 +113,7 @@ export function restartHubMock(): void {
 
 interface Spec {
   id: string;
-  kind: "bool" | "int" | "set";
+  kind: "bool" | "int" | "set" | "choice";
   options: string[];
   hub: () => unknown;
   inherits: string | null;
@@ -127,6 +127,24 @@ const TABLE: Spec[] = [
     kind: "set",
     options: ["filed", "claimed", "released", "blocked", "unblocked", "expired", "resolved"],
     hub: () => ["filed", "resolved"],
+    inherits: null,
+    min: null,
+    atMostHub: false,
+  },
+  {
+    id: "chat-thread-messages",
+    kind: "choice",
+    options: ["off", "latest", "each"],
+    hub: () => "each",
+    inherits: null,
+    min: null,
+    atMostHub: false,
+  },
+  {
+    id: "chat-pr-changes",
+    kind: "set",
+    options: ["opened", "review_requested", "approved", "changes_requested", "ci_failed", "ci_passed", "merged", "closed"],
+    hub: () => ["opened", "merged", "ci_failed"],
     inherits: null,
     min: null,
     atMostHub: false,
@@ -225,13 +243,16 @@ export function setRoomSettingMock(
   if (spec.kind === "set" && Array.isArray(value) && value.every((v) => spec.options.includes(String(v)))) {
     stored = spec.options.filter((o) => value.includes(o));
   }
+  if (spec.kind === "choice" && typeof value === "string" && spec.options.includes(value)) stored = value;
   if (stored === null) {
     const allowed =
       spec.kind === "bool"
         ? "true or false"
         : spec.kind === "int"
           ? `a whole number of at least ${spec.min}${spec.atMostHub ? ` and at most the hub's ${String(spec.hub())}` : ""}`
-          : `a list drawn from ${spec.options.join(", ")}`;
+          : spec.kind === "choice"
+            ? `one of ${spec.options.join(", ")}`
+            : `a list drawn from ${spec.options.join(", ")}`;
     return { status: 422, message: `settings/${id} takes ${allowed}, not ${JSON.stringify(value)}` };
   }
   const prior = storeFor(room).get(id);
