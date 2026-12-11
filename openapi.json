@@ -15415,15 +15415,23 @@
             "title": "Owner"
           },
           "state": {
-            "type": "string",
-            "enum": [
-              "working",
-              "idle",
-              "blocked",
-              "paused",
-              "stopped",
-              "gone",
-              "unknown"
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "working",
+                  "idle",
+                  "blocked",
+                  "paused",
+                  "stopped",
+                  "gone",
+                  "unknown"
+                ],
+                "title": "State"
+              },
+              {
+                "type": "string"
+              }
             ],
             "title": "State"
           },
@@ -15595,11 +15603,19 @@
             "title": "Id"
           },
           "kind": {
-            "type": "string",
-            "enum": [
-              "approve",
-              "choose",
-              "question"
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "approve",
+                  "choose",
+                  "question"
+                ],
+                "title": "Kind"
+              },
+              {
+                "type": "string"
+              }
             ],
             "title": "Kind"
           },
@@ -15697,7 +15713,12 @@
               },
               {
                 "type": "string",
-                "const": "approve"
+                "enum": [
+                  "approve"
+                ]
+              },
+              {
+                "type": "string"
               },
               {
                 "type": "null"
@@ -15753,6 +15774,9 @@
                 ]
               },
               {
+                "type": "string"
+              },
+              {
                 "type": "null"
               }
             ],
@@ -15799,6 +15823,9 @@
                   "approved",
                   "declined"
                 ]
+              },
+              {
+                "type": "string"
               },
               {
                 "type": "null"
@@ -16142,6 +16169,9 @@
                 ]
               },
               {
+                "type": "string"
+              },
+              {
                 "type": "null"
               }
             ],
@@ -16188,6 +16218,9 @@
                   "approved",
                   "declined"
                 ]
+              },
+              {
+                "type": "string"
               },
               {
                 "type": "null"
@@ -16436,6 +16469,9 @@
                 ]
               },
               {
+                "type": "string"
+              },
+              {
                 "type": "null"
               }
             ],
@@ -16561,6 +16597,9 @@
                   "stale",
                   "expired"
                 ]
+              },
+              {
+                "type": "string"
               },
               {
                 "type": "null"
@@ -17196,13 +17235,21 @@
             "title": "Episode"
           },
           "state": {
-            "type": "string",
-            "enum": [
-              "done",
-              "blocked",
-              "waiting",
-              "working",
-              "open"
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "done",
+                  "blocked",
+                  "waiting",
+                  "working",
+                  "open"
+                ],
+                "title": "State"
+              },
+              {
+                "type": "string"
+              }
             ],
             "title": "State"
           },
@@ -17350,13 +17397,21 @@
             "title": "Episode"
           },
           "state": {
-            "type": "string",
-            "enum": [
-              "done",
-              "blocked",
-              "waiting",
-              "working",
-              "open"
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "done",
+                  "blocked",
+                  "waiting",
+                  "working",
+                  "open"
+                ],
+                "title": "State"
+              },
+              {
+                "type": "string"
+              }
             ],
             "title": "State"
           },
@@ -17577,13 +17632,21 @@
             "title": "Episode"
           },
           "state": {
-            "type": "string",
-            "enum": [
-              "done",
-              "blocked",
-              "waiting",
-              "working",
-              "open"
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "done",
+                  "blocked",
+                  "waiting",
+                  "working",
+                  "open"
+                ],
+                "title": "State"
+              },
+              {
+                "type": "string"
+              }
             ],
             "title": "State"
           },
@@ -19856,12 +19919,20 @@
             "title": "Key"
           },
           "kind": {
-            "type": "string",
-            "enum": [
-              "fact",
-              "finding",
-              "dead-end",
-              "decision"
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "fact",
+                  "finding",
+                  "dead-end",
+                  "decision"
+                ],
+                "title": "Kind"
+              },
+              {
+                "type": "string"
+              }
             ],
             "title": "Kind"
           },
@@ -20290,14 +20361,22 @@
             "title": "Pane"
           },
           "state": {
-            "type": "string",
-            "enum": [
-              "working",
-              "idle",
-              "blocked",
-              "stopped",
-              "gone",
-              "unknown"
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "working",
+                  "idle",
+                  "blocked",
+                  "stopped",
+                  "gone",
+                  "unknown"
+                ],
+                "title": "State"
+              },
+              {
+                "type": "string"
+              }
             ],
             "title": "State",
             "description": "stopped: its pane is open with nothing running in it; gone: closed"
@@ -20398,16 +20477,24 @@
       "MachineProblemRead": {
         "properties": {
           "kind": {
-            "type": "string",
-            "enum": [
-              "stopped",
-              "lost",
-              "runner_down",
-              "wakes_stalled",
-              "binding_failing",
-              "no_restore",
-              "herdr_update",
-              "herdr_down"
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "stopped",
+                  "lost",
+                  "runner_down",
+                  "wakes_stalled",
+                  "binding_failing",
+                  "no_restore",
+                  "herdr_update",
+                  "herdr_down"
+                ],
+                "title": "Kind"
+              },
+              {
+                "type": "string"
+              }
             ],
             "title": "Kind"
           },
@@ -20579,12 +20666,20 @@
             "description": "The agent CLI, as herdr names its kind"
           },
           "state": {
-            "type": "string",
-            "enum": [
-              "working",
-              "idle",
-              "blocked",
-              "unknown"
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "working",
+                  "idle",
+                  "blocked",
+                  "unknown"
+                ],
+                "title": "State"
+              },
+              {
+                "type": "string"
+              }
             ],
             "title": "State",
             "default": "unknown"
@@ -21379,10 +21474,18 @@
             "title": "Handle"
           },
           "kind": {
-            "type": "string",
-            "enum": [
-              "agent",
-              "person"
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "agent",
+                  "person"
+                ],
+                "title": "Kind"
+              },
+              {
+                "type": "string"
+              }
             ],
             "title": "Kind"
           },
@@ -21419,6 +21522,9 @@
                   "assignee",
                   "holder"
                 ]
+              },
+              {
+                "type": "string"
               },
               {
                 "type": "null"
@@ -22199,11 +22305,19 @@
             "title": "Before"
           },
           "sort": {
-            "type": "string",
-            "enum": [
-              "newest",
-              "oldest",
-              "relevance"
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "newest",
+                  "oldest",
+                  "relevance"
+                ],
+                "title": "Sort"
+              },
+              {
+                "type": "string"
+              }
             ],
             "title": "Sort",
             "default": "newest"
@@ -23009,10 +23123,18 @@
             "description": "Bound in order to the members a summon names; empty means everyone who is named."
           },
           "source": {
-            "type": "string",
-            "enum": [
-              "builtin",
-              "room"
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "builtin",
+                  "room"
+                ],
+                "title": "Source"
+              },
+              {
+                "type": "string"
+              }
             ],
             "title": "Source",
             "description": "`room` when the room's protocols/<name> memory defines or reshapes it."
@@ -23441,12 +23563,20 @@
             "title": "Joined At"
           },
           "via": {
-            "type": "string",
-            "enum": [
-              "created",
-              "added",
-              "message",
-              "seeded"
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "created",
+                  "added",
+                  "message",
+                  "seeded"
+                ],
+                "title": "Via"
+              },
+              {
+                "type": "string"
+              }
             ],
             "title": "Via",
             "description": "How they joined: made the room, were added, posted in it, or were there before rooms kept a list"
@@ -23652,8 +23782,18 @@
       "RoomReindexRead": {
         "properties": {
           "status": {
-            "type": "string",
-            "const": "complete",
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "complete"
+                ],
+                "title": "Status"
+              },
+              {
+                "type": "string"
+              }
+            ],
             "title": "Status"
           },
           "indexed": {
@@ -24102,15 +24242,23 @@
             "title": "Framework"
           },
           "status": {
-            "type": "string",
-            "enum": [
-              "starting",
-              "running",
-              "idle",
-              "working",
-              "blocked",
-              "stopped",
-              "failed"
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "starting",
+                  "running",
+                  "idle",
+                  "working",
+                  "blocked",
+                  "stopped",
+                  "failed"
+                ],
+                "title": "Status"
+              },
+              {
+                "type": "string"
+              }
             ],
             "title": "Status",
             "default": "starting"
@@ -25044,11 +25192,19 @@
             "title": "Task"
           },
           "state": {
-            "type": "string",
-            "enum": [
-              "active",
-              "paused",
-              "expired"
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "active",
+                  "paused",
+                  "expired"
+                ],
+                "title": "State"
+              },
+              {
+                "type": "string"
+              }
             ],
             "title": "State"
           },
@@ -25142,6 +25298,9 @@
                 ]
               },
               {
+                "type": "string"
+              },
+              {
                 "type": "null"
               }
             ],
@@ -25195,21 +25354,37 @@
             "title": "At"
           },
           "result": {
-            "type": "string",
-            "enum": [
-              "woke",
-              "quiet",
-              "held",
-              "busy",
-              "error"
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "woke",
+                  "quiet",
+                  "held",
+                  "busy",
+                  "error"
+                ],
+                "title": "Result"
+              },
+              {
+                "type": "string"
+              }
             ],
             "title": "Result"
           },
           "trigger": {
-            "type": "string",
-            "enum": [
-              "schedule",
-              "manual"
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "schedule",
+                  "manual"
+                ],
+                "title": "Trigger"
+              },
+              {
+                "type": "string"
+              }
             ],
             "title": "Trigger"
           },
@@ -25369,13 +25544,21 @@
       "SearchHitRead": {
         "properties": {
           "type": {
-            "type": "string",
-            "enum": [
-              "room",
-              "agent",
-              "episode",
-              "memory",
-              "message"
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "room",
+                  "agent",
+                  "episode",
+                  "memory",
+                  "message"
+                ],
+                "title": "Type"
+              },
+              {
+                "type": "string"
+              }
             ],
             "title": "Type"
           },
@@ -25489,13 +25672,20 @@
           },
           "types": {
             "items": {
-              "type": "string",
-              "enum": [
-                "room",
-                "agent",
-                "episode",
-                "memory",
-                "message"
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "room",
+                    "agent",
+                    "episode",
+                    "memory",
+                    "message"
+                  ]
+                },
+                {
+                  "type": "string"
+                }
               ]
             },
             "type": "array",
@@ -25796,11 +25986,19 @@
             "title": "Name"
           },
           "state": {
-            "type": "string",
-            "enum": [
-              "working",
-              "done",
-              "ended"
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "working",
+                  "done",
+                  "ended"
+                ],
+                "title": "State"
+              },
+              {
+                "type": "string"
+              }
             ],
             "title": "State"
           },
@@ -25829,6 +26027,9 @@
                   "parent",
                   "timeout"
                 ]
+              },
+              {
+                "type": "string"
               },
               {
                 "type": "null"
@@ -26758,10 +26959,18 @@
             "description": "The verifier engine's handle"
           },
           "claim": {
-            "type": "string",
-            "enum": [
-              "approval",
-              "open"
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "approval",
+                  "open"
+                ],
+                "title": "Claim"
+              },
+              {
+                "type": "string"
+              }
             ],
             "title": "Claim"
           },
@@ -26806,10 +27015,18 @@
             "default": []
           },
           "state": {
-            "type": "string",
-            "enum": [
-              "shown",
-              "fine"
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "shown",
+                  "fine"
+                ],
+                "title": "State"
+              },
+              {
+                "type": "string"
+              }
             ],
             "title": "State"
           },
@@ -26850,12 +27067,20 @@
       "VerifierLearningRead": {
         "properties": {
           "state": {
-            "type": "string",
-            "enum": [
-              "idle",
-              "running",
-              "done",
-              "failed"
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "idle",
+                  "running",
+                  "done",
+                  "failed"
+                ],
+                "title": "State"
+              },
+              {
+                "type": "string"
+              }
             ],
             "title": "State"
           },
@@ -26907,11 +27132,19 @@
             "description": "The search model its claim spotter runs on"
           },
           "using": {
-            "type": "string",
-            "enum": [
-              "starting",
-              "learned",
-              "none"
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "starting",
+                  "learned",
+                  "none"
+                ],
+                "title": "Using"
+              },
+              {
+                "type": "string"
+              }
             ],
             "title": "Using"
           },
@@ -26979,11 +27212,19 @@
       "VoiceStatus": {
         "properties": {
           "state": {
-            "type": "string",
-            "enum": [
-              "ready",
-              "not_downloaded",
-              "unavailable"
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "ready",
+                  "not_downloaded",
+                  "unavailable"
+                ],
+                "title": "State"
+              },
+              {
+                "type": "string"
+              }
             ],
             "title": "State",
             "description": "`ready`: the model is loaded or on disk. `not_downloaded`: it will be fetched the first time a mic is turned on. `unavailable`: it can't run here."
@@ -27035,12 +27276,20 @@
       "WaitingItem": {
         "properties": {
           "kind": {
-            "type": "string",
-            "enum": [
-              "approve",
-              "ask",
-              "turn",
-              "task"
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "approve",
+                  "ask",
+                  "turn",
+                  "task"
+                ],
+                "title": "Kind"
+              },
+              {
+                "type": "string"
+              }
             ],
             "title": "Kind"
           },
@@ -27161,6 +27410,9 @@
                   "choose",
                   "question"
                 ]
+              },
+              {
+                "type": "string"
               },
               {
                 "type": "null"
@@ -27482,12 +27734,20 @@
             "title": "Handle"
           },
           "kind": {
-            "type": "string",
-            "enum": [
-              "task",
-              "notice",
-              "member",
-              "search"
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "task",
+                  "notice",
+                  "member",
+                  "search"
+                ],
+                "title": "Kind"
+              },
+              {
+                "type": "string"
+              }
             ],
             "title": "Kind"
           },

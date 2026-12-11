@@ -357,6 +357,21 @@ app = FastAPI(
 )
 
 
+def _openapi() -> dict[str, Any]:
+    """The spec, with the values a response can carry published as open sets
+    (``app/open_enums.py``), so a client already installed reads a state or
+    kind a later hub adds instead of failing on it."""
+    if app.openapi_schema is None:
+        from app.open_enums import open_response_enums
+
+        app.openapi_schema = open_response_enums(FastAPI.openapi(app))
+    return app.openapi_schema
+
+
+# FastAPI's documented way to customize the spec is to replace this method.
+app.openapi = _openapi  # ty: ignore[invalid-assignment]
+
+
 @app.exception_handler(UnsafePathError)
 async def _unsafe_path_handler(_request: Request, _exc: UnsafePathError):
     """A room name or memory key that escapes its directory is a client error."""
