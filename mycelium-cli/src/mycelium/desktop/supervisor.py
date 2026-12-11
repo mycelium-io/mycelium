@@ -1252,11 +1252,10 @@ class Supervisor:
     # ── the runner ───────────────────────────────────────────────────────────
 
     def _start_runner(self) -> None:
-        from rich.console import Console
-
         from mycelium.config import MyceliumConfig
         from mycelium.runner.approvals import requests_dir
         from mycelium.runner.daemon import APP, Runner, registered
+        from mycelium.terminal import Console
 
         # One machine runs one runner. One started in a terminal keeps the
         # machine, and the app's starts once that one stops (this is asked

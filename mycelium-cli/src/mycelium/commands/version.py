@@ -7,7 +7,7 @@ import json
 
 import typer
 
-from mycelium import __version__
+from mycelium import __version__, terminal
 from mycelium.cli_options import emits_json
 from mycelium.config import MyceliumConfig
 from mycelium.doc_ref import doc_ref
@@ -35,7 +35,7 @@ def version(
     """Print the CLI's version and, when it answers, the configured hub's."""
     json_output = bool(ctx.obj and ctx.obj.get("json"))
     if cli_only:
-        typer.echo(json.dumps({"cli": __version__}) if json_output else __version__)
+        terminal.echo(json.dumps({"cli": __version__}) if json_output else __version__)
         return
 
     from mycelium.hub_check import credential
@@ -54,9 +54,9 @@ def version(
                 "source": check.source,
                 "fix": check.fix,
             }
-        typer.echo(json.dumps(body, indent=2))
+        terminal.echo(json.dumps(body, indent=2))
         return
-    typer.echo(f"cli  {__version__}")
-    typer.echo(f"hub  {hub or 'unreachable'}  ({api_url})")
+    terminal.echo(f"cli  {__version__}")
+    terminal.echo(f"hub  {hub or 'unreachable'}  ({api_url})")
     if check is not None:
-        typer.echo(f"     {check.line()}")
+        terminal.echo(f"     {check.line()}")

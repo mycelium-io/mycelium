@@ -21,13 +21,13 @@ from typing import Any
 
 import httpx
 import typer
-from rich.console import Console
 
-from mycelium import identity, skills
+from mycelium import identity, skills, terminal
 from mycelium.cli_options import acts_as, emits_json, in_room, room_or_exit
 from mycelium.client import hub_error_detail, typed_client
 from mycelium.config import MyceliumConfig
 from mycelium.doc_ref import doc_ref
+from mycelium.terminal import Console
 from mycelium.text_input import takes_text
 from mycelium_backend_client.errors import UnexpectedStatus
 
@@ -77,7 +77,7 @@ def _get_active_room(room: str | None) -> str:
 
 def _echo_json(data: Any) -> None:
     """Print ``data`` as JSON and nothing else, for ``--json``."""
-    typer.echo(json.dumps(data, indent=2, default=str))
+    terminal.echo(json.dumps(data, indent=2, default=str))
 
 
 @doc_ref(
@@ -225,11 +225,11 @@ def skill_print() -> None:
     fallback_parts = ("skills", "mycelium", "SKILL.md")
     try:
         with resources.as_file(resources.files("mycelium").joinpath(rel)) as p:
-            typer.echo(p.read_text())
+            terminal.echo(p.read_text())
     except (TypeError, FileNotFoundError):
         fallback = Path(__file__).parent.parent.joinpath(*fallback_parts)
         if fallback.exists():
-            typer.echo(fallback.read_text())
+            terminal.echo(fallback.read_text())
         else:
-            typer.secho("SKILL.md not found", fg=typer.colors.RED)
+            terminal.secho("SKILL.md not found", fg=typer.colors.RED)
             raise typer.Exit(1)

@@ -10,7 +10,7 @@ import sys
 
 import typer
 
-from mycelium import __version__, proxy_env
+from mycelium import __version__, proxy_env, terminal
 from mycelium.commands import (
     agent,
     ask,
@@ -83,7 +83,7 @@ app = typer.Typer(
 
 def version_callback(value: bool) -> None:
     if value:
-        typer.echo(f"Mycelium CLI version {__version__}")
+        terminal.echo(f"Mycelium CLI version {__version__}")
         raise typer.Exit()
 
 

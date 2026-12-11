@@ -67,6 +67,22 @@ def presence() -> RoomPresenceRead:
     )
 
 
+def test_how_someone_joined_is_read_as_text_even_when_new() -> None:
+    newer = RoomMembers.from_dict(
+        {
+            "people": [
+                {"handle": "sam", "joined_at": "2026-12-01T00:00:00Z", "via": "created"},
+                {"handle": "kit", "joined_at": "2026-12-01T00:00:00Z", "via": "invited"},
+            ],
+            "agents": [],
+            "engines": [],
+            "others": [],
+        }
+    )
+    read = roster_read.roster(newer, presence())
+    assert [p.via for p in read.people] == ["created", "invited"]
+
+
 def test_the_roster_is_read_from_both_hub_reads() -> None:
     read = roster_read.roster(members(), presence())
     assert read.agents == (Agent(ADA, Handle("sam")), Agent(BO), Agent(CON, engine=True))

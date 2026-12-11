@@ -20,14 +20,14 @@ from typing import Any
 
 import httpx
 import typer
-from rich.console import Console
 
-from mycelium import subagents
+from mycelium import subagents, terminal
 from mycelium.cli_options import acts_as, emits_json, in_room
 from mycelium.client import hub_error_detail, typed_client
 from mycelium.config import MyceliumConfig
 from mycelium.doc_ref import doc_ref
 from mycelium.exceptions import HubError
+from mycelium.terminal import Console
 
 app = typer.Typer(
     help="Give a subagent a handle of its own, so it posts as itself, and end it.",
@@ -97,20 +97,20 @@ def subagent_start(
     lines = brief(room, data["handle"], data["parent"])
     optional = check_in(room, data["handle"])
     if as_json:
-        typer.echo(json.dumps({**data, "brief": lines, "check_in": optional}, indent=2))
+        terminal.echo(json.dumps({**data, "brief": lines, "check_in": optional}, indent=2))
         return
     console.print(f"[green]Started[/green] @{data['handle']}. Put these at the top of its prompt:")
     console.print()
     # Plain, never wrapped: these are copied into a prompt as they are.
     for line in lines:
-        typer.echo(f"  {line}")
+        terminal.echo(f"  {line}")
     console.print()
     console.print(
         "Messages to it wake you. To have it check for them itself, add this too:",
         soft_wrap=True,
     )
     console.print()
-    typer.echo(f"  {optional}")
+    terminal.echo(f"  {optional}")
 
 
 @doc_ref(
@@ -133,7 +133,7 @@ def subagent_end(
     assert room is not None
     data = _call(subagents.end, room, handle, acting=actor)
     if as_json:
-        typer.echo(json.dumps(data, indent=2))
+        terminal.echo(json.dumps(data, indent=2))
         return
     why = _ALREADY_ENDED.get(data.get("ended_by") or "")
     if why:

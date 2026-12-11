@@ -10,7 +10,8 @@ whose address isn't its text, and the rest do whatever that terminal acts on.
 
 So the data layer's two ways out, :class:`~.session.Session`'s calls
 (:func:`scrubbed_calls`) and the live feed (:func:`~.feed.follow`), hand back
-values with no control character but newline and tab in any string. The values
+values with no control character but newline and tab in any string, by the
+CLI's own cleaner (:func:`mycelium.terminal.clean`). The values
 are what come out after the JSON is parsed, since inside a frame's JSON an
 escape is still written ``\\u001b``.
 """
@@ -19,18 +20,12 @@ from __future__ import annotations
 
 import dataclasses
 import functools
-import re
 from collections.abc import Callable, Mapping
 from enum import Enum
 from types import MappingProxyType
 from typing import Any
 
-#: C0 but newline and tab, DEL, and C1: everything a terminal may act on.
-CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f]")
-
-
-def text(said: str) -> str:
-    return CONTROL.sub("", said)
+from mycelium.terminal import clean as text
 
 
 def scrub[T](value: T) -> T:

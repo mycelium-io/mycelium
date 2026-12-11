@@ -60,6 +60,10 @@ mycelium up
 
 Spokes need port **8000** for the API and port **3000** for the app.
 
+If your machines are on a [Tailscale](#tailscale) network, leave
+`runtime.bind_addr` alone and follow [Over Tailscale](#tailscale) instead. The
+hub stays on its own machine, and Tailscale serves it to the others over HTTPS.
+
 ### Behind an HTTPS proxy
 
 A hub reached over the internet should sit behind a reverse proxy that handles

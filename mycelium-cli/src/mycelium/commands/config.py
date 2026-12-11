@@ -10,6 +10,7 @@ from pathlib import Path
 
 import typer
 
+from mycelium import terminal
 from mycelium.cli_options import emits_json
 from mycelium.config import MyceliumConfig
 from mycelium.doc_ref import doc_ref
@@ -41,27 +42,27 @@ def show(ctx: typer.Context) -> None:
         config = MyceliumConfig.load()
 
         if json_output:
-            typer.echo(
+            terminal.echo(
                 json_module.dumps(
                     config.model_dump(mode="json", exclude_none=True),
                     indent=2,
                 )
             )
         else:
-            typer.secho("Current configuration:", bold=True)
-            typer.echo(f"  API URL:      {config.server.api_url}")
+            terminal.secho("Current configuration:", bold=True)
+            terminal.echo(f"  API URL:      {config.server.api_url}")
             if config.identity.name:
-                typer.echo(f"  Identity:     {config.identity.name}")
+                terminal.echo(f"  Identity:     {config.identity.name}")
             if config.rooms.active:
-                typer.echo(f"  Active Room:  {config.rooms.active}")
+                terminal.echo(f"  Active Room:  {config.rooms.active}")
             if config.llm.model:
-                typer.echo(f"  LLM Model:    {config.llm.model}")
+                terminal.echo(f"  LLM Model:    {config.llm.model}")
             if config.llm.base_url:
-                typer.echo(f"  LLM Base URL: {config.llm.base_url}")
+                terminal.echo(f"  LLM Base URL: {config.llm.base_url}")
             if config.llm.api_key:
                 masked = config.llm.api_key[:8] + "..." if len(config.llm.api_key) > 8 else "***"
-                typer.echo(f"  LLM API Key:  {masked}")
-            typer.echo(f"  Backend Port: {config.runtime.backend_port}")
+                terminal.echo(f"  LLM API Key:  {masked}")
+            terminal.echo(f"  Backend Port: {config.runtime.backend_port}")
 
     except Exception as e:
         verbose = ctx.obj.get("verbose", False) if ctx.obj else False
@@ -93,7 +94,7 @@ def set_config(
     try:
         if env:
             if env not in ENVIRONMENTS:
-                typer.secho(
+                terminal.secho(
                     f"Error: Unknown environment '{env}'. Valid: {', '.join(ENVIRONMENTS.keys())}",
                     fg=typer.colors.RED,
                 )
@@ -102,11 +103,11 @@ def set_config(
             config = MyceliumConfig.load()
             config.server.api_url = env_vals["api_url"]
             config.save()
-            typer.secho(f"Switched to {env}", fg=typer.colors.GREEN)
+            terminal.secho(f"Switched to {env}", fg=typer.colors.GREEN)
             return
 
         if not key or not value:
-            typer.secho("Error: Provide key and value, or use --env", fg=typer.colors.RED)
+            terminal.secho("Error: Provide key and value, or use --env", fg=typer.colors.RED)
             raise typer.Exit(1)
 
         # `-` reads the value from stdin, so a key never shows in the process
@@ -134,7 +135,7 @@ def set_config(
             raise ValueError(f"Unsupported key format: {key}")
 
         config.save()
-        typer.secho(
+        terminal.secho(
             # A value from stdin may be a key, so it isn't echoed.
             f"Set {key}"
             if from_stdin
@@ -174,9 +175,9 @@ def get_config(
         if ctx.obj and ctx.obj.get("json", False):
             if hasattr(value, "model_dump"):
                 value = value.model_dump(mode="json")
-            typer.echo(json_module.dumps({"key": key, "value": value}, indent=2, default=str))
+            terminal.echo(json_module.dumps({"key": key, "value": value}, indent=2, default=str))
         else:
-            typer.echo(value)
+            terminal.echo(value)
 
     except Exception as e:
         verbose = ctx.obj.get("verbose", False) if ctx.obj else False
@@ -226,10 +227,10 @@ def apply_config(
         from mycelium.docker_utils import write_env_file
 
         env_path = write_env_file(config)
-        typer.secho(f"  ✓ Wrote {env_path}", fg=typer.colors.GREEN)
+        terminal.secho(f"  ✓ Wrote {env_path}", fg=typer.colors.GREEN)
 
         if restart:
-            typer.echo("  Restarting containers...")
+            terminal.echo("  Restarting containers...")
             restart_containers(env_path)
 
     except typer.Exit:
@@ -247,7 +248,7 @@ def restart_containers(env_path: Path, services: list[str] | None = None) -> Non
     """
     compose_path = _find_compose_path()
     if not compose_path:
-        typer.secho("  ✗ Could not find compose.yml", fg=typer.colors.RED)
+        terminal.secho("  ✗ Could not find compose.yml", fg=typer.colors.RED)
         raise typer.Exit(1)
 
     from mycelium.docker_utils import read_build_mode
@@ -287,9 +288,9 @@ def restart_containers(env_path: Path, services: list[str] | None = None) -> Non
     ]
     result = subprocess.run(cmd, text=True, env=restart_env, check=False)
     if result.returncode == 0:
-        typer.secho("  ✓ Containers restarted", fg=typer.colors.GREEN)
+        terminal.secho("  ✓ Containers restarted", fg=typer.colors.GREEN)
     else:
-        typer.secho("  ✗ Restart failed", fg=typer.colors.RED)
+        terminal.secho("  ✗ Restart failed", fg=typer.colors.RED)
         raise typer.Exit(1)
 
 
@@ -352,7 +353,7 @@ def _migrate_env_to_config(config: "MyceliumConfig") -> None:
     env_path = config.get_global_config_dir() / ".env"
     env = _parse_env_file(env_path)
     if not env:
-        typer.secho("  ⚠ No .env found to migrate", fg=typer.colors.YELLOW)
+        terminal.secho("  ⚠ No .env found to migrate", fg=typer.colors.YELLOW)
         return
 
     changed = False
@@ -389,6 +390,6 @@ def _migrate_env_to_config(config: "MyceliumConfig") -> None:
 
     if changed:
         config.save()
-        typer.secho("  ✓ Migrated .env settings into config.toml", fg=typer.colors.GREEN)
+        terminal.secho("  ✓ Migrated .env settings into config.toml", fg=typer.colors.GREEN)
     else:
-        typer.echo("  ℹ config.toml already has all settings, nothing to migrate")
+        terminal.echo("  ℹ config.toml already has all settings, nothing to migrate")

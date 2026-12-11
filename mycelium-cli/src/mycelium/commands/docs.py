@@ -16,6 +16,7 @@ from pathlib import Path
 
 import typer
 
+from mycelium import terminal
 from mycelium.cli_options import emits_json
 
 app = typer.Typer(
@@ -283,7 +284,7 @@ def docs_main(
     docs_root = _get_docs_root()
 
     if not docs_root.exists():
-        typer.secho("Documentation not found.", fg=typer.colors.RED)
+        terminal.secho("Documentation not found.", fg=typer.colors.RED)
         raise typer.Exit(1)
 
     if list_all:
@@ -292,7 +293,7 @@ def docs_main(
 
     if section == "search":
         if not topic:
-            typer.secho("Usage: mycelium docs search QUERY", fg=typer.colors.RED)
+            terminal.secho("Usage: mycelium docs search QUERY", fg=typer.colors.RED)
             raise typer.Exit(1)
         _do_search(docs_root, topic, as_json=as_json)
         return
@@ -300,11 +301,11 @@ def docs_main(
     # No section: show index or --full dump
     if not section:
         if full:
-            typer.echo(_concat_all(docs_root))
+            terminal.echo(_concat_all(docs_root))
             return
         doc_path = docs_root / "index.md"
         if doc_path.exists():
-            typer.echo(_render_markdown(doc_path.read_text(), full=False))
+            terminal.echo(_render_markdown(doc_path.read_text(), full=False))
         else:
             _print_doc_list(docs_root)
         return
@@ -315,9 +316,9 @@ def docs_main(
         if resolved:
             content = resolved.read_text()
             if full:
-                typer.echo(content)
+                terminal.echo(content)
             else:
-                typer.echo(_render_markdown(content, full=False))
+                terminal.echo(_render_markdown(content, full=False))
             return
 
         # Try legacy subdirectory
@@ -326,8 +327,8 @@ def docs_main(
             _print_section_list(docs_root, section)
             return
 
-        typer.secho(f"Section not found: {section}", fg=typer.colors.RED)
-        typer.secho(
+        terminal.secho(f"Section not found: {section}", fg=typer.colors.RED)
+        terminal.secho(
             "Run 'mycelium docs --list' to see available docs.", fg=typer.colors.BRIGHT_BLACK
         )
         raise typer.Exit(1)
@@ -337,53 +338,53 @@ def docs_main(
     if doc_path:
         content = doc_path.read_text()
         if full:
-            typer.echo(content)
+            terminal.echo(content)
         else:
-            typer.secho(f"mycelium docs > {section} > {topic}", fg=typer.colors.BRIGHT_BLACK)
-            typer.echo("")
-            typer.echo(_render_markdown(content, full=False))
+            terminal.secho(f"mycelium docs > {section} > {topic}", fg=typer.colors.BRIGHT_BLACK)
+            terminal.echo("")
+            terminal.echo(_render_markdown(content, full=False))
     else:
-        typer.secho(f"Documentation not found: {section}/{topic}", fg=typer.colors.RED)
+        terminal.secho(f"Documentation not found: {section}/{topic}", fg=typer.colors.RED)
         raise typer.Exit(1)
 
 
 def _print_doc_list(docs_root: Path) -> None:
-    typer.secho("Available Documentation", bold=True)
-    typer.echo("")
+    terminal.secho("Available Documentation", bold=True)
+    terminal.echo("")
 
-    typer.secho("SECTIONS", fg=typer.colors.CYAN)
+    terminal.secho("SECTIONS", fg=typer.colors.CYAN)
     for stem, display_name in SECTIONS:
         if _resolve_topic(docs_root, stem):
-            typer.echo(f"  mycelium docs {stem:<24} {display_name}")
+            terminal.echo(f"  mycelium docs {stem:<24} {display_name}")
 
     named = {stem for stem, _ in SECTIONS}
     for section_name in _DOC_DIRS:
         section_path = docs_root / section_name
         extra = sorted(section_path.glob("*.md")) if section_path.is_dir() else []
         if any(f.stem not in named for f in extra):
-            typer.echo("")
-            typer.secho(section_name.upper(), fg=typer.colors.CYAN)
+            terminal.echo("")
+            terminal.secho(section_name.upper(), fg=typer.colors.CYAN)
             for f in extra:
                 if f.stem in named:
                     continue
                 title = _extract_title(f)
                 cmd = f"mycelium docs {section_name} {f.stem}"
-                typer.echo(f"  {cmd:<40} {title}")
+                terminal.echo(f"  {cmd:<40} {title}")
 
-    typer.echo("")
-    typer.secho(
+    terminal.echo("")
+    terminal.secho(
         "  mycelium docs --full                   Dump all sections as markdown",
         fg=typer.colors.BRIGHT_BLACK,
     )
 
 
 def _print_section_list(docs_root: Path, section: str) -> None:
-    typer.secho(f"{section.upper()}", bold=True)
-    typer.echo("")
+    terminal.secho(f"{section.upper()}", bold=True)
+    terminal.echo("")
     docs = _list_docs(docs_root, section)
     for _, topic, title in docs:
         cmd = f"mycelium docs {section} {topic}"
-        typer.echo(f"  {cmd:<40} {title}")
+        terminal.echo(f"  {cmd:<40} {title}")
 
 
 def _doc_command(section: str, topic: str) -> str:
@@ -402,23 +403,23 @@ def _do_search(docs_root: Path, query: str, *, as_json: bool = False) -> None:
             }
             for section, topic, title, context in _search_docs(docs_root, query, highlight=False)
         ]
-        typer.echo(json.dumps(found, indent=2))
+        terminal.echo(json.dumps(found, indent=2))
         return
     results = _search_docs(docs_root, query)
     if not results:
-        typer.echo(f"No results for: {query}")
+        terminal.echo(f"No results for: {query}")
         return
-    typer.secho(f"Search results for '{query}':", bold=True)
-    typer.echo("")
+    terminal.secho(f"Search results for '{query}':", bold=True)
+    terminal.echo("")
     for section, topic, title, context_lines in results:
-        typer.echo(f"  {_doc_command(section, topic)}")
-        typer.secho(f"    {title}", fg=typer.colors.CYAN)
+        terminal.echo(f"  {_doc_command(section, topic)}")
+        terminal.secho(f"    {title}", fg=typer.colors.CYAN)
         if context_lines:
-            typer.echo("    ---")
+            terminal.echo("    ---")
             for line in context_lines:
-                typer.echo(f"    {line}")
-            typer.echo("    ---")
-        typer.echo("")
+                terminal.echo(f"    {line}")
+            terminal.echo("    ---")
+        terminal.echo("")
 
 
 @app.command("ls")
