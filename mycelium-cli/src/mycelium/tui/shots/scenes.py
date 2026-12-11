@@ -104,6 +104,38 @@ def sending_command(text: str) -> Step:
     return step
 
 
+def working(*who: tuple[str, str | None]) -> Step:
+    """Each ``(handle, thread title or None for the chat)`` starts a turn, as
+    the hub's ``agent_activity`` frame says, and the spore holds still on a
+    frame so the shot reads the same every run."""
+
+    async def step(app: MyceliumApp, pilot: Pilot) -> None:
+        from datetime import timedelta
+
+        from mycelium.tui.state import events as ev
+        from mycelium.tui.state.model import Activity, Handle
+
+        now = app.clock()
+        for handle, title in who:
+            episode = (
+                None
+                if title is None
+                else next(e for e, n in app.state.names.items() if n.title == title)
+            )
+            app.dispatch(
+                ev.Working(Activity(Handle(handle), episode, now, now + timedelta(minutes=5)))
+            )
+        # The light halfway across the first row.
+        app.window.working.hold(STILL_AT)
+        await settling(app, pilot)
+
+    return step
+
+
+#: The frame a held spore shows in a shot: the light halfway across the words.
+STILL_AT = 4
+
+
 def opening_thread(title: str) -> Step:
     """Open the thread called ``title``, as enter on its line does."""
 
@@ -261,6 +293,11 @@ SCENES: tuple[Scene, ...] = (
         "command-asks", steps=(sending_command("/schedule @builder daily 09:00 look at the board"),)
     ),
     Scene("keys", steps=(keys("question_mark"),)),
+    # Who's working, over the composer: one in the chat, one in a task's thread.
+    Scene(
+        "working",
+        steps=(working(("builder", None), ("reviewer", "Turn on Apple Pay for everyone")),),
+    ),
     # The opening, the band halfway across the "m", and the logo settled.
     Scene("opening", opening=6),
     Scene("opening-settled", opening=12),

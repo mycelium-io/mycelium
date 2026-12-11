@@ -52,6 +52,8 @@ Peek LineView.-one-line { text-wrap: nowrap; text-overflow: ellipsis; }
 
 #problem { height: auto; padding: 0 3; color: $error; display: none; }
 #told { height: auto; padding: 0 3; color: $dim; display: none; }
+/* Who is working, over the composer: the spore lines up with its ">". */
+#working { height: auto; padding: 0 2; }
 
 /* ── The composer ────────────────────────────────────────────────────── */
 Composer {
@@ -62,6 +64,7 @@ Composer {
     border-title-color: $faint;
     border-subtitle-color: $faint;
 }
+Composer.-under-working { margin: 0 2 0 2; }
 Composer:focus-within { border-top: solid $rule; border-bottom: solid $rule; }
 Composer Horizontal { height: auto; }
 /* Drawn over the chat, above the composer's top rule, so the chat doesn't

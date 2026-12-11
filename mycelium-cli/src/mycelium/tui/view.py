@@ -31,6 +31,7 @@ from mycelium.tui.state.navigation import Peek, ThreadRoute, Trail
 from mycelium.tui.state.room import RoomState, Status
 from mycelium.tui.state.stream import stream
 from mycelium.tui.state.timeline import Row
+from mycelium.tui.state.working import Working, working
 
 #: The stream shows the room's newest lines, at most this many.
 STREAM_LINES = 300
@@ -52,6 +53,8 @@ class Frame:
     told: str | None = None
     #: The open peek's lines, or None when no peek is open.
     peek: list[Line] | None = None
+    #: Who is working, here and in other threads.
+    working: Working = Working()
 
 
 def frame(  # noqa: PLR0913 - everything a frame is drawn from
@@ -92,14 +95,18 @@ def frame(  # noqa: PLR0913 - everything a frame is drawn from
     here = Here(
         room=state.room,
         thread=title,
-        working=tuple(a.handle for a in state.responding(now)),
         waiting=len(state.waiting) if state.waiting is not None else None,
         live=not following or state.feed_up or state.status is not Status.READY,
         handle=handle,
     )
     note = _note(rows, loading=loading, in_thread=in_thread)
     side = _peek(state, trail, look, handle, now, screen)
-    return Frame(rows, look, here, note, state.problem, state.told, side)
+    busy = working(
+        state.responding(now),
+        route.episode if isinstance(route, ThreadRoute) else None,
+        lambda e: (state.title(e) or "a thread") if e is not None else f"#{state.room}",
+    )
+    return Frame(rows, look, here, note, state.problem, state.told, side, busy)
 
 
 def _peek(  # noqa: PLR0913 - everything a peek is drawn from

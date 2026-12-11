@@ -49,9 +49,10 @@ if TYPE_CHECKING:
     from mycelium.tui.state.model import Episode, MessageId
 
 #: How often the window is drawn again with nothing new, so someone who
-#: stopped working without a word drops off the status line. It's also as
-#: often as the board (or, closed, what waits on you) is read again after
-#: something moved it, so a busy room costs one read per tick, not per message.
+#: stopped working without a word drops off the line over the composer. It's
+#: also as often as the board (or, closed, what waits on you) is read again
+#: after something moved it, so a busy room costs one read per tick, not per
+#: message.
 TICK_S = 5.0
 
 
@@ -175,6 +176,7 @@ class MyceliumApp(Commanding):
                 # The stream's newest line is its last; so is a terminal's.
                 self.trail.peek is Peek.STREAM or self.trail.watching is not None,
             ),
+            working=drawn.working,
         )
         if self.landing is not None:
             self.call_after_refresh(self.land)
