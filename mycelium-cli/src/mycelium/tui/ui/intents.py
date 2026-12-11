@@ -109,6 +109,20 @@ class FocusTimeline(Message):
     """Move through the chat, from its newest row."""
 
 
+class FocusPeek(Message):
+    """Move into the peek beside the chat (→), when one is open."""
+
+    def __init__(self, *, from_messages: bool) -> None:
+        super().__init__()
+        #: Whether → was pressed on the chat's messages rather than in the
+        #: draft: ← comes back to the same place.
+        self.from_messages = from_messages
+
+
+class FocusChat(Message):
+    """Back from the peek to the chat (←), where → left it."""
+
+
 class ShowKeys(Message):
     """Show every key."""
 

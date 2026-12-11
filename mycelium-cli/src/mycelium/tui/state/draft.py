@@ -37,17 +37,17 @@ def rules(lines: int, hidden_above: int, *, capped: bool) -> Rules:
     top = f"↑ {hidden_above} more above" if hidden_above > 0 else ""
     said = [f"{lines} lines"] if lines > 1 else []
     if capped:
-        said.append("ctrl+e opens it in $EDITOR")
+        said.append("ctrl+x e opens it in $EDITOR")
     said.append("?")
     return Rules(top, " · ".join(said))
 
 
-#: What ``ctrl+e`` says when there's no editor to open.
-NO_EDITOR = "ctrl+e writes the draft in your editor: set $EDITOR to use it."
+#: What ``ctrl+x e`` says when there's no editor to open.
+NO_EDITOR = "ctrl+x e writes the draft in your editor: set $EDITOR to use it."
 
 
 def editor(env: Mapping[str, str], installed: Callable[[str], bool]) -> str | None:
-    """The editor ``ctrl+e`` opens: ``$VISUAL``, then ``$EDITOR``, then nano
+    """The editor ``ctrl+x e`` opens: ``$VISUAL``, then ``$EDITOR``, then nano
     when it's installed. None when there's none of them: a person who never
     chose one isn't dropped into vi, which they may not know how to leave."""
     for name in ("VISUAL", "EDITOR"):

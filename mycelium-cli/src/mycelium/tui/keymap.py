@@ -49,15 +49,16 @@ class Key:
 KEYS: tuple[Key, ...] = (
     Key("enter", "enter", "send", "send", Where.DRAFT),
     Key("ctrl+j,shift+enter", "ctrl+j", "newline", "new line (or shift+enter)", Where.DRAFT),
-    Key("ctrl+e", "ctrl+e", "edit", "write the draft in $EDITOR", Where.DRAFT),
     Key("tab", "tab", "complete", "pick from the @, [[ or / list (enter too)", Where.DRAFT),
     Key("up", "↑ ↓", "offer(-1)", "move in the list, or ↑ into the chat", Where.DRAFT),
     Key("down", "", "offer(1)", "", Where.DRAFT),
     Key("escape", "esc", "dismiss", "close the list", Where.DRAFT),
     Key("alt+up", "alt+↑", "to_timeline", "into the chat from any line", Where.DRAFT),
+    Key("right", "→", "right", "at the end, into the side panel", Where.DRAFT),
     Key("up", "↑ ↓", "move(-1)", "move between messages", Where.TIMELINE),
     Key("down", "", "move(1)", "", Where.TIMELINE),
     Key("enter", "enter", "activate", "open a message or its thread", Where.TIMELINE),
+    Key("right", "→", "to_peek", "into the side panel", Where.TIMELINE),
     Key("escape", "esc", "to_draft", "back to writing", Where.TIMELINE),
     Key("up", "↑ ↓", "move(-1)", "move between rows", Where.PEEK),
     Key("down", "", "move(1)", "", Where.PEEK),
@@ -65,6 +66,7 @@ KEYS: tuple[Key, ...] = (
     Key("left_square_bracket", "[", "link", "a [[link]] to the row in the draft", Where.PEEK),
     Key("pageup", "pgup pgdn", "page_up", "scroll a long page", Where.PEEK),
     Key("pagedown", "", "page_down", "", Where.PEEK),
+    Key("left", "←", "to_chat", "back to the chat, peek open", Where.PEEK),
     Key("tab", "tab", "to_draft", "back to writing, peek open", Where.PEEK),
     Key("escape", "esc", "close", "back a page, or close the peek", Where.PEEK),
     Key("b", "b", "board", "the board, beside the chat", Where.LEADER, named="Show the board"),
@@ -77,6 +79,7 @@ KEYS: tuple[Key, ...] = (
     Key("t", "t", "threads", "a task's thread, picked by name", Where.LEADER, named="Open a task's thread"),
     Key("f", "f", "files", "a [[link]] to a file, in the draft", Where.LEADER, named="Link a file"),
     Key("at", "@", "people", "someone to @mention, in the draft", Where.LEADER, named="Mention someone"),
+    Key("e", "e", "edit", "the draft, in $EDITOR", Where.LEADER, named="Write the draft in your editor"),
     Key("ctrl+x", "", "leader", "", Where.APP, first=True),
     Key("ctrl+p", "ctrl+p", "palette", "every command, by name", Where.APP, first=True),
     Key("ctrl+r", "ctrl+r", "rooms", "switch room", Where.APP, named="Switch room"),
@@ -103,9 +106,9 @@ def bindings(where: Where) -> list[BindingType]:
 HEADINGS: dict[Where, str] = {
     Where.APP: "Anywhere",
     Where.LEADER: "After ctrl+x",
-    Where.PEEK: "In a peek",
     Where.DRAFT: "Writing",
     Where.TIMELINE: "In the chat  (↑)",
+    Where.PEEK: "In a peek",
 }
 
 

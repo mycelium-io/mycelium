@@ -170,6 +170,9 @@ class Peek(VerticalScroll, can_focus=True):
     def action_to_draft(self) -> None:
         self.post_message(intents.FocusDraft())
 
+    def action_to_chat(self) -> None:
+        self.post_message(intents.FocusChat())
+
     def action_close(self) -> None:
         self.post_message(intents.ClosePeek())
 

@@ -165,6 +165,9 @@ class Timeline(VerticalScroll, can_focus=True):
             return
         self.post_message(intents.FocusDraft())
 
+    def action_to_peek(self) -> None:
+        self.post_message(intents.FocusPeek(from_messages=True))
+
     def on_blur(self) -> None:
         self.cursor = None
         self.landed = False
