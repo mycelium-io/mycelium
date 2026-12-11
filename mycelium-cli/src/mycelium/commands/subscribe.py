@@ -20,15 +20,15 @@ from typing import Any
 
 import httpx
 import typer
-from rich.console import Console
 from rich.table import Table
 
-from mycelium import subscriptions
+from mycelium import subscriptions, terminal
 from mycelium.cli_options import acts_as, confirms, emits_json, in_room
 from mycelium.client import hub_error_detail, typed_client
 from mycelium.config import MyceliumConfig
 from mycelium.doc_ref import doc_ref
 from mycelium.exceptions import HubError
+from mycelium.terminal import Console
 
 app = typer.Typer(
     help="Be woken for a task, a kind of notice, a member or a search, as well as for what asks you.",
@@ -90,7 +90,7 @@ def _subscribe(
         span=span,
     )
     if as_json:
-        typer.echo(json.dumps(data, indent=2))
+        terminal.echo(json.dumps(data, indent=2))
         return
     ends = (
         "ends with its task"
@@ -219,7 +219,7 @@ def subscribe_ls(
     data = _call(subscriptions.list_subscriptions, room, who)
     items = data.get("subscriptions", [])
     if as_json:
-        typer.echo(json.dumps(items, indent=2))
+        terminal.echo(json.dumps(items, indent=2))
         return
     if not items:
         whose = "anyone" if everyone else f"@{who}"
@@ -265,7 +265,7 @@ def subscribe_rm(
     data = _call(subscriptions.unsubscribe, room, me, sub_id)
     gone = data.get("removed", [])
     if as_json:
-        typer.echo(json.dumps(gone, indent=2))
+        terminal.echo(json.dumps(gone, indent=2))
         return
     for s in gone:
         console.print(f"[green]Unsubscribed[/green] @{me} from {s['describe']}")

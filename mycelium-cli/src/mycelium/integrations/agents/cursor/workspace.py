@@ -17,7 +17,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-import typer
+from mycelium import terminal
 
 #: The rule file an earlier ``agent create`` wrote under ``<cwd>/.cursor/rules/``.
 _CURSOR_RULE_FILENAME = "mycelium.mdc"
@@ -43,7 +43,7 @@ def uninstall_workspace_assets(cwd: Path, *, verbose: bool = False) -> list[Path
         rule_path.unlink()
         modified.append(rule_path)
         if verbose:
-            typer.echo(f"  removed: {rule_path}")
+            terminal.echo(f"  removed: {rule_path}")
         # Clean up the now-empty parent dirs IFF we created them; the user
         # may have other rules under .cursor/rules. ``rmdir`` only succeeds
         # on empty dirs, so this is safe regardless.
@@ -58,19 +58,19 @@ def uninstall_workspace_assets(cwd: Path, *, verbose: bool = False) -> list[Path
         new_content = _strip_agents_md_section(agents_path.read_text(encoding="utf-8"))
         if new_content is None:
             if verbose:
-                typer.echo(f"  AGENTS.md: no mycelium section to remove ({agents_path})")
+                terminal.echo(f"  AGENTS.md: no mycelium section to remove ({agents_path})")
         elif new_content.strip() == "":
             # The file was ONLY our section. Remove the file rather than
             # leaving an empty AGENTS.md the user didn't ask for.
             agents_path.unlink()
             modified.append(agents_path)
             if verbose:
-                typer.echo(f"  removed: {agents_path}")
+                terminal.echo(f"  removed: {agents_path}")
         else:
             agents_path.write_text(new_content, encoding="utf-8")
             modified.append(agents_path)
             if verbose:
-                typer.echo(f"  pruned:  {agents_path}")
+                terminal.echo(f"  pruned:  {agents_path}")
 
     return modified
 

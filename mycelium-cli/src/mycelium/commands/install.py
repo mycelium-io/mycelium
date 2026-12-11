@@ -24,6 +24,7 @@ from pathlib import Path
 
 import typer
 
+from mycelium import terminal
 from mycelium.cli_options import confirms
 from mycelium.doc_ref import doc_ref
 from mycelium.error_handler import print_error
@@ -428,9 +429,11 @@ def _compose_up(compose_path: Path, env_path: Path) -> tuple[bool, bool]:
     args += up_flags
 
     print()
-    typer.secho("  Running: " + " ".join(args[2:]), dim=True)
+    terminal.secho("  Running: " + " ".join(args[2:]), dim=True)
     if needs_build:
-        typer.secho("  (first run: building backend image, this may take a few minutes)", dim=True)
+        terminal.secho(
+            "  (first run: building backend image, this may take a few minutes)", dim=True
+        )
     print()
 
     result = subprocess.run(args, text=True)
@@ -460,7 +463,7 @@ def _wait_for_health(api_url: str, timeout: int = 120) -> bool:
 
     print()
     if not up:
-        typer.secho(f"  ⚠  Timed out waiting for: {api_url}/health", fg=typer.colors.YELLOW)
+        terminal.secho(f"  ⚠  Timed out waiting for: {api_url}/health", fg=typer.colors.YELLOW)
         return False
     return True
 
@@ -506,19 +509,19 @@ def _report_llm_probe_result(
     install).
     """
     if status == "ok":
-        typer.secho(f"  ✓ LLM probe succeeded  {model}", fg=typer.colors.GREEN)
+        terminal.secho(f"  ✓ LLM probe succeeded  {model}", fg=typer.colors.GREEN)
         return True
 
     if status == "unchecked":
         # We couldn't verify, so don't nag the user about it.
-        typer.secho(
+        terminal.secho(
             f"  ~ LLM configured  {model}  (probe unsupported for this provider)",
             fg=typer.colors.YELLOW,
         )
         return True
 
     if status == "not_configured":
-        typer.secho(
+        terminal.secho(
             "  ~ LLM not configured. Synthesis will use stub responses",
             fg=typer.colors.YELLOW,
         )
@@ -536,14 +539,14 @@ def _report_llm_probe_result(
     }
     icon, header, color = headers.get(status, ("✗", f"LLM probe: {status}", typer.colors.RED))
 
-    typer.secho(f"  {icon} {header}", fg=color)
+    terminal.secho(f"  {icon} {header}", fg=color)
     if model:
-        typer.echo(f"      model: {model}")
+        terminal.echo(f"      model: {model}")
     if message:
-        typer.echo(f"      {message}")
+        terminal.echo(f"      {message}")
     if remediation:
-        typer.secho(f"      fix: {remediation}", fg=typer.colors.CYAN)
-    typer.echo("      Run `mycelium doctor` any time to re-check.")
+        terminal.secho(f"      fix: {remediation}", fg=typer.colors.CYAN)
+    terminal.echo("      Run `mycelium doctor` any time to re-check.")
 
     # backend_down is not a hard LLM failure; the probe just couldn't run.
     # The user probably already knows the backend is having trouble.
@@ -600,19 +603,19 @@ def _run_telemetry_disclosure(api_url: str, *, compose_path: Path) -> None:  # n
     from mycelium.config import MyceliumConfig, TelemetryConfig
 
     print()
-    typer.secho("  ── Optional: share usage stats ─────────────────────────", bold=True)
+    terminal.secho("  ── Optional: share usage stats ─────────────────────────", bold=True)
     print()
-    typer.echo("  Your hub counts what it's used for: tasks filed and resolved, flows and")
-    typer.echo("  negotiations finished, agents joined. You can see these on the app's")
-    typer.echo("  Metrics page either way. Sharing sends the same counts to Mycelium's")
-    typer.echo("  developers, so we know what's working.")
-    typer.echo("")
-    typer.echo("  What is sent: event kinds, outcomes, counts, release and OS.")
-    typer.echo("  Never sent: names, handles, rooms, task text, prompts, replies, IPs.")
-    typer.echo("  Each hub is identified by a random id, not by who uses it.")
-    typer.echo("")
-    typer.echo("  Change it any time:")
-    typer.echo("    mycelium config set telemetry.send_product_analytics false")
+    terminal.echo("  Your hub counts what it's used for: tasks filed and resolved, flows and")
+    terminal.echo("  negotiations finished, agents joined. You can see these on the app's")
+    terminal.echo("  Metrics page either way. Sharing sends the same counts to Mycelium's")
+    terminal.echo("  developers, so we know what's working.")
+    terminal.echo("")
+    terminal.echo("  What is sent: event kinds, outcomes, counts, release and OS.")
+    terminal.echo("  Never sent: names, handles, rooms, task text, prompts, replies, IPs.")
+    terminal.echo("  Each hub is identified by a random id, not by who uses it.")
+    terminal.echo("")
+    terminal.echo("  Change it any time:")
+    terminal.echo("    mycelium config set telemetry.send_product_analytics false")
     print()
 
     try:
@@ -645,22 +648,22 @@ def _run_telemetry_disclosure(api_url: str, *, compose_path: Path) -> None:  # n
     from mycelium.docker_utils import write_env_file
 
     env_path = write_env_file(config)
-    typer.echo(f"  ✓ Regenerated {env_path} from config.toml")
+    terminal.echo(f"  ✓ Regenerated {env_path} from config.toml")
 
     if consent:
         if _recreate_backend(compose_path, env_path):
-            typer.echo("  ✓ Backend recreated with updated telemetry settings")
+            terminal.echo("  ✓ Backend recreated with updated telemetry settings")
         else:
-            typer.secho(
+            terminal.secho(
                 "  ⚠ Could not recreate backend — run "
                 "`mycelium config apply && mycelium up` to pick up telemetry settings",
                 fg=typer.colors.YELLOW,
             )
         # The recreated hub records its start and, now that it shares, sends it:
         # that is this install's first event, so there's nothing to send here.
-        typer.secho("  ✓ Sharing usage stats. Thank you!", fg=typer.colors.GREEN)
+        terminal.secho("  ✓ Sharing usage stats. Thank you!", fg=typer.colors.GREEN)
     else:
-        typer.echo("  Not sharing usage stats (the default).")
+        terminal.echo("  Not sharing usage stats (the default).")
 
 
 def _write_mycelium_config(
@@ -699,7 +702,7 @@ def _write_mycelium_config(
 
     # Derive .env from the canonical config.toml
     env_path = write_env_file(config)
-    typer.echo(f"  ✓ Regenerated {env_path} from config.toml")
+    terminal.echo(f"  ✓ Regenerated {env_path} from config.toml")
 
 
 # ── Main ─────────────────────────────────────────────────────────────────────
@@ -774,21 +777,21 @@ def install(
     from mycelium.old_daemon import remove_old_daemon
 
     for unit in remove_old_daemon():
-        typer.secho(f"  Removed the old daemon's job {unit}", fg=typer.colors.YELLOW)
+        terminal.secho(f"  Removed the old daemon's job {unit}", fg=typer.colors.YELLOW)
 
     try:
         # ── Detect existing install and redirect ──────────────────────────
         _existing_env = Path.home() / ".mycelium" / ".env"
         _existing_cfg = Path.home() / ".mycelium" / "config.toml"
         if not force and _existing_env.exists() and _existing_cfg.exists():
-            typer.secho("\n  Mycelium is already installed.", fg=typer.colors.CYAN, bold=True)
-            typer.echo("")
-            typer.echo("  To update:")
-            typer.echo("    mycelium upgrade    : fetch latest CLI")
-            typer.echo("    mycelium pull       : pull latest containers and restart")
-            typer.echo("    mycelium doctor     : diagnose and fix issues")
-            typer.echo("")
-            typer.echo("  Pass --force to reinstall from scratch.")
+            terminal.secho("\n  Mycelium is already installed.", fg=typer.colors.CYAN, bold=True)
+            terminal.echo("")
+            terminal.echo("  To update:")
+            terminal.echo("    mycelium upgrade    : fetch latest CLI")
+            terminal.echo("    mycelium pull       : pull latest containers and restart")
+            terminal.echo("    mycelium doctor     : diagnose and fix issues")
+            terminal.echo("")
+            terminal.echo("  Pass --force to reinstall from scratch.")
             raise typer.Exit(0)
 
         if non_interactive:
@@ -796,10 +799,10 @@ def install(
             docker_ok, docker_ver = _check_docker()
             compose_ok, compose_ver = _check_compose()
             if not docker_ok:
-                typer.secho(f"\n  ✗ Docker: {docker_ver}", fg=typer.colors.RED)
+                terminal.secho(f"\n  ✗ Docker: {docker_ver}", fg=typer.colors.RED)
                 raise typer.Exit(1) from None
             if not compose_ok:
-                typer.secho(f"\n  ✗ Docker Compose: {compose_ver}", fg=typer.colors.RED)
+                terminal.secho(f"\n  ✗ Docker Compose: {compose_ver}", fg=typer.colors.RED)
                 raise typer.Exit(1) from None
 
             llm_config: dict[str, str] = {}
@@ -821,7 +824,7 @@ def install(
                     new_port = port + 1
                     while new_port in busy or new_port in default_ports.values():
                         new_port += 1
-                    typer.secho(
+                    terminal.secho(
                         f"  ⚠  Port {port} ({label}) in use, using {new_port}",
                         fg=typer.colors.YELLOW,
                     )
@@ -831,25 +834,25 @@ def install(
             llm_config["MYCELIUM_UI_PORT"] = str(custom_ports["ui"])
             llm_config["MYCELIUM_DATA_DIR"] = str(Path.home() / ".mycelium")
 
-            typer.secho(
+            terminal.secho(
                 "  ⚠  Experimental software. Please report issues at github.com/mycelium-io/mycelium/issues",
                 fg=typer.colors.YELLOW,
             )
-            typer.secho("  ── Starting services ──────────────────────────────────", bold=True)
+            terminal.secho("  ── Starting services ──────────────────────────────────", bold=True)
             env_dir = Path.home() / ".mycelium"
             env_dir.mkdir(parents=True, exist_ok=True)
             env_path = env_dir / ".env"
             if tag:
                 llm_config["MYCELIUM_IMAGE_TAG"] = tag
             _write_env_file(env_path, llm_config)
-            typer.echo(f"  ✓ Wrote {env_path}")
+            terminal.echo(f"  ✓ Wrote {env_path}")
 
             compose_path = _get_compose_path()
-            typer.echo(f"  ✓ Compose file → {compose_path}")
+            terminal.echo(f"  ✓ Compose file → {compose_path}")
 
             ok, needs_build = _compose_up(compose_path, env_path)
             if not ok:
-                typer.secho("\n  ✗ docker compose up failed", fg=typer.colors.RED)
+                terminal.secho("\n  ✗ docker compose up failed", fg=typer.colors.RED)
                 raise typer.Exit(1) from None
 
             api_url = f"http://localhost:{custom_ports['backend']}"
@@ -865,22 +868,22 @@ def install(
             # LLM probe: real completion call inside the backend container.
             # Non-interactive mode only warns; it never blocks the install.
             if llm_config.get("LLM_MODEL"):
-                typer.echo("  Probing LLM...")
+                terminal.echo("  Probing LLM...")
                 status, model, msg, remediation = _probe_llm_via_backend(api_url)
                 _report_llm_probe_result(status, model, msg, remediation, interactive=False)
 
-            typer.secho("  ✓ Done.", fg=typer.colors.GREEN, bold=True)
-            typer.echo(f"  mycelium-backend  → {api_url}")
-            typer.echo(f"  mycelium-frontend → http://localhost:{custom_ports['ui']}")
-            typer.echo("  Open it with: mycelium ui open")
+            terminal.secho("  ✓ Done.", fg=typer.colors.GREEN, bold=True)
+            terminal.echo(f"  mycelium-backend  → {api_url}")
+            terminal.echo(f"  mycelium-frontend → http://localhost:{custom_ports['ui']}")
+            terminal.echo("  Open it with: mycelium ui open")
             return
 
         if not sys.stdin.isatty():
-            typer.secho(
+            terminal.secho(
                 "\n  ✗ Non-interactive terminal detected. Interactive install requires a TTY.\n",
                 fg=typer.colors.RED,
             )
-            typer.echo(ctx.get_help())
+            terminal.echo(ctx.get_help())
             raise typer.Exit(1) from None
 
         from mycelium.animations import run_animation_live
@@ -894,11 +897,11 @@ def install(
 
         # Fail fast: no point running the animation if Docker isn't available
         if not docker_ok:
-            typer.secho(f"\n  ✗ Docker: {docker_ver}", fg=typer.colors.RED)
-            typer.echo("  Install Docker Desktop: https://docs.docker.com/get-docker/")
+            terminal.secho(f"\n  ✗ Docker: {docker_ver}", fg=typer.colors.RED)
+            terminal.echo("  Install Docker Desktop: https://docs.docker.com/get-docker/")
             raise typer.Exit(1) from None
         if not compose_ok:
-            typer.secho(f"\n  ✗ Docker Compose: {compose_ver}", fg=typer.colors.RED)
+            terminal.secho(f"\n  ✗ Docker Compose: {compose_ver}", fg=typer.colors.RED)
             raise typer.Exit(1) from None
 
         ok = "\x1b[32m✓\x1b[0m"
@@ -1008,12 +1011,12 @@ def install(
         pull_thread.join()
 
         if not docker_ok:
-            typer.secho(f"\n  ✗ Docker: {docker_ver}", fg=typer.colors.RED)
-            typer.echo("  Install Docker Desktop: https://docs.docker.com/get-docker/")
+            terminal.secho(f"\n  ✗ Docker: {docker_ver}", fg=typer.colors.RED)
+            terminal.echo("  Install Docker Desktop: https://docs.docker.com/get-docker/")
             raise typer.Exit(1) from None
 
         if not compose_ok:
-            typer.secho(f"\n  ✗ Docker Compose: {compose_ver}", fg=typer.colors.RED)
+            terminal.secho(f"\n  ✗ Docker Compose: {compose_ver}", fg=typer.colors.RED)
             raise typer.Exit(1) from None
 
         # ── Phase 2: Interactive prompts ──────────────────────────────────
@@ -1026,7 +1029,7 @@ def install(
         custom_ports = dict(default_ports)
 
         if busy_ports:
-            typer.secho(f"\n  ⚠  Ports already in use: {busy_ports}", fg=typer.colors.YELLOW)
+            terminal.secho(f"\n  ⚠  Ports already in use: {busy_ports}", fg=typer.colors.YELLOW)
             print()
             for label, default in default_ports.items():
                 if default in busy_ports:
@@ -1034,7 +1037,7 @@ def install(
                     if new_port.isdigit():
                         custom_ports[label] = int(new_port)
                     else:
-                        typer.echo(f"    Using default {default} anyway")
+                        terminal.echo(f"    Using default {default} anyway")
 
             # Update llm_config with custom ports for env file
             llm_config["MYCELIUM_BACKEND_PORT"] = str(custom_ports["backend"])
@@ -1045,27 +1048,27 @@ def install(
 
         # ── Phase 3: Write env, bring up services ─────────────────────────
         print()
-        typer.secho("  ── Starting services ──────────────────────────────────", bold=True)
+        terminal.secho("  ── Starting services ──────────────────────────────────", bold=True)
 
         env_dir = Path.home() / ".mycelium"
         env_dir.mkdir(parents=True, exist_ok=True)
         env_path = env_dir / ".env"
 
         if not env_path.exists():
-            typer.echo(f"  ✓ Creating {env_path}")
+            terminal.echo(f"  ✓ Creating {env_path}")
         else:
-            typer.echo(f"  ~ Updating existing {env_path}")
+            terminal.echo(f"  ~ Updating existing {env_path}")
         if tag:
             llm_config["MYCELIUM_IMAGE_TAG"] = tag
         _write_env_file(env_path, llm_config)
-        typer.echo(f"  ✓ Wrote {env_path}")
+        terminal.echo(f"  ✓ Wrote {env_path}")
 
         compose_path = _get_compose_path()
-        typer.echo(f"  ✓ Compose file → {compose_path}")
+        terminal.echo(f"  ✓ Compose file → {compose_path}")
 
         ok, needs_build = _compose_up(compose_path, env_path)
         if not ok:
-            typer.secho("\n  ✗ docker compose up failed", fg=typer.colors.RED)
+            terminal.secho("\n  ✗ docker compose up failed", fg=typer.colors.RED)
             raise typer.Exit(1) from None
 
         # ── Phase 4: Health checks ─────────────────────────────────────────
@@ -1077,13 +1080,13 @@ def install(
 
         # ── Phase 5: Write config ─────────────────────────────────────────
         print()
-        typer.echo("  ── Provisioning backend ────────────────────────────────")
+        terminal.echo("  ── Provisioning backend ────────────────────────────────")
         _write_mycelium_config(
             api_url,
             llm_config=llm_config,
             custom_ports=custom_ports,
         )
-        typer.secho("  ✓ Config written to ~/.mycelium/config.toml", fg=typer.colors.GREEN)
+        terminal.secho("  ✓ Config written to ~/.mycelium/config.toml", fg=typer.colors.GREEN)
 
         # ── Phase 6: Telemetry disclosure ─────────────────────────────────
         # Non-interactive installs (handled in the early branch above) stay off
@@ -1098,13 +1101,13 @@ def install(
         # since the user may be installing with a known-bad LLM config on purpose.
         if llm_config.get("LLM_MODEL"):
             print()
-            typer.secho("  ── Probing LLM ─────────────────────────────────────────", bold=True)
+            terminal.secho("  ── Probing LLM ─────────────────────────────────────────", bold=True)
             status, probed_model, msg, remediation = _probe_llm_via_backend(api_url)
             keep_going = _report_llm_probe_result(
                 status, probed_model, msg, remediation, interactive=True
             )
             if not keep_going:
-                typer.secho(
+                terminal.secho(
                     "  Install canceled. Re-run after fixing the LLM config.",
                     fg=typer.colors.YELLOW,
                 )
@@ -1112,22 +1115,22 @@ def install(
 
         # ── Done ───────────────────────────────────────────────────────────
         print()
-        typer.secho("  Mycelium is ready.", fg=typer.colors.GREEN, bold=True)
+        terminal.secho("  Mycelium is ready.", fg=typer.colors.GREEN, bold=True)
         print()
-        typer.echo("  Services:")
-        typer.echo(f"    mycelium-backend  → {api_url}")
-        typer.echo(f"    mycelium-frontend → http://localhost:{custom_ports['ui']}")
+        terminal.echo("  Services:")
+        terminal.echo(f"    mycelium-backend  → {api_url}")
+        terminal.echo(f"    mycelium-frontend → http://localhost:{custom_ports['ui']}")
         print()
-        typer.echo("  Next steps:")
-        typer.echo("    mycelium room create <name>  # create your first room")
-        typer.echo("    mycelium ui open             # open the frontend in your browser")
-        typer.echo("    mycelium runner              # let the app start agents on this machine")
+        terminal.echo("  Next steps:")
+        terminal.echo("    mycelium room create <name>  # create your first room")
+        terminal.echo("    mycelium ui open             # open the frontend in your browser")
+        terminal.echo("    mycelium runner              # let the app start agents on this machine")
         print()
 
     except KeyboardInterrupt:
         sys.stdout.write("\x1b[0m\x1b[?25h\n")
         sys.stdout.flush()
-        typer.secho("  Canceled.", fg=typer.colors.YELLOW)
+        terminal.secho("  Canceled.", fg=typer.colors.YELLOW)
         raise typer.Exit(0) from None
     except typer.Exit:
         raise
@@ -1178,12 +1181,12 @@ def _install_release_wheel(tag: str, version: str) -> None:
         try:
             urllib.request.urlretrieve(wheel_url, str(wheel))  # noqa: S310
         except Exception as exc:
-            typer.secho(
+            terminal.secho(
                 "  ✗ Upgrade failed: couldn't download the release wheel", fg=typer.colors.RED
             )
-            typer.echo(f"    {wheel_url}")
-            typer.echo(f"    {exc}")
-            typer.echo(f"    Try again with '{retry}', or reinstall with: {_INSTALL_SH}")
+            terminal.echo(f"    {wheel_url}")
+            terminal.echo(f"    {exc}")
+            terminal.echo(f"    Try again with '{retry}', or reinstall with: {_INSTALL_SH}")
             raise typer.Exit(1) from exc
         result = subprocess.run(
             ["uv", "tool", "install", str(wheel), "--force"],
@@ -1191,13 +1194,13 @@ def _install_release_wheel(tag: str, version: str) -> None:
             text=True,
         )
     if result.returncode != 0:
-        typer.secho(
+        terminal.secho(
             "  ✗ Upgrade failed: uv couldn't install the release wheel", fg=typer.colors.RED
         )
-        typer.echo(f"    {wheel_url}")
+        terminal.echo(f"    {wheel_url}")
         if result.stderr.strip():
-            typer.echo(f"    {result.stderr.strip()}")
-        typer.echo(f"    Try again with '{retry}', or reinstall with: {_INSTALL_SH}")
+            terminal.echo(f"    {result.stderr.strip()}")
+        terminal.echo(f"    Try again with '{retry}', or reinstall with: {_INSTALL_SH}")
         raise typer.Exit(1)
 
 
@@ -1249,8 +1252,8 @@ def upgrade(
     try:
         from mycelium import __version__
 
-        typer.echo(f"  Current CLI version: v{__version__}")
-        typer.echo("")
+        terminal.echo(f"  Current CLI version: v{__version__}")
+        terminal.echo("")
 
         # The Mac app's own CLI is replaced with the app, which updates itself;
         # a wheel installed over its link would only be put back on its next start.
@@ -1262,8 +1265,8 @@ def upgrade(
             and bundle.parent.name == "Contents"
             and bundle.parent.parent.suffix == ".app"
         ):
-            typer.echo("  This mycelium is Mycelium for Mac's, and the app updates itself:")
-            typer.echo("  use Check for Updates… in its menu bar icon.")
+            terminal.echo("  This mycelium is Mycelium for Mac's, and the app updates itself:")
+            terminal.echo("  use Check for Updates… in its menu bar icon.")
             raise typer.Exit(0)
 
         # --version pins directly without is-this-newer check (for downgrade/pin).
@@ -1271,18 +1274,18 @@ def upgrade(
             latest_version = target_version.lstrip("v")
             latest_tag = f"v{latest_version}"
             if check:
-                typer.echo(f"  --check ignored with --version; would install {latest_tag}")
+                terminal.echo(f"  --check ignored with --version; would install {latest_tag}")
                 raise typer.Exit(0)
-            typer.echo(f"  Installing {latest_tag}...")
+            terminal.echo(f"  Installing {latest_tag}...")
         else:
-            typer.echo("  Checking for updates...")
+            terminal.echo("  Checking for updates...")
             latest_tag = _get_latest_release_tag()
 
             if not latest_tag:
-                typer.secho(
+                terminal.secho(
                     "  ⚠  Could not fetch latest release from GitHub", fg=typer.colors.YELLOW
                 )
-                typer.echo(f"    Check manually: https://github.com/{_GITHUB_REPO}/releases")
+                terminal.echo(f"    Check manually: https://github.com/{_GITHUB_REPO}/releases")
                 raise typer.Exit(1)
 
             latest_version = latest_tag.lstrip("v")
@@ -1290,29 +1293,29 @@ def upgrade(
             latest_tuple = _parse_version(latest_version)
 
             if current_tuple >= latest_tuple:
-                typer.secho(f"  ✓ CLI is up to date (v{__version__})", fg=typer.colors.GREEN)
+                terminal.secho(f"  ✓ CLI is up to date (v{__version__})", fg=typer.colors.GREEN)
                 raise typer.Exit(0)
 
-            typer.echo(f"  New version available: v{__version__} → {latest_tag}")
-            typer.echo("")
+            terminal.echo(f"  New version available: v{__version__} → {latest_tag}")
+            terminal.echo("")
 
             if check:
-                typer.echo(f"  Run 'mycelium upgrade' to install {latest_tag}")
+                terminal.echo(f"  Run 'mycelium upgrade' to install {latest_tag}")
                 raise typer.Exit(1)  # exit 1 = outdated (useful for scripts)
 
-            typer.echo("  Upgrading CLI...")
+            terminal.echo("  Upgrading CLI...")
 
         _install_release_wheel(latest_tag, latest_version)
 
-        typer.secho(f"  ✓ CLI updated to {latest_tag}", fg=typer.colors.GREEN)
+        terminal.secho(f"  ✓ CLI updated to {latest_tag}", fg=typer.colors.GREEN)
 
         # Refresh ~/.mycelium/docker/compose.yml + initdb/ to match the new
         # wheel. The currently-running process still has the OLD package
         # loaded, so we shell out to the freshly-installed binary; it'll
         # importlib.resources from the NEW site-packages. Previous
         # compose.yml is preserved as compose.yml.prev.
-        typer.echo("")
-        typer.echo("  Refreshing compose templates...")
+        terminal.echo("")
+        terminal.echo("  Refreshing compose templates...")
         try:
             refresh = subprocess.run(
                 ["mycelium", "_refresh-templates"],
@@ -1322,23 +1325,23 @@ def upgrade(
             )
             if refresh.returncode == 0:
                 if refresh.stdout:
-                    typer.echo(refresh.stdout.rstrip())
-                typer.secho("  ✓ Compose templates refreshed", fg=typer.colors.GREEN)
+                    terminal.echo(refresh.stdout.rstrip())
+                terminal.secho("  ✓ Compose templates refreshed", fg=typer.colors.GREEN)
             else:
-                typer.secho(
+                terminal.secho(
                     "  ⚠  Template refresh failed. Run 'mycelium _refresh-templates' manually.",
                     fg=typer.colors.YELLOW,
                 )
                 if refresh.stderr:
-                    typer.echo(f"    {refresh.stderr.strip()}")
+                    terminal.echo(f"    {refresh.stderr.strip()}")
         except Exception as exc:
-            typer.secho(f"  ⚠  Template refresh failed: {exc}", fg=typer.colors.YELLOW)
-            typer.echo("    Run 'mycelium _refresh-templates' manually.")
+            terminal.secho(f"  ⚠  Template refresh failed: {exc}", fg=typer.colors.YELLOW)
+            terminal.echo("    Run 'mycelium _refresh-templates' manually.")
 
         # Remind about containers
-        typer.echo("")
-        typer.echo("  Containers may also need updating.")
-        typer.echo("  Run: mycelium pull")
+        terminal.echo("")
+        terminal.echo("  Containers may also need updating.")
+        terminal.echo("  Run: mycelium pull")
 
     except typer.Exit:
         raise
@@ -1361,7 +1364,7 @@ def refresh_templates(ctx: typer.Context) -> None:
     try:
         refreshed = _refresh_compose_templates()
         for path in refreshed:
-            typer.echo(f"  ✓ {path}")
+            terminal.echo(f"  ✓ {path}")
     except Exception as e:
         verbose = ctx.obj.get("verbose", False) if ctx.obj else False
         print_error(e, verbose=verbose)

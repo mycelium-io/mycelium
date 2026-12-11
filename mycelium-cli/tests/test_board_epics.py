@@ -6,9 +6,8 @@
 import json
 from pathlib import Path
 
-from rich.console import Console
-
 from mycelium.board import epics
+from mycelium.terminal import Console
 from mycelium_backend_client.models import WaitingItem
 
 CONTRACT = json.loads(

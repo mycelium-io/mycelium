@@ -18,12 +18,12 @@ import json
 from pathlib import Path
 
 import typer
-from rich.console import Console
 from rich.table import Table
 
-from mycelium import themes
+from mycelium import terminal, themes
 from mycelium.cli_options import emits_json
 from mycelium.doc_ref import doc_ref
+from mycelium.terminal import Console
 from mycelium.text_input import takes_text
 
 app = typer.Typer(
@@ -72,7 +72,7 @@ def theme_ls(as_json: bool = False) -> None:
             "current": current,
             "folder": str(themes.folder()),
         }
-        typer.echo(json.dumps(out, indent=2))
+        terminal.echo(json.dumps(out, indent=2))
         return
     table = Table(box=None, pad_edge=False, header_style="dim")
     for col in ("", "theme", "id", "mode", "kind"):
@@ -109,7 +109,7 @@ def theme_use(
     except themes.ThemeError as err:
         raise _refuse(err) from err
     if as_json:
-        typer.echo(json.dumps({"theme": theme_id}, indent=2))
+        terminal.echo(json.dumps({"theme": theme_id}, indent=2))
         return
     console.print(f"[green]Switched[/green] the app to {theme_id}")
     console.print(_WHO_FOLLOWS)
@@ -148,7 +148,7 @@ def theme_add(
         raise _refuse(err) from err
     if as_json:
         out = {"id": theme.id, **theme.as_file(), "path": str(path), "current": use}
-        typer.echo(json.dumps(out, indent=2))
+        terminal.echo(json.dumps(out, indent=2))
         return
     console.print(
         f"[green]Added[/green] {theme.name} [dim]({theme.id}, {theme.mode}) to {path}[/dim]"
@@ -177,7 +177,7 @@ def theme_show(
             f"[red]Error:[/red] there's no theme of yours called {name!r}. mycelium theme ls lists them."
         )
         raise typer.Exit(1)
-    typer.echo(json.dumps(theme.as_file(), indent=2))
+    terminal.echo(json.dumps(theme.as_file(), indent=2))
 
 
 @doc_ref(
@@ -197,6 +197,6 @@ def theme_rm(
     except themes.ThemeError as err:
         raise _refuse(err) from err
     if as_json:
-        typer.echo(json.dumps({"id": theme.id, **theme.as_file()}, indent=2))
+        terminal.echo(json.dumps({"id": theme.id, **theme.as_file()}, indent=2))
         return
     console.print(f"[green]Removed[/green] {theme.name}")

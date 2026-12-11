@@ -21,10 +21,10 @@ from pathlib import Path
 from typing import Any, cast
 
 import typer
-from rich.console import Console
 
 from mycelium.cli_options import confirms
 from mycelium.doc_ref import doc_ref
+from mycelium.terminal import Console
 
 app = typer.Typer(help="Run Mycelium on this machine without Docker (what the desktop app runs).")
 console = Console(stderr=True)
