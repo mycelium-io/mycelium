@@ -18,6 +18,7 @@ from mycelium.tui.app import MyceliumApp
 from mycelium.tui.data.session import Session
 from mycelium.tui.shots.panes import StandIn
 from mycelium.tui.state.model import Handle
+from mycelium.tui.state.sweep import Opening
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -56,6 +57,7 @@ async def shoot(scene: Scene, session: Session, out: Path, *, cursor_off: bool =
         clock=lambda: NOW,
         panes=StandIn(),
         addresses=lambda: ADDRESSES,
+        opening=None if scene.opening is None else Opening(held=scene.opening),
     )
     async with app.run_test(size=scene.size) as pilot:
         await until(pilot, lambda: app.ready)

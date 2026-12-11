@@ -87,6 +87,9 @@ Draft:focus { border: none; }
 Draft > .text-area--cursor-line { background: $background; }
 
 /* ── Overlays ────────────────────────────────────────────────────────── */
+/* The opening: the "m" alone, on the window's own background. */
+SweepScreen { background: $background; }
+SweepScreen #art { width: auto; height: auto; }
 KeysScreen { align: center middle; background: $background 60%; }
 KeysScreen > Static {
     width: 96;
