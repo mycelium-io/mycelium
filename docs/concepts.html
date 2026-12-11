@@ -295,6 +295,16 @@
               <td>Which board moves get a line in the chat. Choose from <code>filed</code>, <code>claimed</code>, <code>released</code>, <code>blocked</code>, <code>unblocked</code>, <code>expired</code> and <code>resolved</code>.</td>
             </tr>
             <tr>
+              <td><code>chat-thread-messages</code></td>
+              <td><code>each</code></td>
+              <td>How messages in a task&#x27;s thread show in the chat: <code>each</code> gives every message a line (who, the task, and its first line), <code>latest</code> one line per thread for its newest message, and <code>off</code> none. <code>mycelium room watch</code> follows it too.</td>
+            </tr>
+            <tr>
+              <td><code>chat-pr-changes</code></td>
+              <td><code>opened</code>, <code>merged</code>, <code>ci_failed</code></td>
+              <td>Which pull request changes get a line in the chat. Choose from <code>opened</code>, <code>review_requested</code>, <code>approved</code>, <code>changes_requested</code>, <code>ci_failed</code>, <code>ci_passed</code>, <code>merged</code> and <code>closed</code>.</td>
+            </tr>
+            <tr>
               <td><code>dependency-gate</code></td>
               <td>the hub&#x27;s <code>board.dependency_gate</code></td>
               <td>Whether a task waiting on an unfinished one can be claimed.</td>

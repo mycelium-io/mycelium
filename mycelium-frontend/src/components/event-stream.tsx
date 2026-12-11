@@ -18,15 +18,9 @@ import {
   useRoomSettings,
   type ThreadOwner,
 } from "@/lib/room-data";
-import { boardMovesInChat } from "@/lib/room-settings";
-import {
-  NOTICE_TYPE,
-  PING_TYPE,
-  isLiveEpisode,
-  noticeLabel,
-  threadShortId,
-  upstreamInChat,
-} from "@/lib/threads";
+import { boardMovesInChat, prChangesInChat, threadMessagesInChat } from "@/lib/room-settings";
+import { alsoInChat, pingLinesOf, type ChatShows } from "@/lib/chat-shows";
+import { NOTICE_TYPE, PING_TYPE, isLiveEpisode, noticeLabel, threadShortId } from "@/lib/threads";
 import { CHAT_TYPES, parseEvent, withReaction, type Event } from "@/lib/room-events";
 import { foldAnswers } from "@/lib/approvals";
 import { conductorLineOf, runProgress, type RunProgress } from "@/lib/conductor-line";
@@ -238,28 +232,9 @@ function isActivity(event: Event): boolean {
   return event.type === PING_TYPE || event.type === "envelope_knowledge" || event.type === NOTICE_TYPE;
 }
 
-/**
- * Activity the chat shows as well: what a task's thread said (a ping, drawn as a
- * quoted line when there is one to quote), and the board moves the room picked
- * in its "Board moves shown in the chat" setting (by default a task's arrival
- * and its finish). Those are the room's news, so they get a line where people
- * are reading; each stays on the rail too, where the task's whole life
- * collects. Every other board event (the floor moving on each step of a flow,
- * and the moves the room left out) stays on the rail alone. A task's pull
- * request is the same: its merge and its CI going red are news, and the rest
- * of what GitHub says (a review asked for, CI green again) is the task's own.
- */
 /** The verifier's notice about a message: drawn under that message, never as a row. */
 function isVerifierCheck(event: Event): boolean {
   return event.type === NOTICE_TYPE && event.raw.subkind === "check";
-}
-
-function isAlsoInChat(event: Event, boardMoves: ReadonlySet<string>): boolean {
-  if (event.type === PING_TYPE) return true;
-  if (event.type !== NOTICE_TYPE) return false;
-  const subkind = (event.raw.subkind as string) || "filed";
-  if (subkind === "upstream") return upstreamInChat(event.raw.change as string | undefined);
-  return boardMoves.has(subkind);
 }
 
 /**
@@ -564,9 +539,17 @@ export function EventStream({ roomName, onMemoryChanged, onConnectionChange, onO
   const { threads, rowNames, refreshFlags } = feed;
   const messageThreads = useMessageThreadsByEpisode(roomName);
   const { refresh: refreshMemories } = useRoomMemories(roomName);
-  // Which board moves the room shows in its chat (a room setting).
+  // What the room shows in its chat besides what's said in it: its threads'
+  // messages, board moves and pull-request changes (room settings).
   const { settings: roomSettings } = useRoomSettings(roomName);
-  const boardMoves = useMemo(() => boardMovesInChat(roomSettings), [roomSettings]);
+  const chatShows = useMemo<ChatShows>(
+    () => ({
+      boardMoves: boardMovesInChat(roomSettings),
+      prChanges: prChangesInChat(roomSettings),
+      threadMessages: threadMessagesInChat(roomSettings),
+    }),
+    [roomSettings],
+  );
   const searchHandles = useMemo(() => [...feed.agentHandles], [feed.agentHandles]);
 
   // Where reading back has got to: the cursor the next older page is asked for,
@@ -856,9 +839,12 @@ export function EventStream({ roomName, onMemoryChanged, onConnectionChange, onO
     return out;
   }, [events, liveInterrupts]);
 
+  // Activity the chat shows as well, as the room's settings pick it: its
+  // threads' messages, the board moves and the pull-request changes it chose.
+  // Each stays on the rail too, where the task's whole life collects.
   const candidates = useMemo(
-    () => inChannel.filter(e => !isActivity(e) || isAlsoInChat(e, boardMoves)),
-    [inChannel, boardMoves],
+    () => inChannel.filter(e => !isActivity(e) || alsoInChat(e, chatShows)),
+    [inChannel, chatShows],
   );
 
   // What you sent to the room that the feed doesn't have yet, drawn under it.
@@ -896,25 +882,10 @@ export function EventStream({ roomName, onMemoryChanged, onConnectionChange, onO
     return said;
   }, [events]);
 
-  // A thread's activity reads in the channel as one line per run: a ping
-  // followed by another from the same thread folds into the later one, which
-  // says how many it stands for and quotes the newest of their messages that
-  // is loaded. A run with nothing loaded to quote is left to the rail.
-  const pingLines = useMemo(() => {
-    const lines = new Map<string, { said: Event; quote: string; count: number }>();
-    let run: string[] = [];
-    candidates.forEach((ev, i) => {
-      if (ev.type !== PING_TYPE) return;
-      run.push((ev.raw.pingMessage as string | undefined) ?? "");
-      const next = candidates[i + 1];
-      if (next?.type === PING_TYPE && next.thread === ev.thread) return;
-      const said = [...run].reverse().map((id) => saidById.get(id)).find(Boolean);
-      const quote = said?.content.split("\n").find((line) => line.trim())?.trim();
-      if (said && quote) lines.set(ev.id, { said, quote, count: run.length });
-      run = [];
-    });
-    return lines;
-  }, [candidates, saidById]);
+  const pingLines = useMemo(
+    () => pingLinesOf(candidates, saidById, chatShows.threadMessages),
+    [candidates, saidById, chatShows.threadMessages],
+  );
 
   // What the channel draws, row for row: a ping that draws nothing is not
   // here, so it neither splits a sender's messages nor breaks a run of notices.

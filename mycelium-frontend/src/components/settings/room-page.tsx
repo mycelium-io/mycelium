@@ -28,6 +28,7 @@ function describeValue(copy: RoomSettingCopy, value: unknown): string {
   if (copy.kind === "set" && Array.isArray(value)) {
     return value.map((v) => copy.optionLabels?.[v] ?? v).join(", ") || "none";
   }
+  if (copy.kind === "choice") return copy.optionLabels?.[String(value)] ?? String(value);
   return String(value);
 }
 
@@ -118,6 +119,14 @@ function SettingRow({
         <CheckChips
           label={copy.label}
           value={Array.isArray(setting.value) ? (setting.value as string[]) : []}
+          options={(copy.options ?? []).map((o) => ({ value: o, label: copy.optionLabels?.[o] ?? o }))}
+          onChange={(v) => void write(v)}
+        />
+      )}
+      {copy.kind === "choice" && (
+        <Segmented
+          label={copy.label}
+          value={String(setting.value)}
           options={(copy.options ?? []).map((o) => ({ value: o, label: copy.optionLabels?.[o] ?? o }))}
           onChange={(v) => void write(v)}
         />
