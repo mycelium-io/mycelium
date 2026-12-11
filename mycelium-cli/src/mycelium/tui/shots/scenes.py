@@ -34,6 +34,8 @@ class Scene:
     size: tuple[int, int] = (120, 36)
     dark: bool = True
     steps: tuple[Step, ...] = ()
+    #: The opening sweep, held on this frame; None for none.
+    opening: int | None = None
 
 
 def typing(text: str) -> Step:
@@ -220,6 +222,9 @@ SCENES: tuple[Scene, ...] = (
     Scene("mention-list", steps=(keys(*"thanks @b"),)),
     Scene("memory-link-list", steps=(keys(*"see [[apple"),)),
     Scene("keys", steps=(keys("question_mark"),)),
+    # The opening, the band halfway across the "m", and the logo settled.
+    Scene("opening", opening=6),
+    Scene("opening-settled", opening=12),
     Scene("rooms", steps=(keys("ctrl+r"), keys(*"sc"))),
     Scene("empty-room", room=ROOMS[1]),
     Scene("board", steps=(opening_board(),)),

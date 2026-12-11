@@ -13,6 +13,7 @@ and hand their events back to the app's thread. Widgets post intents
 
 from __future__ import annotations
 
+import os
 import threading
 from datetime import UTC, datetime
 from pathlib import Path
@@ -21,7 +22,7 @@ from typing import TYPE_CHECKING, ClassVar
 from textual import on, work
 
 from mycelium.tui import keymap, view
-from mycelium.tui.data import feed
+from mycelium.tui.data import art, feed
 from mycelium.tui.lists import Lists
 from mycelium.tui.peeks import TITLES
 from mycelium.tui.render.palette import DARK
@@ -29,10 +30,12 @@ from mycelium.tui.state import events as ev
 from mycelium.tui.state.model import Episode, RoomName
 from mycelium.tui.state.navigation import Peek, ThreadRoute, Trail
 from mycelium.tui.state.room import RoomState, draft_taken, reduce
+from mycelium.tui.state.sweep import Opening, frames, plays
 from mycelium.tui.ui import intents
 from mycelium.tui.ui.screens.keys import KeysScreen
 from mycelium.tui.ui.screens.leader import LeaderScreen
 from mycelium.tui.ui.screens.room import RoomScreen
+from mycelium.tui.ui.screens.sweep import SweepScreen
 from mycelium.tui.ui.theme import DARK_NAME, LIGHT_NAME, THEMES, variables
 
 if TYPE_CHECKING:
@@ -68,9 +71,12 @@ class MyceliumApp(Lists):
         clock: Callable[[], datetime] | None = None,
         panes: Panes | None = None,
         addresses: Callable[[], Mapping[str, str]] | None = None,
+        opening: Opening | None = None,
     ) -> None:
         """``connect`` dials the live stream; without one the room is read once
-        and not followed (the shots run that way)."""
+        and not followed (the shots run that way). ``opening`` plays the
+        sweep over the "m" while the room is first read, where it can be
+        seen as meant (:mod:`.state.sweep`)."""
         super().__init__()
         self.session = session
         if panes is not None:
@@ -80,6 +86,7 @@ class MyceliumApp(Lists):
         self.connect = connect
         self.clock = clock or (lambda: datetime.now(UTC))
         self.start_dark = dark
+        self.opening = opening
         self.state = RoomState(room)
         self.trail = Trail.at(room)
         self.stop = threading.Event()
@@ -109,6 +116,18 @@ class MyceliumApp(Lists):
         self.window.composer.draft.focus()
         self.open_room(self.state.room)
         self.set_interval(TICK_S, self.tick)
+        self.play_opening()
+
+    def play_opening(self) -> None:
+        """The sweep, over the room while it's read; a held one (a shot's)
+        whatever the terminal."""
+        if self.opening is None:
+            return
+        glyph = art.m()
+        held = self.opening.held
+        if held is None and not plays(os.environ, (self.size.width, self.size.height), glyph):
+            return
+        self.push_screen(SweepScreen(frames(glyph), held=held))
 
     def on_unmount(self) -> None:
         self.stop.set()

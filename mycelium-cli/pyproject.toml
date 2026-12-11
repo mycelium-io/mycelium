@@ -88,6 +88,8 @@ mycelium = [
     "daemon/service/*",
     "docker/*",
     "docker/env.defaults",
+    "tui/ui/*.tcss",
+    "tui/art/*.json",
 ]
 
 [tool.pytest.ini_options]

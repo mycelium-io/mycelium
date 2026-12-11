@@ -90,6 +90,7 @@ def _open(room: str | None, handle: str | None, *, light: bool) -> None:
     from mycelium.tui.data import ready
     from mycelium.tui.data.session import Session
     from mycelium.tui.state.model import Handle, RoomName
+    from mycelium.tui.state.sweep import Opening
 
     config = MyceliumConfig.load()
     said = ready.check(config, room)
@@ -113,6 +114,7 @@ def _open(room: str | None, handle: str | None, *, light: bool) -> None:
             chosen,
             dark=not light,
             connect=lambda: hub_client(config, timeout=None, handle=acting),
+            opening=Opening(),
         ).run()
 
 
