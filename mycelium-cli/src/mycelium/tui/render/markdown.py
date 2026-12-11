@@ -51,6 +51,8 @@ class Context:
     threads: Mapping[str, tuple[str, str | None]] = field(default_factory=dict)
     #: Whether the message is open, so its code blocks don't fold.
     open: bool = False
+    #: Words to light where the message draws them: what's chosen in its menu.
+    lit: str | None = None
 
     def style(self, color: str, *, bold: bool = False, italic: bool = False) -> Style:
         return Style(color=color, bold=bold or None, italic=italic or None)
@@ -225,6 +227,8 @@ def _inline_of(node: SyntaxTreeNode, ctx: Context) -> Text:
     out = Text(style=ctx.style(ctx.palette.fg))
     for child in node.children:
         _inline(child.children if child.type == "inline" else [child], ctx, out, Style())
+    if ctx.lit:
+        out.highlight_words([ctx.lit], Style(reverse=True))
     return out
 
 

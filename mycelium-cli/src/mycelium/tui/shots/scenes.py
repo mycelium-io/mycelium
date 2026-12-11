@@ -104,6 +104,28 @@ def sending_command(text: str) -> Step:
     return step
 
 
+def message_menu(starting: str, *pressed: str) -> Step:
+    """Enter on the message that starts with ``starting``, then ``pressed``
+    in its menu."""
+
+    async def step(app: MyceliumApp, pilot: Pilot) -> None:
+        from mycelium.tui.shots.camera import until
+        from mycelium.tui.state.model import Said
+        from mycelium.tui.ui.screens.message import MessageScreen
+
+        said = next(
+            e for e in app.state.entries if isinstance(e, Said) and e.text.startswith(starting)
+        )
+        app.land_on(said.id)
+        await settling(app, pilot)
+        await pilot.press("enter")
+        await until(pilot, lambda: isinstance(app.screen, MessageScreen))
+        await pilot.press(*pressed)
+        await pilot.pause()
+
+    return step
+
+
 def working(*who: tuple[str, str | None]) -> Step:
     """Each ``(handle, thread title or None for the chat)`` starts a turn, as
     the hub's ``agent_activity`` frame says, and the spore holds still on a
@@ -283,6 +305,8 @@ SCENES: tuple[Scene, ...] = (
     Scene("thread", steps=(opening_thread("Turn on Apple Pay for everyone"),)),
     Scene("message-thread", steps=(opening_thread("When should the payment alert fire?"),)),
     Scene("cursor", steps=(keys("up", "up"),)),
+    # Enter on a message: its links, the second lit in the message, then its actions.
+    Scene("message-menu", steps=(message_menu("double charges look like", "down"),)),
     Scene("composer-4-lines", steps=(typing(DRAFT_4),)),
     Scene("composer-capped", steps=(pasting(DRAFT_LONG),)),
     Scene("mention-list", steps=(keys(*"thanks @b"),)),

@@ -38,6 +38,7 @@ if TYPE_CHECKING:
         AskCreate,
         AskPosted,
         AwaitTurn,
+        MemoryRead,
         MessageAmended,
         MessageInterrupted,
         MessageListResponse,
@@ -323,6 +324,20 @@ def ask(client: Client, room: str, body: AskCreate) -> AskPosted:
     return answered(
         create_ask_api_rooms_room_name_asks_post.sync_detailed(room, client=client, body=body),
         AskPosted,
+    )
+
+
+def thread_from(client: Client, room: str, message_id: str, by: str) -> MemoryRead:
+    """Start a thread from a message in the room's channel; the hub names it
+    after the message's first line, and answers with its task."""
+    from mycelium_backend_client.api.threads import (
+        start_thread_api_rooms_room_name_threads_post as start,
+    )
+    from mycelium_backend_client.models import MemoryRead, ThreadCreate
+
+    return answered(
+        start.sync_detailed(room, client=client, body=ThreadCreate(from_=message_id, handle=by)),
+        MemoryRead,
     )
 
 

@@ -1,0 +1,145 @@
+{
+  "_comment": [
+    "What acting on a message writes: a reply or a quote added to the draft, and the",
+    "title and body of a task made from the message. Each case is an input and what",
+    "it must give.",
+    "",
+    "The app (mycelium-frontend/src/lib/message-actions.ts) and the TUI",
+    "(mycelium-cli/src/mycelium/tui/state/message_actions.py) each carry a copy, so a",
+    "quote or a task made from a message reads the same from either.",
+    "",
+    "Tests: mycelium-frontend/src/lib/message-actions.contract.test.ts,",
+    "mycelium-cli/tests/tui/test_message_actions.py"
+  ],
+  "reply": [
+    {
+      "sender": "builder",
+      "text": "@builder "
+    }
+  ],
+  "silence": [
+    {
+      "text": "@builder run it, and @!reviewer look",
+      "silent": "@~builder run it, and @~reviewer look"
+    },
+    {
+      "text": "mail a@b.com, then (@ana) and <@bo>",
+      "silent": "mail a@b.com, then (@~ana) and <@~bo>"
+    },
+    {
+      "text": "already @~cy silent\n@dee on a new line",
+      "silent": "already @~cy silent\n@~dee on a new line"
+    }
+  ],
+  "quote": [
+    {
+      "content": "one line",
+      "sender": "ana",
+      "text": "> @~ana: one line\n\n"
+    },
+    {
+      "content": "  @conductor run it\n\nthen @!bo checks  ",
+      "sender": "ana",
+      "text": "> @~ana: @~conductor run it\n>\n> then @~bo checks\n\n"
+    },
+    {
+      "content": "> already quoted\nsecond",
+      "sender": "bo",
+      "text": "> @~bo: > already quoted\n> second\n\n"
+    }
+  ],
+  "append": [
+    {
+      "draft": "",
+      "text": "@ana ",
+      "draft_after": "@ana "
+    },
+    {
+      "draft": "thanks",
+      "text": "@ana ",
+      "draft_after": "thanks @ana "
+    },
+    {
+      "draft": "thanks @ana for it",
+      "text": "@ana ",
+      "draft_after": "thanks @ana for it"
+    },
+    {
+      "draft": "thanks @anabel",
+      "text": "@ana ",
+      "draft_after": "thanks @anabel @ana "
+    },
+    {
+      "draft": "see below\n",
+      "text": "> @~ana: quoted\n\n",
+      "draft_after": "see below\n\n> @~ana: quoted\n\n"
+    },
+    {
+      "draft": "two\n\n",
+      "text": "@ana ",
+      "draft_after": "two\n\n@ana "
+    },
+    {
+      "draft": "ends with space ",
+      "text": "@bo ",
+      "draft_after": "ends with space @bo "
+    },
+    {
+      "draft": "first\n\n\n",
+      "text": "> q\n\n",
+      "draft_after": "first\n\n\n> q\n\n"
+    }
+  ],
+  "task_title": [
+    {
+      "content": "Fix the **double charge** before `Friday`",
+      "title": "Fix the double charge before Friday"
+    },
+    {
+      "content": "\n\n> ## @builder: [[work/pay|Pay]] and [the doc](https://x.io/d)",
+      "title": "builder: work/pay|Pay and the doc"
+    },
+    {
+      "content": "- @~ana check ![[notes]]",
+      "title": "ana check notes"
+    },
+    {
+      "content": "",
+      "title": "Follow up on a message"
+    },
+    {
+      "content": "   \n  ",
+      "title": "Follow up on a message"
+    },
+    {
+      "content": "a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a ",
+      "title": "a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a a…"
+    },
+    {
+      "content": "This is a rather long first line of a message that keeps going well past the eighty character limit, surely",
+      "title": "This is a rather long first line of a message that keeps going well past the…"
+    },
+    {
+      "content": "Averyveryveryveryveryveryveryveryveryveryveryveryveryveryveryveryveryveryveryverylongword and more",
+      "title": "Averyveryveryveryveryveryveryveryveryveryveryveryveryveryveryveryveryveryveryver…"
+    },
+    {
+      "content": "Ends at the cut with punctuation, like this one here, which, keeps; going: onwards. And past it",
+      "title": "Ends at the cut with punctuation, like this one here, which, keeps; going…"
+    }
+  ],
+  "task_body": [
+    {
+      "content": "@builder ship it\n\nplease @!bo",
+      "sender": "ana",
+      "link": null,
+      "body": "> @~builder ship it\n>\n> please @~bo\n\nFrom a message by @~ana in the channel.\n"
+    },
+    {
+      "content": "one",
+      "sender": "ana",
+      "link": "https://app.example/room/r?focus=message%3Ax",
+      "body": "> one\n\nFrom [a message](https://app.example/room/r?focus=message%3Ax) by @~ana in the channel.\n"
+    }
+  ]
+}
