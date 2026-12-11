@@ -176,10 +176,30 @@ class MessageThread:
     replies: Replies = field(default_factory=lambda: Replies(0))
 
 
+class ThreadMessages(StrEnum):
+    """How a thread's messages show in the room's chat (the room's
+    ``chat-thread-messages``)."""
+
+    #: None of them.
+    OFF = "off"
+    #: One line per run from a thread, saying how many it stands for.
+    LATEST = "latest"
+    #: A line for each.
+    EACH = "each"
+
+
 @dataclass(frozen=True)
 class RoomSettings:
-    #: Which board moves the chat shows (the room's ``chat-board-moves``).
+    """What the room's chat shows besides what's said in it, as the room's
+    settings say (``contracts/room-settings.json``); each default is the
+    contract's."""
+
+    #: Which board moves the chat shows (``chat-board-moves``).
     board_moves: frozenset[str] = frozenset({"filed", "resolved"})
+    #: How its threads' messages show (``chat-thread-messages``).
+    thread_messages: ThreadMessages = ThreadMessages.EACH
+    #: Which pull request changes show (``chat-pr-changes``).
+    pr_changes: frozenset[str] = frozenset({"opened", "merged", "ci_failed"})
 
 
 @dataclass(frozen=True)

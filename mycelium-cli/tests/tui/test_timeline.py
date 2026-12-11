@@ -20,6 +20,7 @@ from mycelium.tui.state.model import (
     MessageThread,
     Raised,
     RoomSettings,
+    ThreadMessages,
 )
 from mycelium.tui.state.room import RoomState, reduce
 from tests.tui.conftest import ROOM, at, notice, ping, said
@@ -49,12 +50,13 @@ def test_a_threads_prose_stays_in_its_thread() -> None:
     assert [r.id for r in drawn] == ["a"]
 
 
-def test_a_run_of_pings_is_one_line_quoting_the_newest_message() -> None:
+def test_with_latest_a_run_of_pings_is_one_line_quoting_the_newest_message() -> None:
     drawn = rows(
         said("m1", 1, text="first", episode=THREAD),
         said("m2", 2, sender="cy", text="\nsecond\nmore", episode=THREAD),
         ping("p1", 1, THREAD, "m1"),
         ping("p2", 2, THREAD, "m2"),
+        settings=RoomSettings(thread_messages=ThreadMessages.LATEST),
     )
     (line,) = drawn
     assert isinstance(line, timeline.PingRow)
@@ -81,7 +83,7 @@ def test_board_moves_shown_are_the_rooms_choice() -> None:
     assert [r.id for r in rows(*entries, settings=chosen)] == ["c"]
 
 
-def test_a_pull_request_shows_only_opened_merged_and_ci_red() -> None:
+def test_a_pull_request_shows_only_opened_merged_and_ci_red_by_default() -> None:
     changes = ("opened", "approved", "ci_failed", "ci_passed", "merged", "closed")
     entries = [notice(c, i, "upstream", change=c) for i, c in enumerate(changes)]
     assert [r.id for r in rows(*entries)] == ["opened", "ci_failed", "merged"]

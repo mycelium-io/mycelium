@@ -252,6 +252,14 @@ class Session:
         read = self._waiting(room)
         return None if read is None else ev.WaitingLoaded(room, read)
 
+    def settings(self, room: RoomName) -> ev.SettingsLoaded | None:
+        """The room's settings, read again; None when the hub won't say, and
+        the chat keeps following the ones it had."""
+        try:
+            return ev.SettingsLoaded(room, reads.settings(rooms.settings(self.client, room)))
+        except (HubError, httpx.HTTPError):
+            return None
+
     def reach(self, room: RoomName, episode: Episode | None) -> Reach | ev.Problem:
         """How many ``@here`` and ``@all`` wake for this person writing in
         ``episode`` (the room's channel without one), as the hub resolves them."""

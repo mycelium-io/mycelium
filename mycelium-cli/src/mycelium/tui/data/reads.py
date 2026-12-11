@@ -40,6 +40,7 @@ from mycelium.tui.state.model import (
     RoomName,
     RoomSettings,
     Said,
+    ThreadMessages,
     ThreadName,
 )
 from mycelium.tui.state.search import Found, Hit, HitKind
@@ -61,8 +62,12 @@ if TYPE_CHECKING:
 
 #: Where a thread started from a message keeps its memory.
 MESSAGE_THREAD_PREFIX = "threads/"
-#: The room setting naming the board moves the chat shows.
+#: The room settings saying what the chat shows besides what's said in it.
 BOARD_MOVES_SETTING = "chat-board-moves"
+THREAD_MESSAGES_SETTING = "chat-thread-messages"
+PR_CHANGES_SETTING = "chat-pr-changes"
+#: Where the room's settings are kept as memories: a write there changes one.
+SETTINGS_PREFIX = "settings/"
 
 
 def unset(value: Any) -> Any:
@@ -159,11 +164,24 @@ def members(room: RoomMembers) -> tuple[Member, ...]:
 
 
 def settings(rows: list[RoomSettingRead]) -> RoomSettings:
+    """The settings the chat follows; one the hub gave in a shape it doesn't
+    take keeps its default."""
     found = {row.id: row.value for row in rows}
-    moves = found.get(BOARD_MOVES_SETTING)
-    if isinstance(moves, list) and all(isinstance(m, str) for m in moves):
-        return RoomSettings(board_moves=frozenset(str(m) for m in moves))
-    return RoomSettings()
+    default = RoomSettings()
+    threads = found.get(THREAD_MESSAGES_SETTING)
+    return RoomSettings(
+        board_moves=_names(found.get(BOARD_MOVES_SETTING), default.board_moves),
+        thread_messages=(
+            ThreadMessages(threads) if threads in set(ThreadMessages) else default.thread_messages
+        ),
+        pr_changes=_names(found.get(PR_CHANGES_SETTING), default.pr_changes),
+    )
+
+
+def _names(value: Any, default: frozenset[str]) -> frozenset[str]:  # noqa: ANN401
+    if isinstance(value, list) and all(isinstance(v, str) for v in value):
+        return frozenset(str(v) for v in value)
+    return default
 
 
 def _dict(model: Any) -> dict[str, Any]:

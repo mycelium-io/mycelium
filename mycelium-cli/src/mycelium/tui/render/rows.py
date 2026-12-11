@@ -103,12 +103,23 @@ def message(
     return Group(*parts)
 
 
+#: The most of a thread's title a thread message's line gives it, so what was
+#: said has the room.
+PING_TITLE = 28
+
+
 def ping(drawn: PingRow, look: Look) -> RenderableType:
+    """A thread message's line in the room: who, the thread, and the first
+    line of what they said, on one line as the app draws it; the message
+    itself is in the thread, which enter opens."""
     p = look.palette
-    line = Text()
+    line = Text(no_wrap=True, overflow="ellipsis")
     line.append("▸ ", look.text(p.accent))
     line.append(f"@{drawn.sender} ", look.text(p.fg, bold=True))
-    line.append(drawn.title or "a thread", look.text(p.accent))
+    title = drawn.title or "a thread"
+    if len(title) > PING_TITLE:
+        title = f"{title[: PING_TITLE - 1].rstrip()}…"
+    line.append(title, look.text(p.accent))
     line.append("  ")
     line.append(drawn.quote, look.text(p.fg))
     if drawn.count > 1:

@@ -22,7 +22,7 @@ from typing import TYPE_CHECKING, ClassVar
 from textual import on, work
 
 from mycelium.tui import keymap, view
-from mycelium.tui.data import art, feed
+from mycelium.tui.data import art, feed, reads
 from mycelium.tui.message_menus import MessageMenus
 from mycelium.tui.peeks import TITLES
 from mycelium.tui.render.palette import DARK
@@ -235,6 +235,12 @@ class MyceliumApp(MessageMenus):
     def load(self, room: RoomName) -> None:
         self.call_from_thread(self.dispatch, self.session.load(room))
 
+    @work(thread=True, exclusive=True, group="settings")
+    def load_settings(self, room: RoomName) -> None:
+        event = self.session.settings(room)
+        if event is not None:
+            self.call_from_thread(self.dispatch, event)
+
     @work(thread=True, group="thread")
     def load_thread(self, room: RoomName, episode: Episode) -> None:
         event = self.session.thread(room, episode)
@@ -260,6 +266,11 @@ class MyceliumApp(MessageMenus):
             self.was_up = True
         self.dispatch(event)
         self.peeks_heard(event)
+        # A room setting written: the chat follows it from now, as the app does.
+        if isinstance(event, ev.MemoryChanged) and (event.key or "").startswith(
+            reads.SETTINGS_PREFIX
+        ):
+            self.load_settings(room)
 
     def switch_to(self, room: str | None) -> None:
         if room is not None and room != self.state.room:
