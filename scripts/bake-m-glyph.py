@@ -19,7 +19,10 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from PIL import Image
+# Pillow isn't in any lockfile: this is run by hand with it (above, and
+# scripts/README.md). scripts/ is type-checked against the standard library
+# alone, so this is unresolvable by construction.
+from PIL import Image  # ty: ignore[unresolved-import]
 
 ROOT = Path(__file__).resolve().parents[1]
 GLYPH = ROOT / "mycelium-desktop" / "src-tauri" / "icons" / "source" / "glyph.png"
@@ -45,7 +48,7 @@ def bake() -> dict[str, object]:
     for y in range(rows):
         line, hues = [], []
         for x in range(COLS):
-            r, g, b, a = small.getpixel((x, y))  # ty: ignore[not-iterable]
+            r, g, b, a = small.getpixel((x, y))
             if a < SOLID:
                 line.append(" ")
                 hues.append("")
