@@ -11,7 +11,7 @@ ranked fan-out (``search`` + ``GET /api/search``) over a seeded room.
 import pytest
 from httpx import AsyncClient
 
-from app.services import search, search_query
+from app.services import persister, search, search_query
 from app.services.search_query import ParsedQuery
 
 # ── the grammar ───────────────────────────────────────────────────────────────
@@ -185,6 +185,22 @@ async def test_a_message_is_findable_by_its_text(client):
     hit = next(h for h in resp.json()["results"] if h["type"] == "message")
     assert "pgbouncer" in hit["snippet"]
     assert hit["subtitle"].endswith("@avery")
+
+
+@pytest.mark.asyncio
+async def test_a_memory_write_is_found_as_the_memory_never_as_its_record(client):
+    # A write records a knowledge envelope in the room's transcript. It is not
+    # something anyone said, so it is no message hit, and its JSON is no title.
+    await _seed_room(client, "atlas")
+    await _seed_memory(client, "atlas", "context/espresso-grinder", "burrs replaced")
+    feed = persister.room_conversation("atlas")
+    assert any(m.message_type.startswith("envelope_") for m in feed), "the write is in the feed"
+
+    resp = await client.get("/api/search", params={"q": "grinder"})
+    hits = resp.json()["results"]
+    assert [h["id"] for h in hits if h["type"] == "memory"] == ["context/espresso-grinder"]
+    assert [h for h in hits if h["type"] == "message"] == []
+    assert not any(h["title"].lstrip().startswith("{") for h in hits)
 
 
 @pytest.mark.asyncio
