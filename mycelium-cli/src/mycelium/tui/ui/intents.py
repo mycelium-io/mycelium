@@ -85,6 +85,14 @@ class CountReach(Message):
         self.episode = episode
 
 
+class ListMemories(Message):
+    """Read the room's memories, for ``[[`` to offer."""
+
+
+class ListSkills(Message):
+    """Read the room's skills, for ``/`` to offer."""
+
+
 class Say(Message):
     """Say ``said`` on the problem line: something a key couldn't do."""
 

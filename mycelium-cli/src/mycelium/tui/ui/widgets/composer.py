@@ -7,10 +7,11 @@ It grows with what's written up to a third of the window
 (:func:`...state.draft.cap`), then scrolls inside itself, and its hairlines say
 what's out of sight and how to get the whole draft into ``$EDITOR``.
 
-Typing a mention lists who it could be above the draft (:class:`.MentionList`,
-:mod:`...state.mentioning`). While that list is open, tab or enter puts the lit
-one in, the arrows move through it and esc closes it; closed, every one of
-those keys does what it always does, so the list never takes enter from a send.
+Typing ``@``, ``[[`` or ``/`` lists what it could be above the draft: a member,
+a memory or a skill (:class:`.CompletionList`, :mod:`...state.completion`).
+While that list is open, tab or enter puts the lit one in, the arrows move
+through it and esc closes it; closed, every one of those keys does what it
+always does, so the list never takes enter from a send.
 """
 
 from __future__ import annotations
@@ -31,17 +32,23 @@ from textual.widgets import Static, TextArea
 
 from mycelium import mentions
 from mycelium.tui import keymap
-from mycelium.tui.state import draft, mentioning
+from mycelium.tui.state import draft
+from mycelium.tui.state.completion import mentions as mention_offers
+from mycelium.tui.state.completion import references
+from mycelium.tui.state.completion.typing import put, typing_at
+from mycelium.tui.state.memory import Listing, Skill
 from mycelium.tui.ui import intents
-from mycelium.tui.ui.widgets.mentions import MentionList
+from mycelium.tui.ui.widgets.completions import CompletionList
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
     from textual.app import ComposeResult
     from textual.binding import BindingType
+    from textual.message import Message
 
-    from mycelium.tui.state.model import Episode, Handle, Member
+    from mycelium.tui.state.completion.typing import Kind, Offer, Typing
+    from mycelium.tui.state.model import Episode, Handle, Member, RoomName
 
 
 class Draft(TextArea):
@@ -64,24 +71,24 @@ class Draft(TextArea):
         await super()._on_key(event)
 
     @property
-    def mentions(self) -> MentionList:
-        return self.query_ancestor(Composer).mentions
+    def completions(self) -> CompletionList:
+        return self.query_ancestor(Composer).completions
 
     def action_send(self) -> None:
-        if self.mentions.open:
+        if self.completions.open:
             self.action_complete()
             return
         if self.text.strip():
             self.post_message(intents.Send(self.text))
 
     def action_complete(self) -> None:
-        """Put the lit mention in, in place of what's typed of it."""
-        listed = self.mentions
+        """Put the lit offer in, in place of what's typed of it."""
+        listed = self.completions
         offer, typing = listed.picked(), listed.typing
         if offer is None or typing is None:
             raise SkipAction
-        text, cursor = mentioning.put(self.text, typing, offer)
-        # What took the mention's place: the new text, less what follows it.
+        text, cursor = put(self.text, typing, offer)
+        # What took its place: the new text, less what follows it.
         unchanged = len(self.text) - typing.end
         inserted = text[typing.start : len(text) - unchanged]
         old = partial(_location, self.text)
@@ -92,8 +99,8 @@ class Draft(TextArea):
     def action_offer(self, step: int) -> None:
         """Move through the list, open; closed, the arrows move the cursor,
         as the text area's own keys (which these take the place of) do."""
-        if self.mentions.open:
-            self.mentions.move(step)
+        if self.completions.open:
+            self.completions.move(step)
         elif step < 0:
             self.action_cursor_up()
         else:
@@ -101,12 +108,12 @@ class Draft(TextArea):
 
     def on_blur(self) -> None:
         # Writing elsewhere, the list is in the way; back here, typing opens it.
-        self.mentions.close()
+        self.completions.close()
 
     def action_dismiss(self) -> None:
-        if not self.mentions.open:
+        if not self.completions.open:
             raise SkipAction
-        self.mentions.dismiss()
+        self.completions.dismiss()
 
     def action_newline(self) -> None:
         self.insert("\n")
@@ -140,16 +147,20 @@ class Composer(Vertical):
         #: whom a mention can name.
         self.members: Mapping[Handle, Member] = {}
         self.you: Handle | None = None
-        #: The thread being written in, None for the room's channel.
+        #: The room and thread being written in, None for the room's channel.
+        self.room: RoomName | None = None
         self.episode: Episode | None = None
         #: How many the groups reach here, once read, and for which thread.
-        self.reach: tuple[Episode | None, mentioning.Reach] | None = None
-        #: Where the list last opened with a group in it: its reach is asked
-        #: once each time the list opens, not on every key.
-        self.asked: tuple[Episode | None, int] | None = None
+        self.reach: tuple[Episode | None, mention_offers.Reach] | None = None
+        #: The room's memories and skills, once read: what ``[[`` and ``/`` offer.
+        self.memories: list[Listing] = []
+        self.skills: list[Skill] = []
+        #: What the list last opened on and asked the hub for: asked once
+        #: each time the list opens, not on every key.
+        self.asked: tuple[Kind, Episode | None, int] | None = None
 
     def compose(self) -> ComposeResult:
-        yield MentionList()
+        yield CompletionList()
         with Horizontal():
             yield Static(">", id="prompt")
             yield Draft()
@@ -159,20 +170,40 @@ class Composer(Vertical):
         return self.query_one(Draft)
 
     @property
-    def mentions(self) -> MentionList:
-        return self.query_one(MentionList)
+    def completions(self) -> CompletionList:
+        return self.query_one(CompletionList)
 
     def know(
-        self, members: Mapping[Handle, Member], you: Handle | None, episode: Episode | None
+        self,
+        room: RoomName,
+        members: Mapping[Handle, Member],
+        you: Handle | None,
+        episode: Episode | None,
     ) -> None:
-        """Whom a mention can name: the room's members, who's writing, and in
-        which thread (None for the room's channel)."""
-        self.members, self.you, self.episode = members, you, episode
+        """Where the person is writing: the room, its members, who's writing,
+        and in which thread (None for the room's channel). Another room's
+        memories and skills aren't this one's."""
+        if room != self.room:
+            self.memories, self.skills, self.reach = [], [], None
+        self.room, self.members, self.you, self.episode = room, members, you, episode
 
-    def reached(self, episode: Episode | None, reach: mentioning.Reach) -> None:
+    def reached(self, episode: Episode | None, reach: mention_offers.Reach) -> None:
         """How many the groups reach in ``episode``, read: the list says so."""
         self.reach = (episode, reach)
         self.offer()
+
+    def listed_memories(self, room: RoomName, found: list[Listing]) -> None:
+        """The room's memories, read: ``[[`` offers them. An answer for a room
+        no longer open is dropped."""
+        if room == self.room:
+            self.memories = found
+            self.offer()
+
+    def listed_skills(self, room: RoomName, found: list[Skill]) -> None:
+        """The room's skills, read: ``/`` offers them."""
+        if room == self.room:
+            self.skills = found
+            self.offer()
 
     def on_mount(self) -> None:
         self.fit(self.app.size.height)
@@ -198,25 +229,36 @@ class Composer(Vertical):
         self.offer()
 
     def offer(self) -> None:
-        """List who the mention at the cursor could be, if one's being typed."""
+        """List what's being typed at the cursor could be, if anything is."""
         text = self.draft
         typing = None
         if text.selection.is_empty:
-            cursor = _index(text.text, text.cursor_location)
-            typing = mentioning.typing_at(text.text, cursor)
+            typing = typing_at(text.text, _index(text.text, text.cursor_location))
         if typing is None:
             self.asked = None
-            self.mentions.offer(None, [], self.app.palette)  # ty: ignore[unresolved-attribute]
+            self.completions.offer(None, [], self.app.palette)  # ty: ignore[unresolved-attribute]
             return
-        reach = self.reach[1] if self.reach and self.reach[0] == self.episode else None
-        found = mentioning.offered(
-            typing, self.members, self.you, in_task=self.episode is not None, reach=reach
-        )
-        here = (self.episode, typing.start)
-        if self.asked != here and any(o.handle in mentions.GROUPS for o in found):
+        found, ask = self._offers(typing)
+        here = (typing.kind, self.episode, typing.start)
+        if ask is not None and self.asked != here:
             self.asked = here
-            self.post_message(intents.CountReach(self.episode))
-        self.mentions.offer(typing, found, self.app.palette)  # ty: ignore[unresolved-attribute]
+            self.post_message(ask)
+        self.completions.offer(typing, found, self.app.palette)  # ty: ignore[unresolved-attribute]
+
+    def _offers(self, typing: Typing) -> tuple[list[Offer], Message | None]:
+        """What ``typing`` could be, and what to ask the hub to say more."""
+        match typing.kind:
+            case "mention":
+                reach = self.reach[1] if self.reach and self.reach[0] == self.episode else None
+                found = mention_offers.offered(
+                    typing, self.members, self.you, in_task=self.episode is not None, reach=reach
+                )
+                groups = any(o.id in mentions.GROUPS for o in found)
+                return found, intents.CountReach(self.episode) if groups else None
+            case "memory":
+                return references.memories(typing, self.memories), intents.ListMemories()
+            case "skill":
+                return references.skills(typing, self.skills), intents.ListSkills()
 
     def update_rules(self) -> None:
         text = self.draft
