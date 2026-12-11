@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Mycelium Contributors
 
-"""A room's window: the status line, the chat, a problem if there is one, and
-the composer, with a peek beside them when one is open. It draws what the app
+"""A room's window: the status line, the chat, a problem if there is one, who
+is working, and the composer, with a peek beside them when one is open. It draws what the app
 hands it and holds no room state."""
 
 from __future__ import annotations
@@ -17,6 +17,7 @@ from mycelium.tui.ui.widgets.composer import Composer
 from mycelium.tui.ui.widgets.peek import Peek
 from mycelium.tui.ui.widgets.status import Status
 from mycelium.tui.ui.widgets.timeline import Timeline
+from mycelium.tui.ui.widgets.working import WorkingLine
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -27,6 +28,7 @@ if TYPE_CHECKING:
     from mycelium.tui.render.rows import Look
     from mycelium.tui.render.status import Here
     from mycelium.tui.state.timeline import Row
+    from mycelium.tui.state.working import Working
 
 
 class RoomScreen(Screen[None]):
@@ -37,6 +39,7 @@ class RoomScreen(Screen[None]):
                 yield Timeline(id="timeline")
                 yield Static(id="problem", markup=False)
                 yield Static(id="told", markup=False)
+                yield WorkingLine(id="working")
                 yield Composer(id="composer")
             yield Peek(id="peek")
 
@@ -48,6 +51,10 @@ class RoomScreen(Screen[None]):
     def composer(self) -> Composer:
         return self.query_one(Composer)
 
+    @property
+    def working(self) -> WorkingLine:
+        return self.query_one(WorkingLine)
+
     def draw(  # noqa: PLR0913 - what one frame of the window is made of
         self,
         rows: Sequence[Row],
@@ -58,6 +65,7 @@ class RoomScreen(Screen[None]):
         problem: str | None = None,
         told: str | None = None,
         peek: tuple[str, Sequence[Line], bool] | None = None,
+        working: Working | None = None,
     ) -> None:
         """Draw one frame. ``peek`` is the open peek's title, its lines, and
         whether its newest line is the last (the stream's is)."""
@@ -69,6 +77,11 @@ class RoomScreen(Screen[None]):
         quiet = self.query_one("#told", Static)
         quiet.update(told or "")
         quiet.display = bool(told) and not problem
+        if working is not None:
+            self.working.show(working, look.palette)
+            # Its first row takes the blank row over the composer, so the
+            # chat doesn't move for one row of it.
+            self.composer.set_class(bool(working), "-under-working")
         side = self.peek
         side.display = peek is not None
         if peek is not None:
