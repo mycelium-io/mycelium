@@ -75,7 +75,7 @@ def offered(
         key=lambda found: found[:3],
     )
     people = [
-        Offer(m.handle, f"@{typing.sigil}{m.handle}", f"@{m.handle}", _who(m))
+        Offer(m.handle, f"@{typing.sigil}{m.handle}", f"@{m.handle}", who(m))
         for *_, m in ranked[:MOST]
     ]
     groups = [
@@ -95,7 +95,7 @@ def _reach(group: str, *, in_task: bool, reach: Reach | None) -> str:
     return f"{reach.here if group == 'here' else reach.all} {where}"
 
 
-def _who(member: Member) -> str:
+def who(member: Member) -> str:
     if member.kind is MemberKind.AGENT and member.owner:
         return f"agent · @{member.owner}'s"
     return "person" if member.kind is MemberKind.PERSON else str(member.kind)

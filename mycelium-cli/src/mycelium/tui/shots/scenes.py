@@ -70,6 +70,40 @@ def keys(*pressed: str) -> Step:
     return step
 
 
+async def settling(app: MyceliumApp, pilot: Pilot) -> None:
+    """Wait until the chat has stopped moving: the signature over the draft
+    narrows it, and it scrolls back to its end over a few frames, so a shot
+    taken sooner catches its scrollbar on the way."""
+    timeline = app.window.timeline
+
+    def where() -> tuple[float, float, int]:
+        return (timeline.scroll_y, timeline.max_scroll_y, timeline.size.height)
+
+    still = 0
+    last = where()
+    while still < 5:  # noqa: PLR2004 - frames in a row without a move
+        await pilot.pause(0.02)
+        now = where()
+        still = still + 1 if now == last else 0
+        last = now
+
+
+def sending_command(text: str) -> Step:
+    """Send ``text``, a command that asks first, and wait for its question."""
+
+    async def step(app: MyceliumApp, pilot: Pilot) -> None:
+        from mycelium.tui.shots.camera import until
+        from mycelium.tui.ui.screens.confirm import ConfirmScreen
+
+        app.window.composer.draft.insert(text)
+        # Behind the question the room isn't drawn again: settle it first.
+        await settling(app, pilot)
+        await pilot.press("enter")
+        await until(pilot, lambda: isinstance(app.screen, ConfirmScreen))
+
+    return step
+
+
 def opening_thread(title: str) -> Step:
     """Open the thread called ``title``, as enter on its line does."""
 
@@ -221,6 +255,11 @@ SCENES: tuple[Scene, ...] = (
     Scene("composer-capped", steps=(pasting(DRAFT_LONG),)),
     Scene("mention-list", steps=(keys(*"thanks @b"),)),
     Scene("memory-link-list", steps=(keys(*"see [[apple"),)),
+    # A command's signature over the draft, and its argument's values.
+    Scene("command-signature", steps=(keys(*"/engine "),)),
+    Scene(
+        "command-asks", steps=(sending_command("/schedule @builder daily 09:00 look at the board"),)
+    ),
     Scene("keys", steps=(keys("question_mark"),)),
     # The opening, the band halfway across the "m", and the logo settled.
     Scene("opening", opening=6),

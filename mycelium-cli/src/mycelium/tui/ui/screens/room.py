@@ -35,7 +35,8 @@ class RoomScreen(Screen[None]):
         with Horizontal(id="body"):
             with Vertical(id="chat"):
                 yield Timeline(id="timeline")
-                yield Static(id="problem")
+                yield Static(id="problem", markup=False)
+                yield Static(id="told", markup=False)
                 yield Composer(id="composer")
             yield Peek(id="peek")
 
@@ -55,6 +56,7 @@ class RoomScreen(Screen[None]):
         *,
         note: str = "",
         problem: str | None = None,
+        told: str | None = None,
         peek: tuple[str, Sequence[Line], bool] | None = None,
     ) -> None:
         """Draw one frame. ``peek`` is the open peek's title, its lines, and
@@ -64,6 +66,9 @@ class RoomScreen(Screen[None]):
         shown = self.query_one("#problem", Static)
         shown.update(problem or "")
         shown.display = bool(problem)
+        quiet = self.query_one("#told", Static)
+        quiet.update(told or "")
+        quiet.display = bool(told) and not problem
         side = self.peek
         side.display = peek is not None
         if peek is not None:

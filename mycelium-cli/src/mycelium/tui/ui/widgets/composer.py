@@ -8,21 +8,20 @@ It grows with what's written up to a third of the window
 what's out of sight and how to get the whole draft into ``$EDITOR``.
 
 Typing ``@``, ``[[`` or ``/`` lists what it could be above the draft: a member,
-a memory or a skill (:class:`.CompletionList`, :mod:`...state.completion`).
-While that list is open, tab or enter puts the lit one in, the arrows move
-through it and esc closes it; closed, every one of those keys does what it
-always does, so the list never takes enter from a send.
+a memory, or a command or a skill (:class:`.CompletionList`,
+:mod:`...state.completion`). While that list is open with a row lit, tab or
+enter puts it in, the arrows move through it and esc closes it; closed, every
+one of those keys does what it always does, so the list never takes enter
+from a send.
+
+A command being typed (:mod:`...state.commands`) has its signature drawn over
+the draft, the argument at the cursor lit, and that argument's values listed
+as it's typed.
 """
 
 from __future__ import annotations
 
-import os
-import shlex
-import shutil
-import subprocess
-import tempfile
 from functools import partial
-from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar
 
 from textual import events, on
@@ -30,14 +29,15 @@ from textual.actions import SkipAction
 from textual.containers import Horizontal, Vertical
 from textual.widgets import Static, TextArea
 
-from mycelium import mentions
 from mycelium.tui import keymap
+from mycelium.tui.render.signature import signature
 from mycelium.tui.state import draft
+from mycelium.tui.state.commands import signatures
 from mycelium.tui.state.completion import mentions as mention_offers
-from mycelium.tui.state.completion import references
+from mycelium.tui.state.completion import offering
 from mycelium.tui.state.completion.typing import put, typing_at
 from mycelium.tui.state.memory import Listing, Skill
-from mycelium.tui.ui import intents
+from mycelium.tui.ui import editing, intents
 from mycelium.tui.ui.widgets.completions import CompletionList
 
 if TYPE_CHECKING:
@@ -47,7 +47,8 @@ if TYPE_CHECKING:
     from textual.binding import BindingType
     from textual.message import Message
 
-    from mycelium.tui.state.completion.typing import Kind, Offer, Typing
+    from mycelium.tui.state.commands.machines import Runner
+    from mycelium.tui.state.completion.typing import Kind
     from mycelium.tui.state.model import Episode, Handle, Member, RoomName
 
 
@@ -75,15 +76,18 @@ class Draft(TextArea):
         return self.query_ancestor(Composer).completions
 
     def action_send(self) -> None:
-        if self.completions.open:
+        if self.completions.picked() is not None:
             self.action_complete()
             return
         if self.text.strip():
             self.post_message(intents.Send(self.text))
 
     def action_complete(self) -> None:
-        """Put the lit offer in, in place of what's typed of it."""
+        """Put the lit offer in, in place of what's typed of it; with none
+        lit, the first."""
         listed = self.completions
+        if listed.open and listed.picked() is None:
+            listed.move(1)
         offer, typing = listed.picked(), listed.typing
         if offer is None or typing is None:
             raise SkipAction
@@ -122,22 +126,14 @@ class Draft(TextArea):
         self.post_message(intents.FocusTimeline())
 
     def action_edit(self) -> None:
-        """Write the draft in the person's editor (:func:`...state.draft.editor`),
-        the TUI set aside meanwhile; with none, say how to choose one."""
-        editor = draft.editor(os.environ, lambda name: shutil.which(name) is not None)
-        if editor is None:
+        """Write the draft in the person's editor; with none, say how to
+        choose one."""
+        written = editing.edit(self.app, self.text)
+        if written is None:
             self.post_message(intents.Say(draft.NO_EDITOR))
             return
-        with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False, encoding="utf-8") as f:
-            f.write(self.text)
-            path = Path(f.name)
-        try:
-            with self.app.suspend():
-                subprocess.run([*shlex.split(editor), str(path)], check=False)  # noqa: S603 - the person's own editor
-            self.text = path.read_text(encoding="utf-8").rstrip("\n")
-            self.move_cursor(self.document.end)
-        finally:
-            path.unlink(missing_ok=True)
+        self.text = written
+        self.move_cursor(self.document.end)
 
 
 class Composer(Vertical):
@@ -154,13 +150,17 @@ class Composer(Vertical):
         self.reach: tuple[Episode | None, mention_offers.Reach] | None = None
         #: The room's memories and skills, once read: what ``[[`` and ``/`` offer.
         self.memories: list[Listing] = []
+        self.memories_read = False
         self.skills: list[Skill] = []
+        #: The person's own connected machines, once read: what ``/agent`` offers.
+        self.machines: list[Runner] = []
         #: What the list last opened on and asked the hub for: asked once
         #: each time the list opens, not on every key.
         self.asked: tuple[Kind, Episode | None, int] | None = None
 
     def compose(self) -> ComposeResult:
         yield CompletionList()
+        yield Static(id="signature", markup=False)
         with Horizontal():
             yield Static(">", id="prompt")
             yield Draft()
@@ -185,6 +185,7 @@ class Composer(Vertical):
         memories and skills aren't this one's."""
         if room != self.room:
             self.memories, self.skills, self.reach = [], [], None
+            self.memories_read = False
         self.room, self.members, self.you, self.episode = room, members, you, episode
 
     def reached(self, episode: Episode | None, reach: mention_offers.Reach) -> None:
@@ -196,14 +197,26 @@ class Composer(Vertical):
         """The room's memories, read: ``[[`` offers them. An answer for a room
         no longer open is dropped."""
         if room == self.room:
-            self.memories = found
+            self.memories, self.memories_read = found, True
             self.offer()
+
+    def versions(self) -> dict[str, int] | None:
+        """Each listed memory's version, as ``/memory`` was shown it; None
+        before the list has been read."""
+        if not self.memories_read:
+            return None
+        return {m.key: m.version for m in self.memories if m.version is not None}
 
     def listed_skills(self, room: RoomName, found: list[Skill]) -> None:
         """The room's skills, read: ``/`` offers them."""
         if room == self.room:
             self.skills = found
             self.offer()
+
+    def listed_machines(self, found: list[Runner]) -> None:
+        """The person's machines, read: ``/agent`` offers them and what they start."""
+        self.machines = found
+        self.offer()
 
     def on_mount(self) -> None:
         self.fit(self.app.size.height)
@@ -229,36 +242,53 @@ class Composer(Vertical):
         self.offer()
 
     def offer(self) -> None:
-        """List what's being typed at the cursor could be, if anything is."""
+        """List what's being typed at the cursor could be, if anything is,
+        and draw the signature of a command being typed."""
         text = self.draft
+        palette = self.app.palette  # ty: ignore[unresolved-attribute]
+        cursor = _index(text.text, text.cursor_location)
+        self.sign(signatures.parse(text.text, cursor))
         typing = None
         if text.selection.is_empty:
-            typing = typing_at(text.text, _index(text.text, text.cursor_location))
+            typing = typing_at(text.text, cursor)
         if typing is None:
             self.asked = None
-            self.completions.offer(None, [], self.app.palette)  # ty: ignore[unresolved-attribute]
+            self.completions.offer(None, [], palette)
             return
-        found, ask = self._offers(typing)
+        reach = self.reach[1] if self.reach and self.reach[0] == self.episode else None
+        known = offering.Known(
+            members=self.members,
+            you=self.you,
+            episode=self.episode,
+            reach=reach,
+            memories=self.memories,
+            skills=self.skills,
+            machines=self.machines,
+        )
+        offered = offering.offering(text.text, cursor, typing, known)
         here = (typing.kind, self.episode, typing.start)
-        if ask is not None and self.asked != here:
+        if offered.ask is not None and self.asked != here:
             self.asked = here
-            self.post_message(ask)
-        self.completions.offer(typing, found, self.app.palette)  # ty: ignore[unresolved-attribute]
+            self.post_message(self._ask(offered.ask))
+        self.completions.offer(typing, offered.found, palette, lit=offered.lit)
 
-    def _offers(self, typing: Typing) -> tuple[list[Offer], Message | None]:
-        """What ``typing`` could be, and what to ask the hub to say more."""
-        match typing.kind:
-            case "mention":
-                reach = self.reach[1] if self.reach and self.reach[0] == self.episode else None
-                found = mention_offers.offered(
-                    typing, self.members, self.you, in_task=self.episode is not None, reach=reach
-                )
-                groups = any(o.id in mentions.GROUPS for o in found)
-                return found, intents.CountReach(self.episode) if groups else None
-            case "memory":
-                return references.memories(typing, self.memories), intents.ListMemories()
-            case "skill":
-                return references.skills(typing, self.skills), intents.ListSkills()
+    def _ask(self, ask: offering.Ask) -> Message:
+        match ask:
+            case "reach":
+                return intents.CountReach(self.episode)
+            case "memories":
+                return intents.ListMemories()
+            case "skills":
+                return intents.ListSkills()
+            case "machines":
+                return intents.ListMachines()
+
+    def sign(self, parsed: signatures.Parsed | None) -> None:
+        """Draw ``parsed``'s signature over the draft, or nothing for a message."""
+        shown = self.query_one("#signature", Static)
+        shown.display = parsed is not None
+        if parsed is not None:
+            shown.update(signature(parsed, self.app.palette))  # ty: ignore[unresolved-attribute]
 
     def update_rules(self) -> None:
         text = self.draft

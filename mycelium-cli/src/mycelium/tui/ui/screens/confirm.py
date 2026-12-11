@@ -55,7 +55,13 @@ class ConfirmScreen(ModalScreen[Yes | None]):
                 yield Box(self.asked.also, value=True, id="also", compact=True)
             with Horizontal():
                 yield Button("Cancel", id="cancel", compact=True)
-                yield Button(self.asked.does, id="do", variant="error", compact=True)
+                yield Button(
+                    self.asked.does,
+                    id="do",
+                    classes="" if self.asked.danger else "-starts",
+                    variant="error" if self.asked.danger else "primary",
+                    compact=True,
+                )
 
     def on_mount(self) -> None:
         self.query_one("#cancel", Button).focus()

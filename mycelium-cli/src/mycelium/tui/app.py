@@ -22,8 +22,8 @@ from typing import TYPE_CHECKING, ClassVar
 from textual import on, work
 
 from mycelium.tui import keymap, view
+from mycelium.tui.commanding import Commanding
 from mycelium.tui.data import art, feed
-from mycelium.tui.lists import Lists
 from mycelium.tui.peeks import TITLES
 from mycelium.tui.render.palette import DARK
 from mycelium.tui.state import events as ev
@@ -55,7 +55,7 @@ if TYPE_CHECKING:
 TICK_S = 5.0
 
 
-class MyceliumApp(Lists):
+class MyceliumApp(Commanding):
     TITLE = "mycelium"
     CSS_PATH = Path(__file__).parent / "ui" / "styles.tcss"
     ENABLE_COMMAND_PALETTE = False
@@ -166,6 +166,7 @@ class MyceliumApp(Lists):
             drawn.here,
             note=drawn.note,
             problem=drawn.problem,
+            told=drawn.told,
             peek=None
             if drawn.peek is None or self.trail.peek is None
             else (
@@ -270,9 +271,13 @@ class MyceliumApp(Lists):
 
     @on(intents.Send)
     def sent(self, intent: intents.Send) -> None:
+        # A command runs, and clears the draft only once it has.
+        if self.runs(intent.text):
+            return
         route = self.trail.here
         episode = route.episode if isinstance(route, ThreadRoute) else None
         self.window.composer.clear()
+        self.dispatch(ev.Told(None))
         self.send(self.state.room, intent.text, episode)
 
     @on(intents.FocusDraft)
@@ -308,6 +313,14 @@ class MyceliumApp(Lists):
         read = self.session.skills(room)
         if not isinstance(read, ev.Problem):
             self.call_from_thread(self.window.composer.listed_skills, room, read)
+
+    @on(intents.ListMachines)
+    @work(thread=True, exclusive=True, group="complete-machines")
+    def list_machines(self) -> None:
+        commands = self.commander()
+        read = commands.machines() if commands is not None else []
+        if not isinstance(read, ev.Problem):
+            self.call_from_thread(self.window.composer.listed_machines, read)
 
     @on(intents.Say)
     def say(self, intent: intents.Say) -> None:

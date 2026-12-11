@@ -48,6 +48,8 @@ class Frame:
     #: A line above the rows: loading, an empty room, how to leave a thread.
     note: str
     problem: str | None
+    #: What the last command did, said under the chat.
+    told: str | None = None
     #: The open peek's lines, or None when no peek is open.
     peek: list[Line] | None = None
 
@@ -97,7 +99,7 @@ def frame(  # noqa: PLR0913 - everything a frame is drawn from
     )
     note = _note(rows, loading=loading, in_thread=in_thread)
     side = _peek(state, trail, look, handle, now, screen)
-    return Frame(rows, look, here, note, state.problem, side)
+    return Frame(rows, look, here, note, state.problem, state.told, side)
 
 
 def _peek(  # noqa: PLR0913 - everything a peek is drawn from

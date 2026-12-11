@@ -34,6 +34,7 @@ def listings(summaries: list[MemorySummaryRead]) -> list[Listing]:
             s.title,
             s.updated_at,
             _handle(unset(s.updated_by) or s.created_by),
+            s.version,
         )
         for s in summaries
     ]

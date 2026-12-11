@@ -1,0 +1,1006 @@
+{
+  "_comment": [
+    "Frozen contract for the composer's / commands, which the app and the TUI",
+    "each run: what each takes (signatures, usage and the line said when a",
+    "needed argument is missing), where the cursor is among its arguments, how",
+    "/task reads its line into a task request (the board's capture grammar),",
+    "how /schedule reads its line and what the schedule it saves sends, where",
+    "/memory and /thread put what they write, the engines /engine adds, and the",
+    "handles and folders /agent takes. The cases were made by the app's own",
+    "functions. The app's copy is mycelium-frontend/src/lib/composer-commands.ts,",
+    "lib/board/capture.ts, lib/board/file-capture.ts, lib/memory-location.ts,",
+    "components/add-member-dialog.tsx (ENGINE_KINDS),",
+    "components/launch-agent-dialog.tsx (handles, folders) and",
+    "components/schedules/schedule-form.tsx (timings, names), asserted by",
+    "src/lib/composer-commands.contract.test.ts. The TUI's copy is",
+    "mycelium-cli/src/mycelium/tui/state/commands/, asserted by",
+    "mycelium-cli/tests/tui/test_command_contract.py. Engine kinds are",
+    "engine-kinds.json's, in the order the app offers them."
+  ],
+  "commands": [
+    {
+      "name": "task",
+      "about": "add it to the board for someone to pick up",
+      "args": [
+        {
+          "name": "what",
+          "rest": true,
+          "about": "The task, with @owner, !urgent and #tag anywhere in it",
+          "missing": "Say what it is"
+        }
+      ]
+    },
+    {
+      "name": "memory",
+      "about": "write something down for the room to keep",
+      "args": [
+        {
+          "name": "key",
+          "optional": true,
+          "choices": "memory-key",
+          "about": "Where it goes, as folder/name. Leave everything out to open the editor"
+        },
+        {
+          "name": "text",
+          "rest": true,
+          "optional": true,
+          "about": "What to write down. Markdown works. Leave it out to finish it in the editor"
+        }
+      ]
+    },
+    {
+      "name": "thread",
+      "about": "start a conversation of its own, with a page to keep what it settles",
+      "args": [
+        {
+          "name": "title",
+          "rest": true,
+          "about": "What it's about. It becomes context/<title>, opened on its discussion",
+          "missing": "Say what it's about"
+        }
+      ]
+    },
+    {
+      "name": "agent",
+      "about": "start a coding agent on your machine in this room",
+      "args": [
+        {
+          "name": "handle",
+          "names": true,
+          "about": "What the room calls it, as in @scout"
+        },
+        {
+          "name": "harness",
+          "choices": "harness",
+          "about": "Which agent program to start"
+        },
+        {
+          "name": "folder",
+          "optional": true,
+          "choices": "folder",
+          "about": "Where it works. The machine's first folder if left out"
+        },
+        {
+          "name": "machine",
+          "optional": true,
+          "choices": "machine",
+          "about": "Which machine. The first one that can start it if left out"
+        }
+      ]
+    },
+    {
+      "name": "schedule",
+      "about": "wake an agent on a timer. Opens the form to check before it's saved",
+      "args": [
+        {
+          "name": "agent",
+          "optional": true,
+          "choices": "agent",
+          "about": "Which agent it wakes, as in @scout. Leave it out and start with how often to pick it in the form"
+        },
+        {
+          "name": "when",
+          "optional": true,
+          "choices": "timing",
+          "about": "How often: 15m, 30m, 1h, 4h, or daily / weekdays followed by a time like 09:00 (UTC)"
+        },
+        {
+          "name": "prompt",
+          "rest": true,
+          "optional": true,
+          "about": "What to tell it each time it wakes"
+        }
+      ]
+    },
+    {
+      "name": "engine",
+      "about": "add an engine the hub runs, like the conductor",
+      "args": [
+        {
+          "name": "kind",
+          "choices": "engine",
+          "about": "What it does"
+        },
+        {
+          "name": "handle",
+          "optional": true,
+          "names": true,
+          "about": "What the room calls it. Its kind if left out"
+        }
+      ]
+    }
+  ],
+  "usage": {
+    "task": "/task <what…>",
+    "memory": "/memory [key] [text…]",
+    "thread": "/thread <title…>",
+    "agent": "/agent <handle> <harness> [folder] [machine]",
+    "schedule": "/schedule [agent] [when] [prompt…]",
+    "engine": "/engine <kind> [handle]"
+  },
+  "missing": [
+    {
+      "line": "/task",
+      "command": "task",
+      "missing": "Say what it is: /task <what…>"
+    },
+    {
+      "line": "/task fix it",
+      "command": "task",
+      "missing": null
+    },
+    {
+      "line": "/memory",
+      "command": "memory",
+      "missing": null
+    },
+    {
+      "line": "/thread",
+      "command": "thread",
+      "missing": "Say what it's about: /thread <title…>"
+    },
+    {
+      "line": "/thread  ",
+      "command": "thread",
+      "missing": "Say what it's about: /thread <title…>"
+    },
+    {
+      "line": "/agent",
+      "command": "agent",
+      "missing": "Say the handle: /agent <handle> <harness> [folder] [machine]"
+    },
+    {
+      "line": "/agent scout",
+      "command": "agent",
+      "missing": "Say the harness: /agent <handle> <harness> [folder] [machine]"
+    },
+    {
+      "line": "/agent scout claude-code",
+      "command": "agent",
+      "missing": null
+    },
+    {
+      "line": "/engine",
+      "command": "engine",
+      "missing": "Say the kind: /engine <kind> [handle]"
+    },
+    {
+      "line": "/engine conductor",
+      "command": "engine",
+      "missing": null
+    },
+    {
+      "line": "/schedule",
+      "command": "schedule",
+      "missing": null
+    },
+    {
+      "line": "/nope x",
+      "command": null,
+      "missing": null
+    },
+    {
+      "line": "hello /task",
+      "command": null,
+      "missing": null
+    },
+    {
+      "line": "/Task x",
+      "command": "task",
+      "missing": null
+    },
+    {
+      "line": "/task\nsecond line",
+      "command": "task",
+      "missing": null
+    },
+    {
+      "line": "/tasks x",
+      "command": null,
+      "missing": null
+    }
+  ],
+  "cursor": [
+    {
+      "line": "/agent scout cl",
+      "cursor": 15,
+      "active": "harness",
+      "word": {
+        "value": "cl",
+        "start": 13,
+        "end": 15
+      },
+      "args": [
+        "scout",
+        "cl",
+        null,
+        null
+      ]
+    },
+    {
+      "line": "/agent scout ",
+      "cursor": 13,
+      "active": "harness",
+      "word": {
+        "value": "",
+        "start": 13,
+        "end": 13
+      },
+      "args": [
+        "scout",
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "line": "/agent ",
+      "cursor": 7,
+      "active": "handle",
+      "word": {
+        "value": "",
+        "start": 7,
+        "end": 7
+      },
+      "args": [
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "line": "/agent",
+      "cursor": 6,
+      "active": null,
+      "word": null,
+      "args": [
+        null,
+        null,
+        null,
+        null
+      ]
+    },
+    {
+      "line": "/task fix @ana now",
+      "cursor": 12,
+      "active": "what",
+      "word": {
+        "value": "@ana",
+        "start": 10,
+        "end": 14
+      },
+      "args": [
+        "fix @ana now"
+      ]
+    },
+    {
+      "line": "/memory context/plan the text",
+      "cursor": 10,
+      "active": "key",
+      "word": {
+        "value": "context/plan",
+        "start": 8,
+        "end": 20
+      },
+      "args": [
+        "context/plan",
+        "the text"
+      ]
+    },
+    {
+      "line": "/memory context/plan the text",
+      "cursor": 25,
+      "active": "text",
+      "word": {
+        "value": "text",
+        "start": 25,
+        "end": 29
+      },
+      "args": [
+        "context/plan",
+        "the text"
+      ]
+    },
+    {
+      "line": "/memory context/plan the text",
+      "cursor": 21,
+      "active": "text",
+      "word": {
+        "value": "the",
+        "start": 21,
+        "end": 24
+      },
+      "args": [
+        "context/plan",
+        "the text"
+      ]
+    },
+    {
+      "line": "/agent a b c d e",
+      "cursor": 16,
+      "active": null,
+      "word": null,
+      "args": [
+        "a",
+        "b",
+        "c",
+        "d"
+      ]
+    },
+    {
+      "line": "/engine  conductor",
+      "cursor": 8,
+      "active": "kind",
+      "word": {
+        "value": "",
+        "start": 8,
+        "end": 8
+      },
+      "args": [
+        "conductor",
+        null
+      ]
+    }
+  ],
+  "capture": [
+    {
+      "input": "fix the refund double charge",
+      "title": "fix the refund double charge",
+      "request": {
+        "title": "fix the refund double charge",
+        "handle": "julia"
+      },
+      "extra": {}
+    },
+    {
+      "input": "@ana fix the refund double charge",
+      "title": "fix the refund double charge",
+      "request": {
+        "title": "fix the refund double charge",
+        "handle": "julia",
+        "assignee": "ana"
+      },
+      "extra": {}
+    },
+    {
+      "input": "fix it ! #payments #ios",
+      "title": "fix it",
+      "request": {
+        "title": "fix it",
+        "handle": "julia"
+      },
+      "extra": {
+        "priority": "high",
+        "tags": [
+          "payments",
+          "ios"
+        ]
+      }
+    },
+    {
+      "input": "ship it urgent",
+      "title": "ship it urgent",
+      "request": {
+        "title": "ship it urgent",
+        "handle": "julia"
+      },
+      "extra": {
+        "priority": "urgent"
+      }
+    },
+    {
+      "input": "blocked on the vendor #123",
+      "title": "blocked on the vendor",
+      "request": {
+        "title": "blocked on the vendor",
+        "handle": "julia"
+      },
+      "extra": {
+        "issue": "#123",
+        "blocked_by": [
+          "#123"
+        ]
+      }
+    },
+    {
+      "input": "should we refund automatically?",
+      "title": "should we refund automatically?",
+      "request": {
+        "title": "should we refund automatically?",
+        "handle": "julia",
+        "key": "decisions/should-we-refund-automatically"
+      },
+      "extra": {}
+    },
+    {
+      "input": "!! @ben check the logs #ops",
+      "title": "check the logs",
+      "request": {
+        "title": "check the logs",
+        "handle": "julia",
+        "assignee": "ben"
+      },
+      "extra": {
+        "priority": "urgent",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    {
+      "input": "tidy the readme someday",
+      "title": "tidy the readme someday",
+      "request": {
+        "title": "tidy the readme someday",
+        "handle": "julia"
+      },
+      "extra": {
+        "priority": "low"
+      }
+    },
+    {
+      "input": "#v2 is soon? @ana",
+      "title": "is soon?",
+      "request": {
+        "title": "is soon?",
+        "handle": "julia",
+        "assignee": "ana"
+      },
+      "extra": {
+        "priority": "high",
+        "tags": [
+          "v2"
+        ]
+      }
+    },
+    {
+      "input": "Fix   spacing  !!!  now",
+      "title": "Fix spacing now",
+      "request": {
+        "title": "Fix spacing now",
+        "handle": "julia"
+      },
+      "extra": {
+        "priority": "urgent"
+      }
+    }
+  ],
+  "schedule": {
+    "timings": [
+      {
+        "value": "15m",
+        "about": "every 15 minutes"
+      },
+      {
+        "value": "30m",
+        "about": "every 30 minutes"
+      },
+      {
+        "value": "1h",
+        "about": "every hour"
+      },
+      {
+        "value": "4h",
+        "about": "every 4 hours"
+      },
+      {
+        "value": "daily",
+        "about": "every day, at a time you give next (09:00 if not)"
+      },
+      {
+        "value": "weekdays",
+        "about": "Monday to Friday, at a time you give next (09:00 if not)"
+      }
+    ],
+    "default_timing": {
+      "kind": "every",
+      "every": "30m"
+    },
+    "cases": [
+      {
+        "line": "/schedule",
+        "draft": {},
+        "sends": {
+          "every": "30m"
+        },
+        "words": "every 30m",
+        "name": null
+      },
+      {
+        "line": "/schedule @scout",
+        "draft": {
+          "owner": "scout"
+        },
+        "sends": {
+          "every": "30m"
+        },
+        "words": "every 30m",
+        "name": "scout-always"
+      },
+      {
+        "line": "/schedule @scout 30m",
+        "draft": {
+          "owner": "scout",
+          "timing": {
+            "kind": "every",
+            "every": "30m"
+          }
+        },
+        "sends": {
+          "every": "30m"
+        },
+        "words": "every 30m",
+        "name": "scout-always"
+      },
+      {
+        "line": "/schedule @scout 2h check the board",
+        "draft": {
+          "owner": "scout",
+          "timing": {
+            "kind": "custom",
+            "text": "2h"
+          },
+          "prompt": "check the board"
+        },
+        "sends": {
+          "every": "2h"
+        },
+        "words": "every 2h",
+        "name": "scout-always"
+      },
+      {
+        "line": "/schedule @scout daily 9:30 check the board",
+        "draft": {
+          "owner": "scout",
+          "timing": {
+            "kind": "daily",
+            "weekdays": false,
+            "time": "09:30"
+          },
+          "prompt": "check the board"
+        },
+        "sends": {
+          "cron": "30 9 * * *"
+        },
+        "words": "every day at 09:30 UTC",
+        "name": "scout-always"
+      },
+      {
+        "line": "/schedule @scout weekdays look again",
+        "draft": {
+          "owner": "scout",
+          "timing": {
+            "kind": "daily",
+            "weekdays": true,
+            "time": "09:00"
+          },
+          "prompt": "look again"
+        },
+        "sends": {
+          "cron": "0 9 * * 1-5"
+        },
+        "words": "every weekday at 09:00 UTC",
+        "name": "scout-always"
+      },
+      {
+        "line": "/schedule 15m check the board",
+        "draft": {
+          "timing": {
+            "kind": "every",
+            "every": "15m"
+          },
+          "prompt": "check the board"
+        },
+        "sends": {
+          "every": "15m"
+        },
+        "words": "every 15m",
+        "name": null
+      },
+      {
+        "line": "/schedule @scout tomorrow please",
+        "draft": {
+          "owner": "scout",
+          "prompt": "tomorrow please"
+        },
+        "sends": {
+          "every": "30m"
+        },
+        "words": "every 30m",
+        "name": "scout-always"
+      },
+      {
+        "line": "/schedule @scout DAILY 23:59",
+        "draft": {
+          "owner": "scout",
+          "timing": {
+            "kind": "daily",
+            "weekdays": false,
+            "time": "23:59"
+          }
+        },
+        "sends": {
+          "cron": "59 23 * * *"
+        },
+        "words": "every day at 23:59 UTC",
+        "name": "scout-always"
+      },
+      {
+        "line": "/schedule @scout daily 24:00 x",
+        "draft": {
+          "owner": "scout",
+          "timing": {
+            "kind": "daily",
+            "weekdays": false,
+            "time": "09:00"
+          },
+          "prompt": "24:00 x"
+        },
+        "sends": {
+          "cron": "0 9 * * *"
+        },
+        "words": "every day at 09:00 UTC",
+        "name": "scout-always"
+      }
+    ],
+    "custom": [
+      {
+        "text": "90m",
+        "sends": {
+          "every": "90m"
+        },
+        "words": "every 90m"
+      },
+      {
+        "text": "*/5 * * * *",
+        "sends": {
+          "cron": "*/5 * * * *"
+        },
+        "words": "on the cron line */5 * * * * (UTC)"
+      },
+      {
+        "text": "  ",
+        "sends": {
+          "every": ""
+        },
+        "words": "on a timing you haven't set"
+      }
+    ]
+  },
+  "keys": {
+    "standard_folders": [
+      "context",
+      "decisions",
+      "procedures",
+      "status",
+      "skills"
+    ],
+    "problems": [
+      {
+        "key": "context/plan",
+        "problem": null
+      },
+      {
+        "key": "",
+        "problem": "Give it a name."
+      },
+      {
+        "key": "Context/Plan",
+        "problem": "Use lowercase letters, digits, - and _, with / between folders."
+      },
+      {
+        "key": "context//plan",
+        "problem": "Folders can't be empty."
+      },
+      {
+        "key": "context/../x",
+        "problem": "Folders can't be empty."
+      },
+      {
+        "key": "a b",
+        "problem": "Use lowercase letters, digits, - and _, with / between folders."
+      },
+      {
+        "key": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "problem": "That's too long for a key."
+      },
+      {
+        "key": "work/fix-1.2_b",
+        "problem": null
+      },
+      {
+        "key": "/lead",
+        "problem": "Folders can't be empty."
+      },
+      {
+        "key": "-x/y",
+        "problem": "Use lowercase letters, digits, - and _, with / between folders."
+      }
+    ],
+    "threads": [
+      {
+        "title": "Refund policy for double charges",
+        "key": "context/refund-policy-for-double-charges"
+      },
+      {
+        "title": "  Café über alles!  ",
+        "key": "context/cafe-uber-alles"
+      },
+      {
+        "title": "???",
+        "key": null
+      },
+      {
+        "title": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "key": "context/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      {
+        "title": "Q3 -- plan / review",
+        "key": "context/q3-plan-review"
+      }
+    ],
+    "known": [
+      "work/a",
+      "work/b",
+      "context/goal",
+      "decisions/x",
+      "agents/scout",
+      "log/1",
+      "context/sub/deep",
+      "context/sub/two",
+      "readme"
+    ],
+    "choices": [
+      {
+        "typed": "",
+        "choices": [
+          {
+            "value": "context/",
+            "open": true,
+            "about": "folder · 3 memories"
+          },
+          {
+            "value": "work/",
+            "open": true,
+            "about": "folder · 2 memories"
+          },
+          {
+            "value": "decisions/",
+            "open": true,
+            "about": "folder · 1 memory"
+          },
+          {
+            "value": "procedures/",
+            "open": true,
+            "about": "folder"
+          },
+          {
+            "value": "skills/",
+            "open": true,
+            "about": "folder"
+          },
+          {
+            "value": "status/",
+            "open": true,
+            "about": "folder"
+          },
+          {
+            "value": "readme",
+            "about": "already here · writing replaces it"
+          }
+        ]
+      },
+      {
+        "typed": "work/",
+        "choices": [
+          {
+            "value": "work/a",
+            "about": "already here · writing replaces it"
+          },
+          {
+            "value": "work/b",
+            "about": "already here · writing replaces it"
+          }
+        ]
+      },
+      {
+        "typed": "context/s",
+        "choices": [
+          {
+            "value": "context/sub/",
+            "open": true,
+            "about": "folder · 2 memories"
+          }
+        ]
+      },
+      {
+        "typed": "co",
+        "choices": [
+          {
+            "value": "context/",
+            "open": true,
+            "about": "folder · 3 memories"
+          }
+        ]
+      },
+      {
+        "typed": "context/sub/",
+        "choices": [
+          {
+            "value": "context/sub/deep",
+            "about": "already here · writing replaces it"
+          },
+          {
+            "value": "context/sub/two",
+            "about": "already here · writing replaces it"
+          }
+        ]
+      },
+      {
+        "typed": "rea",
+        "choices": [
+          {
+            "value": "readme",
+            "about": "already here · writing replaces it"
+          }
+        ]
+      },
+      {
+        "typed": "zz",
+        "choices": []
+      }
+    ]
+  },
+  "engines": [
+    {
+      "kind": "conductor",
+      "blurb": "Runs a protocol inside a task, giving the floor one step at a time."
+    },
+    {
+      "kind": "synthesizer",
+      "blurb": "Distills the room's conversation into memory."
+    },
+    {
+      "kind": "persona",
+      "blurb": "Plays a member in character, from its notes, and remembers."
+    },
+    {
+      "kind": "worker",
+      "blurb": "Takes work off the board in its own checkout, asks for review, resolves it."
+    },
+    {
+      "kind": "verifier",
+      "blurb": "Checks what agents say about approvals and merges against this room's records, and notes what it can't find."
+    },
+    {
+      "kind": "hello",
+      "blurb": "Answers once and writes nothing. Proves the path works."
+    }
+  ],
+  "handles": [
+    {
+      "typed": "scout",
+      "handle": "scout",
+      "valid": true
+    },
+    {
+      "typed": "@Scout",
+      "handle": "scout",
+      "valid": true
+    },
+    {
+      "typed": " Scout-2 ",
+      "handle": "scout-2",
+      "valid": true
+    },
+    {
+      "typed": "2fast",
+      "handle": "2fast",
+      "valid": true
+    },
+    {
+      "typed": "-x",
+      "handle": "-x",
+      "valid": false
+    },
+    {
+      "typed": "a b",
+      "handle": "a b",
+      "valid": false
+    },
+    {
+      "typed": "a.b",
+      "handle": "a.b",
+      "valid": false
+    },
+    {
+      "typed": "",
+      "handle": "",
+      "valid": false
+    },
+    {
+      "typed": "under_score",
+      "handle": "under_score",
+      "valid": true
+    }
+  ],
+  "folders": {
+    "expand": [
+      {
+        "typed": "~/code",
+        "roots": [
+          "/home/ana/code",
+          "/tmp"
+        ],
+        "path": "/home/ana/code"
+      },
+      {
+        "typed": "~",
+        "roots": [
+          "/Users/ben/x"
+        ],
+        "path": "/Users/ben"
+      },
+      {
+        "typed": "~other",
+        "roots": [
+          "/home/ana"
+        ],
+        "path": "~other"
+      },
+      {
+        "typed": "/abs",
+        "roots": [
+          "/home/ana"
+        ],
+        "path": "/abs"
+      },
+      {
+        "typed": "~/x",
+        "roots": [
+          "/tmp"
+        ],
+        "path": "~/x"
+      }
+    ],
+    "tilde": [
+      {
+        "path": "/home/ana/code",
+        "shown": "~/code"
+      },
+      {
+        "path": "/Users/ben",
+        "shown": "~"
+      },
+      {
+        "path": "/homeless/x",
+        "shown": "/homeless/x"
+      },
+      {
+        "path": "/tmp/home/ana",
+        "shown": "/tmp/home/ana"
+      }
+    ]
+  }
+}

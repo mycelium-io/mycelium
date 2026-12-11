@@ -58,6 +58,8 @@ class RoomState:
     status: Status = Status.LOADING
     #: Why it failed to load, or why the last send didn't go.
     problem: str | None = None
+    #: What the last command did, until the next is sent or something fails.
+    told: str | None = None
     #: Everything read or heard, room and threads alike, oldest first.
     entries: tuple[Entry, ...] = ()
     #: Threads whose whole history has been read (opened at least once).
@@ -167,9 +169,13 @@ def reduce(state: RoomState, event: ev.Event) -> RoomState:  # noqa: PLR0911
                 return state
             return replace(state, pages=_frozen({**state.pages, event.page.key: event.page}))
         case ev.Problem():
-            return replace(state, problem=event.reason)
+            return replace(state, problem=event.reason, told=None)
+        case ev.Told():
+            return replace(state, told=event.said, problem=None)
         case ev.SendFailed():
-            return replace(state, problem=f"Not sent: {event.reason}", returned_draft=event.draft)
+            return replace(
+                state, problem=f"Not sent: {event.reason}", returned_draft=event.draft, told=None
+            )
     return state
 
 

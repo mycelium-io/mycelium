@@ -55,8 +55,11 @@ def create_task(
     body: str | None = None,
     assign: str | None = None,
     parent: str | None = None,
+    key: str | None = None,
 ) -> MemoryRead:
-    """File a task on the board. ``parent`` is the memory key of the row it is part of."""
+    """File a task on the board. ``parent`` is the memory key of the row it
+    is part of; ``key`` puts it somewhere other than ``work/`` (a decision
+    goes under ``decisions/``)."""
     from mycelium.client import answered
     from mycelium_backend_client.api.tasks import create_task_api_rooms_room_name_tasks_post
     from mycelium_backend_client.models import MemoryRead, TaskCreate
@@ -68,6 +71,8 @@ def create_task(
         fields["assignee"] = assign.lstrip("@")
     if parent:
         fields["parent"] = parent
+    if key:
+        fields["key"] = key
     resp = create_task_api_rooms_room_name_tasks_post.sync_detailed(
         room, client=client, body=TaskCreate.from_dict(fields)
     )

@@ -175,6 +175,14 @@ class Problem:
 
 
 @dataclass(frozen=True)
+class Told:
+    """Something the person did went through, said quietly under the chat
+    (a command's outcome: "Saved context/plan."); None clears it."""
+
+    said: str | None
+
+
+@dataclass(frozen=True)
 class SendFailed:
     reason: str
     #: What was written, so the composer can have it back.
@@ -199,5 +207,6 @@ Event = (
     | Done
     | FeedChanged
     | Problem
+    | Told
     | SendFailed
 )
