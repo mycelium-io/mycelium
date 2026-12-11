@@ -3,7 +3,7 @@
 
 """How the chat's rows draw: a one-line row wraps under its own text, a day
 line says the day, a key too long for its room loses its start, and the
-editor ``ctrl+e`` opens."""
+editor ``ctrl+x e`` opens."""
 
 from __future__ import annotations
 

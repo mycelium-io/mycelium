@@ -60,6 +60,8 @@ class CompletionList(OptionList, can_focus=False):
             self.add_options(Option(_line(o, palette), id=o.id) for o in found)
             self.highlighted = row
         self.display = True
+        # Up from the composer's top, by the rows shown and the rule.
+        self.styles.offset = (0, -(min(len(found), MOST_ROWS) + 1))
 
     def move(self, step: int) -> None:
         """Light the next row, or the first (``step`` > 0) or last when none is."""
@@ -85,6 +87,9 @@ class CompletionList(OptionList, can_focus=False):
         self.clear_options()
         self.display = False
 
+
+#: The most rows the list shows at once: its ``max-height`` (``styles.tcss``).
+MOST_ROWS = 10
 
 #: The most a line takes: the list's widest (``styles.tcss``) less its padding.
 LINE_MOST = 58

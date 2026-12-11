@@ -64,16 +64,19 @@ Composer {
 }
 Composer:focus-within { border-top: solid $rule; border-bottom: solid $rule; }
 Composer Horizontal { height: auto; }
+/* Drawn over the chat, above the composer's top rule, so the chat doesn't
+   move while the list is open (CompletionList.offer sets how far up). */
 Composer #completions {
+    overlay: screen;
+    constrain: none inside;
     height: auto;
     max-height: 10;
     width: auto;
     min-width: 30;
     max-width: 60;
     border: none;
-    padding: 0 0 0 2;
-    margin: 0 0 1 0;
-    background: $background;
+    padding: 0 1;
+    background: $panel;
     /* One row each, cut where the list ends rather than wrapped. */
     text-wrap: nowrap;
     text-overflow: ellipsis;

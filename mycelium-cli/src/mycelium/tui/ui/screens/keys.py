@@ -32,8 +32,9 @@ class KeysScreen(ModalScreen[None]):
     def compose(self) -> ComposeResult:
         p = self.palette
         groups = [self._group(heading, keys) for heading, keys in keymap.listed()]
-        # Two columns: what works anywhere and in views, then writing and the chat.
-        half = 3
+        # Two columns: what works anywhere and after ctrl+x, then writing,
+        # the chat and a peek.
+        half = 2
         grid = Table.grid(padding=(0, 4))
         grid.add_column()
         grid.add_column()

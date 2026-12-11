@@ -126,6 +126,15 @@ class Draft(TextArea):
     def action_newline(self) -> None:
         self.insert("\n")
 
+    def action_right(self) -> None:
+        """→ moves along the draft, and from its very end into the peek
+        beside the chat, when one is open."""
+        at_end = self.cursor_location == self.document.end
+        if at_end and not self.selected_text and not self.completions.open:
+            self.post_message(intents.FocusPeek(from_messages=False))
+        else:
+            self.action_cursor_right()
+
     def action_to_timeline(self) -> None:
         self.post_message(intents.FocusTimeline())
 

@@ -59,6 +59,9 @@ class Peeks(App[None]):
         self.board_moved = False
         #: Whether the page open in the peek was written since it was read.
         self.page_moved = False
+        #: Whether → into the peek came from the chat's messages, not the
+        #: draft: where ← goes back to.
+        self.back_to_messages = False
 
     # ── What the app provides
 
@@ -169,6 +172,21 @@ class Peeks(App[None]):
         self.redraw()
         if self.trail.peek is Peek.STREAM:
             self.window.peek.focus()
+        else:
+            self.window.composer.draft.focus()
+
+    @on(intents.FocusPeek)
+    def to_peek(self, intent: intents.FocusPeek) -> None:
+        if self.trail.peek is None:
+            return
+        self.back_to_messages = intent.from_messages
+        self.window.peek.focus()
+
+    @on(intents.FocusChat)
+    def to_chat(self) -> None:
+        """Back where → came from: the chat's messages, or the draft."""
+        if self.back_to_messages:
+            self.post_message(intents.FocusTimeline())
         else:
             self.window.composer.draft.focus()
 

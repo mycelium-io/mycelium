@@ -357,6 +357,11 @@ class MyceliumApp(Commanding):
         if action is not None:
             await self.run_action(action)
 
+    def action_edit(self) -> None:
+        draft = self.window.composer.draft
+        draft.focus()
+        draft.action_edit()
+
     def action_open_all(self) -> None:
         self.window.timeline.open_all()
 
