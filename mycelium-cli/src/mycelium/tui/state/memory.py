@@ -22,6 +22,8 @@ class Listing:
     title: str
     updated_at: datetime
     by: Handle | None = None
+    #: What ``/memory`` sends back, so a write replaces only what was shown.
+    version: int | None = None
 
 
 @dataclass(frozen=True)

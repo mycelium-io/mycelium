@@ -2,9 +2,13 @@
 # Copyright 2026 Mycelium Contributors
 
 """What's being typed could be, listed above the draft: a member for ``@``, a
-memory for ``[[``, a skill for ``/`` (:mod:`...state.completion`). It never
+memory for ``[[``, a command or a skill for ``/`` (:mod:`...state.completion`),
+a value for a command's argument (:mod:`...state.commands.offers`). It never
 takes the focus: the draft keeps it, and while the list is open its keys move
-through the list, pick and dismiss (:class:`.composer.Draft`)."""
+through the list, pick and dismiss (:class:`.composer.Draft`).
+
+A list can open with nothing lit: an optional argument not started yet, so
+enter still sends what's there, and the arrows or tab pick from it."""
 
 from __future__ import annotations
 
@@ -35,34 +39,42 @@ class CompletionList(OptionList, can_focus=False):
     def open(self) -> bool:
         return self.display and bool(self.found)
 
-    def offer(self, typing: Typing | None, found: list[Offer], palette: Palette) -> None:
-        """List ``found`` for ``typing``; close with nothing to offer."""
+    def offer(
+        self, typing: Typing | None, found: list[Offer], palette: Palette, *, lit: bool = True
+    ) -> None:
+        """List ``found`` for ``typing``, the first lit unless ``lit`` is
+        False; close with nothing to offer."""
         if typing != self.dismissed:
             self.dismissed = None
         if typing is None or not found or typing == self.dismissed:
             self.close()
             return
-        same = [o.id for o in found] == [o.id for o in self.found]
-        redraw = found != self.found
-        lit = self.highlighted if same else 0
+        same = [o.id for o in found] == [o.id for o in self.found] and typing == self.typing
+        redraw = found != self.found or not same
+        row = self.highlighted if same else (0 if lit else None)
         self.typing, self.found = typing, found
         if redraw:
             # A group's count arriving changes its line, not what's listed:
             # the same row stays lit.
             self.clear_options()
             self.add_options(Option(_line(o, palette), id=o.id) for o in found)
-            self.highlighted = lit
+            self.highlighted = row
         self.display = True
 
     def move(self, step: int) -> None:
-        if self.found:
-            self.highlighted = ((self.highlighted or 0) + step) % len(self.found)
+        """Light the next row, or the first (``step`` > 0) or last when none is."""
+        if not self.found:
+            return
+        if self.highlighted is None:
+            self.highlighted = 0 if step > 0 else len(self.found) - 1
+        else:
+            self.highlighted = (self.highlighted + step) % len(self.found)
 
     def picked(self) -> Offer | None:
-        """The offer lit, which a pick puts in the draft."""
-        if not self.open:
+        """The offer lit, which a pick puts in the draft; None when none is."""
+        if not self.open or self.highlighted is None:
             return None
-        return self.found[self.highlighted or 0]
+        return self.found[self.highlighted]
 
     def dismiss(self) -> None:
         self.dismissed = self.typing

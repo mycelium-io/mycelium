@@ -83,6 +83,8 @@ def test_the_listing_is_newest_first_by_whoever_wrote_last() -> None:
     listed = pages.listings([summary("a", "Old", 30), summary("b", "New", 1, by="@bo")])
     assert [m.key for m in listed] == ["b", "a"]
     assert listed[0].by == "bo"
+    # What /memory sends back, so a write replaces only what the list showed.
+    assert [m.version for m in listed] == [1, 1]
 
 
 def test_a_page_says_its_text_or_its_value() -> None:

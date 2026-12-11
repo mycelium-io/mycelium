@@ -93,6 +93,10 @@ class ListSkills(Message):
     """Read the room's skills, for ``/`` to offer."""
 
 
+class ListMachines(Message):
+    """Read the person's own machines, for ``/agent`` to offer."""
+
+
 class Say(Message):
     """Say ``said`` on the problem line: something a key couldn't do."""
 

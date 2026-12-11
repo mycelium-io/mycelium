@@ -51,6 +51,7 @@ Peek LineView.-cursor { background: $sel; }
 Peek LineView.-one-line { text-wrap: nowrap; text-overflow: ellipsis; }
 
 #problem { height: auto; padding: 0 3; color: $error; display: none; }
+#told { height: auto; padding: 0 3; color: $dim; display: none; }
 
 /* ── The composer ────────────────────────────────────────────────────── */
 Composer {
@@ -73,7 +74,12 @@ Composer #completions {
     padding: 0 0 0 2;
     margin: 0 0 1 0;
     background: $background;
+    /* One row each, cut where the list ends rather than wrapped. */
+    text-wrap: nowrap;
+    text-overflow: ellipsis;
 }
+/* A command's signature, over the draft while one's typed. */
+Composer #signature { display: none; height: auto; padding: 0 0 0 2; margin: 0 0 1 0; }
 Composer #prompt { width: 2; color: $faint; }
 Composer:focus-within #prompt { color: $accent; text-style: bold; }
 Draft {
@@ -139,8 +145,11 @@ ConfirmScreen Horizontal { height: auto; align: right middle; }
 ConfirmScreen #also { margin-bottom: 1; background: transparent; color: $foreground; }
 ConfirmScreen #also:focus { background: $sel; }
 /* Only the focused button stands out, so the act never looks chosen
-   before it is; the act turns red once it has the focus. */
+   before it is; the act turns red once it has the focus, or the accent
+   for one that starts something. */
 ConfirmScreen Button { margin-left: 2; background: $panel; color: $dim; text-style: none; }
 ConfirmScreen Button:focus { background: $sel; color: $foreground; text-style: bold; }
 ConfirmScreen #do { color: $error; }
 ConfirmScreen #do:focus { background: $error; color: $background; }
+ConfirmScreen #do.-starts { color: $accent; }
+ConfirmScreen #do.-starts:focus { background: $accent; color: $background; }
