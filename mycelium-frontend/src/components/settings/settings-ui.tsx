@@ -110,7 +110,9 @@ export function Row({
             </button>
           )}
         </div>
-        {children && <div className="flex flex-shrink-0 items-center gap-2">{children}</div>}
+        {/* Never wider than the row, so a long run of chips wraps rather than
+            running out of the card. */}
+        {children && <div className="flex max-w-full flex-shrink-0 items-center gap-2">{children}</div>}
       </div>
       {below}
     </div>

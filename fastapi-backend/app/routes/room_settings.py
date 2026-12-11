@@ -28,11 +28,11 @@ router = APIRouter(prefix="/rooms/{room_name}/settings", tags=["room-settings"])
 
 class RoomSettingRead(BaseModel):
     id: str
-    kind: str = Field(description="bool, int or set")
+    kind: str = Field(description="bool, int, set (any of its options) or choice (exactly one)")
     value: Any = Field(description="What the room runs with")
     source: str = Field(description="room (set here), hub (the hub's value) or default")
     hub_value: Any = Field(description="What the room would run with if it set nothing")
-    options: list[str] = Field(default_factory=list, description="A set's choices")
+    options: list[str] = Field(default_factory=list, description="A set's or a choice's options")
     min: int | None = None
     max: int | None = Field(None, description="The hub's cap, for a setting a room may only lower")
     inherits: str | None = Field(None, description="The hub's config key this comes from")

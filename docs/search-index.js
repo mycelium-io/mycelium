@@ -145,7 +145,7 @@ window.MYCELIUM_SEARCH_INDEX = [
     "u": "concepts.html#rooms-room-settings",
     "t": "Room settings",
     "s": "Rooms",
-    "x": "A room has a few settings of its own, which apply to everyone in the room. Setting Default What it does chat-board-moves filed, resolved Which board moves get a line in the chat. Choose from filed, claimed, released, blocked, unblocked, expired and resolved. dependency-gate the hub's board.dependency_gate Whether a task waiting on an unfinished one can be claimed. worker-turns the hub's worker.max_turns_per_room How ",
+    "x": "A room has a few settings of its own, which apply to everyone in the room. Setting Default What it does chat-board-moves filed, resolved Which board moves get a line in the chat. Choose from filed, claimed, released, blocked, unblocked, expired and resolved. chat-thread-messages each How messages in a task's thread show in the chat: each gives every message a line (who, the task, and its first line), latest one line ",
     "p": "Concepts"
   },
   {

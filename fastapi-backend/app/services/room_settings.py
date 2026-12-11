@@ -34,7 +34,7 @@ class Spec:
     """One row of the table: what a room setting is and which values it takes."""
 
     id: str
-    kind: str  # "bool" | "int" | "set"
+    kind: str  # "bool" | "int" | "set" (any of its options) | "choice" (exactly one)
     options: tuple[str, ...] = ()
     default: Any = None
     min: int | None = None
@@ -49,6 +49,32 @@ TABLE: tuple[Spec, ...] = (
         kind="set",
         options=("filed", "claimed", "released", "blocked", "unblocked", "expired", "resolved"),
         default=("filed", "resolved"),
+    ),
+    # A thread's messages in the room's chat: none, one line per thread
+    # quoting its newest, or a line for each. The wire never carries a
+    # thread's prose in the channel; this is what the app draws from pings.
+    Spec(
+        id="chat-thread-messages",
+        kind="choice",
+        options=("off", "latest", "each"),
+        default="each",
+    ),
+    # The pull-request changes (an `upstream` notice's `change`) that get a
+    # line in the chat as well as on the task's activity.
+    Spec(
+        id="chat-pr-changes",
+        kind="set",
+        options=(
+            "opened",
+            "review_requested",
+            "approved",
+            "changes_requested",
+            "ci_failed",
+            "ci_passed",
+            "merged",
+            "closed",
+        ),
+        default=("opened", "merged", "ci_failed"),
     ),
     Spec(id="dependency-gate", kind="bool", inherits="board.dependency_gate"),
     Spec(
@@ -94,6 +120,8 @@ def _allowed(spec: Spec) -> str:
     if spec.kind == "int":
         top = f" and at most the hub's {hub_value(spec)}" if spec.at_most_hub else ""
         return f"a whole number of at least {spec.min}{top}"
+    if spec.kind == "choice":
+        return f"one of {', '.join(spec.options)}"
     return f"a list drawn from {', '.join(spec.options)}"
 
 
@@ -109,6 +137,9 @@ def validate(spec: Spec, value: Any) -> Any:
                 ok = ok and value <= hub_value(spec)
             if ok:
                 return value
+    elif spec.kind == "choice":
+        if isinstance(value, str) and value in spec.options:
+            return value
     elif isinstance(value, list) and all(isinstance(v, str) for v in value):
         unknown = [v for v in value if v not in spec.options]
         if not unknown:

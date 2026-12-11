@@ -19,6 +19,7 @@ import {
   type ThreadOwner,
 } from "@/lib/room-data";
 import { NOTICE_TYPE, PING_TYPE, noticeLabel, threadShortId } from "@/lib/threads";
+import type { PingLine } from "@/lib/chat-shows";
 import { claimNeedles } from "@/lib/verifier";
 import { agentTag } from "@/lib/agent-label";
 import { absoluteUrl, copyText } from "@/lib/clipboard";
@@ -358,12 +359,7 @@ export function MessageMenu({
   );
 }
 
-/** A run of a thread's pings, drawn as one line quoting its newest loaded message. */
-export interface PingLine {
-  said: Event;
-  quote: string;
-  count: number;
-}
+export type { PingLine };
 
 interface FeedRowProps {
   ev: Event;
