@@ -579,6 +579,59 @@ def _activity_line(frame: dict, task: dict[str, str] | None, stamp: str) -> str 
     return None
 
 
+#: The room setting that says how a thread's messages show in the room's
+#: chat, and the values it takes (``contracts/room-settings.json``).
+THREAD_MESSAGES_SETTING = "chat-thread-messages"
+THREAD_MESSAGES_CHOICES = ("off", "latest", "each")
+THREAD_MESSAGES_DEFAULT = "each"
+
+
+def _thread_messages_setting(config: MyceliumConfig, room_name: str) -> str:
+    """The room's ``chat-thread-messages``, or the default when it can't be read."""
+    from mycelium_backend_client.api.room_settings import (
+        list_room_settings_api_rooms_room_name_settings_get as list_settings,
+    )
+    from mycelium_backend_client.models import RoomSettingRead
+
+    try:
+        with _typed_client(config, timeout=10, raise_on_unexpected_status=False) as client:
+            found = list_settings.sync(room_name, client=client)
+    except Exception:
+        return THREAD_MESSAGES_DEFAULT
+    for setting in found if isinstance(found, list) else []:
+        if not isinstance(setting, RoomSettingRead) or setting.id != THREAD_MESSAGES_SETTING:
+            continue
+        if setting.value in THREAD_MESSAGES_CHOICES:
+            return str(setting.value)
+    return THREAD_MESSAGES_DEFAULT
+
+
+class _ThreadPings:
+    """Which of a room's pings the watch prints, as its ``chat-thread-messages``
+    setting says: ``each`` a line per ping, ``off`` none, and ``latest`` one
+    per run from a thread. A tail can't rewrite a line it has printed, so
+    ``latest`` prints a run's first ping and leaves out the rest of it."""
+
+    def __init__(self, mode: str) -> None:
+        self.mode = mode
+        self._run: object = None
+        self._kept = False
+
+    def keep(self, thread: object) -> bool:
+        """Whether to print a ping from ``thread``."""
+        if self.mode == "off" or (self.mode == "latest" and thread == self._run):
+            return False
+        self._run = thread
+        self._kept = True
+        return True
+
+    def printed(self) -> None:
+        """A line was printed: anything but a ping ends a thread's run."""
+        if not self._kept:
+            self._run = None
+        self._kept = False
+
+
 def _watch_room(
     config: MyceliumConfig,
     room_name: str,
@@ -601,12 +654,16 @@ def _watch_room(
     from rich.table import Table
     from rich.text import Text
 
-    from mycelium.message_format import payload_type_of
+    from mycelium.message_format import payload_type_of, ping_of
     from mycelium.terminal import Console
 
     console = Console()
     owners = _agent_owner_map(room_name)
     view = _thread_view(config, room_name) if everything else None
+    # --all prints each thread's messages themselves, so it has no pings to pick.
+    pings = _ThreadPings(
+        THREAD_MESSAGES_DEFAULT if everything else _thread_messages_setting(config, room_name)
+    )
 
     def ts() -> str:
         return f"[dim]{time.strftime('%H:%M:%S')}[/]"
@@ -659,6 +716,9 @@ def _watch_room(
         if frame_kind(mtype) == "knowledge":
             message_payload = (envelope_of(data).get("payload") or {}).get("data") or {}
             key = message_payload.get("key", "memory")
+            if key == f"settings/{THREAD_MESSAGES_SETTING}":
+                # The room changed how its threads show: follow it from here on.
+                pings.mode = _thread_messages_setting(config, room_name)
             by = message_payload.get("updated_by")
             text = data.get("content") or f"{key} updated"
             suffix = f" [dim]by {by}[/]" if by else ""
@@ -684,6 +744,8 @@ def _watch_room(
                     return None  # the thread's own message draws instead
                 if in_a_thread(room_name, mtype, msg, data):
                     return _thread_line(view, msg, data)
+            elif isinstance(data, dict) and (ping := ping_of(data)) is not None:
+                return _ping_line(data, ts()) if pings.keep(ping.get("episode")) else None
             if in_a_thread(room_name, mtype, msg, data):
                 return None
             # The person's name beside their handle; escaped, since a name is
@@ -776,6 +838,7 @@ def _watch_room(
                 continue
             rendered = render(msg)
             if rendered:
+                pings.printed()
                 if as_json:
                     terminal.echo(json_module.dumps(msg, default=str))
                 else:
@@ -826,7 +889,9 @@ def watch(
     Renders coordination events, agent joins, ticks, and consensus.
 
     The room's own view shows a line when a thread moves, not what was said
-    in it. With --all you follow everything as it happens: each thread's
+    in it, as the room's chat-thread-messages setting says: a line for each
+    message (each, the default), one per run from a thread (latest), or none
+    (off). With --all you follow everything as it happens: each thread's
     messages, labeled with their task and cut to a few lines, and each
     board change (filed, taken, resolved) as a line of its own.
 

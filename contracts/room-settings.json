@@ -8,9 +8,12 @@
     "CLI's `memory set` and an agent all get the same 422. A setting with",
     "`inherits` takes the hub's value (that config.toml key) until the room sets",
     "its own; `at_most_hub` means a room may lower the hub's value, never raise",
-    "it. The frontend's copy (mycelium-frontend/src/lib/room-settings.ts) carries",
-    "the labels. Asserted by fastapi-backend/tests/test_room_settings.py and",
-    "mycelium-frontend/src/lib/room-settings.contract.test.ts."
+    "it. A `set` takes any of its options, a `choice` exactly one. The",
+    "frontend's copy (mycelium-frontend/src/lib/room-settings.ts) carries",
+    "the labels. `chat-pr-changes` draws its options from message-wire.json's",
+    "notice.upstream_changes. Asserted by fastapi-backend/tests/test_room_settings.py,",
+    "mycelium-frontend/src/lib/room-settings.contract.test.ts and",
+    "mycelium-cli/tests/test_watch_thread_messages.py (the one `room watch` reads)."
   ],
   "version": 1,
   "namespace": "settings/",
@@ -21,6 +24,18 @@
       "kind": "set",
       "options": ["filed", "claimed", "released", "blocked", "unblocked", "expired", "resolved"],
       "default": ["filed", "resolved"]
+    },
+    {
+      "id": "chat-thread-messages",
+      "kind": "choice",
+      "options": ["off", "latest", "each"],
+      "default": "each"
+    },
+    {
+      "id": "chat-pr-changes",
+      "kind": "set",
+      "options": ["opened", "review_requested", "approved", "changes_requested", "ci_failed", "ci_passed", "merged", "closed"],
+      "default": ["opened", "merged", "ci_failed"]
     },
     {
       "id": "dependency-gate",
