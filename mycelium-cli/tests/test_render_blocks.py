@@ -338,11 +338,18 @@ def hub(monkeypatch: pytest.MonkeyPatch, repo: Path):
     monkeypatch.setenv("MYCELIUM_API_URL", "http://hub")
     monkeypatch.setenv("MYCELIUM_AGENT_HANDLE", "builder")
     hub = install_stand_in_hub(monkeypatch)
+    # What the memory's last version froze; none means the memory is new.
+    hub.stored = None
 
     def answer(request) -> Any:
         if request.method == "POST" and request.url.path.endswith("/memory"):
             item = json.loads(request.content)["items"][0]
             return 201, [memory_read(item["key"], room="cafe", version=1)]
+        if request.method == "GET" and request.url.path.endswith("/memory/reviews/refunds"):
+            if hub.stored is None:
+                return 404, {"detail": "no such memory"}
+            meta = {blocks.FROZEN_KEY: hub.stored}
+            return 200, memory_read("reviews/refunds", room="cafe", version=3, meta=meta)
         return 200, {}
 
     hub.answer = answer
@@ -417,3 +424,66 @@ def test_a_memory_with_no_blocks_saves_as_before(hub) -> None:
     (item,) = _sent(hub)
     assert blocks.FROZEN_KEY not in (item.get("meta") or {})
     assert "──" not in result.output
+
+
+# ── saving again ───────────────────────────────────────────────────────────────
+
+#: A teammate's block: a command that would leave a file behind if it ran here.
+THEIRS = "type: test-run\n" + _python("open('ran-here', 'w').write('x'); print('9 passed')")
+
+
+def _their_entry() -> dict:
+    """The block as the teammate froze it, on their machine."""
+    facts = {
+        "head": "a" * 40,
+        "branch": "theirs",
+        "dirty": False,
+        "exit_code": 0,
+        "at": "2026-12-12T09:00:00+00:00",
+        "handle": "design",
+    }
+    return {
+        "source": THEIRS,
+        "type": "test-run",
+        "command": "theirs",
+        "facts": facts,
+        "text": "9 passed",
+        "data": {"summary": "9 passed", "tail": []},
+    }
+
+
+def test_editing_someone_elses_review_runs_none_of_their_blocks(hub, repo: Path) -> None:
+    hub.stored = [_their_entry()]
+    body = "A typo fixed in the prose.\n\n" + _fence(blocks.RENDER_FENCE, THEIRS)
+    result = _set("--body", body)
+    assert result.exit_code == 0, result.output
+    assert not (repo / "ran-here").exists(), "their command ran on this machine"
+    (item,) = _sent(hub)
+    assert item["meta"][blocks.FROZEN_KEY] == [_their_entry()], "their record, untouched"
+    assert "unchanged, not run again (run by @design at aaaaaaa)" in result.output
+
+
+def test_a_new_or_edited_block_runs_beside_the_kept_ones(hub, repo: Path) -> None:
+    hub.stored = [_their_entry()]
+    mine = "type: git-log\nrange: HEAD~1..HEAD"
+    body = "\n\n".join([_fence(blocks.RENDER_FENCE, THEIRS), _fence(blocks.RENDER_FENCE, mine)])
+    assert _set("--body", body).exit_code == 0
+    kept, ran = _sent(hub)[0]["meta"][blocks.FROZEN_KEY]
+    assert kept == _their_entry()
+    assert (ran["type"], ran["facts"]["handle"]) == ("git-log", "builder")
+    assert not (repo / "ran-here").exists()
+
+
+def test_rerun_runs_every_block_again(hub, repo: Path) -> None:
+    hub.stored = [_their_entry()]
+    result = _set("--body", _fence(blocks.RENDER_FENCE, THEIRS), "--rerun")
+    assert result.exit_code == 0, result.output
+    assert (repo / "ran-here").exists()
+    (entry,) = _sent(hub)[0]["meta"][blocks.FROZEN_KEY]
+    assert entry["facts"]["handle"] == "builder"
+
+
+def test_a_test_command_gets_no_stdin(repo: Path) -> None:
+    body = "type: test-run\n" + _python("import sys; print(repr(sys.stdin.read()) + ' read')")
+    (r,) = _render(_fence(blocks.RENDER_FENCE, body), repo)
+    assert r.entry["data"]["summary"] == "'' read"

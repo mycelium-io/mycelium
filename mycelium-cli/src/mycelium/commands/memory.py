@@ -197,6 +197,11 @@ def memory_set(
         "--dry-run",
         help="Run the memory's mycelium-render blocks and show each one's size; save nothing",
     ),
+    rerun: bool = typer.Option(
+        False,
+        "--rerun",
+        help="Run every mycelium-render block again, including ones whose text didn't change",
+    ),
 ) -> None:
     """Write a memory to a room's persistent namespace (upsert).
 
@@ -213,10 +218,13 @@ def memory_set(
 
     A mycelium-render block in the value runs once, here, in this checkout,
     and what it made is saved beside the text with the facts of the run
-    (branch, HEAD, uncommitted changes, exit code, time, handle). The save
-    prints what each block made, to check your prose against. --dry-run runs
-    the blocks and shows each one's size without saving; a block over the
-    size limit stops the save and says which.
+    (branch, HEAD, uncommitted changes, exit code, time, handle). A block
+    whose text is unchanged from the memory's last version keeps what it
+    made then and runs nothing, so editing someone's review never runs their
+    commands; --rerun runs every block again. The save prints what each block
+    made, to check your prose against. --dry-run runs the blocks and shows
+    each one's size without saving; a block over the size limit stops the
+    save and says which.
 
     Examples:
         mycelium memory set status/deploy ACTIVE
@@ -247,7 +255,7 @@ def memory_set(
     derived = [k.strip() for k in derived_from.split(",") if k.strip()] if derived_from else None
     frontmatter |= room_memory.learned(kind, task, derived, still_open=still_open)
 
-    blocks, rendered = _render_blocks(value, handle)
+    blocks, rendered = _render_blocks(value, handle, room_name, key, rerun=rerun)
     if dry_run:
         _say_sizes(blocks, rendered)
     _check_limits(rendered)
@@ -289,15 +297,33 @@ def memory_set(
         _say_learned(room_name, key)
 
 
-def _render_blocks(value: str, handle: str) -> tuple[list[Any], list[Any]]:
-    """The value's structured blocks, and its render blocks run once here; a
-    block the save can't use stops it before anything runs."""
+def _render_blocks(
+    value: str, handle: str, room_name: str, key: str, *, rerun: bool
+) -> tuple[list[Any], list[Any]]:
+    """The value's structured blocks, and its render blocks frozen: kept from
+    the memory's last version where unchanged, else run once here. A block
+    the save can't use stops it before anything runs."""
     try:
         blocks = render_run.check_blocks(value)
     except render_blocks.BlockError as e:
         console.print(f"[red]Error:[/red] {escape(str(e))}")
         raise typer.Exit(1) from e
-    return blocks, render_run.render(blocks, Path.cwd(), handle) if blocks else []
+    if not any(not b.interactive for b in blocks):
+        return blocks, []
+    kept = {} if rerun else _stored_entries(room_name, key)
+    return blocks, render_run.render(blocks, Path.cwd(), handle, kept=kept)
+
+
+def _stored_entries(room_name: str, key: str) -> dict[str, dict[str, Any]]:
+    """What the memory's last version froze, by source; nothing for a new memory."""
+    with _hub_session() as client:
+        try:
+            stored = room_memory.read_memory(client, room_name, key)
+        except UnexpectedStatus as e:
+            if e.status_code == 404:  # noqa: PLR2004
+                return {}
+            raise
+    return render_run.kept_entries(_meta_dict(stored.meta).get(render_blocks.FROZEN_KEY))
 
 
 def _check_limits(rendered: list[Any]) -> None:

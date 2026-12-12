@@ -57,10 +57,12 @@ _CONTROL = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]|[\x00-\x08\x0b-\x1f\x7f]")
 
 @dataclass
 class Rendered:
-    """One render block, run: the block and the entry it freezes."""
+    """One render block and the entry it freezes: run now, or ``kept`` from
+    the memory's last version because its source didn't change."""
 
     block: Block
     entry: dict[str, Any]
+    kept: bool = False
 
     @property
     def size(self) -> int:
@@ -198,8 +200,16 @@ def _test_run(block: Block, cwd: Path) -> Outcome:
     except ValueError as e:
         raise BlockError(f"{block.label}: `run:` doesn't parse as a command ({e})") from e
     try:
+        # No stdin: a runner that sees a terminal there turns on watch mode
+        # and would wait until the timeout.
         done = subprocess.run(
-            argv, cwd=cwd, capture_output=True, text=True, timeout=TEST_TIMEOUT_S, check=False
+            argv,
+            cwd=cwd,
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
+            timeout=TEST_TIMEOUT_S,
+            check=False,
         )
     except FileNotFoundError:
         return Outcome(
@@ -243,15 +253,38 @@ def check_blocks(markdown: str) -> list[Block]:
     return blocks
 
 
-def render(blocks: list[Block], cwd: Path, handle: str) -> list[Rendered]:
-    """Run each render block once, and freeze what it made. A test command
+def kept_entries(stored: object) -> dict[str, dict[str, Any]]:
+    """A memory's stored ``mycelium-render`` entries, by their source."""
+    entries = stored if isinstance(stored, list) else []
+    return {
+        e["source"]: e
+        for e in entries
+        if isinstance(e, dict) and isinstance(e.get("source"), str) and e.get("type") in TYPES
+    }
+
+
+def render(
+    blocks: list[Block],
+    cwd: Path,
+    handle: str,
+    *,
+    kept: dict[str, dict[str, Any]] | None = None,
+) -> list[Rendered]:
+    """Freeze each render block. One whose source matches an entry in
+    ``kept`` (the memory's last version) keeps that entry and runs nothing:
+    editing someone's review never runs their commands on your machine, nor
+    puts your checkout's facts over theirs. The rest run once. A test command
     runs in ``cwd``, where the agent is; a git type runs from the top of the
     checkout, so a path in it reads the same as the paths git prints."""
+    kept = kept or {}
     shared = facts.run_facts(cwd, handle)
     top = Path(facts.top_of(cwd) or cwd)
     out: list[Rendered] = []
     for block in blocks:
         if block.interactive:
+            continue
+        if (old := kept.get(block.source)) is not None and old["type"] == block.kind:
+            out.append(Rendered(block, old, kept=True))
             continue
         got = _RUN[block.kind](block, cwd if block.kind == "test-run" else top)
         entry = {
@@ -296,6 +329,16 @@ def _kb(n: int) -> str:
     return f"{n / 1024:.1f} KB"
 
 
+def _kept_note(r: Rendered) -> str:
+    """Says a block wasn't run, and whose run it shows."""
+    if not r.kept:
+        return ""
+    f = r.entry.get("facts") or {}
+    who = f" by @{f['handle']}" if f.get("handle") else ""
+    at = f" at {str(f['head'])[:7]}" if f.get("head") else ""
+    return f", unchanged, not run again (run{who}{at})"
+
+
 def sizes(rendered: list[Rendered]) -> list[str]:
     """One line per block for ``--dry-run``: its label, size, and exit code."""
     lines = []
@@ -303,7 +346,7 @@ def sizes(rendered: list[Rendered]) -> list[str]:
         code = r.entry["facts"]["exit_code"]
         ran = "" if code is None else f", exit {code}"
         over = ", over the limit" if r.size > BLOCK_LIMIT else ""
-        lines.append(f"{r.block.label}: {_kb(r.size)}{ran}{over}")
+        lines.append(f"{r.block.label}: {_kb(r.size)}{ran}{over}{_kept_note(r)}")
     total = sum(r.size for r in rendered)
     lines.append(f"total: {_kb(total)} of {_kb(TOTAL_LIMIT)} ({_kb(BLOCK_LIMIT)} a block)")
     return lines
@@ -316,7 +359,7 @@ def digest(blocks: list[Block], rendered: list[Rendered]) -> str:
     parts: list[str] = []
     for block in blocks:
         if (r := by_block.get(id(block))) is not None:
-            parts.append(f"── {block.label} ──\n{r.entry['text']}")
+            parts.append(f"── {block.label}{_kept_note(r)} ──\n{r.entry['text']}")
         else:
             who = block.fields["for"].lstrip("@")
             said = block.text if block.kind == "check" else block.fields["title"]
