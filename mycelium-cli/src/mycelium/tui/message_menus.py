@@ -10,6 +10,9 @@ a reference where this computer's ``[links]`` says, as the links panel opens
 them; a memory opens beside the chat, a member's menu opens, and a thread
 opens in place. A reply or a quote goes into the draft as the app adds it;
 a thread or a task is made on the hub, then opened.
+
+Enter on a status line, a notice or a line the room raised, opens the same
+menu with what that line points at (:mod:`.state.notice_menu`).
 """
 
 from __future__ import annotations
@@ -20,7 +23,7 @@ from typing import TYPE_CHECKING
 from textual import on, work
 
 from mycelium.tui.commanding import Commanding
-from mycelium.tui.render import tokens
+from mycelium.tui.render import labels, tokens
 from mycelium.tui.state import events as ev
 from mycelium.tui.state import message_actions as writes
 from mycelium.tui.state.commands.plans import READ_ONLY
@@ -28,6 +31,13 @@ from mycelium.tui.state.links import href
 from mycelium.tui.state.message_menu import Act, Points, actions, targets
 from mycelium.tui.state.model import Episode, Handle
 from mycelium.tui.state.navigation import ThreadRoute
+from mycelium.tui.state.notice_menu import (
+    notice_actions,
+    notice_targets,
+    raised_actions,
+    raised_targets,
+)
+from mycelium.tui.state.timeline import NoticeRow
 from mycelium.tui.ui import intents
 from mycelium.tui.ui.screens.message import MessageScreen
 
@@ -71,6 +81,43 @@ class MessageMenus(Commanding):
             MessageScreen(f"@{said.sender} · {first}", found, offered, self.palette, light),
             chosen,
         )
+
+    @on(intents.OpenStatusMenu)
+    def open_status_menu(self, intent: intents.OpenStatusMenu) -> None:
+        row = intent.row
+        if isinstance(row, NoticeRow):
+            notice = row.notice
+            title = f"{labels.label(notice)} · {notice.title or notice.key}"
+            found, offered = notice_targets(notice), notice_actions(notice)
+            episode, link = notice.episode, notice.url
+        else:
+            raised = row.raised
+            title = raised.text
+            found, offered = raised_targets(raised), raised_actions(raised)
+            episode, link = raised.episode, None
+        if not found and not offered:
+            self.dispatch(ev.Told("Nothing to open on that line."))
+            return
+        timeline = self.window.timeline
+
+        def chosen(picked: str | None) -> None:
+            timeline.focus()
+            if picked is None:
+                return
+            if picked.startswith("target:"):
+                self.go_to_target(found[int(picked.removeprefix("target:"))])
+                return
+            match Act(picked.removeprefix("act:")):
+                case Act.THREAD if episode is not None:
+                    self.go_to_thread(episode)
+                case Act.COPY_LINK if link is not None:
+                    self.copy_to_clipboard(link)
+                    self.dispatch(ev.Told(f"Copied {link}."))
+                case _:
+                    pass
+
+        # A status line has no words of its own to light as a target is chosen.
+        self.push_screen(MessageScreen(title, found, offered, self.palette, lambda _: None), chosen)
 
     def do_for_message(  # noqa: C901, PLR0912 - one case per line of the menu
         self, row: MessageRow, found: list[Target], picked: str, *, folded: bool | None

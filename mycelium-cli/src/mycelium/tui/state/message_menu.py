@@ -57,6 +57,8 @@ class Act(StrEnum):
     TASK = "task"
     COPY = "copy"
     COPY_SENDER = "copy-sender"
+    #: A status line's link (:mod:`.notice_menu`).
+    COPY_LINK = "copy-link"
 
 
 @dataclass(frozen=True)

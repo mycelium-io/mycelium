@@ -100,6 +100,8 @@ class Notice:
     change: str | None = None
     #: The pull request, for an ``upstream`` notice.
     ref: str | None = None
+    #: Where the pull request is, for an ``upstream`` notice.
+    url: str | None = None
 
 
 @dataclass(frozen=True)
