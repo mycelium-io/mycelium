@@ -51,8 +51,10 @@ tailscale serve --bg --https=8443 3000
 tailscale serve status
 ```
 
-`--bg` keeps both running after you close the terminal and across restarts.
-`tailscale serve off` stops them.
+8000 and 3000 are the hub's ports on its machine (`runtime.backend_port` and
+`runtime.frontend_port`); use yours if you changed them. `--bg` keeps both
+running after you close the terminal and across restarts. `tailscale serve off`
+stops them.
 
 Two settings tell the hub it is behind Tailscale:
 
@@ -126,9 +128,18 @@ Limit it in one or both of these ways:
   use the hub reach it, on ports 443 and 8443. This is the simplest guard for a
   tailnet you share with others.
 - **Mycelium's sign-in.** Turn on [Authentication](#auth), so every call needs
-  a token from your identity provider. On a hub in Docker, the local-machine
-  exception (`auth.localhost_bypass`) never applies, so it doesn't cover
-  tailnet traffic either.
+  a token from your identity provider. Turn off the exception for calls from
+  the hub's own machine too:
+
+  ```bash
+  mycelium config set auth.localhost_bypass false
+  mycelium config apply
+  mycelium up
+  ```
+
+  With `runtime.trusted_proxies '*'`, the hub takes the caller's address from
+  the forwarding header, so the exception would trust whatever that header
+  says.
 
 ### Not in front of the desktop app's hub
 
