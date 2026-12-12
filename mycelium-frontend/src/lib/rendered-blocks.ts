@@ -364,76 +364,91 @@ export function gitLogData(data: unknown): GitLogData | null {
 
 // ── check and follow-up: written by the agent, acted on by a reader ─────────
 
-/** The frontmatter key a tick and a filed task are recorded under. */
-export const ACTIONS_KEY = "mycelium-actions";
+/** The frontmatter key readers' ticks and filed tasks are recorded under. */
+export const STATE_KEY = "mycelium-blocks";
 
-/** Each block a reader acts on has a fence of its own. */
-export const INTERACTIVE_LANGS = { check: "mycelium-check", "follow-up": "mycelium-follow-up" } as const;
-export type InteractiveType = keyof typeof INTERACTIVE_LANGS;
+/** The block types a reader acts on, in the same fence: nothing runs for
+ *  them, and they never get a frozen entry. */
+export const INTERACTIVE_TYPES = ["check", "follow-up"] as const;
+export type InteractiveType = (typeof INTERACTIVE_TYPES)[number];
 
-/** A `check` or `follow-up`, read from its fence: `for:` (and a follow-up's
- *  `title:`), then the rest of the lines as its text. */
+/** A `check` or `follow-up`, read from its fence. */
 export interface InteractiveBlock {
   type: InteractiveType;
   /** Who it's for: the reader who ticks it, or who the task goes to. */
   for: string;
   /** A check's text, or a follow-up's title. */
   text: string;
-  /** A follow-up's description, from the lines after its fields. */
+  /** A follow-up's description. */
   detail: string;
 }
 
-/** The interactive type a fence's language names, if it names one. */
-export function interactiveTypeOf(lang: string): InteractiveType | null {
-  return (Object.keys(INTERACTIVE_LANGS) as InteractiveType[]).find((t) => INTERACTIVE_LANGS[t] === lang) ?? null;
-}
+const FIELD_KEYS = ["type", "for", "text", "title"];
 
-/** An interactive fence's block: its leading `key: value` fields, then the
- *  lines after them as its text. */
-export function interactiveOf(type: InteractiveType, source: string): InteractiveBlock | null {
+/** The interactive block a fence holds, if it holds one: its leading
+ *  `key: value` fields, then any lines after them, which stand in for `text:`. */
+export function interactiveOf(source: string): InteractiveBlock | null {
   const fields: Record<string, string> = {};
   const lines = source.split("\n");
   let i = 0;
   for (; i < lines.length; i++) {
     const m = /^\s*([\w-]+)\s*:\s*(.*)$/.exec(lines[i]);
-    if (!m || !["for", "title"].includes(m[1].toLowerCase())) break;
+    if (!m || !FIELD_KEYS.includes(m[1].toLowerCase())) break;
     fields[m[1].toLowerCase()] = m[2].trim();
   }
-  const rest = lines.slice(i).join("\n").trim();
+  const type = INTERACTIVE_TYPES.find((t) => t === fields.type);
+  if (!type) return null;
+  const text = fields.text || lines.slice(i).join("\n").trim();
   const who = (fields.for ?? "").replace(/^@/, "");
-  if (type === "check") return rest ? { type, for: who, text: rest, detail: "" } : null;
-  return fields.title ? { type, for: who, text: fields.title, detail: rest } : null;
+  if (type === "check") return text ? { type, for: who, text, detail: "" } : null;
+  return fields.title ? { type, for: who, text: fields.title, detail: text } : null;
 }
 
-/** What a reader did to one block: ticked a check, or filed a follow-up's task. */
-export interface BlockAction {
+/** What readers have done to one block. */
+export interface BlockState {
   source: string;
-  kind: InteractiveType;
-  by: string;
-  at: string;
-  /** The filed task's key. */
-  task?: string;
+  /** A tick, at the version the reader saw. */
+  checked?: { by: string; at: string; version: number } | null;
+  /** The task a follow-up was filed as. */
+  filed?: { key: string; by: string; at: string } | null;
 }
 
 /** What readers have done to a memory's checks and follow-ups. */
-export function actionsOf(meta: Record<string, unknown> | null | undefined): BlockAction[] {
-  const raw = meta?.[ACTIONS_KEY];
+export function blockStatesOf(meta: Record<string, unknown> | null | undefined): BlockState[] {
+  const raw = meta?.[STATE_KEY];
   if (!Array.isArray(raw)) return [];
-  return raw.flatMap((a): BlockAction[] =>
-    isRecord(a) && typeof a.source === "string" && (a.kind === "check" || a.kind === "follow-up") && typeof a.by === "string"
-      ? [{ source: a.source, kind: a.kind, by: a.by, at: str(a.at), ...(typeof a.task === "string" ? { task: a.task } : {}) }]
-      : [],
-  );
+  return raw.flatMap((s): BlockState[] => {
+    if (!isRecord(s) || typeof s.source !== "string") return [];
+    const c = s.checked;
+    const f = s.filed;
+    return [
+      {
+        source: s.source,
+        ...(isRecord(c) && typeof c.by === "string" ? { checked: { by: c.by, at: str(c.at), version: num(c.version) } } : {}),
+        ...(isRecord(f) && typeof f.key === "string" ? { filed: { key: f.key, by: str(f.by), at: str(f.at) } } : {}),
+      },
+    ];
+  });
 }
 
-/** The action recorded for a fence with this body. */
-export function actionFor(actions: readonly BlockAction[], source: string): BlockAction | undefined {
-  return actions.find((a) => sameSource(a.source, source));
+/** The state recorded for a fence with this body. */
+export function stateFor(states: readonly BlockState[], source: string): BlockState | undefined {
+  return states.find((s) => sameSource(s.source, source));
 }
 
-/** The actions with one block's set, or taken away when `action` is null
- *  (an untick), the rest kept as they were. */
-export function withAction(actions: readonly BlockAction[], source: string, action: BlockAction | null): BlockAction[] {
-  const rest = actions.filter((a) => !sameSource(a.source, source));
-  return action ? [...rest, action] : rest;
+/**
+ * The whole list with one block's state changed: `checked` or `filed` set,
+ * or taken away when null (an untick). A block left with nothing recorded
+ * drops out of the list.
+ */
+export function withState(
+  states: readonly BlockState[],
+  source: string,
+  change: Partial<Omit<BlockState, "source">>,
+): BlockState[] {
+  const found = stateFor(states, source);
+  const merged: BlockState = { ...(found ?? { source }), ...change };
+  for (const k of ["checked", "filed"] as const) if (merged[k] == null) delete merged[k];
+  const rest = states.filter((s) => s !== found);
+  return merged.checked || merged.filed ? [...rest, merged] : rest;
 }

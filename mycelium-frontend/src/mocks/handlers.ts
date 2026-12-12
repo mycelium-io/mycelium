@@ -1211,6 +1211,11 @@ export async function handleMock(req: Request): Promise<Response | null> {
       if (!row) return notFound(`memory ${key} not found (mock)`);
       const fields = (body.fields ?? {}) as Record<string, unknown>;
       const by = String(body.handle ?? "user");
+      // A write made at a version that's no longer current is refused, as
+      // the hub's is: the writer re-reads and looks again.
+      if (typeof body.base_version === "number" && body.base_version !== row.version) {
+        return json({ detail: `memory ${key} is at version ${row.version}, not ${body.base_version}` }, 409);
+      }
       row.meta = { ...(row.meta ?? {}), ...fields };
       row.version += 1;
       row.updated_at = new Date().toISOString();

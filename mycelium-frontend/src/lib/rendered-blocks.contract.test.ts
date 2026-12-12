@@ -10,12 +10,11 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
-  ACTIONS_KEY,
-  INTERACTIVE_LANGS,
+  INTERACTIVE_TYPES,
   RENDER_KEY,
   RENDER_LANG,
-  actionFor,
-  actionsOf,
+  STATE_KEY,
+  blockStatesOf,
   findFrozen,
   frozenBlocksOf,
   gitDiffData,
@@ -23,7 +22,7 @@ import {
   gitShowData,
   gitTreeData,
   interactiveOf,
-  interactiveTypeOf,
+  stateFor,
   statusWord,
   testRunData,
   type FileStatus,
@@ -40,8 +39,8 @@ const contract = JSON.parse(
   examples: Record<string, unknown>[];
   interactive: {
     key: string;
-    fences: Record<string, string>;
-    examples: { fence: string; source: string; action: Record<string, unknown> }[];
+    types: string[];
+    examples: { source: string; state: Record<string, unknown> }[];
   };
 };
 
@@ -57,8 +56,8 @@ describe("contracts/render-blocks.json", () => {
   it("names the fences and the frontmatter keys the app reads", () => {
     expect(RENDER_LANG).toBe(contract.fence);
     expect(RENDER_KEY).toBe(contract.key);
-    expect(ACTIONS_KEY).toBe(contract.interactive.key);
-    expect(INTERACTIVE_LANGS).toEqual(contract.interactive.fences);
+    expect(STATE_KEY).toBe(contract.interactive.key);
+    expect([...INTERACTIVE_TYPES]).toEqual(contract.interactive.types);
   });
 
   it("has a word for every file status, and a reader for every type", () => {
@@ -79,15 +78,13 @@ describe("contracts/render-blocks.json", () => {
     }
   });
 
-  it("reads each interactive example's fields and the action recorded on it", () => {
+  it("reads each interactive example's fields and the state recorded on it", () => {
     for (const example of contract.interactive.examples) {
-      const type = interactiveTypeOf(example.fence);
-      expect(type).not.toBeNull();
-      const block = interactiveOf(type!, example.source);
+      const block = interactiveOf(example.source);
       expect(block?.for).toBeTruthy();
       expect(block?.text).toBeTruthy();
-      const action = actionFor(actionsOf({ [contract.interactive.key]: [example.action] }), example.source);
-      expect(action).toEqual(example.action);
+      const state = stateFor(blockStatesOf({ [contract.interactive.key]: [example.state] }), example.source);
+      expect(state).toEqual(example.state);
     }
   });
 });
