@@ -153,3 +153,25 @@ def test_a_refused_write_is_said() -> None:
     said = commands_.tick(ROOM, KEY, read=4, source=CHECK, ticked=True)
     assert isinstance(said, ev.Problem)
     assert said.reason.startswith("Couldn't tick it")
+
+
+def test_a_filed_task_whose_record_is_refused_is_named_so_it_isnt_filed_twice() -> None:
+    hub = Hub()
+
+    def moved_meanwhile(request: httpx.Request) -> httpx.Response:
+        if request.method == "POST" and request.url.path.endswith("/fields"):
+            return httpx.Response(409, json={"detail": "changed since version 4"})
+        return hub(request)
+
+    follow = interactive(FOLLOW_UP)
+    assert isinstance(follow, FollowUp)
+    commands_ = Commands(
+        camera.client("http://hub", httpx.MockTransport(moved_meanwhile)),
+        Handle("julia"),
+        here=lambda: None,
+    )
+    said = commands_.file_follow_up(ROOM, KEY, read=4, follow_up=follow)
+    assert isinstance(said, ev.Problem)
+    assert said.reason.startswith("Filed as work/refund-it, but the page changed,")
+    assert "isn't marked filed yet" in said.reason
+    assert len(hub.tasks) == 1

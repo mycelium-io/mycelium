@@ -19,10 +19,14 @@ write lands in between. A follow-up already filed is never filed again.
 from __future__ import annotations
 
 from datetime import UTC, datetime
+from http import HTTPStatus
 from typing import TYPE_CHECKING, Any
+
+import httpx
 
 from mycelium import memory
 from mycelium.board import tasks
+from mycelium.exceptions import HubError
 from mycelium.tui.data.blocks.interactive import KEY
 from mycelium.tui.data.blocks.values import items, obj, text
 from mycelium.tui.data.pages import meta_of
@@ -35,6 +39,21 @@ if TYPE_CHECKING:
 
 class Moved(Exception):  # noqa: N818 - it says what happened
     """The memory changed since the reader read it."""
+
+
+class NotMarked(Exception):  # noqa: N818 - it says what happened
+    """The task was filed, but recording it on the page was refused: the
+    reader has to be told its key, or filing again makes a second one."""
+
+    def __init__(self, task: str, cause: Exception) -> None:
+        super().__init__(task)
+        self.task = task
+        self.cause = cause
+
+    @property
+    def moved(self) -> bool:
+        """Whether it was refused because the page changed (a 409)."""
+        return getattr(self.cause, "status_code", None) == HTTPStatus.CONFLICT
 
 
 class AlreadyFiled(Exception):  # noqa: N818 - it says what happened
@@ -62,7 +81,8 @@ def tick(  # noqa: PLR0913 - what a tick is
 def file(client: Client, room: str, key: str, *, read: int, follow_up: FollowUp, by: str) -> str:
     """File ``follow_up`` as a task for whoever it's for, and record the task
     on its block; the task's key. Raises :class:`Moved` when the memory
-    changed since ``read``, and :class:`AlreadyFiled` when it was filed."""
+    changed since ``read``, :class:`AlreadyFiled` when it was filed, and
+    :class:`NotMarked` when the task was filed but recording it was refused."""
     entries = _entries(client, room, key, read)
     for entry in entries:
         if _is(entry, follow_up.source) and (filed := text(obj(entry.get("filed")).get("key"))):
@@ -71,7 +91,10 @@ def file(client: Client, room: str, key: str, *, read: int, follow_up: FollowUp,
         client, room, title=follow_up.title, handle=by, assign=follow_up.reader
     )
     filed = {"key": task.key, "by": by, "at": _now()}
-    _write(client, room, key, read, by, _with(entries, follow_up.source, filed=filed))
+    try:
+        _write(client, room, key, read, by, _with(entries, follow_up.source, filed=filed))
+    except (HubError, httpx.HTTPError) as err:
+        raise NotMarked(task.key, err) from err
     return task.key
 
 

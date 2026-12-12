@@ -149,6 +149,12 @@ class Commands:
             return ev.Problem(f"{key} changed since you read it. Look again, then file it.")
         except writes.AlreadyFiled as filed:
             return ev.Problem(f"It's filed already, as {filed.key}.")
+        except writes.NotMarked as unmarked:
+            why = "the page changed" if unmarked.moved else _why(unmarked.cause)
+            return ev.Problem(
+                f"Filed as {unmarked.task}, but {why}, so it isn't marked filed yet. "
+                "Don't file it again."
+            )
         except (HubError, httpx.HTTPError) as err:
             return ev.Problem(f"Couldn't file it: {_why(err)}")
 
