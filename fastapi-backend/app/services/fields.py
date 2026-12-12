@@ -141,6 +141,16 @@ async def write(
     if clashes:
         raise FieldError(RESERVED_REASON, status=422, key=key, reserved=clashes)
     meta, content = _load(room, key)
+    # Checked before anything moves, so a stale write changes nothing: not the
+    # assignee either, which moves in a write of its own below.
+    if base_version is not None and meta.get("version") != base_version:
+        raise FieldError(
+            f"'{key}' changed since version {base_version}: it's at version "
+            f"{meta.get('version')} now, so read it again",
+            status=409,
+            key=key,
+            version=meta.get("version"),
+        )
     to = _new_assignee(key, meta, patch)
     if to is not None:
         await _give(room, key, meta, to, handle, reassign=reassign)
@@ -148,6 +158,10 @@ async def write(
         if not patch:
             return read(room, key)
         meta, content = _load(room, key)
+        # The assignee move wrote a version of its own; the rest of this write
+        # is guarded against that one, not the version the writer read.
+        if base_version is not None:
+            base_version = meta.get("version")
     fresh = await upsert_patch(room, key, meta, content, patch, handle, base_version=base_version)
     await _maybe_raise_block_notice(room, key, meta, content, patch, handle)
     return {
