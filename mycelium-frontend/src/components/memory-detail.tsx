@@ -20,6 +20,8 @@ import { downloadUrl, formatBytes, isUploadKey, kindLabel } from "@/lib/uploads"
 import { cn } from "@/lib/utils";
 import { Tooltip } from "@/components/ui/tooltip";
 import { DiagramCap } from "@/components/mermaid-frame";
+import { FrozenBlocks } from "@/components/rendered-block";
+import { frozenBlocksOf } from "@/lib/rendered-blocks";
 import { DIAGRAM_CAP } from "@/lib/view-page";
 import { TOOL_BUTTON, ToolButton } from "@/components/ui/tool-button";
 import { UploadPreview, UploadPreviewDialog } from "@/components/uploads/upload-preview";
@@ -507,13 +509,16 @@ export function MemoryDetail({
           ) : (
             // A memory is read as a page, so its diagrams may run taller.
             <DiagramCap height={DIAGRAM_CAP.memory}>
-              <MarkdownContent
-                className={`contrast leading-relaxed ${variant === "page" ? "text-body max-w-prose" : "text-body"}`}
-                onLinkClick={onNavigate}
-                brokenLinks={broken}
-              >
-                {displayText}
-              </MarkdownContent>
+              {/* Its `mycelium-render` fences draw what the CLI froze at save. */}
+              <FrozenBlocks blocks={frozenBlocksOf(memory.meta)}>
+                <MarkdownContent
+                  className={`contrast leading-relaxed ${variant === "page" ? "text-body max-w-prose" : "text-body"}`}
+                  onLinkClick={onNavigate}
+                  brokenLinks={broken}
+                >
+                  {displayText}
+                </MarkdownContent>
+              </FrozenBlocks>
             </DiagramCap>
           )}
         </MaybeExpandable>
