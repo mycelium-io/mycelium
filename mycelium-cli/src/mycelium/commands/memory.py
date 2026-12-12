@@ -250,6 +250,9 @@ def memory_set(
     blocks, rendered = _render_blocks(value, handle)
     if dry_run:
         _say_sizes(blocks, rendered)
+    _check_limits(rendered)
+    if dry_run:
+        terminal.echo("Nothing saved (--dry-run).")
         return
     if rendered:
         frontmatter[render_blocks.FROZEN_KEY] = [r.entry for r in rendered]
@@ -287,27 +290,33 @@ def memory_set(
 
 
 def _render_blocks(value: str, handle: str) -> tuple[list[Any], list[Any]]:
-    """The value's structured blocks, and its render blocks run once here;
-    a block the save can't use, or output over the limit, stops it."""
+    """The value's structured blocks, and its render blocks run once here; a
+    block the save can't use stops it before anything runs."""
     try:
         blocks = render_run.check_blocks(value)
-        rendered = render_run.render(blocks, Path.cwd(), handle) if blocks else []
+    except render_blocks.BlockError as e:
+        console.print(f"[red]Error:[/red] {escape(str(e))}")
+        raise typer.Exit(1) from e
+    return blocks, render_run.render(blocks, Path.cwd(), handle) if blocks else []
+
+
+def _check_limits(rendered: list[Any]) -> None:
+    """Stop the save when what the blocks froze is over the limit, naming the block."""
+    try:
         render_run.check_limits(rendered)
     except render_blocks.BlockError as e:
         console.print(f"[red]Error:[/red] {escape(str(e))}")
         raise typer.Exit(1) from e
-    return blocks, rendered
 
 
 def _say_sizes(blocks: list[Any], rendered: list[Any]) -> None:
-    """``--dry-run``: each render block's size; nothing saved."""
+    """``--dry-run``: each render block's size, before the limit is checked."""
     if not rendered:
         found = f"{len(blocks)} block(s) to act on, none to run" if blocks else "no blocks"
-        terminal.echo(f"Nothing to run: {found}. Nothing saved.")
+        terminal.echo(f"Nothing to run: {found}.")
         return
     for line in render_run.sizes(rendered):
         terminal.echo(line)
-    terminal.echo("Nothing saved (--dry-run).")
 
 
 def _knowledge(room_name: str, task: str | None = None) -> dict[str, Any]:

@@ -53,7 +53,8 @@ def repo(tmp_path: Path) -> Path:
     (tmp_path / "src" / "pay.py").write_text(
         "def pay():\n    return 2\n\n\ndef refund():\n    return -2\n"
     )
-    (tmp_path / "src" / "test_pay.py").write_text("def test_pay():\n    assert True\n")
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "tests" / "test_pay.py").write_text("def test_pay():\n    assert True\n")
     (tmp_path / "uv.lock").write_text("lock\n" * 30)
     _git(tmp_path, "add", ".")
     _git(tmp_path, "commit", "-qm", "Add refunds\n\nMycelium-Handle: builder")
@@ -179,7 +180,7 @@ def test_git_tree_freezes_the_files_with_tests_under_their_source(repo: Path) ->
         "git diff --name-status --numstat -M start..HEAD",
     )
     files = {f["path"]: f for f in e["data"]["files"]}
-    assert files["src/test_pay.py"]["test_of"] == "src/pay.py"
+    assert files["tests/test_pay.py"]["test_of"] == "src/pay.py"
     assert (files["src/pay.py"]["added"], files["src/pay.py"]["deleted"]) == (5, 1)
     assert e["data"]["folded"] == [
         {"label": "lockfiles", "files": ["uv.lock"], "added": 30, "deleted": 0}
@@ -204,6 +205,12 @@ def test_git_diff_freezes_each_files_hunks_with_real_line_numbers(repo: Path) ->
     assert {"kind": "add", "old": None, "new": 6, "text": "    return -2"} in lines
     assert r.entry["command"] == "git diff -M start..HEAD -- src/pay.py"
     assert "+def refund():" in r.entry["text"]
+
+
+def test_paths_read_from_the_top_of_the_checkout_wherever_it_saves(repo: Path) -> None:
+    body = "type: git-diff\nrange: start..HEAD\npaths: src/pay.py"
+    (r,) = _render(_fence(blocks.RENDER_FENCE, body), repo / "tests")
+    assert [f["path"] for f in r.entry["data"]["files"]] == ["src/pay.py"]
 
 
 def test_git_show_freezes_the_lines_asked_for_with_their_numbers(repo: Path) -> None:
@@ -373,6 +380,16 @@ def test_over_the_limit_the_save_errors_naming_the_block(hub, monkeypatch) -> No
     monkeypatch.setattr(run, "BLOCK_LIMIT", 200)
     result = _set("--body", REVIEW)
     assert result.exit_code == 1
+    assert "block 1 (git-tree) froze" in result.output
+    assert _sent(hub) == []
+
+
+def test_dry_run_over_the_limit_still_shows_every_size(hub, monkeypatch) -> None:
+    monkeypatch.setattr(run, "BLOCK_LIMIT", 200)
+    result = _set("--body", REVIEW, "--dry-run")
+    assert result.exit_code == 1
+    assert "block 1 (git-tree): " in result.output and ", over the limit" in result.output
+    assert "block 2 (test-run): " in result.output
     assert "block 1 (git-tree) froze" in result.output
     assert _sent(hub) == []
 

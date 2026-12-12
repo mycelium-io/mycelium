@@ -43,6 +43,11 @@ def _one(args: list[str], cwd: Path) -> str | None:
     return done.stdout.strip() or None if done.returncode == 0 else None
 
 
+def top_of(cwd: Path) -> str | None:
+    """The top of the checkout ``cwd`` is in, or None outside one."""
+    return _one(["rev-parse", "--show-toplevel"], cwd)
+
+
 def run_facts(cwd: Path, handle: str) -> dict[str, Any]:
     """The facts every block in this save carries, in the contract's order;
     each block adds its own ``exit_code``. ``dirty`` is whether the checkout

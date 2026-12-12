@@ -37,11 +37,18 @@ LOCKFILES = frozenset(
 )
 
 #: A test file's name, and what's left of it once the test part is taken off.
+#: ``.test.``/``.spec.`` and Go's ``_test.go`` sit beside their source.
 _TEST_NAME = (
     re.compile(r"^(?P<stem>.+?)(?:\.[a-z]+)*\.(?:test|spec)\.[^.]+$"),
-    re.compile(r"^test_(?P<stem>.+)\.py$"),
-    re.compile(r"^(?P<stem>.+)_test\.(?:py|go)$"),
+    re.compile(r"^(?P<stem>.+)_test\.go$"),
 )
+#: Python's test names count only inside a tests folder, since a module can
+#: be called ``test_run.py`` and be no test at all.
+_PY_TEST_NAME = (
+    re.compile(r"^test_(?P<stem>.+)\.py$"),
+    re.compile(r"^(?P<stem>.+)_test\.py$"),
+)
+_TEST_DIRS = frozenset({"tests", "test", "__tests__"})
 
 _STATUS = {
     "A": "added",
@@ -123,9 +130,12 @@ def parse_numstat(text: str) -> dict[str, tuple[int | None, int | None]]:
 
 def test_stem(path: str) -> str | None:
     """The name a test file's source would have, or None if it isn't a test."""
-    name = PurePosixPath(path).name
-    for pattern in _TEST_NAME:
-        if m := pattern.match(name):
+    p = PurePosixPath(path)
+    patterns = _TEST_NAME
+    if _TEST_DIRS.intersection(p.parts[:-1]):
+        patterns = (*_TEST_NAME, *_PY_TEST_NAME)
+    for pattern in patterns:
+        if m := pattern.match(p.name):
             return m.group("stem")
     return None
 

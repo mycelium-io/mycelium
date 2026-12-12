@@ -244,13 +244,16 @@ def check_blocks(markdown: str) -> list[Block]:
 
 
 def render(blocks: list[Block], cwd: Path, handle: str) -> list[Rendered]:
-    """Run each render block once in ``cwd``, and freeze what it made."""
+    """Run each render block once, and freeze what it made. A test command
+    runs in ``cwd``, where the agent is; a git type runs from the top of the
+    checkout, so a path in it reads the same as the paths git prints."""
     shared = facts.run_facts(cwd, handle)
+    top = Path(facts.top_of(cwd) or cwd)
     out: list[Rendered] = []
     for block in blocks:
         if block.fence != RENDER_FENCE:
             continue
-        got = _RUN[block.kind](block, cwd)
+        got = _RUN[block.kind](block, cwd if block.kind == "test-run" else top)
         entry = {
             "source": block.source,
             "type": block.kind,
@@ -299,7 +302,8 @@ def sizes(rendered: list[Rendered]) -> list[str]:
     for r in rendered:
         code = r.entry["facts"]["exit_code"]
         ran = "" if code is None else f", exit {code}"
-        lines.append(f"{r.block.label}: {_kb(r.size)}{ran}")
+        over = ", over the limit" if r.size > BLOCK_LIMIT else ""
+        lines.append(f"{r.block.label}: {_kb(r.size)}{ran}{over}")
     total = sum(r.size for r in rendered)
     lines.append(f"total: {_kb(total)} of {_kb(TOTAL_LIMIT)} ({_kb(BLOCK_LIMIT)} a block)")
     return lines

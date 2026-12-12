@@ -114,6 +114,9 @@ def test_the_plain_text_reads_as_the_tree(tree) -> None:
         ("pkg/rooms_test.go", "rooms"),
         ("a/view-page.ts", None),
         ("a/testing.py", None),
+        # A module named like a test, outside a tests folder, is no test.
+        ("src/mycelium/render/test_run.py", None),
+        ("pkg/tests/sub/rooms_test.py", "rooms"),
     ],
 )
 def test_what_counts_as_a_test(path: str, stem: str | None) -> None:
