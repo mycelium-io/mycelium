@@ -2,14 +2,16 @@
 # Copyright 2026 Mycelium Contributors
 
 """The TUI's opening: a band of light sweeps across the glass "m" from the
-app icon while the room is first read, as a logo lights up as it passes.
+app icon while a room is read, as a logo lights up as it passes, when the
+TUI starts and each time it switches room.
 
 The art is baked from the icon into cells, each a character in the
 glyph's own color there (``scripts/bake-m-glyph.py``, :mod:`..data.art`).
 This works out each frame's colors: cells the band hasn't reached are the
 icon plate's indigo, the band itself is near white, and once it has passed a
-cell is its own color. Twelve frames at 30 ms and then the settled logo, so
-the opening never holds the window up by more than about 0.4 s.
+cell is its own color. Twelve frames at 30 ms and then the settled logo. A
+room still being read after that keeps the band glinting across the lit logo
+(:func:`glints`) until it is, then the logo settles and goes.
 
 It plays only where it can be seen as meant (:func:`plays`): not with
 ``NO_COLOR``, not without 24-bit color, not in a terminal too small for the
@@ -70,9 +72,10 @@ class Opening:
     held: int | None = None
 
 
-def frame(art: Art, progress: float) -> Frame:
+def frame(art: Art, progress: float, *, lit: bool = False) -> Frame:
     """The cells when the band is ``progress`` of the way across, top left
-    to bottom right (past 1, every cell its own color)."""
+    to bottom right (past 1, every cell its own color). ``lit``: the cells
+    the band hasn't reached are already their own color, as on a glint."""
     cols, rows = art.size
     span = cols + rows * 2 + BAND * 2
     front = progress * span - BAND
@@ -88,7 +91,7 @@ def frame(art: Art, progress: float) -> Frame:
             at = col + row * 2
             strength = max(0.0, 1 - abs(at - front) / BAND)
             color = _between(own, HIGHLIGHT, strength)
-            ahead = at > front
+            ahead = at > front and not lit
             if ahead:
                 color = _between(UNLIT, color, 0.15 + 0.85 * strength)
             cells.append(Cell(char, color, strength > 0.5 or (not ahead and char in _DENSE)))  # noqa: PLR2004
@@ -99,6 +102,12 @@ def frame(art: Art, progress: float) -> Frame:
 def frames(art: Art) -> list[Frame]:
     """Every frame in turn, the settled logo last."""
     return [frame(art, (i + 1) / (FRAMES + 1)) for i in range(FRAMES)] + [settled(art)]
+
+
+def glints(art: Art) -> list[Frame]:
+    """One more pass of the band across the lit logo, the settled logo last:
+    what plays, again and again, while a room is still being read."""
+    return [frame(art, (i + 1) / (FRAMES + 1), lit=True) for i in range(FRAMES)] + [settled(art)]
 
 
 def settled(art: Art) -> Frame:

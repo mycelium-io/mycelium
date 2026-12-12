@@ -84,7 +84,7 @@ class Pickers(Peeks):
         if isinstance(listed, ev.Problem):
             self.call_from_thread(self.dispatch, listed)
             return
-        found = choices.room_choices(listed, self.state.room)
+        found = choices.room_choices(listed, self.state.room, self.clock())
         self.call_from_thread(self._pick, "Switch room", found, self.switch_to)
 
     @work(thread=True, exclusive=True, group="pick")

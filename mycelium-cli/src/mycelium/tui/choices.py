@@ -17,6 +17,7 @@ from datetime import UTC, datetime
 
 from mycelium.tui import keymap
 from mycelium.tui.render.board import STANDING
+from mycelium.tui.render.when import ago
 from mycelium.tui.state.board import Board, Part
 from mycelium.tui.state.memory import Listing, Upload
 from mycelium.tui.state.model import Handle, Member, MemberKind, RoomListing, RoomName
@@ -28,18 +29,20 @@ def commands() -> list[Choice]:
     return [Choice(action, named, key) for named, key, action in keymap.commands()]
 
 
-def room_choices(listed: list[RoomListing], here: RoomName) -> list[Choice]:
-    """The rooms the room picker lists, saying which is private and which is this one."""
-    return [
-        Choice(
-            room.name,
-            room.name,
-            "  ".join(
-                w for w, on in (("private", room.private), ("here", room.name == here)) if on
-            ),
-        )
-        for room in listed
-    ]
+def room_choices(
+    listed: list[RoomListing], here: RoomName, now: datetime | None = None
+) -> list[Choice]:
+    """The rooms the room picker lists, in the order given (the one active
+    last first), saying which is private, which is this one, and, given
+    ``now``, how long ago each was active."""
+    return [Choice(room.name, room.name, _room_detail(room, here, now)) for room in listed]
+
+
+def _room_detail(room: RoomListing, here: RoomName, now: datetime | None) -> str:
+    words = [w for w, on in (("private", room.private), ("here", room.name == here)) if on]
+    if now is not None and room.active_at is not None:
+        words.append(ago(room.active_at, now))
+    return "  ".join(words)
 
 
 def memory_choices(listed: list[Listing]) -> list[Choice]:
