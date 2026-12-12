@@ -126,6 +126,30 @@ def message_menu(starting: str, *pressed: str) -> Step:
     return step
 
 
+def status_menu(titled: str, *pressed: str) -> Step:
+    """Enter on the notice whose task's title starts with ``titled``, then
+    ``pressed`` in its menu."""
+
+    async def step(app: MyceliumApp, pilot: Pilot) -> None:
+        from mycelium.tui.shots.camera import until
+        from mycelium.tui.state.model import Notice
+        from mycelium.tui.ui.screens.message import MessageScreen
+
+        notice = next(
+            e
+            for e in app.state.entries
+            if isinstance(e, Notice) and (e.title or "").startswith(titled)
+        )
+        app.land_on(notice.id)
+        await settling(app, pilot)
+        await pilot.press("enter")
+        await until(pilot, lambda: isinstance(app.screen, MessageScreen))
+        await pilot.press(*pressed)
+        await pilot.pause()
+
+    return step
+
+
 def working(*who: tuple[str, str | None]) -> Step:
     """Each ``(handle, thread title or None for the chat)`` starts a turn, as
     the hub's ``agent_activity`` frame says, and the spore holds still on a
@@ -307,6 +331,7 @@ SCENES: tuple[Scene, ...] = (
     Scene("cursor", steps=(keys("up", "up"),)),
     # Enter on a message: its links, the second lit in the message, then its actions.
     Scene("message-menu", steps=(message_menu("double charges look like", "down"),)),
+    Scene("status-menu", steps=(status_menu("Double charges"),)),
     Scene("composer-4-lines", steps=(typing(DRAFT_4),)),
     Scene("composer-capped", steps=(pasting(DRAFT_LONG),)),
     Scene("mention-list", steps=(keys(*"thanks @b"),)),

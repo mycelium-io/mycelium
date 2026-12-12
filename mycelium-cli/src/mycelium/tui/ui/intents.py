@@ -14,7 +14,7 @@ from textual.message import Message
 
 from mycelium.tui.state.links import Reference, WebLink
 from mycelium.tui.state.model import Episode, Handle, MemoryKey, MessageId
-from mycelium.tui.state.timeline import MessageRow
+from mycelium.tui.state.timeline import MessageRow, NoticeRow, RaisedRow
 
 
 class OpenThread(Message):
@@ -31,6 +31,14 @@ class OpenMessageMenu(Message):
         self.row = row
         #: Whether it's folded now; None for one too short to fold.
         self.folded = folded
+
+
+class OpenStatusMenu(Message):
+    """Enter on a status line: a notice, or a line the room raised."""
+
+    def __init__(self, row: NoticeRow | RaisedRow) -> None:
+        super().__init__()
+        self.row = row
 
 
 class ShowMessage(Message):

@@ -76,6 +76,21 @@ def addresses_in(text: str) -> list[tuple[str, str | None]]:
     return list(out.items())
 
 
+#: The only schemes a web link opens with: what the chat finds in text, and
+#: what the hub puts on a notice. Anything else (``file:``, ``javascript:``)
+#: never reaches the browser, whatever put it there.
+WEB_SCHEMES = frozenset({"http", "https"})
+
+
+def is_web(url: str) -> bool:
+    """Whether ``url`` is an http or https address, safe to hand the browser."""
+    try:
+        parts = urlsplit(url.strip())
+    except ValueError:
+        return False
+    return parts.scheme.lower() in WEB_SCHEMES and bool(parts.netloc)
+
+
 def host_of(url: str) -> str | None:
     try:
         host = urlsplit(url).hostname

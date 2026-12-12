@@ -57,7 +57,7 @@ KEYS: tuple[Key, ...] = (
     Key("right", "→", "right", "at the end, into the side panel", Where.DRAFT),
     Key("up", "↑ ↓", "move(-1)", "move between messages", Where.TIMELINE),
     Key("down", "", "move(1)", "", Where.TIMELINE),
-    Key("enter", "enter", "activate", "a message's links and actions", Where.TIMELINE),
+    Key("enter", "enter", "activate", "a line's links and actions", Where.TIMELINE),
     Key("right", "→", "to_peek", "into the side panel", Where.TIMELINE),
     Key("escape", "esc", "to_draft", "back to writing", Where.TIMELINE),
     Key("up", "↑ ↓", "move(-1)", "move between rows", Where.PEEK),

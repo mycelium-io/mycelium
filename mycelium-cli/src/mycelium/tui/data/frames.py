@@ -218,6 +218,7 @@ def _notice(data: dict[str, Any], ident: MessageId, at: datetime) -> Notice:
         for_=_handle(text("for")),
         change=text("change"),
         ref=text("ref"),
+        url=text("url"),
     )
 
 
