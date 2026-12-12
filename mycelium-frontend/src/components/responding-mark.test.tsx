@@ -32,6 +32,29 @@ describe("<SporeMark />", () => {
     expect(seen.size).toBe(SPORE_FRAMES.length);
   });
 
+  it("stops while the window can't be seen, and goes on when it can", () => {
+    setReducedMotion(false);
+    let state: DocumentVisibilityState = "visible";
+    vi.spyOn(document, "visibilityState", "get").mockImplementation(() => state);
+    render(<SporeMark />);
+    const mark = screen.getByTestId("spore-mark");
+
+    state = "hidden";
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    const held = mark.textContent;
+    act(() => vi.advanceTimersByTime(1100));
+    expect(mark.textContent).toBe(held);
+
+    state = "visible";
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    act(() => vi.advanceTimersByTime(110));
+    expect(mark.textContent).not.toBe(held);
+  });
+
   it("stays a still dot when motion is reduced", () => {
     setReducedMotion(true);
     render(<SporeMark />);

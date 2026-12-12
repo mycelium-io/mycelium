@@ -145,7 +145,7 @@ window.MYCELIUM_SEARCH_INDEX = [
     "u": "concepts.html#rooms-room-settings",
     "t": "Room settings",
     "s": "Rooms",
-    "x": "A room has a few settings of its own, which apply to everyone in the room. Setting Default What it does chat-board-moves filed, resolved Which board moves get a line in the chat. Choose from filed, claimed, released, blocked, unblocked, expired and resolved. dependency-gate the hub's board.dependency_gate Whether a task waiting on an unfinished one can be claimed. worker-turns the hub's worker.max_turns_per_room How ",
+    "x": "A room has a few settings of its own, which apply to everyone in the room. Setting Default What it does chat-board-moves filed, resolved Which board moves get a line in the chat. Choose from filed, claimed, released, blocked, unblocked, expired and resolved. chat-thread-messages each How messages in a task's thread show in the chat: each gives every message a line (who, the task, and its first line), latest one line ",
     "p": "Concepts"
   },
   {
@@ -751,6 +751,55 @@ window.MYCELIUM_SEARCH_INDEX = [
     "t": "doctor says \"spoke mode\" on the hub",
     "s": "Setup › Hub & Spoke",
     "x": "doctor decides whether this machine is the hub from server.api_url. If it points to a backend on this machine, this machine is the hub. If the backend runs here at a different address, set server.api_url to http://localhost:8000 or run mycelium doctor --mode hub. See Troubleshooting for more.",
+    "p": "Guides"
+  },
+  {
+    "u": "guides.html#tailscale",
+    "t": "Over Tailscale",
+    "s": "Setup",
+    "x": "Tailscale puts your machines on one private network, called a tailnet, wherever they are. A hub on one machine of the tailnet can serve spokes and runners on the others. Nothing is opened to the internet, and there is no SSH tunnel to keep alive. This guide is the Hub & Spoke setup over a tailnet. The hub is still the Docker stack. The desktop app's own hub only answers its own computer, so it can't serve other machi",
+    "p": "Guides"
+  },
+  {
+    "u": "guides.html#tailscale-the-recommended-way-tailscale-serve",
+    "t": "The recommended way: tailscale serve",
+    "s": "Setup › Over Tailscale",
+    "x": "The hub keeps listening only on its own machine (runtime.bind_addr stays 127.0.0.1, the default). Tailscale answers the other machines on the hub machine's tailnet name, such as https://hub.tail1234.ts.net, with an HTTPS certificate, and passes each request on to the hub. Why this way: HTTPS, with a name. The app's sign-in cookie is only sent over HTTPS, so signing in through a browser needs it. The name stays the sa",
+    "p": "Guides"
+  },
+  {
+    "u": "guides.html#tailscale-1-set-up-the-hub",
+    "t": "1. Set up the hub",
+    "s": "Setup › Over Tailscale",
+    "x": "Install Tailscale on the hub machine and sign it in to your tailnet. In the tailnet's admin console, turn on MagicDNS and HTTPS certificates (both are on by default for new tailnets). Then install the hub as in Hub & Spoke, and leave runtime.bind_addr alone. Turn on sign-in first, or limit who can reach the hub machine (see Who can use the hub). Serve the API on the tailnet's port 443, and the web app on port 8443: t",
+    "p": "Guides"
+  },
+  {
+    "u": "guides.html#tailscale-2-connect-a-spoke",
+    "t": "2. Connect a spoke",
+    "s": "Setup › Over Tailscale",
+    "x": "On another machine on the tailnet, use the hub's name. The desktop app: on its first screen, choose On my team's hub and enter https://hub.tail1234.ts.net. From a terminal, the same is: mycelium desktop serve --mode client --hub-url https://hub.tail1234.ts.net The CLI: mycelium init --api-url https://hub.tail1234.ts.net mycelium login # when the hub has sign-in on mycelium doctor A browser: the web app is at https://",
+    "p": "Guides"
+  },
+  {
+    "u": "guides.html#tailscale-3-a-runner-on-another-machine",
+    "t": "3. A runner on another machine",
+    "s": "Setup › Over Tailscale",
+    "x": "A runner lets the app start and wake agents on its machine. It only ever connects out to the hub, so a machine on the tailnet needs nothing opened. A server you keep agents on, for example, runs: mycelium init --api-url https://hub.tail1234.ts.net mycelium login # when the hub has sign-in on mycelium runner --detach This replaces an SSH reverse tunnel: there is no tunnel to keep open, and it survives either machine r",
+    "p": "Guides"
+  },
+  {
+    "u": "guides.html#tailscale-who-can-use-the-hub",
+    "t": "Who can use the hub",
+    "s": "Setup › Over Tailscale",
+    "x": "With sign-in off (the default), anyone on the tailnet who can reach the hub machine can read and write every room and post as any @handle. Tailscale knows who is calling, but Mycelium doesn't use it: Tailscale's identity headers don't become a Mycelium sign-in. Limit it in one or both of these ways: Tailscale's access rules. Let only the people and machines that should use the hub reach it, on ports 443 and 8443. Thi",
+    "p": "Guides"
+  },
+  {
+    "u": "guides.html#tailscale-not-in-front-of-the-desktop-apps-hub",
+    "t": "Not in front of the desktop app's hub",
+    "s": "Setup › Over Tailscale",
+    "x": "Don't put tailscale serve in front of the desktop app's own hub. That hub runs directly on the machine, so Tailscale's requests reach it from the machine itself. With sign-in on, the local-machine exception would then let every tailnet request in without a token. Use the Docker hub for a hub other machines reach.",
     "p": "Guides"
   },
   {

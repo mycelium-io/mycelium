@@ -186,17 +186,20 @@ jobs:
           docker buildx imagetools create "${tags[@]}" "${sources[@]}"
           docker buildx imagetools inspect "$REPO:$VERSION"
 
+  # The Mac binary is built in the desktop app's Mac job (desktop.yml), so a
+  # release asks for one Mac runner, not two. GitHub's hosted Mac runners are
+  # often short, and GitHub cancels a job no runner picks up within 15 minutes
+  # ("not acquired by Runner of type hosted").
   build-binaries:
     needs: publish-images
     name: Build binary (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
     strategy:
       matrix:
         include:
           - os: ubuntu-latest
             platform: linux-x86_64
-          - os: macos-latest
-            platform: darwin-arm64
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -213,38 +216,8 @@ jobs:
           VERSION="${GITHUB_REF_NAME#v}"
           sed -i.bak "s/^version = .*/version = \"$VERSION\"/" pyproject.toml && rm -f pyproject.toml.bak
 
-      # The OpenAPI client isn't committed (#613); generate both copies from the
-      # committed openapi.json before building the client wheel and the binary.
-      - name: Generate OpenAPI client
-        run: SPEC_FILE=openapi.json SKIP_FORMAT=1 bash scripts/gen-mycelium-client.sh
-
-      - name: Build mycelium-client wheel
-        working-directory: mycelium-client
-        run: uv build --wheel
-
-      - name: Install CLI + client + PyInstaller
-        working-directory: mycelium-cli
-        run: |
-          uv venv .venv
-          uv pip install --python .venv/bin/python \
-            -e . \
-            ../mycelium-client/dist/*.whl \
-            pyinstaller
-
       - name: Build binary
-        working-directory: mycelium-cli
-        run: |
-          .venv/bin/python -c "from mycelium.cli import app; app()" --help > /dev/null 2>&1 || true
-          .venv/bin/pyinstaller \
-            --onefile \
-            --name mycelium \
-            --collect-all mycelium \
-            --collect-all pyfiglet \
-            --collect-all keyring \
-            --hidden-import mycelium_backend_client \
-            -p src \
-            src/mycelium/cli.py
-          mv dist/mycelium dist/mycelium-${{ matrix.platform }}
+        run: bash scripts/build-cli-binary.sh ${{ matrix.platform }}
 
       - name: Upload binary artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

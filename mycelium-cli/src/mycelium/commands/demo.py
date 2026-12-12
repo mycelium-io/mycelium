@@ -30,9 +30,10 @@ from pathlib import Path
 from typing import Any
 
 import typer
-from rich.console import Console
 from rich.panel import Panel
 from rich.table import Table
+
+from mycelium.terminal import Console
 
 app = typer.Typer()
 console = Console()

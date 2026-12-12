@@ -18,10 +18,11 @@ from pathlib import Path
 from typing import Any
 
 import typer
-from rich.console import Console
 
+from mycelium import terminal
 from mycelium.cli_options import emits_json
 from mycelium.doc_ref import doc_ref
+from mycelium.terminal import Console
 
 app = typer.Typer(help="Ready-made rooms to explore, added from a file.", no_args_is_help=True)
 console = Console()
@@ -81,7 +82,7 @@ def ls(as_json: bool = False) -> None:
 
     rows = xp.view(MyceliumConfig.load())
     if as_json:
-        typer.echo(json.dumps(rows, indent=2, default=str))
+        terminal.echo(json.dumps(rows, indent=2, default=str))
         return
     for x in rows:
         console.print(_line(x))

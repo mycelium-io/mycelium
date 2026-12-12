@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 from app.config import settings
-from app.services import room_settings
+from app.services import message_format, room_settings
 
 _CONTRACT = json.loads(
     (Path(__file__).resolve().parent.parent.parent / "contracts" / "room-settings.json").read_text(
@@ -66,6 +66,57 @@ async def test_unset_settings_read_the_hub_or_the_default(client, monkeypatch):
     assert by_id["chat-board-moves"]["value"] == ["filed", "resolved"]
     assert by_id["chat-board-moves"]["source"] == "default"
     assert by_id["dependency-gate"]["value"] is False
+    assert by_id["chat-thread-messages"]["value"] == "each"
+    assert by_id["chat-thread-messages"]["options"] == ["off", "latest", "each"]
+    assert by_id["chat-pr-changes"]["value"] == ["opened", "merged", "ci_failed"]
+
+
+def test_the_pr_changes_a_room_can_pick_are_the_wires():
+    wire = json.loads(
+        (Path(__file__).resolve().parents[2] / "contracts" / "message-wire.json").read_text(
+            encoding="utf-8"
+        )
+    )["notice"]["upstream_changes"]
+    options = room_settings.BY_ID["chat-pr-changes"].options
+    assert list(options) == wire
+    assert set(options) == set(message_format.UPSTREAM_CHANGES)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("choice", ["off", "latest", "each"])
+async def test_a_room_picks_how_thread_messages_show(client, choice):
+    await _make_room(client)
+    resp = await client.put(
+        "/api/rooms/demo/settings/chat-thread-messages", json={"value": choice, "by": "julia"}
+    )
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["value"] == choice
+    assert room_settings.value("demo", "chat-thread-messages") == choice
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("bad", ["all", ["each"], True])
+async def test_a_choice_takes_exactly_one_of_its_options(client, bad):
+    await _make_room(client)
+    resp = await client.put(
+        "/api/rooms/demo/settings/chat-thread-messages", json={"value": bad, "by": "julia"}
+    )
+    assert resp.status_code == 422
+    assert "one of off, latest, each" in resp.text
+
+
+@pytest.mark.asyncio
+async def test_a_room_picks_which_pr_changes_show(client):
+    await _make_room(client)
+    resp = await client.put(
+        "/api/rooms/demo/settings/chat-pr-changes",
+        json={"value": ["closed", "approved"], "by": "julia"},
+    )
+    assert resp.json()["value"] == ["approved", "closed"]
+    refused = await client.put(
+        "/api/rooms/demo/settings/chat-pr-changes", json={"value": ["pushed"], "by": "julia"}
+    )
+    assert refused.status_code == 422
 
 
 @pytest.mark.asyncio

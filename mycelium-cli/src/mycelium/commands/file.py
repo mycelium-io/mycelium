@@ -21,14 +21,14 @@ from typing import TYPE_CHECKING, Any
 
 import httpx
 import typer
-from rich.console import Console
 from rich.markup import escape
 
-from mycelium import files
+from mycelium import files, terminal
 from mycelium.cli_options import acts_as, confirms, emits_json, in_room, paged
 from mycelium.client import hub_client, hub_error_detail, typed_client
 from mycelium.config import MyceliumConfig
 from mycelium.doc_ref import doc_ref
+from mycelium.terminal import Console
 from mycelium_backend_client.errors import UnexpectedStatus
 
 if TYPE_CHECKING:
@@ -91,7 +91,7 @@ def _hub_session(client_factory: Any = None) -> Iterator[Any]:
 
 
 def _echo_json(data: Any) -> None:
-    typer.echo(json.dumps(data, indent=2, default=str))
+    terminal.echo(json.dumps(data, indent=2, default=str))
 
 
 def upload_name(ref: str) -> str:
@@ -159,7 +159,7 @@ def file_upload(
                     f"[green]Added:[/green] {record['name']}  "
                     f"[dim]{record['kind']}, {human_size(record['size'])}[/dim]"
                 )
-                typer.echo(f"  {link_for(record['name'])}")
+                terminal.echo(f"  {link_for(record['name'])}")
     if as_json:
         _echo_json(added)
     if failed:
