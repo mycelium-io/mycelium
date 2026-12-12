@@ -30,7 +30,7 @@ from mycelium.tui.state import events as ev
 from mycelium.tui.state.model import Episode, RoomName
 from mycelium.tui.state.navigation import Peek, ThreadRoute, Trail
 from mycelium.tui.state.room import RoomState, draft_taken, reduce
-from mycelium.tui.state.sweep import Opening, frames, plays
+from mycelium.tui.state.sweep import Opening, frames, glints, plays
 from mycelium.tui.ui import intents
 from mycelium.tui.ui.screens.keys import KeysScreen
 from mycelium.tui.ui.screens.leader import LeaderScreen
@@ -76,8 +76,8 @@ class MyceliumApp(MessageMenus):
     ) -> None:
         """``connect`` dials the live stream; without one the room is read once
         and not followed (the shots run that way). ``opening`` plays the
-        sweep over the "m" while the room is first read, where it can be
-        seen as meant (:mod:`.state.sweep`)."""
+        sweep over the "m" while a room is read, at the start and on each
+        switch, where it can be seen as meant (:mod:`.state.sweep`)."""
         super().__init__()
         self.session = session
         if panes is not None:
@@ -117,18 +117,19 @@ class MyceliumApp(MessageMenus):
         self.window.composer.draft.focus()
         self.open_room(self.state.room)
         self.set_interval(TICK_S, self.tick)
-        self.play_opening()
 
     def play_opening(self) -> None:
-        """The sweep, over the room while it's read; a held one (a shot's)
-        whatever the terminal."""
-        if self.opening is None:
+        """The sweep, over the room until it's read, when the TUI starts and
+        on each switch; a held one (a shot's) whatever the terminal."""
+        if self.opening is None or isinstance(self.screen, SweepScreen):
             return
         glyph = art.m()
         held = self.opening.held
         if held is None and not plays(os.environ, (self.size.width, self.size.height), glyph):
             return
-        self.push_screen(SweepScreen(frames(glyph), held=held))
+        self.push_screen(
+            SweepScreen(frames(glyph), held=held, glints=glints(glyph), read=lambda: self.ready)
+        )
 
     def on_unmount(self) -> None:
         self.stop.set()
@@ -221,6 +222,7 @@ class MyceliumApp(MessageMenus):
             self.follow(room, self.stop)
         self.load(room)
         self.peeks_opened(room)
+        self.play_opening()
 
     def go_to_thread(self, episode: Episode) -> None:
         self.trail = self.trail.to(ThreadRoute(self.state.room, episode))

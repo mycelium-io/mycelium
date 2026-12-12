@@ -207,3 +207,5 @@ class RoomListing:
     name: RoomName
     #: Whether it's this person's own private room.
     private: bool
+    #: When anything last happened in it, as the hub says (else when it was made).
+    active_at: datetime | None = None

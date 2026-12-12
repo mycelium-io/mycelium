@@ -2,10 +2,12 @@
 # Copyright 2026 Mycelium Contributors
 
 """The opening sweep across the glass "m": the baked art, each frame's
-colors, where it plays, and that it never holds the TUI up or takes a key."""
+colors, where it plays, that it covers a room being read (at the start and
+on a switch) and goes once it's read, and never takes a key."""
 
 from __future__ import annotations
 
+import threading
 import time
 from typing import Any
 
@@ -16,7 +18,7 @@ from mycelium.tui.data import art
 from mycelium.tui.state import events as ev
 from mycelium.tui.state import sweep
 from mycelium.tui.state.model import RoomSettings
-from mycelium.tui.state.sweep import HIGHLIGHT, UNLIT, Opening, frames, plays, settled
+from mycelium.tui.state.sweep import HIGHLIGHT, UNLIT, Opening, frames, glints, plays, settled
 from mycelium.tui.ui.screens.sweep import SweepScreen
 from tests.tui.conftest import ROOM, T0
 
@@ -48,6 +50,19 @@ def test_the_band_crosses_then_every_cell_is_its_own_color() -> None:
     for row, own in zip(settled(glyph), glyph.colors, strict=True):
         assert [c.color for c in row] == list(own)
     # Somewhere mid-sweep the band is near white.
+    middle = shown[sweep.FRAMES // 2]
+    assert any(c.color and sum(c.color) > sum(HIGHLIGHT) - 30 for row in middle for c in row)  # noqa: PLR2004
+
+
+def test_a_glint_crosses_the_logo_already_lit() -> None:
+    glyph = art.m()
+    shown = glints(glyph)
+    assert len(shown) == sweep.FRAMES + 1
+    assert shown[-1] == settled(glyph)
+    # The last cell, bottom right, which the band hasn't reached in the first
+    # frame, is its own color there, not the unlit indigo.
+    at = max(i for i, c in enumerate(glyph.colors[-1]) if c is not None)
+    assert shown[0][-1][at].color == glyph.colors[-1][at]
     middle = shown[sweep.FRAMES // 2]
     assert any(c.color and sum(c.color) > sum(HIGHLIGHT) - 30 for row in middle for c in row)  # noqa: PLR2004
 
@@ -108,12 +123,11 @@ async def test_it_plays_over_the_room_being_read_and_ends_on_its_own(
     started = time.monotonic()
     app = MyceliumApp(session, ROOM, clock=lambda: T0, opening=Opening())  # ty: ignore[invalid-argument-type]
     async with app.run_test(size=(120, 36)) as pilot:
-        while not ended:
-            await pilot.pause(0.02)
+        await _until(pilot, lambda: ended)
         await pilot.pause()
         [(at, frame)] = ended
         # Every frame shown, then gone, the room read meanwhile, not after.
-        assert frame == sweep.FRAMES + 1
+        assert frame == sweep.FRAMES
         assert not isinstance(app.screen, SweepScreen)
         assert app.ready
         assert session.loaded < at
@@ -149,3 +163,86 @@ async def test_it_doesnt_play_without_24_bit_color_or_unless_asked(
     async with app.run_test(size=(120, 36)) as pilot:
         await pilot.pause()
         assert not isinstance(app.screen, SweepScreen)
+
+
+class SlowRoom(Room):
+    """A room whose read waits until the test lets it through."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.let_through = threading.Event()
+
+    def load(self, room: Any) -> ev.Loaded:  # noqa: ANN401
+        self.let_through.wait(5)
+        return super().load(room)
+
+
+async def _until(pilot: Any, done: Any, seconds: float = 3.0) -> None:  # noqa: ANN401
+    end = time.monotonic() + seconds
+    while not done() and time.monotonic() < end:
+        await pilot.pause(0.02)
+
+
+async def test_it_keeps_playing_until_the_room_is_read(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("COLORTERM", "truecolor")
+    monkeypatch.delenv("NO_COLOR", raising=False)
+    session = SlowRoom()
+    app = MyceliumApp(session, ROOM, clock=lambda: T0, opening=Opening())  # ty: ignore[invalid-argument-type]
+    async with app.run_test(size=(120, 36)) as pilot:
+        # Well past the first pass's 0.4 s, the room still being read: glinting.
+        await pilot.pause(0.9)
+        assert isinstance(app.screen, SweepScreen)
+        assert app.screen.frames is app.screen.glints
+        session.let_through.set()
+        await _until(pilot, lambda: not isinstance(app.screen, SweepScreen))
+        assert not isinstance(app.screen, SweepScreen)
+        assert app.ready
+
+
+async def test_switching_room_plays_it_again_while_that_room_is_read(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("COLORTERM", "truecolor")
+    monkeypatch.delenv("NO_COLOR", raising=False)
+    session = SlowRoom()
+    session.let_through.set()
+    app = MyceliumApp(session, ROOM, clock=lambda: T0, opening=Opening())  # ty: ignore[invalid-argument-type]
+    async with app.run_test(size=(120, 36)) as pilot:
+        await _until(pilot, lambda: app.ready and not isinstance(app.screen, SweepScreen))
+        session.let_through.clear()
+        app.switch_to("elsewhere")
+        await pilot.pause(0.6)
+        assert isinstance(app.screen, SweepScreen)
+        assert not app.ready
+        session.let_through.set()
+        await _until(pilot, lambda: not isinstance(app.screen, SweepScreen))
+        assert not isinstance(app.screen, SweepScreen)
+        assert app.state.room == "elsewhere"
+        assert app.ready
+        assert app.window.composer.draft.has_focus
+
+
+async def test_once_read_mid_glint_it_settles_at_once(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("COLORTERM", "truecolor")
+    monkeypatch.delenv("NO_COLOR", raising=False)
+    session = SlowRoom()
+    after_read: list[int] = []
+    step = SweepScreen.step
+
+    def counting(screen: SweepScreen) -> None:
+        if app.ready:
+            after_read.append(screen.at)
+        step(screen)
+
+    monkeypatch.setattr(SweepScreen, "step", counting)
+    app = MyceliumApp(session, ROOM, clock=lambda: T0, opening=Opening())  # ty: ignore[invalid-argument-type]
+    async with app.run_test(size=(120, 36)) as pilot:
+        await _until(
+            pilot,
+            lambda: isinstance(app.screen, SweepScreen) and app.screen.frames is app.screen.glints,
+        )
+        session.let_through.set()
+        await _until(pilot, lambda: not isinstance(app.screen, SweepScreen))
+        # Early in a glint when read: the settled logo next, then gone, not
+        # the rest of the glint first.
+        assert len(after_read) <= 2  # noqa: PLR2004

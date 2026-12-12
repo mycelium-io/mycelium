@@ -11,7 +11,7 @@ meets the spec; a frame off the wire, which has no schema, is
 from __future__ import annotations
 
 from collections import defaultdict
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 
 from mycelium import message_context
@@ -37,6 +37,7 @@ from mycelium.tui.state.model import (
     MessageThread,
     Reaction,
     Replies,
+    RoomListing,
     RoomName,
     RoomSettings,
     Said,
@@ -54,6 +55,7 @@ if TYPE_CHECKING:
         MemorySummaryRead,
         MessageRead,
         RoomMembers,
+        RoomRead,
         RoomSettingRead,
         SearchResponse,
         WaitingItem,
@@ -161,6 +163,28 @@ def members(room: RoomMembers) -> tuple[Member, ...]:
         *(Member(Handle(e.handle), MemberKind.ENGINE) for e in room.engines),
         *(Member(Handle(o.handle), MemberKind.OTHER) for o in room.others),
     )
+
+
+def recent_rooms(listed: list[RoomRead]) -> list[RoomListing]:
+    """The rooms, the one active last first, as the app's sidebar orders them:
+    by the hub's ``last_activity``, else when the room was made."""
+    rooms = [
+        RoomListing(
+            RoomName(r.name), not r.is_public, _aware(unset(r.last_activity) or r.created_at)
+        )
+        for r in listed
+    ]
+    by_name = sorted(rooms, key=lambda r: r.name)
+    return sorted(by_name, key=lambda r: r.active_at or _NEVER, reverse=True)
+
+
+#: Before any room was active, for one the hub gives no time for.
+_NEVER = datetime.min.replace(tzinfo=UTC)
+
+
+def _aware(at: datetime | None) -> datetime | None:
+    """A time the hub gave without a zone is UTC, as it keeps its times."""
+    return at.replace(tzinfo=UTC) if at is not None and at.tzinfo is None else at
 
 
 def settings(rows: list[RoomSettingRead]) -> RoomSettings:

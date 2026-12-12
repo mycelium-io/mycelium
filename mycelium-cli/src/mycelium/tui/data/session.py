@@ -129,15 +129,13 @@ class Session:
         return ev.Arrived(reads.said(sent, room))
 
     def rooms(self) -> list[RoomListing] | ev.Problem:
-        """The rooms this person can open, by name."""
+        """The rooms this person can open, the one active last first, as the
+        app lists them."""
         try:
             listed = rooms.list_rooms(self.client, viewer=self.handle)
         except (HubError, httpx.HTTPError) as err:
             return ev.Problem(f"Couldn't list the rooms: {_reason(err)}")
-        return [
-            RoomListing(RoomName(r.name), not r.is_public)
-            for r in sorted(listed, key=lambda r: r.name)
-        ]
+        return reads.recent_rooms(listed)
 
     def board(self, room: RoomName) -> ev.BoardLoaded | ev.Problem:
         """The board as the hub works it out, with what waits on this person."""

@@ -6,10 +6,10 @@ what a page is drawn as; and the picker every list is chosen from."""
 
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from mycelium.tui import choices
-from mycelium.tui.data import frames, pages
+from mycelium.tui.data import frames, pages, reads
 from mycelium.tui.peeks import _is_open
 from mycelium.tui.render import memory as drawn
 from mycelium.tui.render.palette import DARK
@@ -19,7 +19,7 @@ from mycelium.tui.state.model import Handle, MemoryKey, RoomListing, RoomName
 from mycelium.tui.state.navigation import Peek, Trail
 from mycelium.tui.state.pick import Choice, narrow
 from mycelium.tui.state.room import RoomState, reduce
-from mycelium_backend_client.models import MemoryLinksRead, MemoryRead, MemorySummaryRead
+from mycelium_backend_client.models import MemoryLinksRead, MemoryRead, MemorySummaryRead, RoomRead
 from tests.tui.conftest import ROOM, T0
 
 GOAL, BRIEF = MemoryKey("context/goal"), MemoryKey("context/briefing")
@@ -206,6 +206,30 @@ def test_the_room_picker_says_which_room_is_private_and_which_is_here() -> None:
     assert choices.room_choices(listed, ROOM) == [
         Choice(ROOM, ROOM, "here"),
         Choice("mine", "mine", "private"),
+    ]
+
+
+def test_rooms_are_listed_the_one_active_last_first() -> None:
+    def room(name: str, made: datetime, active: datetime | None) -> RoomRead:
+        return RoomRead(
+            id=0, name=name, is_public=name != "mine", created_at=made, last_activity=active
+        )
+
+    listed = reads.recent_rooms(
+        [
+            room("alpha", T0 - timedelta(days=9), T0 - timedelta(days=2)),
+            # Never active: when it was made, given without a zone, stands in.
+            room("fresh", (T0 - timedelta(hours=1)).replace(tzinfo=None), None),
+            room("mine", T0 - timedelta(days=9), T0 - timedelta(minutes=5)),
+            room("beta", T0 - timedelta(days=9), T0 - timedelta(days=2)),
+        ]
+    )
+    assert [r.name for r in listed] == ["mine", "fresh", "alpha", "beta"]
+    assert choices.room_choices(listed, RoomName("fresh"), T0) == [
+        Choice("mine", "mine", "private  5m"),
+        Choice("fresh", "fresh", "here  1h"),
+        Choice("alpha", "alpha", "2d"),
+        Choice("beta", "beta", "2d"),
     ]
 
 

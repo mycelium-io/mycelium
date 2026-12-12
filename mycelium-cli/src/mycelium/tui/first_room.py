@@ -13,6 +13,7 @@ pick, and the plain line saying what to run is the right answer
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -49,7 +50,7 @@ class FirstRoom(App[RoomName | None]):
         for theme in THEMES:
             self.register_theme(theme)
         self.theme = DARK_NAME if self.start_dark else LIGHT_NAME
-        listed = choices.room_choices(self.listed, RoomName(""))
+        listed = choices.room_choices(self.listed, RoomName(""), datetime.now(UTC))
         palette = palette_of(dark=self.start_dark)
         self.push_screen(PickScreen(ASKS, listed, palette), self.chosen)
 
