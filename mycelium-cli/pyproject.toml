@@ -43,8 +43,11 @@ dependencies = [
     "cryptography>=50.0.2,<51",
     "keyring>=25.7.0",
     # `mycelium tui`, and a bare `mycelium` at a terminal (mycelium/tui/).
-    # Held to the minor: the draft marks mentions through TextArea's private
-    # highlight map (ui/widgets/composer.py), which a minor release may move.
+    # Held to the minor: the composer's mention colors use TextArea's private
+    # _build_highlight_map (ui/widgets/composer.py), which a minor release may
+    # move, and a fresh install takes the newest version allowed. Lift it once
+    # Textual has a public hook, or tests/tui/test_composer_mentions.py passes
+    # against the new version.
     "textual>=8.2.8,<8.3",
 ]
 
