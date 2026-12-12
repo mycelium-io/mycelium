@@ -4,8 +4,7 @@
 // What the mock review memories share: a block's fence, and the facts of a
 // run on the agent's checkout.
 
-export const fence = (source: string, language = "mycelium-render"): string =>
-  "```" + language + "\n" + source + "\n```";
+export const fence = (source: string): string => "```mycelium-render\n" + source + "\n```";
 
 export const facts = (iso: (minsAgo: number) => string, head: string, exitCode: number | null) => ({
   head,

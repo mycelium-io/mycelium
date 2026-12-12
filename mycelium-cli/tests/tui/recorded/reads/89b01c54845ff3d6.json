@@ -1,7 +1,7 @@
 {
  "body": {
   "content_text": "The retry now keeps the payment's key, so a retried charge is refused rather than taken twice.\n\n```mycelium-render\ntype: git-log\nrange: main..e41a9c2\n```\n\n```mycelium-render\ntype: git-diff\nrange: main..e41a9c2\npaths: src/payments\n```\n\nWhere the key is kept:\n\n```mycelium-render\ntype: git-show\nat: e41a9c2\npath: src/payments/retry.py\nlines: 18-22\n```",
-  "created_at": "2026-12-12T01:26:07.144Z",
+  "created_at": "2026-12-12T01:38:17.481Z",
   "created_by": "builder",
   "id": "212c974d-ef03-20f7-8121-811ff37e13f1",
   "key": "reviews/refund-retry",
@@ -12,6 +12,7 @@
      "data": {
       "commits": [
        {
+        "at": "2026-08-27T19:30:00.000Z",
         "author": "Ada Lee",
         "handle": "builder",
         "sha": "e41a9c2d7b3f5a19c0e8d6b4a2f1c3e5d7b9a0c2",
@@ -19,6 +20,7 @@
         "subject": "Keep the payment's key across retries"
        },
        {
+        "at": "2026-08-27T18:30:00.000Z",
         "author": "Ada Lee",
         "handle": "builder",
         "sha": "7d20b18c5a3e9f1b2d4c6e8a0b1d3f5e7a9c2b4d",
@@ -26,6 +28,7 @@
         "subject": "Refuse a second charge with the same key"
        },
        {
+        "at": "2026-08-27T17:30:00.000Z",
         "author": "Ana Ruiz",
         "handle": null,
         "sha": "c93f0e4a1b5d7c9e2f4a6b8d0c1e3f5a7b9d2c4e",
@@ -199,7 +202,7 @@
    ]
   },
   "room_name": "checkout",
-  "updated_at": "2026-12-12T01:26:07.144Z",
+  "updated_at": "2026-12-12T01:38:17.481Z",
   "value": "The retry now keeps the payment's key, so a retried charge is refused rather than taken twice.\n\n```mycelium-render\ntype: git-log\nrange: main..e41a9c2\n```\n\n```mycelium-render\ntype: git-diff\nrange: main..e41a9c2\npaths: src/payments\n```\n\nWhere the key is kept:\n\n```mycelium-render\ntype: git-show\nat: e41a9c2\npath: src/payments/retry.py\nlines: 18-22\n```",
   "version": 1
  },

@@ -75,46 +75,6 @@ class TestWrite:
         assert resp.json()["fields"]["status"] == "in_review"
         assert frontmatter("fw", "decisions/ttl")["status"] == "in_review"
 
-    async def test_a_write_at_the_version_read_lands(self, client: AsyncClient):
-        await make_room(client, "fwv")
-        await make_memory(client, "fwv", "reviews/launch")
-        read = frontmatter("fwv", "reviews/launch")["version"]
-
-        resp = await client.post(
-            "/api/rooms/fwv/fields",
-            json={
-                "key": "reviews/launch",
-                "handle": "julia",
-                "fields": {"mycelium-actions": [{"source": "x", "kind": "check"}]},
-                "base_version": read,
-            },
-        )
-
-        assert resp.status_code == 200
-        assert resp.json()["version"] == read + 1
-
-    async def test_a_write_from_a_version_that_moved_on_is_refused(self, client: AsyncClient):
-        await make_room(client, "fwv2")
-        await make_memory(client, "fwv2", "reviews/launch")
-        read = frontmatter("fwv2", "reviews/launch")["version"]
-        await client.post(
-            "/api/rooms/fwv2/fields",
-            json={"key": "reviews/launch", "handle": "builder", "fields": {"status": "done"}},
-        )
-
-        resp = await client.post(
-            "/api/rooms/fwv2/fields",
-            json={
-                "key": "reviews/launch",
-                "handle": "julia",
-                "fields": {"mycelium-actions": [{"source": "x", "kind": "check"}]},
-                "base_version": read,
-            },
-        )
-
-        assert resp.status_code == 409
-        assert "mycelium-actions" not in frontmatter("fwv2", "reviews/launch")
-
     async def test_it_writes_any_namespace_not_just_leasable_ones(self, client: AsyncClient):
         # Assignment is restricted to work/; a status change is not. A decision
         # that cannot be moved is the overlay problem with extra steps.

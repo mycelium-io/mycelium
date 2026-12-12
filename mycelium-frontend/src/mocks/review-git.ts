@@ -38,13 +38,14 @@ export function gitReview(iso: (minsAgo: number) => string): MockMemory {
           text: "e41a9c2  Keep the payment's key across retries  @builder\n7d20b18  Refuse a second charge with the same key  @builder\nc93f0e4  Test a timeout between charge and reply  Ana Ruiz",
           data: {
             commits: [
-              { sha: HEAD, short: "e41a9c2", subject: "Keep the payment's key across retries", author: "Ada Lee", handle: "builder" },
+              { sha: HEAD, short: "e41a9c2", subject: "Keep the payment's key across retries", author: "Ada Lee", handle: "builder", at: iso(60 * 22) },
               {
                 sha: "7d20b18c5a3e9f1b2d4c6e8a0b1d3f5e7a9c2b4d",
                 short: "7d20b18",
                 subject: "Refuse a second charge with the same key",
                 author: "Ada Lee",
                 handle: "builder",
+                at: iso(60 * 23),
               },
               {
                 sha: "c93f0e4a1b5d7c9e2f4a6b8d0c1e3f5a7b9d2c4e",
@@ -52,6 +53,7 @@ export function gitReview(iso: (minsAgo: number) => string): MockMemory {
                 subject: "Test a timeout between charge and reply",
                 author: "Ana Ruiz",
                 handle: null,
+                at: iso(60 * 24),
               },
             ],
             total: 3,

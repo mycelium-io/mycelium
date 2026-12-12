@@ -1,4 +1,4 @@
 {
  "GET /api/rooms/checkout/links?key=reviews%2Frefund-retry": "dd02bd24e889b138",
- "GET /api/rooms/checkout/memory/reviews/refund-retry": "dcd2920db88c1c66"
+ "GET /api/rooms/checkout/memory/reviews/refund-retry": "89b01c54845ff3d6"
 }

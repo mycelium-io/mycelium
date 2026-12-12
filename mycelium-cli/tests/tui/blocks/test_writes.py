@@ -18,14 +18,12 @@ from mycelium.tui.shots import camera
 from mycelium.tui.state import events as ev
 from mycelium.tui.state.blocks.interactive import FollowUp, interactive
 from mycelium.tui.state.model import Handle
-from tests.tui.blocks.helpers import ACTIONS, CHECK, FILED, FOLLOW_UP
+from tests.tui.blocks.helpers import ACTIONS, CHECK, FILED, FOLLOW_UP, TICKED
 from tests.tui.conftest import ROOM, T0
 
 KEY = "reviews/apple-pay-sheet"
 #: Another block's entry, with a field this TUI doesn't know, kept as it is.
-OTHER = {"source": "for: ana\nSomething else.", "kind": "check", "by": "ana", "note": "kept"}
-#: The same text as the check, in a follow-up's fence: not the check's entry.
-LOOKALIKE = {"source": CHECK, "kind": "follow-up", "by": "ana", "task": "work/x"}
+OTHER = {"source": "type: check\nfor: ana\ntext: Something else", "note": "kept"}
 
 
 class Hub:
@@ -86,17 +84,24 @@ def test_a_tick_writes_one_key_at_the_version_read_keeping_every_other_entry() -
     assert list(written["fields"]) == [kept.KEY]
     other, mine = written["fields"][kept.KEY]
     assert other == OTHER
-    assert set(mine) == set(ACTIONS["action_fields"]["check"])
     assert mine["source"] == CHECK
-    assert mine["kind"] == "check"
-    assert mine["by"] == "julia"
+    assert set(mine["checked"]) == set(ACTIONS["state_fields"]["checked"])
+    assert mine["checked"]["by"] == "julia"
+    # The version the tick is saved as: the one read, and one more.
+    assert mine["checked"]["version"] == 5
 
 
-def test_an_untick_removes_the_tick_and_only_it() -> None:
-    ticked = {"source": CHECK, "kind": "check", "by": "ana"}
-    hub = Hub(meta={kept.KEY: [ticked, LOOKALIKE, OTHER]})
+def test_an_untick_takes_the_tick_off_and_keeps_the_rest() -> None:
+    noted = {**TICKED, "note": "kept"}
+    hub = Hub(meta={kept.KEY: [noted, OTHER]})
     assert commands(hub).tick(ROOM, KEY, read=4, source=CHECK, ticked=False) is None
-    assert hub.fields[0]["fields"][kept.KEY] == [LOOKALIKE, OTHER]
+    assert hub.fields[0]["fields"][kept.KEY] == [{"source": CHECK, "note": "kept"}, OTHER]
+
+
+def test_an_untick_drops_an_entry_left_saying_nothing() -> None:
+    hub = Hub(meta={kept.KEY: [TICKED, OTHER]})
+    assert commands(hub).tick(ROOM, KEY, read=4, source=CHECK, ticked=False) is None
+    assert hub.fields[0]["fields"][kept.KEY] == [OTHER]
 
 
 def test_a_memory_that_moved_since_it_was_read_is_not_ticked() -> None:
@@ -109,7 +114,7 @@ def test_a_memory_that_moved_since_it_was_read_is_not_ticked() -> None:
 
 def test_a_follow_up_is_filed_for_its_reader_and_recorded_on_its_block() -> None:
     hub = Hub()
-    follow = interactive("mycelium-follow-up", FOLLOW_UP)
+    follow = interactive(FOLLOW_UP)
     assert isinstance(follow, FollowUp)
     filed = commands(hub).file_follow_up(ROOM, KEY, read=4, follow_up=follow)
     assert filed == "work/refund-it"
@@ -120,16 +125,14 @@ def test_a_follow_up_is_filed_for_its_reader_and_recorded_on_its_block() -> None
     assert written["base_version"] == 4
     mine = written["fields"][kept.KEY][-1]
     assert set(mine) == set(FILED)
-    assert (mine["source"], mine["kind"], mine["task"]) == (
-        FOLLOW_UP,
-        "follow-up",
-        "work/refund-it",
-    )
+    assert mine["source"] == FOLLOW_UP
+    assert set(mine["filed"]) == set(ACTIONS["state_fields"]["filed"])
+    assert mine["filed"]["key"] == "work/refund-it"
 
 
 def test_a_follow_up_filed_meanwhile_is_not_filed_again() -> None:
-    hub = Hub(meta={kept.KEY: [{**FILED, "task": "work/theirs"}]})
-    follow = interactive("mycelium-follow-up", FOLLOW_UP)
+    hub = Hub(meta={kept.KEY: [{**FILED, "filed": {**FILED["filed"], "key": "work/theirs"}}]})
+    follow = interactive(FOLLOW_UP)
     assert isinstance(follow, FollowUp)
     said = commands(hub).file_follow_up(ROOM, KEY, read=4, follow_up=follow)
     assert isinstance(said, ev.Problem)

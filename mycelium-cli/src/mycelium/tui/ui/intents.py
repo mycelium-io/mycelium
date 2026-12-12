@@ -12,7 +12,6 @@ from __future__ import annotations
 
 from textual.message import Message
 
-from mycelium.tui.state.blocks.model import BlockRef
 from mycelium.tui.state.links import Reference, WebLink
 from mycelium.tui.state.model import Episode, Handle, MemoryKey, MessageId
 from mycelium.tui.state.timeline import MessageRow, NoticeRow, RaisedRow
@@ -75,9 +74,9 @@ class ChooseSchedule(Message):
 
 
 class ChooseBlock(Message):
-    """A block on a memory's page was chosen."""
+    """A block on a memory's page was chosen, by its fence's text."""
 
-    def __init__(self, block: BlockRef) -> None:
+    def __init__(self, block: str) -> None:
         super().__init__()
         self.block = block
 

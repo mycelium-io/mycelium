@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 
 from mycelium.tui.state.blocks.interactive import Acted
-from mycelium.tui.state.blocks.model import Block, BlockRef
+from mycelium.tui.state.blocks.model import Block
 from mycelium.tui.state.model import Handle, MemoryKey
 
 
@@ -65,7 +65,7 @@ class Page:
     #: What ``memory set`` froze for its ``mycelium-render`` fences.
     blocks: tuple[Block, ...] = ()
     #: What readers did with its checks and follow-ups, by the fence's text.
-    acted: Mapping[BlockRef, Acted] = field(default_factory=dict)
+    acted: Mapping[str, Acted] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)

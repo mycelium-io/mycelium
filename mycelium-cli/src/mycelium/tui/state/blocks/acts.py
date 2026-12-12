@@ -22,7 +22,7 @@ from mycelium.tui.state.blocks.interactive import (
     acted_on,
     interactive,
 )
-from mycelium.tui.state.blocks.model import FENCE, Block, BlockRef, source_key
+from mycelium.tui.state.blocks.model import Block, source_key
 from mycelium.tui.state.memory import Page
 
 
@@ -46,22 +46,23 @@ class Offer:
 
 @dataclass(frozen=True)
 class Found:
-    """A block of the page, as enter finds it."""
+    """A block of the page, as enter finds it by its fence's text."""
 
-    ref: BlockRef
+    key: str
     frozen: Block | None = None
     written: Interactive | None = None
 
 
-def find(page: Page, ref: BlockRef) -> Found:
-    """The block on ``page`` that ``ref`` names."""
-    if ref.fence == FENCE:
-        frozen = next((b for b in page.blocks if source_key(b.source) == ref.source), None)
-        return Found(ref, frozen=frozen)
-    written = interactive(ref.fence, ref.source)
+def find(page: Page, key: str) -> Found:
+    """The block on ``page`` whose fence's text is ``key``: its frozen block,
+    else the check or follow-up it writes."""
+    frozen = next((b for b in page.blocks if source_key(b.source) == key), None)
+    if frozen is not None:
+        return Found(key, frozen=frozen)
+    written = interactive(key)
     if written is not None:
-        return Found(ref, written=acted_on(written, page.acted.get(ref)))
-    return Found(ref)
+        return Found(key, written=acted_on(written, page.acted.get(key)))
+    return Found(key)
 
 
 def title(found: Found) -> str:

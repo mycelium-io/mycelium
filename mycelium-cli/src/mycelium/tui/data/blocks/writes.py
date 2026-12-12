@@ -4,8 +4,8 @@
 """What a reader does with a check or a follow-up, written to the hub.
 
 A tick and a filed task are kept in the memory's frontmatter under one key
-(:data:`.interactive.KEY`), one entry per acted-on block matched by its kind
-and the fence's text, and written through the fields route: it merges that
+(:data:`.interactive.KEY`), one entry per acted-on block matched by the
+fence's text, and written through the fields route: it merges that
 key onto the memory as stored, so its text, and every other key, stays as
 it is.
 
@@ -50,9 +50,12 @@ def tick(  # noqa: PLR0913 - what a tick is
 ) -> None:
     """Tick the check written ``source`` as ``by``, or untick it, at version
     ``read``. Raises :class:`Moved` when the memory changed since."""
-    entries = _others(_entries(client, room, key, read), "check", source)
+    entries = _entries(client, room, key, read)
     if ticked:
-        entries.append({"source": source_key(source), "kind": "check", "by": by, "at": _now()})
+        checked = {"by": by, "at": _now(), "version": read + 1}
+        entries = _with(entries, source, checked=checked)
+    else:
+        entries = _without(entries, source, "checked")
     _write(client, room, key, read, by, entries)
 
 
@@ -62,22 +65,13 @@ def file(client: Client, room: str, key: str, *, read: int, follow_up: FollowUp,
     changed since ``read``, and :class:`AlreadyFiled` when it was filed."""
     entries = _entries(client, room, key, read)
     for entry in entries:
-        if _is(entry, "follow-up", follow_up.source) and (filed := text(entry.get("task"))):
+        if _is(entry, follow_up.source) and (filed := text(obj(entry.get("filed")).get("key"))):
             raise AlreadyFiled(filed)
     task = tasks.create_task(
         client, room, title=follow_up.title, handle=by, assign=follow_up.reader
     )
-    entries = _others(entries, "follow-up", follow_up.source)
-    entries.append(
-        {
-            "source": source_key(follow_up.source),
-            "kind": "follow-up",
-            "by": by,
-            "at": _now(),
-            "task": task.key,
-        }
-    )
-    _write(client, room, key, read, by, entries)
+    filed = {"key": task.key, "by": by, "at": _now()}
+    _write(client, room, key, read, by, _with(entries, follow_up.source, filed=filed))
     return task.key
 
 
@@ -89,15 +83,32 @@ def _entries(client: Client, room: str, key: str, read: int) -> list[dict[str, A
     return [dict(obj(e)) for e in items(meta_of(fresh).get(KEY)) if obj(e)]
 
 
-def _is(entry: dict[str, Any], kind: str, source: str) -> bool:
-    return entry.get("kind") == kind and source_key(text(entry.get("source")) or "") == (
-        source_key(source)
-    )
+def _is(entry: dict[str, Any], source: str) -> bool:
+    return source_key(text(entry.get("source")) or "") == source_key(source)
 
 
-def _others(entries: list[dict[str, Any]], kind: str, source: str) -> list[dict[str, Any]]:
-    """Every entry but the one for this block, each kept as stored."""
-    return [e for e in entries if not _is(e, kind, source)]
+def _with(entries: list[dict[str, Any]], source: str, **changed: object) -> list[dict[str, Any]]:
+    """``entries`` with ``source``'s entry changed, made when it has none.
+    Every other entry, and whatever else an entry says, is kept."""
+    out = [dict(e) for e in entries]
+    for entry in out:
+        if _is(entry, source):
+            entry.update(changed)
+            return out
+    return [*out, {"source": source_key(source), **changed}]
+
+
+def _without(entries: list[dict[str, Any]], source: str, name: str) -> list[dict[str, Any]]:
+    """``entries`` with ``name`` taken off ``source``'s entry, and the entry
+    dropped once it says nothing else."""
+    out: list[dict[str, Any]] = []
+    for entry in entries:
+        if _is(entry, source):
+            entry = {k: v for k, v in entry.items() if k != name}  # noqa: PLW2901
+            if set(entry) <= {"source"}:
+                continue
+        out.append(entry)
+    return out
 
 
 def _write(  # noqa: PLR0913 - one fields write

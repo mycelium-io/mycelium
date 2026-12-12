@@ -37,7 +37,7 @@ class PageBlocks(Commanding):
         found = find(page, intent.block)
         offered = offers(
             found,
-            unfolded=intent.block.source in self.trail.unfolded,
+            unfolded=intent.block in self.trail.unfolded,
             can_write=self.session.handle is not None,
         )
         if not offered:
@@ -52,17 +52,17 @@ class PageBlocks(Commanding):
         room = self.state.room
         match BlockAct(chosen):
             case BlockAct.UNFOLD | BlockAct.FOLD:
-                self.trail = self.trail.unfolding(found.ref.source)
+                self.trail = self.trail.unfolding(found.key)
                 self.redraw()
             case BlockAct.COPY_COMMAND if found.frozen is not None:
                 self.copy_to_clipboard(found.frozen.command)
                 self.dispatch(ev.Told("Copied the command."))
             case BlockAct.COPY_SOURCE:
-                self.copy_to_clipboard(found.ref.source)
+                self.copy_to_clipboard(found.key)
                 self.dispatch(ev.Told("Copied the block."))
             case BlockAct.TICK | BlockAct.UNTICK:
                 ticked = BlockAct(chosen) is BlockAct.TICK
-                self.tick_block(room, page.key, page.version, found.ref.source, ticked=ticked)
+                self.tick_block(room, page.key, page.version, found.key, ticked=ticked)
             case BlockAct.FILE if isinstance(found.written, FollowUp):
                 self.file_block(room, page.key, page.version, found.written)
             case BlockAct.OPEN_TASK if isinstance(found.written, FollowUp) and found.written.filed:

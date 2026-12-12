@@ -117,16 +117,15 @@ def test_a_log_is_a_commit_to_a_row_by_its_handle_or_its_author() -> None:
     first = next(line for line in lines if line.lstrip().startswith("d9bc967"))
     second = next(line for line in lines if line.lstrip().startswith("904c6c1"))
     assert "Draw a page in a sandboxed frame" in first
-    assert first.rstrip().endswith("@builder")
-    # No trailer, so the git name; never the trailer's author shown as a handle.
-    assert second.rstrip().endswith("Avery Chen")
+    assert first.rstrip().endswith("@builder · 2h")
+    # No trailer, so the git name.
+    assert second.rstrip().endswith("Avery Chen · 17h")
     assert "more commit" not in "\n".join(lines)
 
 
-def test_a_log_says_how_many_commits_it_left_out_and_how_old_each_is() -> None:
+def test_a_log_says_how_many_commits_it_left_out_and_cuts_the_subject_first() -> None:
     entry = copy.deepcopy(LOG)
     entry["data"]["total"] = 5
-    entry["data"]["commits"][0]["at"] = "2026-12-12T09:30:00+00:00"
     out = plain(fence(LOG["source"]), [entry], width=48)
     assert "3 more commits" in out
     first = next(line for line in out.splitlines() if line.lstrip().startswith("d9bc967"))

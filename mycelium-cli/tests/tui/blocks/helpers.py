@@ -20,7 +20,7 @@ from mycelium.tui.data.blocks import frozen
 from mycelium.tui.render.markdown import Context, render
 from mycelium.tui.render.palette import DARK
 from mycelium.tui.state.blocks.interactive import Acted
-from mycelium.tui.state.blocks.model import BlockRef, source_key
+from mycelium.tui.state.blocks.model import source_key
 
 CONTRACT: dict[str, Any] = json.loads(
     (Path(__file__).resolve().parents[4] / "contracts" / "render-blocks.json").read_text()
@@ -40,25 +40,15 @@ def facts(entry: dict[str, Any], **more: Any) -> dict[str, Any]:  # noqa: ANN401
     return {**entry, "facts": {**entry["facts"], **more}}
 
 
-def fence(source: str, language: str = "mycelium-render") -> str:
-    return f"```{language}\n{source}\n```\n"
-
-
-def check(source: str = "") -> str:
-    """A check's fence: the contract's example, or ``source``."""
-    return fence(source or CHECK, "mycelium-check")
-
-
-def follow_up(source: str = "") -> str:
-    """A follow-up's fence: the contract's example, or ``source``."""
-    return fence(source or FOLLOW_UP, "mycelium-follow-up")
+def fence(source: str) -> str:
+    return f"```mycelium-render\n{source}\n```\n"
 
 
 def context(  # noqa: PLR0913 - what a drawing is made from
     entries: list[dict[str, Any]],
     *,
     open_: bool = True,
-    acted: Mapping[BlockRef, Acted] | None = None,
+    acted: Mapping[str, Acted] | None = None,
     unfolded: frozenset[str] = frozenset(),
 ) -> Context:
     found = {source_key(b.source): b for b in frozen.blocks({frozen.KEY: entries})}
@@ -71,7 +61,7 @@ def plain(  # noqa: PLR0913 - what a drawing is made from
     *,
     open_: bool = True,
     width: int = 90,
-    acted: Mapping[BlockRef, Acted] | None = None,
+    acted: Mapping[str, Acted] | None = None,
     unfolded: frozenset[str] = frozenset(),
 ) -> str:
     console = Console(width=width, color_system=None, record=True)
@@ -105,9 +95,9 @@ LOG = next(e for e in EXAMPLES if e["type"] == "git-log" and e["data"] is not No
 LOG_FAILED = next(e for e in EXAMPLES if e["type"] == "git-log" and e["data"] is None)
 
 ACTIONS: dict[str, Any] = CONTRACT["interactive"]
-ACTED = {e["fence"]: e for e in ACTIONS["examples"]}
+ACTED = {e["source"].split("\n")[0]: e for e in ACTIONS["examples"]}
 #: A check's and a follow-up's fence text, and what a reader did to each.
-CHECK = ACTED["mycelium-check"]["source"]
-FOLLOW_UP = ACTED["mycelium-follow-up"]["source"]
-TICKED = ACTED["mycelium-check"]["action"]
-FILED = ACTED["mycelium-follow-up"]["action"]
+CHECK = ACTED["type: check"]["source"]
+FOLLOW_UP = ACTED["type: follow-up"]["source"]
+TICKED = ACTED["type: check"]["state"]
+FILED = ACTED["type: follow-up"]["state"]

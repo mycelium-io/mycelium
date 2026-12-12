@@ -115,24 +115,13 @@ def read(room: str, key: str) -> dict:
     return {"key": key, "fields": unmanaged_meta(meta), "version": meta.get("version")}
 
 
-async def write(
-    room: str,
-    key: str,
-    patch: dict,
-    handle: str,
-    *,
-    reassign: bool = False,
-    base_version: int | None = None,
-) -> dict:
+async def write(room: str, key: str, patch: dict, handle: str, *, reassign: bool = False) -> dict:
     """Put ``patch`` on the row's frontmatter, refusing what a lease owns.
 
     Giving a row to someone is holding it for them (#1136), so an ``assignee``
     on a board row moves through :func:`app.services.assignments.reassign`,
     which says who it was taken from. Taking a row someone else holds is
-    refused (409, naming them) unless ``reassign`` says it's meant. With
-    ``base_version``, the write is refused (409) unless the memory is still
-    at that version, so a reader acting on what they saw doesn't write over
-    a change they didn't see.
+    refused (409, naming them) unless ``reassign`` says it's meant.
     """
     if not patch:
         raise FieldError("no fields to write", status=422, key=key)
@@ -140,8 +129,6 @@ async def write(
     if clashes:
         raise FieldError(RESERVED_REASON, status=422, key=key, reserved=clashes)
     meta, content = _load(room, key)
-    if base_version is not None and meta.get("version") != base_version:
-        raise FieldError(f"'{key}' changed since version {base_version}", status=409, key=key)
     to = _new_assignee(key, meta, patch)
     if to is not None:
         await _give(room, key, meta, to, handle, reassign=reassign)
@@ -149,8 +136,7 @@ async def write(
         if not patch:
             return read(room, key)
         meta, content = _load(room, key)
-        base_version = None
-    fresh = await upsert_patch(room, key, meta, content, patch, handle, base_version=base_version)
+    fresh = await upsert_patch(room, key, meta, content, patch, handle)
     await _maybe_raise_block_notice(room, key, meta, content, patch, handle)
     return {
         "key": key,

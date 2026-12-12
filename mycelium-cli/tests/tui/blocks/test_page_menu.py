@@ -14,11 +14,11 @@ from mycelium.tui.state import events as ev
 from mycelium.tui.state.blocks.interactive import FollowUp
 from mycelium.tui.state.model import Handle, MemoryKey, RoomSettings
 from mycelium.tui.ui.screens.pick import PickScreen
-from tests.tui.blocks.helpers import CHECK, DIFF, check, fence, follow_up
+from tests.tui.blocks.helpers import CHECK, DIFF, FOLLOW_UP, fence
 from tests.tui.conftest import ROOM, T0
 from tests.tui.test_memory import memory
 
-TEXT = check() + "\n" + follow_up() + "\n" + fence(DIFF["source"])
+TEXT = fence(CHECK) + "\n" + fence(FOLLOW_UP) + "\n" + fence(DIFF["source"])
 
 
 class Kept:

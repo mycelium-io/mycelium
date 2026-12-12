@@ -91,15 +91,6 @@ class Block:
     drawn: Drawn | None = None
 
 
-@dataclass(frozen=True)
-class BlockRef:
-    """Which block of a page: its fence's language and its text
-    (:func:`source_key`), since the same text could sit in two kinds of fence."""
-
-    fence: str
-    source: str
-
-
 def source_key(source: str) -> str:
     """A fence's text as it's matched: without the newline that ends it."""
     return source.rstrip("\n")

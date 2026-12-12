@@ -27914,18 +27914,6 @@
             "title": "Reassign",
             "description": "Give the row to a new assignee even though someone else holds it. Without it, changing the assignee of a held row is refused (409).",
             "default": false
-          },
-          "base_version": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Base Version",
-            "description": "The version the writer read. When the memory has moved on since, the write is refused (409) and nothing changes."
           }
         },
         "type": "object",

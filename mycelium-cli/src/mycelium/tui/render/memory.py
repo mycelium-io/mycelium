@@ -49,8 +49,7 @@ def lines(  # noqa: PLR0913 - what a page is drawn from
         if block is None:
             out.append(Line(Group(Text(), drawn), selectable=False))
         else:
-            key = f"block:{block.fence}:{block.source}"
-            out.append(Line(Group(Text(), drawn), key=key, block=block))
+            out.append(Line(Group(Text(), drawn), key=f"block:{block}", block=block))
     if page.outbound:
         out.append(peek.heading("Links to", len(page.outbound), p))
         out += [_link(link, "→", "out", p) for link in page.outbound]
