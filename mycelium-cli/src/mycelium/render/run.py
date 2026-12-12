@@ -259,9 +259,10 @@ def kept_entries(stored: object) -> dict[str, dict[str, Any]]:
     for entry in stored if isinstance(stored, list) else []:
         if not isinstance(entry, dict):
             continue
-        source, kind = entry.get("source"), entry.get("type")
-        if isinstance(source, str) and kind in TYPES:
-            out[source] = {str(k): v for k, v in entry.items()}
+        fields: dict[str, Any] = {str(k): v for k, v in entry.items()}
+        source = fields.get("source")
+        if isinstance(source, str) and fields.get("type") in TYPES:
+            out[source] = fields
     return out
 
 
