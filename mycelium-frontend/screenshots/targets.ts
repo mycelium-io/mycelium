@@ -48,6 +48,9 @@ export const TARGETS: Record<string, Target[]> = {
   "room-channel": [{ dir: DOCS_DIR, name: "app-room-channel", retina: true }],
   "room-board": [{ dir: DOCS_DIR, name: "app-room-board", retina: true }],
   "room-empty": [{ dir: DOCS_DIR, name: "app-room-empty", retina: true }],
+  // The README's feature table, beside room-channel, room-board, thread-flow
+  // and machines.
+  "room-memory": [{ dir: DOCS_DIR, name: "app-room-memory", retina: true }],
   // The docs' concept and guide pages.
   "board-epic": [{ dir: DOCS_DIR, name: "app-board-epic", retina: true }],
   "thread-flow": [{ dir: DOCS_DIR, name: "app-thread-flow", retina: true }],
