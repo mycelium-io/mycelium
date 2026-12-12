@@ -19,8 +19,9 @@ const DIFF_SOURCE = "type: git-diff\nrange: 3f9a2c1..8be41d0\npaths: src/payment
 const SHOW_SOURCE = "type: git-show\nat: 8be41d0\npath: src/payments/idempotency.ts\nlines: 12-24";
 const LOG_SOURCE = "type: git-log\nrange: 3f9a2c1..8be41d0";
 // For the mock's own reader, so the box can be ticked in the mock.
-const CHECK_SOURCE = "type: check\nfor: operator\ntext: Refunds over $50 still go to support, not back to the card";
-const FOLLOW_SOURCE = "type: follow-up\nfor: builder\ntitle: Refund a charge that times out after it goes through";
+const CHECK_SOURCE = "for: operator\nRefunds over $50 still go to support, not back to the card.";
+const FOLLOW_SOURCE =
+  "for: builder\ntitle: Refund a charge that times out after it goes through\nThe failing test at refunds.test.ts:142 shows the case.";
 
 const ctx = (n: number, text: string) => ({ kind: "ctx", old: n, new: n, text });
 
@@ -43,7 +44,7 @@ export function reviewMemory(at: string): MockMemory {
     value:
       "# Review: the double-charge fix\n\n" +
       "Refunds now reuse the order's idempotency key, so a retried charge can't land twice.\n\n" +
-      "```mycelium-render\n" + CHECK_SOURCE + "\n```\n\n" +
+      "```mycelium-check\n" + CHECK_SOURCE + "\n```\n\n" +
       "```mycelium-render\n" + TREE_SOURCE + "\n```\n\n" +
       "The commits, one per step:\n\n" +
       "```mycelium-render\n" + LOG_SOURCE + "\n```\n\n" +
@@ -55,7 +56,7 @@ export function reviewMemory(at: string): MockMemory {
       "```mycelium-render\n" + PASS_SOURCE + "\n```\n\n" +
       "One refund test still fails on a timeout after the charge:\n\n" +
       "```mycelium-render\n" + FAIL_SOURCE + "\n```\n\n" +
-      "```mycelium-render\n" + FOLLOW_SOURCE + "\n```\n\n" +
+      "```mycelium-follow-up\n" + FOLLOW_SOURCE + "\n```\n\n" +
       "The end-to-end run goes in once staging is up:\n\n" +
       "```mycelium-render\n" + LATER_SOURCE + "\n```\n",
     meta: {

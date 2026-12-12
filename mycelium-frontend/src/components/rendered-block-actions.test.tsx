@@ -20,9 +20,9 @@ vi.mock("@/lib/room-data", async (importOriginal) => ({
 import { MarkdownContent } from "@/components/markdown-content";
 import { FrozenBlocks, type BlocksMemory } from "@/components/rendered-block";
 import { ApiError } from "@/lib/api";
-import { RENDER_KEY, STATE_KEY, frozenBlocksOf } from "@/lib/rendered-blocks";
+import { ACTIONS_KEY, RENDER_KEY, frozenBlocksOf } from "@/lib/rendered-blocks";
 
-const fence = (source: string) => "```mycelium-render\n" + source + "\n```";
+const fence = (source: string, lang = "mycelium-render") => "```" + lang + "\n" + source + "\n```";
 const facts = { head: "b2c3d4e5f6", branch: "fix/x", dirty: false, exit_code: null, at: "2026-12-12T09:00:00Z", handle: "builder" };
 
 function page(body: string, { entries = [] as unknown[], meta = {} as Record<string, unknown>, onOpen = vi.fn() } = {}) {
@@ -101,27 +101,35 @@ describe("git-diff, git-show and git-log", () => {
 });
 
 describe("check", () => {
-  const source = "type: check\nfor: julia\ntext: Refunds over $50 go to support";
+  const source = "for: julia\nRefunds over $50 go to support";
+  const check = (s: string) => fence(s, "mycelium-check");
 
   it("lets its reader tick it, saving the tick at the version they read", async () => {
-    page(fence(source));
+    page(check(source));
+    expect(screen.getByText("Refunds over $50 go to support")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("checkbox"));
     const [room, [item]] = api.createMemories.mock.calls[0];
     expect(room).toBe("checkout");
     expect(item).toMatchObject({ key: "context/review", base_version: 7, created_by: "julia" });
-    expect(item.meta[STATE_KEY]).toEqual([{ source, checked: { by: "julia", at: expect.any(String), version: 7 } }]);
+    expect(item.meta[ACTIONS_KEY]).toEqual([{ source, kind: "check", by: "julia", at: expect.any(String) }]);
   });
 
   it("can't be ticked by anyone else", () => {
-    page(fence("type: check\nfor: builder\ntext: Looks right"));
+    page(check("for: builder\nLooks right"));
     expect(screen.getByRole("checkbox")).toBeDisabled();
     expect(screen.getByText("For @builder")).toBeInTheDocument();
   });
 
-  it("shows who ticked it, and says so when the memory changed meanwhile", async () => {
-    page(fence(source), { meta: { [STATE_KEY]: [{ source, checked: { by: "julia", at: "2026-12-12T09:00:00Z", version: 6 } }] } });
+  it("shows who ticked it, and unticking takes the tick away", async () => {
+    page(check(source), { meta: { [ACTIONS_KEY]: [{ source, kind: "check", by: "julia", at: "2026-12-12T09:00:00Z" }] } });
     expect(screen.getByRole("checkbox")).toBeChecked();
     expect(screen.getByText(/^Checked by @julia/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("checkbox"));
+    expect(api.createMemories.mock.calls[0][1][0].meta[ACTIONS_KEY]).toEqual([]);
+  });
+
+  it("says so when the memory changed while it was read", async () => {
+    page(check(source));
     api.createMemories.mockRejectedValueOnce(new ApiError("conflict", 409));
     await userEvent.click(screen.getByRole("checkbox"));
     expect(await screen.findByText("This memory changed while you read it. Reopen it and try again.")).toBeInTheDocument();
@@ -129,19 +137,30 @@ describe("check", () => {
 });
 
 describe("follow-up", () => {
-  const source = "type: follow-up\nfor: builder\ntitle: Refund a charge that times out";
+  const source = "for: builder\ntitle: Refund a charge that times out\nThe test at refunds.test.ts:142 shows it.";
+  const followUp = (s: string) => fence(s, "mycelium-follow-up");
 
-  it("files its task once, and records the task's key on the block", async () => {
-    page(fence(source));
+  it("files its task once, with its description, and records the task's key on the block", async () => {
+    page(followUp(source));
+    expect(screen.getByText("The test at refunds.test.ts:142 shows it.")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "File" }));
-    expect(api.createTask).toHaveBeenCalledWith("checkout", { title: "Refund a charge that times out", handle: "julia", assignee: "builder" });
+    expect(api.createTask).toHaveBeenCalledWith("checkout", {
+      title: "Refund a charge that times out",
+      handle: "julia",
+      content: "The test at refunds.test.ts:142 shows it.",
+      assignee: "builder",
+    });
     const [, [item]] = api.createMemories.mock.calls[0];
     expect(item.base_version).toBe(7);
-    expect(item.meta[STATE_KEY]).toEqual([{ source, filed: { key: "work/refund-a-timeout", by: "julia", at: expect.any(String) } }]);
+    expect(item.meta[ACTIONS_KEY]).toEqual([
+      { source, kind: "follow-up", by: "julia", at: expect.any(String), task: "work/refund-a-timeout" },
+    ]);
   });
 
   it("links to the task once filed, with no File to press again", async () => {
-    const onOpen = page(fence(source), { meta: { [STATE_KEY]: [{ source, filed: { key: "work/refund-a-timeout", by: "julia", at: "2026-12-12T09:00:00Z" } }] } });
+    const onOpen = page(followUp(source), {
+      meta: { [ACTIONS_KEY]: [{ source, kind: "follow-up", by: "julia", at: "2026-12-12T09:00:00Z", task: "work/refund-a-timeout" }] },
+    });
     expect(screen.queryByRole("button", { name: "File" })).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "work/refund-a-timeout" }));
     expect(onOpen).toHaveBeenCalledWith("work/refund-a-timeout");

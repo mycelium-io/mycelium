@@ -25,8 +25,9 @@ import { ChevronDown, ChevronRight } from "lucide-react";
 import { usePrincipal } from "@/components/current-user";
 import { ApiError, createMemories, createTask } from "@/lib/api";
 import {
-  STATE_KEY,
-  blockStatesOf,
+  ACTIONS_KEY,
+  actionFor,
+  actionsOf,
   bylineOf,
   countOf,
   findFrozen,
@@ -36,20 +37,20 @@ import {
   gitShowData,
   gitTreeData,
   interactiveOf,
-  stateFor,
   statusWord,
   testRunData,
   totalsWord,
   treeRows,
   weightOf,
-  withState,
-  type BlockState,
+  withAction,
+  type BlockAction,
   type DiffFile,
   type FrozenBlock,
   type GitLogData,
   type GitShowData,
   type GitTreeData,
   type InteractiveBlock,
+  type InteractiveType,
   type TestRunData,
 } from "@/lib/rendered-blocks";
 import { useRoomRevalidate } from "@/lib/room-data";
@@ -66,13 +67,13 @@ export interface BlocksMemory {
 
 interface BlocksContext {
   blocks: readonly FrozenBlock[];
-  states: readonly BlockState[];
+  actions: readonly BlockAction[];
   room?: string;
   memory?: BlocksMemory;
   onOpen?: (key: string) => void;
 }
 
-const FrozenBlocksContext = createContext<BlocksContext>({ blocks: [], states: [] });
+const FrozenBlocksContext = createContext<BlocksContext>({ blocks: [], actions: [] });
 
 /** The memory's blocks, for the fences inside to find theirs. With `room`
  *  and `memory`, its checks can be ticked and its follow-ups filed. */
@@ -90,7 +91,7 @@ export function FrozenBlocks({
   children: ReactNode;
 }) {
   return (
-    <FrozenBlocksContext.Provider value={{ blocks, states: blockStatesOf(memory?.meta), room, memory, onOpen }}>
+    <FrozenBlocksContext.Provider value={{ blocks, actions: actionsOf(memory?.meta), room, memory, onOpen }}>
       {children}
     </FrozenBlocksContext.Provider>
   );
@@ -324,6 +325,13 @@ function GitShow({ data }: { data: GitShowData }) {
     <>
       <div className="border-b border-border px-3 py-1 font-mono text-[11px] text-muted-foreground" title={data.at}>
         {data.path} <span className="text-faint">at {data.at.slice(0, 7)}</span>
+        {data.lines.length > 0 && (
+          <span className="text-faint">
+            {" "}
+            lines {data.lines[0].n}–{data.lines[data.lines.length - 1].n}
+            {data.file_lines ? ` of ${data.file_lines}` : ""}
+          </span>
+        )}
       </div>
       <div className="overflow-x-auto py-1 font-mono text-[12px] leading-[20px] text-muted-foreground">
         {shown.map((l) => (
@@ -363,6 +371,12 @@ function GitLog({ data }: { data: GitLogData }) {
         </div>
       </div>
       {hidden > 0 && <More hidden={hidden} open={open} onToggle={() => setOpen((v) => !v)} />}
+      {/* The CLI keeps the first commits of a long range; say how many it left out. */}
+      {data.total && data.total > data.commits.length && (
+        <div className="border-t border-border px-3 py-1.5 font-mono text-[11px] text-faint">
+          {data.total - data.commits.length} more {data.total - data.commits.length === 1 ? "commit" : "commits"} in the range
+        </div>
+      )}
     </>
   );
 }
@@ -406,29 +420,30 @@ export function RenderedBlock({ block }: { block: FrozenBlock }) {
   );
 }
 
-/** Saves a change to one interactive block's state as a new version of the
- *  memory, at the version the reader saw. */
-function useSaveState(source: string) {
-  const { room, memory, states } = useContext(FrozenBlocksContext);
-  const me = usePrincipal();
+/** Records what a reader did to one block, as a new version of the memory at
+ *  the version they saw. `next` works out the action (null takes it away);
+ *  it may do something first, like filing the task. */
+function useRecordAction(source: string) {
+  const { room, memory, actions } = useContext(FrozenBlocksContext);
+  const me = usePrincipal() || "user";
   const revalidate = useRoomRevalidate(room ?? "");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const canSave = !!room && !!memory;
-  const save = async (change: Partial<Omit<BlockState, "source">>, before?: () => Promise<Partial<Omit<BlockState, "source">>>) => {
+  const record = async (next: () => Promise<BlockAction | null> | BlockAction | null) => {
     if (!room || !memory || busy) return;
     setBusy(true);
     setError(null);
     try {
-      const extra = before ? await before() : {};
+      const action = await next();
       await createMemories(room, [
         {
           key: memory.key,
           value: memory.value as string | Record<string, unknown>,
           content_text: memory.content_text,
-          created_by: me || "user",
+          created_by: me,
           base_version: memory.version,
-          meta: { [STATE_KEY]: withState(states, source, { ...change, ...extra }) },
+          meta: { [ACTIONS_KEY]: withAction(actions, source, action) },
         },
       ]);
       revalidate();
@@ -444,7 +459,7 @@ function useSaveState(source: string) {
       setBusy(false);
     }
   };
-  return { save, error, busy, canSave, me };
+  return { record, error, busy, canSave, me };
 }
 
 function Interactive({ label, children, foot }: { label: string; children: ReactNode; foot?: ReactNode }) {
@@ -458,9 +473,10 @@ function Interactive({ label, children, foot }: { label: string; children: React
 
 /** A box for a named reader. Only they can tick it, or untick their own tick. */
 function Check({ block, source }: { block: InteractiveBlock; source: string }) {
-  const { states, memory } = useContext(FrozenBlocksContext);
-  const { save, error, busy, canSave, me } = useSaveState(source);
-  const checked = stateFor(states, source)?.checked ?? null;
+  const { actions } = useContext(FrozenBlocksContext);
+  const { record, error, busy, canSave, me } = useRecordAction(source);
+  const found = actionFor(actions, source);
+  const checked = found?.kind === "check" ? found : null;
   const theirs = !block.for || block.for === me;
   const disabled = !canSave || busy || !theirs || (checked !== null && checked.by !== me);
   return (
@@ -470,10 +486,11 @@ function Check({ block, source }: { block: InteractiveBlock; source: string }) {
           type="checkbox"
           checked={checked !== null}
           disabled={disabled}
-          onChange={(e) =>
-            // The version it was ticked at: the one the reader was looking at.
-            void save({ checked: e.target.checked ? { by: me, at: new Date().toISOString(), version: memory?.version ?? 0 } : null })
-          }
+          onChange={(e) => {
+            const tick = e.target.checked;
+            // Unticking takes the tick away.
+            void record(() => (tick ? { source, kind: "check", by: me, at: new Date().toISOString() } : null));
+          }}
           title={theirs ? undefined : `For @${block.for}`}
           className="mt-1 size-3.5 shrink-0 accent-[var(--accent)]"
         />
@@ -492,33 +509,36 @@ function Check({ block, source }: { block: InteractiveBlock; source: string }) {
 /** Work for someone to pick up. Filing it makes the task once, and the block
  *  then links to it. */
 function FollowUp({ block, source }: { block: InteractiveBlock; source: string }) {
-  const { states, room, onOpen } = useContext(FrozenBlocksContext);
-  const { save, error, busy, canSave, me } = useSaveState(source);
-  const filed = stateFor(states, source)?.filed ?? null;
+  const { actions, room, onOpen } = useContext(FrozenBlocksContext);
+  const { record, error, busy, canSave, me } = useRecordAction(source);
+  const found = actionFor(actions, source);
+  const filed = found?.kind === "follow-up" && found.task ? { ...found, task: found.task } : null;
   const file = () =>
-    void save({}, async () => {
+    void record(async () => {
       const task = await createTask(room!, {
         title: block.text,
-        handle: me || "user",
+        handle: me,
+        ...(block.detail ? { content: block.detail } : {}),
         ...(block.for ? { assignee: block.for } : {}),
       });
-      return { filed: { key: task.key, by: me || "user", at: new Date().toISOString() } };
+      return { source, kind: "follow-up", by: me, at: new Date().toISOString(), task: task.key };
     });
   return (
     <Interactive label={`Follow-up for ${block.for || "anyone"}`}>
       <div className="flex items-center gap-3 px-3 py-2">
         <span className="min-w-0 flex-1">
           <span className="text-label text-text">{block.text}</span>
+          {block.detail && <span className="block text-label text-muted-foreground">{block.detail}</span>}
           <span className="block font-mono text-[11px] text-faint">
             {filed ? (
               <>
                 Filed as{" "}
                 <button
                   type="button"
-                  onClick={() => onOpen?.(filed.key)}
+                  onClick={() => onOpen?.(filed.task)}
                   className="break-all text-accent hover:underline"
                 >
-                  {filed.key}
+                  {filed.task}
                 </button>{" "}
                 by @{filed.by} on {when(filed.at)}
               </>
@@ -545,16 +565,25 @@ function FollowUp({ block, source }: { block: InteractiveBlock; source: string }
   );
 }
 
-/** A `mycelium-render` fence: its frozen block when there is one, a check or
- *  follow-up when it's one of those, else its source with a quiet note that
- *  it hasn't been rendered. */
+/** A `mycelium-check` or `mycelium-follow-up` fence, or its source when its
+ *  fields are missing. */
+export function InteractiveFence({ type, source }: { type: InteractiveType; source: string }) {
+  const block = interactiveOf(type, source);
+  if (block?.type === "check") return <Check block={block} source={source} />;
+  if (block?.type === "follow-up") return <FollowUp block={block} source={source} />;
+  return (
+    <figure className="not-prose my-2 overflow-hidden rounded-lg border border-border bg-surface" aria-label={`A ${type} missing its fields`}>
+      <div className="overflow-x-auto whitespace-pre px-3 py-2 font-mono text-micro text-text">{source}</div>
+    </figure>
+  );
+}
+
+/** A `mycelium-render` fence: its frozen block when there is one, else its
+ *  source with a quiet note that it hasn't been rendered. */
 export function RenderFence({ source }: { source: string }) {
   const { blocks } = useContext(FrozenBlocksContext);
   const frozen = findFrozen(blocks, source);
   if (frozen) return <RenderedBlock block={frozen} />;
-  const interactive = interactiveOf(source);
-  if (interactive?.type === "check") return <Check block={interactive} source={source} />;
-  if (interactive?.type === "follow-up") return <FollowUp block={interactive} source={source} />;
   return (
     <figure className="not-prose my-2 overflow-hidden rounded-lg border border-border bg-surface" aria-label="A block not rendered yet">
       <div className="overflow-x-auto whitespace-pre px-3 py-2 font-mono text-micro text-text">{source}</div>

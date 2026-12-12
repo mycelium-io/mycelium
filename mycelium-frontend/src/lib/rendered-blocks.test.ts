@@ -99,12 +99,14 @@ describe("a block's parts", () => {
     expect(testRunData({})).toBeNull();
   });
 
-  it("says a test run's exit code in its byline, and a tree's not", () => {
-    const facts = { head: "8be41d0", branch: "fix/x", dirty: true, exit_code: 1, at: "t", handle: "builder" };
+  it("says a test run's exit code in its byline, and a git command's only when it failed", () => {
+    const facts = { head: "8be41d0c7a2f9e14", branch: "fix/x", dirty: true, exit_code: 1, at: "t", handle: "builder" };
     const run: FrozenBlock = { source: "", type: "test-run", command: "", facts, data: {} };
     expect(bylineOf(run, () => "Dec 12")).toBe(
       "frozen at save · exit 1 · as of 8be41d0 · fix/x · uncommitted changes · @builder · Dec 12",
     );
-    expect(bylineOf({ ...run, type: "git-tree" }, () => "Dec 12")).not.toContain("exit");
+    const tree: FrozenBlock = { ...run, type: "git-tree", facts: { ...facts, exit_code: null } };
+    expect(bylineOf(tree, () => "Dec 12")).not.toContain("exit");
+    expect(bylineOf({ ...tree, facts: { ...facts, exit_code: 128 } }, () => "Dec 12")).toContain("exit 128");
   });
 });
