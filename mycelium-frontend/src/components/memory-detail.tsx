@@ -510,7 +510,7 @@ export function MemoryDetail({
             // A memory is read as a page, so its diagrams may run taller.
             <DiagramCap height={DIAGRAM_CAP.memory}>
               {/* Its `mycelium-render` fences draw what the CLI froze at save. */}
-              <FrozenBlocks blocks={frozenBlocksOf(memory.meta)}>
+              <FrozenBlocks blocks={frozenBlocksOf(memory.meta)} room={roomName} memory={memory} onOpen={onNavigate}>
                 <MarkdownContent
                   className={`contrast leading-relaxed ${variant === "page" ? "text-body max-w-prose" : "text-body"}`}
                   onLinkClick={onNavigate}

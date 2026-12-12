@@ -4,42 +4,100 @@
 "use client";
 
 /**
- * A frozen `mycelium-render` block, drawn where its fence was: the command
- * and its type, what it printed, and a byline saying where and when it ran.
- * The app runs nothing. A fence the CLI hasn't frozen yet shows its source.
+ * A memory's `mycelium-render` blocks, drawn where their fences were.
  *
- * Drawn like the memory view's code blocks, at the same density, with the
- * tree's columns fixed so its rows line up whatever a bar's length.
+ * A frozen block (`git-tree`, `git-diff`, `git-show`, `git-log`, `test-run`)
+ * shows the command and its type, what it printed, and a byline saying where
+ * and when it ran. The app runs nothing, and a fence the CLI hasn't frozen
+ * yet shows its source.
+ *
+ * A `check` or `follow-up` has no command: the agent writes it and a reader
+ * acts on it. Ticking a check, or filing a follow-up's task, saves a new
+ * version of the memory at the version the reader saw, so what they did is
+ * attributed and kept in its history.
+ *
+ * Drawn like the memory view's code blocks, at the same density, with
+ * columns fixed so rows line up whatever a name's or a bar's length.
  */
 
 import { createContext, useContext, useState, type ReactNode } from "react";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, ChevronRight } from "lucide-react";
+import { usePrincipal } from "@/components/current-user";
+import { ApiError, createMemories, createTask } from "@/lib/api";
 import {
+  STATE_KEY,
+  blockStatesOf,
   bylineOf,
   countOf,
   findFrozen,
   foldWord,
+  gitDiffData,
+  gitLogData,
+  gitShowData,
   gitTreeData,
+  interactiveOf,
+  stateFor,
   statusWord,
   testRunData,
   totalsWord,
   treeRows,
   weightOf,
+  withState,
+  type BlockState,
+  type DiffFile,
   type FrozenBlock,
+  type GitLogData,
+  type GitShowData,
   type GitTreeData,
+  type InteractiveBlock,
   type TestRunData,
 } from "@/lib/rendered-blocks";
+import { useRoomRevalidate } from "@/lib/room-data";
 import { cn } from "@/lib/utils";
 
-const FrozenBlocksContext = createContext<readonly FrozenBlock[]>([]);
+/** The memory a check is ticked in or a follow-up filed from. */
+export interface BlocksMemory {
+  key: string;
+  value: unknown;
+  content_text?: string;
+  version: number;
+  meta?: Record<string, unknown> | null;
+}
 
-/** The memory's frozen blocks, for the fences inside to find theirs. */
-export function FrozenBlocks({ blocks, children }: { blocks: readonly FrozenBlock[]; children: ReactNode }) {
-  return <FrozenBlocksContext.Provider value={blocks}>{children}</FrozenBlocksContext.Provider>;
+interface BlocksContext {
+  blocks: readonly FrozenBlock[];
+  states: readonly BlockState[];
+  room?: string;
+  memory?: BlocksMemory;
+  onOpen?: (key: string) => void;
+}
+
+const FrozenBlocksContext = createContext<BlocksContext>({ blocks: [], states: [] });
+
+/** The memory's blocks, for the fences inside to find theirs. With `room`
+ *  and `memory`, its checks can be ticked and its follow-ups filed. */
+export function FrozenBlocks({
+  blocks,
+  room,
+  memory,
+  onOpen,
+  children,
+}: {
+  blocks: readonly FrozenBlock[];
+  room?: string;
+  memory?: BlocksMemory;
+  onOpen?: (key: string) => void;
+  children: ReactNode;
+}) {
+  return (
+    <FrozenBlocksContext.Provider value={{ blocks, states: blockStatesOf(memory?.meta), room, memory, onOpen }}>
+      {children}
+    </FrozenBlocksContext.Provider>
+  );
 }
 
 /** Rows a block shows before the rest folds. */
-export const FOLD_AT = { tree: 14, tail: 6 } as const;
+export const FOLD_AT = { tree: 14, tail: 6, excerpt: 24, log: 10 } as const;
 
 /** The widest a size bar draws, in px. */
 const BAR_MAX = 96;
@@ -180,28 +238,162 @@ function TestRun({ data, exit }: { data: TestRunData; exit?: number | null }) {
   );
 }
 
+/** Line numbers' column: old and new for a diff, one for an excerpt. */
+const NUM = "w-9 shrink-0 select-none pr-2 text-right text-faint";
+
+function DiffFileRows({ file, startOpen }: { file: DiffFile; startOpen: boolean }) {
+  const [open, setOpen] = useState(startOpen);
+  return (
+    <div className="border-b border-border last:border-b-0">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+        disabled={file.hunks.length === 0}
+        className="flex w-full items-center gap-2.5 px-3 py-1 text-left font-mono text-[12px] leading-[22px] transition-colors enabled:hover:bg-hairline"
+        title={file.from ? `Renamed from ${file.from}` : file.path}
+      >
+        <ChevronRight
+          aria-hidden
+          className={cn("size-3 shrink-0 text-faint transition-transform", open && "rotate-90", file.hunks.length === 0 && "invisible")}
+        />
+        <span className="min-w-0 flex-1 truncate text-text">{file.path}</span>
+        <span
+          className={cn(
+            "shrink-0 text-[11px]",
+            file.status === "added" ? "text-green" : file.status === "deleted" ? "text-red" : "text-faint",
+          )}
+        >
+          {statusWord(file.status)}
+        </span>
+        <span className="w-16 shrink-0 text-right tabular text-muted-foreground">{countOf(file)}</span>
+      </button>
+      {open && (
+        <div className="overflow-x-auto pb-1 font-mono text-[12px] leading-[20px]">
+          {file.hunks.map((h, i) => (
+            <div key={i}>
+              <div className="whitespace-pre px-3 text-faint">{h.header}</div>
+              {h.lines.map((l, j) => (
+                <div
+                  key={j}
+                  className={cn(
+                    "flex min-w-max whitespace-pre",
+                    l.kind === "add" && "bg-green/10 text-green",
+                    l.kind === "del" && "bg-red/10 text-red",
+                    l.kind === "ctx" && "text-muted-foreground",
+                  )}
+                >
+                  <span className={NUM}>{l.old ?? ""}</span>
+                  <span className={NUM}>{l.new ?? ""}</span>
+                  <span className="w-3 shrink-0 select-none">{l.kind === "add" ? "+" : l.kind === "del" ? "−" : " "}</span>
+                  <span className="pr-3">{l.text}</span>
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** A diff, folded to a row per file. A one-file diff starts open. */
+function GitDiff({ data }: { data: NonNullable<ReturnType<typeof gitDiffData>> }) {
+  return (
+    <>
+      <div>
+        {data.files.map((f) => (
+          <DiffFileRows key={f.path} file={f} startOpen={data.files.length === 1} />
+        ))}
+      </div>
+      {data.totals && (
+        <div className="border-t border-border px-3 py-1.5 text-right font-mono text-[11px] text-faint">
+          {totalsWord(data.totals)}
+        </div>
+      )}
+    </>
+  );
+}
+
+/** A file's lines at a commit, with their real line numbers. */
+function GitShow({ data }: { data: GitShowData }) {
+  const [open, setOpen] = useState(false);
+  const shown = open ? data.lines : data.lines.slice(0, FOLD_AT.excerpt);
+  const hidden = data.lines.length - FOLD_AT.excerpt;
+  return (
+    <>
+      <div className="border-b border-border px-3 py-1 font-mono text-[11px] text-muted-foreground" title={data.at}>
+        {data.path} <span className="text-faint">at {data.at.slice(0, 7)}</span>
+      </div>
+      <div className="overflow-x-auto py-1 font-mono text-[12px] leading-[20px] text-muted-foreground">
+        {shown.map((l) => (
+          <div key={l.n} className="flex min-w-max whitespace-pre">
+            <span className={NUM}>{l.n}</span>
+            <span className="pr-3">{l.text}</span>
+          </div>
+        ))}
+      </div>
+      {hidden > 0 && <More hidden={hidden} open={open} onToggle={() => setOpen((v) => !v)} />}
+    </>
+  );
+}
+
+/** Commits, one a line: short SHA, subject, and who made it. */
+function GitLog({ data }: { data: GitLogData }) {
+  const [open, setOpen] = useState(false);
+  const shown = open ? data.commits : data.commits.slice(0, FOLD_AT.log);
+  const hidden = data.commits.length - FOLD_AT.log;
+  return (
+    <>
+      <div className="overflow-x-auto py-1">
+        <div className="grid items-baseline gap-x-3 whitespace-nowrap px-3 font-mono text-[12px] leading-[22px]" style={{ gridTemplateColumns: "auto minmax(0, 1fr) auto" }}>
+          {shown.map((c) => (
+            <div key={c.sha} className="contents">
+              <span className="text-accent" title={c.sha}>
+                {c.sha.slice(0, 7)}
+              </span>
+              <span className="truncate text-text" title={c.subject}>
+                {c.subject}
+              </span>
+              <span className="text-right text-muted-foreground" title={c.handle ? c.author : undefined}>
+                {c.handle ? `@${c.handle}` : c.author}
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
+      {hidden > 0 && <More hidden={hidden} open={open} onToggle={() => setOpen((v) => !v)} />}
+    </>
+  );
+}
+
 /** A block the CLI froze, or its source until it does. */
 export function RenderedBlock({ block }: { block: FrozenBlock }) {
   const byline = <Byline>{bylineOf(block, when)}</Byline>;
+  const frame = (body: ReactNode) => (
+    <Frame command={block.command} type={block.type} foot={byline}>
+      {body}
+    </Frame>
+  );
   if (block.type === "git-tree") {
     const data = gitTreeData(block.data);
-    if (data) {
-      return (
-        <Frame command={block.command} type={block.type} foot={byline}>
-          <GitTree data={data} />
-        </Frame>
-      );
-    }
+    if (data) return frame(<GitTree data={data} />);
+  }
+  if (block.type === "git-diff") {
+    const data = gitDiffData(block.data);
+    if (data) return frame(<GitDiff data={data} />);
+  }
+  if (block.type === "git-show") {
+    const data = gitShowData(block.data);
+    if (data) return frame(<GitShow data={data} />);
+  }
+  if (block.type === "git-log") {
+    const data = gitLogData(block.data);
+    if (data) return frame(<GitLog data={data} />);
   }
   if (block.type === "test-run") {
     const data = testRunData(block.data);
-    if (data) {
-      return (
-        <Frame command={block.command} type={block.type} foot={byline}>
-          <TestRun data={data} exit={block.facts.exit_code} />
-        </Frame>
-      );
-    }
+    if (data) return frame(<TestRun data={data} exit={block.facts.exit_code} />);
   }
   // A type the app doesn't draw yet: its plain-text form, as the TUI shows it.
   return (
@@ -214,12 +406,155 @@ export function RenderedBlock({ block }: { block: FrozenBlock }) {
   );
 }
 
-/** A `mycelium-render` fence: its frozen block when there is one, else its
- *  source with a quiet note that it hasn't been rendered. */
+/** Saves a change to one interactive block's state as a new version of the
+ *  memory, at the version the reader saw. */
+function useSaveState(source: string) {
+  const { room, memory, states } = useContext(FrozenBlocksContext);
+  const me = usePrincipal();
+  const revalidate = useRoomRevalidate(room ?? "");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const canSave = !!room && !!memory;
+  const save = async (change: Partial<Omit<BlockState, "source">>, before?: () => Promise<Partial<Omit<BlockState, "source">>>) => {
+    if (!room || !memory || busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const extra = before ? await before() : {};
+      await createMemories(room, [
+        {
+          key: memory.key,
+          value: memory.value as string | Record<string, unknown>,
+          content_text: memory.content_text,
+          created_by: me || "user",
+          base_version: memory.version,
+          meta: { [STATE_KEY]: withState(states, source, { ...change, ...extra }) },
+        },
+      ]);
+      revalidate();
+    } catch (err) {
+      setError(
+        err instanceof ApiError && err.status === 409
+          ? "This memory changed while you read it. Reopen it and try again."
+          : err instanceof Error
+            ? err.message
+            : String(err),
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+  return { save, error, busy, canSave, me };
+}
+
+function Interactive({ label, children, foot }: { label: string; children: ReactNode; foot?: ReactNode }) {
+  return (
+    <figure className="not-prose my-2 overflow-hidden rounded-lg border border-border bg-surface" aria-label={label}>
+      {children}
+      {foot}
+    </figure>
+  );
+}
+
+/** A box for a named reader. Only they can tick it, or untick their own tick. */
+function Check({ block, source }: { block: InteractiveBlock; source: string }) {
+  const { states, memory } = useContext(FrozenBlocksContext);
+  const { save, error, busy, canSave, me } = useSaveState(source);
+  const checked = stateFor(states, source)?.checked ?? null;
+  const theirs = !block.for || block.for === me;
+  const disabled = !canSave || busy || !theirs || (checked !== null && checked.by !== me);
+  return (
+    <Interactive label={`Check for ${block.for || "anyone"}`}>
+      <label className={cn("flex items-start gap-2.5 px-3 py-2", !disabled && "cursor-pointer")}>
+        <input
+          type="checkbox"
+          checked={checked !== null}
+          disabled={disabled}
+          onChange={(e) =>
+            // The version it was ticked at: the one the reader was looking at.
+            void save({ checked: e.target.checked ? { by: me, at: new Date().toISOString(), version: memory?.version ?? 0 } : null })
+          }
+          title={theirs ? undefined : `For @${block.for}`}
+          className="mt-1 size-3.5 shrink-0 accent-[var(--accent)]"
+        />
+        <span className="min-w-0 flex-1">
+          <span className={cn("text-label", checked ? "text-muted-foreground line-through" : "text-text")}>{block.text}</span>
+          <span className="block font-mono text-[11px] text-faint">
+            {checked ? `Checked by @${checked.by} on ${when(checked.at)}` : block.for ? `For @${block.for}` : "For anyone"}
+          </span>
+          {error && <span className="block text-[11px] text-red">{error}</span>}
+        </span>
+      </label>
+    </Interactive>
+  );
+}
+
+/** Work for someone to pick up. Filing it makes the task once, and the block
+ *  then links to it. */
+function FollowUp({ block, source }: { block: InteractiveBlock; source: string }) {
+  const { states, room, onOpen } = useContext(FrozenBlocksContext);
+  const { save, error, busy, canSave, me } = useSaveState(source);
+  const filed = stateFor(states, source)?.filed ?? null;
+  const file = () =>
+    void save({}, async () => {
+      const task = await createTask(room!, {
+        title: block.text,
+        handle: me || "user",
+        ...(block.for ? { assignee: block.for } : {}),
+      });
+      return { filed: { key: task.key, by: me || "user", at: new Date().toISOString() } };
+    });
+  return (
+    <Interactive label={`Follow-up for ${block.for || "anyone"}`}>
+      <div className="flex items-center gap-3 px-3 py-2">
+        <span className="min-w-0 flex-1">
+          <span className="text-label text-text">{block.text}</span>
+          <span className="block font-mono text-[11px] text-faint">
+            {filed ? (
+              <>
+                Filed as{" "}
+                <button
+                  type="button"
+                  onClick={() => onOpen?.(filed.key)}
+                  className="break-all text-accent hover:underline"
+                >
+                  {filed.key}
+                </button>{" "}
+                by @{filed.by} on {when(filed.at)}
+              </>
+            ) : block.for ? (
+              `For @${block.for}`
+            ) : (
+              "For anyone"
+            )}
+          </span>
+          {error && <span className="block text-[11px] text-red">{error}</span>}
+        </span>
+        {!filed && (
+          <button
+            type="button"
+            onClick={file}
+            disabled={!canSave || busy}
+            className="shrink-0 rounded-md border border-border px-2.5 py-0.5 text-label text-text transition-colors enabled:hover:bg-hairline disabled:opacity-50"
+          >
+            File
+          </button>
+        )}
+      </div>
+    </Interactive>
+  );
+}
+
+/** A `mycelium-render` fence: its frozen block when there is one, a check or
+ *  follow-up when it's one of those, else its source with a quiet note that
+ *  it hasn't been rendered. */
 export function RenderFence({ source }: { source: string }) {
-  const blocks = useContext(FrozenBlocksContext);
+  const { blocks } = useContext(FrozenBlocksContext);
   const frozen = findFrozen(blocks, source);
   if (frozen) return <RenderedBlock block={frozen} />;
+  const interactive = interactiveOf(source);
+  if (interactive?.type === "check") return <Check block={interactive} source={source} />;
+  if (interactive?.type === "follow-up") return <FollowUp block={interactive} source={source} />;
   return (
     <figure className="not-prose my-2 overflow-hidden rounded-lg border border-border bg-surface" aria-label="A block not rendered yet">
       <div className="overflow-x-auto whitespace-pre px-3 py-2 font-mono text-micro text-text">{source}</div>
