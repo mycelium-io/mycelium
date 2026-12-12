@@ -849,8 +849,8 @@ const checkout: RoomFixture = {
     },
     {
       key: "decisions/apple-pay-launch",
-      value: "Turn Apple Pay on friday morning, after a day of test orders on real phones. Keep the old card form as a fallback through the sale.",
-      content_text: "Turn Apple Pay on friday morning, after a day of test orders on real phones. Keep the old card form as a fallback through the sale.",
+      value: "Turn Apple Pay on Friday morning, after a day of test orders on real phones. Keep the old card form as a fallback through the sale.",
+      content_text: "Turn Apple Pay on Friday morning, after a day of test orders on real phones. Keep the old card form as a fallback through the sale.",
       created_by: "conductor",
       version: 3,
       updated_at: iso(41),
@@ -878,12 +878,12 @@ const checkout: RoomFixture = {
       key: "context/briefing",
       value:
         "# Checkout: where we are\n\n" +
-        "**Decision.** Apple Pay goes on friday morning, after a day of test orders. The old card form stays as a fallback through the sale.\n\n" +
+        "**Decision.** Apple Pay goes on Friday morning, after a day of test orders. The old card form stays as a fallback through the sale.\n\n" +
         "**Status.** Stripe payments are live. Apple Pay is built and waiting on test orders. The double-charge fix is in review.\n\n" +
         "**Goal.** Make checkout faster and stop double charges before the spring sale.\n\n" +
         "_Owners:_ @builder writes the code; @reviewer reviews it and places test orders.",
       content_text:
-        "Checkout briefing: Apple Pay on friday morning after test orders; Stripe live; double-charge fix in review.\n\n" +
+        "Checkout briefing: Apple Pay on Friday morning after test orders; Stripe live; double-charge fix in review.\n\n" +
         "The goal this all serves, embedded verbatim:\n\n![[context/goal]]",
       created_by: "operator",
       version: 1,

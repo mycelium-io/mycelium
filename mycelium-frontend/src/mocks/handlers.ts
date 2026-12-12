@@ -12,6 +12,7 @@
 
 import {
   BACKEND_METRICS,
+  MOCK_NOW,
   ROOMS,
   ROOM_FIXTURES,
   USAGE_KPIS,
@@ -215,12 +216,23 @@ function stableUuid(seed: string): string {
 }
 
 /**
+ * A fixture's time, moved up so the fixtures' now (`MOCK_NOW`) is the real
+ * one, as the board's times are (`board.ts`). A time after `MOCK_NOW` was
+ * written live in this session and stays as it is.
+ */
+function movedToToday(at: string): string {
+  const ms = Date.parse(at);
+  if (Number.isNaN(ms) || ms > MOCK_NOW) return at;
+  return new Date(ms + (Date.now() - MOCK_NOW)).toISOString();
+}
+
+/**
  * A fixture memory in the backend's `MemoryRead` shape. `id`, `room_name` and
  * `created_at` are required by the spec and derived here rather than repeated
  * across every fixture, the same way the real store derives them.
  */
 function memoryRead(room: string, memory: MockMemory): Record<string, unknown> {
-  const updated = memory.updated_at ?? MOCK_EPOCH;
+  const updated = memory.updated_at ? movedToToday(memory.updated_at) : MOCK_EPOCH;
   return {
     ...memory,
     id: stableUuid(`${room}/${memory.key}`),

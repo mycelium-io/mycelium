@@ -370,6 +370,35 @@ export const SHOTS: Shot[] = [
     crop: { x: 712, y: 68, width: 388, height: 380 },
     caption: "One of the room's memories, rendered, with the memories it links to.",
   },
+  // ── The README's feature table ───────────────────────────────────────────
+  // Each sits in half the page's width, so it's cropped to the one part its
+  // row is about.
+  {
+    id: "readme-memory",
+    route: "/room/checkout",
+    theme: "dark",
+    viewport: "desktop",
+    actions: ["click:text=context >> nth=0", "sleep:500", "click:text=briefing", "sleep:1200"],
+    // The memory's pane: its key, its text and what it links to.
+    crop: { x: 711, y: 36, width: 389, height: 412 },
+    caption: "One of the room's memories, rendered, with the memories it links to.",
+  },
+  ...(
+    [
+      // The @ list over a message to the room, down to the composer's hints.
+      ["readme-mention", "mention", { x: 257, y: 528, width: 822, height: 343 }],
+      // Waiting on you, then a task split into steps.
+      ["readme-board", "room-board", { x: 237, y: 36, width: 863, height: 494 }],
+      // A task's thread with its flow on top: the steps, the turns and the floor.
+      ["readme-flow", "thread-flow", { x: 711, y: 36, width: 389, height: 600 }],
+      // The agents on one computer, below the list of what to fix.
+      ["readme-machines", "machines", { x: 405, y: 515, width: 866, height: 300 }],
+    ] as const
+  ).map(([id, from, crop]) => {
+    const base = BASE.find((s) => s.id === from);
+    if (!base) throw new Error(`README shot ${id} crops ${from}, which isn't a shot`);
+    return { ...base, id, crop };
+  }),
   // ── The themes repo: the room's channel in each of its themes ────────────
   ...themeFiles().map(
     ({ file, theme }): Shot => ({
