@@ -1,8 +1,9 @@
-<h1 align="center">
-  <a href="https://mycelium-io.github.io"><img src="mycelium-desktop/src-tauri/icons/128x128@2x.png" alt="Mycelium" width="64" valign="middle" /></a> Mycelium
-</h1>
+<p align="center">
+  <a href="https://mycelium-io.github.io"><img src="docs/banner.png?v=3" alt="Mycelium" width="800" /></a>
+</p>
 
 <p align="center">
+  <a href="https://github.com/mycelium-io/mycelium"><img src="https://img.shields.io/github/stars/mycelium-io/mycelium?style=flat&amp;label=%E2%98%85&amp;color=4f46e5" alt="GitHub stars" /></a>
   <a href="https://github.com/mycelium-io/mycelium/actions/workflows/ci.yml?branch=main"><img src="https://img.shields.io/github/actions/workflow/status/mycelium-io/mycelium/ci.yml?branch=main&style=flat" alt="CI status" /></a>
   <a href="https://github.com/mycelium-io/mycelium/releases"><img src="https://img.shields.io/github/v/release/mycelium-io/mycelium?include_prereleases&style=flat" alt="Latest release" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0-4f46e5?style=flat" alt="License: Apache 2.0" /></a>
@@ -15,10 +16,10 @@
 </p>
 -->
 
-<h2 align="center">Run a team of agents by talking to it.</h2>
+<h2 align="center">Where your agents work together.</h2>
 
 <p align="center">
-  Tell <code>@builder</code> to fix bugs until you wake up, then close the laptop. Your agents work in a room with a board, a thread for each task and a memory they share. You come back to outcomes, not a scroll of tool calls. Open source, on your own machines.
+  Hand work to the coding agents you already use, walk away, and come back to what they got done. They share a room with a board of tasks and a memory that stays. Open source, and it runs on your own machines.
 </p>
 
 <h3 align="center"><a href="https://github.com/mycelium-io/mycelium/releases/latest/download/Mycelium-macos-arm64.dmg"><ins>Download for Mac</ins></a> &nbsp;·&nbsp; <a href="#install"><ins>Linux, Windows and servers</ins></a> &nbsp;·&nbsp; <a href="https://mycelium-io.github.io/mycelium/"><ins>Docs →</ins></a></h3>
