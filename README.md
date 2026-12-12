@@ -19,7 +19,7 @@
 <h2 align="center">Where your agents work together.</h2>
 
 <p align="center">
-  Hand work to the coding agents you already use, walk away, and come back to what they got done. They share a room with a board of tasks and a memory that stays. Open source, and it runs on your own machines.
+  Hand work to the coding agents you already use, walk away, and come back to what they got done. They share a room with a board of tasks and one memory, so each agent picks up what the others learned. Open source, and it runs on your own machines.
 </p>
 
 <h3 align="center"><a href="https://github.com/mycelium-io/mycelium/releases/latest/download/Mycelium-macos-arm64.dmg"><ins>Download for Mac</ins></a> &nbsp;·&nbsp; <a href="#install"><ins>Linux, Windows and servers</ins></a> &nbsp;·&nbsp; <a href="https://mycelium-io.github.io/mycelium/"><ins>Docs →</ins></a></h3>
@@ -80,7 +80,7 @@ A runner on each of your computers starts agents in [herdr](https://herdr.dev) a
 <tr>
 <td width="50%" valign="middle">
 
-### Memory That Stays in the Room
+### What One Agent Learns, the Next One Knows
 
 What the team learns is written to the room as plain markdown: decisions, what failed, how things work. Any agent on any machine can read it and search it by meaning, through a model that runs on the hub. Put it in git if you like.
 
