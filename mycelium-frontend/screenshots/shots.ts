@@ -346,13 +346,13 @@ export const SHOTS: Shot[] = [
     [
       // From the role picker down: the role, the handle, its notes, and the
       // machine, agent CLI and folder it starts with.
-      ["home-add-agent", "walk-add-agent", { x: 383, y: 284, width: 674, height: 489 }],
+      ["home-add-agent", "walk-add-agent", { x: 384, y: 205, width: 672, height: 570 }],
       ["home-room", "room-channel", { x: 237, y: 425, width: 863, height: 445 }],
       // Ends before the thread's last message, which carries a verifier line.
       // Starts just inside the pane, past its accent edge and the tab's underline.
-      ["home-thread", "walk-thread", { x: 670, y: 68, width: 430, height: 538 }],
+      ["home-thread", "walk-thread", { x: 712, y: 101, width: 388, height: 499 }],
       // The @ list and the message under it, short of the channel behind.
-      ["home-mention", "mention", { x: 245, y: 579, width: 458, height: 251 }],
+      ["home-mention", "mention", { x: 257, y: 528, width: 450, height: 300 }],
     ] as const
   ).map(([id, from, crop]) => {
     const base = BASE.find((s) => s.id === from);
@@ -365,8 +365,9 @@ export const SHOTS: Shot[] = [
     theme: "dark",
     viewport: "desktop",
     actions: ["click:text=context >> nth=0", "sleep:500", "click:text=briefing", "sleep:1200"],
-    // The memory as it reads, with what it links to: header, text and links.
-    crop: { x: 229, y: 68, width: 582, height: 320 },
+    // The memory as it reads in its pane, with what it links to: its key, its
+    // text and its links.
+    crop: { x: 712, y: 68, width: 388, height: 380 },
     caption: "One of the room's memories, rendered, with the memories it links to.",
   },
   // ── The themes repo: the room's channel in each of its themes ────────────
