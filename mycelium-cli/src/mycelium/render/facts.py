@@ -44,12 +44,14 @@ def _one(args: list[str], cwd: Path) -> str | None:
 
 
 def run_facts(cwd: Path, handle: str) -> dict[str, Any]:
-    """The facts every block in this save carries."""
+    """The facts every block in this save carries, in the contract's order;
+    each block adds its own ``exit_code``. ``dirty`` is whether the checkout
+    had uncommitted changes to tracked files."""
     status = git(["status", "--porcelain", "--untracked-files=no"], cwd)
     return {
-        "branch": _one(["rev-parse", "--abbrev-ref", "HEAD"], cwd),
         "head": _one(["rev-parse", "HEAD"], cwd),
-        "uncommitted": bool(status.stdout.strip()) if status.returncode == 0 else None,
+        "branch": _one(["rev-parse", "--abbrev-ref", "HEAD"], cwd),
+        "dirty": bool(status.stdout.strip()) if status.returncode == 0 else None,
         "at": datetime.now(UTC).isoformat(timespec="seconds"),
         "handle": handle,
     }

@@ -158,12 +158,12 @@ def test_the_facts_say_where_it_ran(tmp_path: Path) -> None:
     clean = facts.run_facts(repo, "builder")
     assert clean["branch"] == "main"
     assert len(clean["head"]) == 40
-    assert clean["uncommitted"] is False
+    assert clean["dirty"] is False
     assert clean["handle"] == "builder"
     (repo / "app.py").write_text("x = 2\n")
-    assert facts.run_facts(repo, "builder")["uncommitted"] is True
+    assert facts.run_facts(repo, "builder")["dirty"] is True
 
 
 def test_the_facts_outside_a_checkout_say_nothing_false(tmp_path: Path) -> None:
     out = facts.run_facts(tmp_path, "builder")
-    assert (out["branch"], out["head"], out["uncommitted"]) == (None, None, None)
+    assert (out["branch"], out["head"], out["dirty"]) == (None, None, None)

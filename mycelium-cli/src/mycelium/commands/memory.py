@@ -11,6 +11,7 @@ Reads and writes resolve against the hub over HTTP; the hub owns the one store
 import json
 from collections.abc import Iterator
 from contextlib import contextmanager
+from pathlib import Path
 from typing import Any
 
 import httpx
@@ -29,6 +30,8 @@ from mycelium.filesystem import (
     serialize_memory,
     write_hub_memories,
 )
+from mycelium.render import blocks as render_blocks
+from mycelium.render import run as render_run
 from mycelium.terminal import Console
 from mycelium.text_input import takes_text
 from mycelium_backend_client.errors import UnexpectedStatus
@@ -189,6 +192,11 @@ def memory_set(
     still_open: bool = typer.Option(
         False, "--open", help="Still being worked on; settle it with `mycelium memory settle`"
     ),
+    dry_run: bool = typer.Option(
+        False,
+        "--dry-run",
+        help="Run the memory's mycelium-render blocks and show each one's size; save nothing",
+    ),
 ) -> None:
     """Write a memory to a room's persistent namespace (upsert).
 
@@ -202,6 +210,13 @@ def memory_set(
     value is recorded with when it was written.
 
     Always upserts; the backend handles versioning.
+
+    A mycelium-render block in the value runs once, here, in this checkout,
+    and what it made is saved beside the text with the facts of the run
+    (branch, HEAD, uncommitted changes, exit code, time, handle). The save
+    prints what each block made, to check your prose against. --dry-run runs
+    the blocks and shows each one's size without saving; a block over the
+    size limit stops the save and says which.
 
     Examples:
         mycelium memory set status/deploy ACTIVE
@@ -231,6 +246,14 @@ def memory_set(
     # What the team learned (the hub checks these, and refuses a bad one).
     derived = [k.strip() for k in derived_from.split(",") if k.strip()] if derived_from else None
     frontmatter |= room_memory.learned(kind, task, derived, still_open=still_open)
+
+    blocks, rendered = _render_blocks(value, handle)
+    if dry_run:
+        _say_sizes(blocks, rendered)
+        return
+    if rendered:
+        frontmatter[render_blocks.FROZEN_KEY] = [r.entry for r in rendered]
+
     item = room_memory.memory_item(
         key,
         # The newline a file ends with isn't part of the memory: the hub drops
@@ -256,8 +279,35 @@ def memory_set(
             console.print(f"[red]Error:[/red] the hub didn't save {room_name}/{key}: {said}")
             raise typer.Exit(1) from e
         console.print(f"[green]Memory set:[/green] {room_name}/{key} (v{saved.version})")
+    if blocks:
+        # What was frozen, as text, so the agent checks its prose against it.
+        terminal.echo(render_run.digest(blocks, rendered))
     if kind:
         _say_learned(room_name, key)
+
+
+def _render_blocks(value: str, handle: str) -> tuple[list[Any], list[Any]]:
+    """The value's structured blocks, and its render blocks run once here;
+    a block the save can't use, or output over the limit, stops it."""
+    try:
+        blocks = render_run.check_blocks(value)
+        rendered = render_run.render(blocks, Path.cwd(), handle) if blocks else []
+        render_run.check_limits(rendered)
+    except render_blocks.BlockError as e:
+        console.print(f"[red]Error:[/red] {escape(str(e))}")
+        raise typer.Exit(1) from e
+    return blocks, rendered
+
+
+def _say_sizes(blocks: list[Any], rendered: list[Any]) -> None:
+    """``--dry-run``: each render block's size; nothing saved."""
+    if not rendered:
+        found = f"{len(blocks)} block(s) to act on, none to run" if blocks else "no blocks"
+        terminal.echo(f"Nothing to run: {found}. Nothing saved.")
+        return
+    for line in render_run.sizes(rendered):
+        terminal.echo(line)
+    terminal.echo("Nothing saved (--dry-run).")
 
 
 def _knowledge(room_name: str, task: str | None = None) -> dict[str, Any]:

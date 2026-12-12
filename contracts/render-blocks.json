@@ -1,32 +1,81 @@
 {
   "_comment": [
     "Frozen shape of a memory's rendered mycelium-render blocks. A memory's",
-    "markdown can hold fenced ```mycelium-render blocks; on `mycelium memory set`",
-    "(and `respond`) the CLI runs each one once, on the caller's machine in its",
-    "checkout, and writes what it produced into the memory's frontmatter under",
-    "`key`, a list with one entry per block. The body stays exactly as written.",
-    "Nothing runs when the memory is opened, and the hub and the app never run a",
-    "block. A reader matches a fence to its entry by `source`, the fence body",
-    "exactly as written; a fence with no entry is drawn as its source, not",
-    "rendered yet. `text` is plain text with no escape sequences or tabs: the",
-    "TUI's fallback and the digest the save prints. `facts.head` is the full",
-    "SHA, `facts.dirty` is null outside a checkout, `facts.exit_code` is null",
-    "for git-tree, and `facts.at` is ISO 8601 with a zone. A block that could",
-    "not run still has an entry, with its exit code and the error in `text`.",
-    "git-tree `data.files[].added`/`deleted` are null for a binary file,",
-    "`test_of` names the file a test tests, `from` is set on a rename only.",
-    "test-run `data.tail` is the last lines of output when it failed, else empty.",
+    "markdown can hold fenced ```mycelium-render blocks: `type:` and the",
+    "type's `arguments`, one `key: value` per line. Each type fixes its command;",
+    "a block gives only arguments, nothing goes through a shell, and an argument",
+    "starting with '-' is refused. On `mycelium memory set` the CLI runs each",
+    "block once, on the caller's machine in its checkout, and writes what it",
+    "produced into the memory's frontmatter under `key`, one entry per block.",
+    "The body stays exactly as written. Nothing runs when the memory is opened,",
+    "and the hub and the app never run a block. A reader matches a fence to its",
+    "entry by `source`, the fence body exactly as written; a fence with no entry",
+    "is drawn as its source, not rendered yet. `text` is plain text with no",
+    "escape sequences or tabs: the TUI's fallback and the digest the save",
+    "prints. `facts.head` is the full SHA, `facts.dirty` is null outside a",
+    "checkout, `facts.at` is ISO 8601 with a zone, and `facts.exit_code` is the",
+    "test command's for a test-run, null for a git type that ran, and git's",
+    "own when it failed. A block that couldn't run still has an entry, with its",
+    "exit code, `data` null and the error in `text`. In git-tree and git-diff",
+    "`files[]`, `added`/`deleted` are null for a binary file, `test_of` names",
+    "the file a test tests, and `from` is set on a rename only; a git-diff file",
+    "also has `hunks`, each line with its `kind` and its real `old`/`new` line",
+    "numbers. git-show `lines` carry their numbers in the file. git-log",
+    "`handle` is a commit's Mycelium-Handle trailer, else null. test-run",
+    "`data.tail` is the last lines of output when it failed, else empty.",
     "Asserted by mycelium-cli/tests/test_render_blocks.py, the app",
     "(mycelium-frontend) and the TUI, which use `examples` as fixtures."
   ],
   "version": 1,
   "fence": "mycelium-render",
   "key": "mycelium-render",
-  "types": ["git-tree", "test-run"],
+  "types": ["git-tree", "git-diff", "git-show", "git-log", "test-run"],
+  "arguments": {
+    "git-tree": {"required": ["range"], "optional": []},
+    "git-diff": {"required": ["range"], "optional": ["paths"]},
+    "git-show": {"required": ["at", "path"], "optional": ["lines"]},
+    "git-log": {"required": ["range"], "optional": []},
+    "test-run": {"required": ["run"], "optional": []}
+  },
   "entry_fields": ["source", "type", "command", "facts", "text", "data"],
   "fact_fields": ["head", "branch", "dirty", "exit_code", "at", "handle"],
   "statuses": ["added", "modified", "deleted", "renamed", "copied"],
   "fold_labels": ["lockfiles", "generated"],
+  "diff_line_kinds": ["add", "del", "ctx"],
+  "interactive": {
+    "_comment": [
+      "Blocks a reader acts on; nothing runs on save. A check is a box for a",
+      "named reader (`for:`, then what to confirm on the lines after); a",
+      "follow-up is a task to file (`for:`, `title:`, then any description on",
+      "the lines after). The CLI checks their fields on save and never writes",
+      "`key`. A reader's app or TUI records an action by saving a new version",
+      "of the memory at the version it read, with one entry under `key` per",
+      "acted-on block, matched by `source` like a frozen entry: a tick is",
+      "{source, kind: check, by, at}, and unticking removes it; filing is",
+      "{source, kind: follow-up, by, at, task} with the filed task's key, after",
+      "which the block shows Filed and its link and can't be filed again. A",
+      "save from the CLI leaves `key` as it was."
+    ],
+    "key": "mycelium-actions",
+    "fences": {"check": "mycelium-check", "follow-up": "mycelium-follow-up"},
+    "fields": {"check": ["for"], "follow-up": ["for", "title"]},
+    "action_fields": {
+      "check": ["source", "kind", "by", "at"],
+      "follow-up": ["source", "kind", "by", "at", "task"]
+    },
+    "examples": [
+      {
+        "fence": "mycelium-check",
+        "source": "for: julia\nThe receipt email reads right on an iPhone.",
+        "action": {"source": "for: julia\nThe receipt email reads right on an iPhone.", "kind": "check", "by": "julia", "at": "2026-12-12T10:05:00+00:00"}
+      },
+      {
+        "fence": "mycelium-follow-up",
+        "source": "for: design\ntitle: Draw the refund state in the checkout\nThe sheet has no state for a refund in progress.",
+        "action": {"source": "for: design\ntitle: Draw the refund state in the checkout\nThe sheet has no state for a refund in progress.", "kind": "follow-up", "by": "julia", "at": "2026-12-12T10:06:00+00:00", "task": "work/draw-the-refund-state-in-the-checkout"}
+      }
+    ]
+  },
   "examples": [
     {
       "source": "type: git-tree\nrange: 904c6c1..d9bc967",
@@ -90,6 +139,80 @@
           "      Tests  1 failed | 211 passed (212)"
         ]
       }
+    },
+    {
+      "source": "type: git-diff\nrange: 904c6c1..d9bc967\npaths: mycelium-frontend/src/lib/page-headers.ts",
+      "type": "git-diff",
+      "command": "git diff -M 904c6c1..d9bc967 -- mycelium-frontend/src/lib/page-headers.ts",
+      "facts": {"head": "d9bc9671e2b04c55a0f3c1f5e8a9b7d6c4e3f2a1", "branch": "pages/view", "dirty": false, "exit_code": null, "at": "2026-12-12T09:30:00+00:00", "handle": "builder"},
+      "text": "mycelium-frontend/src/lib/page-headers.ts  +2 -1  modified\n@@ -12,4 +12,5 @@ export function pageHeaders(\n   const headers = new Headers();\n-  headers.set(\"Cache-Control\", \"no-store\");\n+  headers.set(\"Cache-Control\", \"private, no-store\");\n+  headers.set(\"X-Frame-Options\", \"DENY\");\n   return headers;\n1 file changed, +2 -1",
+      "data": {
+        "files": [
+          {
+            "path": "mycelium-frontend/src/lib/page-headers.ts",
+            "status": "modified",
+            "added": 2,
+            "deleted": 1,
+            "test_of": null,
+            "hunks": [
+              {
+                "header": "@@ -12,4 +12,5 @@ export function pageHeaders(",
+                "lines": [
+                  {"kind": "ctx", "old": 12, "new": 12, "text": "  const headers = new Headers();"},
+                  {"kind": "del", "old": 13, "new": null, "text": "  headers.set(\"Cache-Control\", \"no-store\");"},
+                  {"kind": "add", "old": null, "new": 13, "text": "  headers.set(\"Cache-Control\", \"private, no-store\");"},
+                  {"kind": "add", "old": null, "new": 14, "text": "  headers.set(\"X-Frame-Options\", \"DENY\");"},
+                  {"kind": "ctx", "old": 14, "new": 15, "text": "  return headers;"}
+                ]
+              }
+            ]
+          }
+        ],
+        "folded": [],
+        "totals": {"files": 1, "added": 2, "deleted": 1}
+      }
+    },
+    {
+      "source": "type: git-show\nat: d9bc967\npath: mycelium-frontend/src/lib/view-page.ts\nlines: 40-43",
+      "type": "git-show",
+      "command": "git show d9bc967:mycelium-frontend/src/lib/view-page.ts (lines 40-43)",
+      "facts": {"head": "d9bc9671e2b04c55a0f3c1f5e8a9b7d6c4e3f2a1", "branch": "pages/view", "dirty": false, "exit_code": null, "at": "2026-12-12T09:30:00+00:00", "handle": "builder"},
+      "text": "mycelium-frontend/src/lib/view-page.ts @ d9bc967, lines 40-43 of 358\n40  export function viewPage(html: string): string {\n41    const body = sanitize(html);\n42    return frame(body, { sandbox: \"allow-scripts\" });\n43  }",
+      "data": {
+        "path": "mycelium-frontend/src/lib/view-page.ts",
+        "at": "d9bc9671e2b04c55a0f3c1f5e8a9b7d6c4e3f2a1",
+        "start": 40,
+        "end": 43,
+        "file_lines": 358,
+        "lines": [
+          {"n": 40, "text": "export function viewPage(html: string): string {"},
+          {"n": 41, "text": "  const body = sanitize(html);"},
+          {"n": 42, "text": "  return frame(body, { sandbox: \"allow-scripts\" });"},
+          {"n": 43, "text": "}"}
+        ]
+      }
+    },
+    {
+      "source": "type: git-log\nrange: 904c6c1~1..d9bc967",
+      "type": "git-log",
+      "command": "git log 904c6c1~1..d9bc967",
+      "facts": {"head": "d9bc9671e2b04c55a0f3c1f5e8a9b7d6c4e3f2a1", "branch": "pages/view", "dirty": false, "exit_code": null, "at": "2026-12-12T09:30:00+00:00", "handle": "builder"},
+      "text": "d9bc967  Draw a page in a sandboxed frame  @builder\n904c6c1  Add the page headers  Avery Chen",
+      "data": {
+        "commits": [
+          {"sha": "d9bc9671e2b04c55a0f3c1f5e8a9b7d6c4e3f2a1", "short": "d9bc967", "subject": "Draw a page in a sandboxed frame", "author": "Mycelium Agent", "handle": "builder"},
+          {"sha": "904c6c1f3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d", "short": "904c6c1", "subject": "Add the page headers", "author": "Avery Chen", "handle": null}
+        ],
+        "total": 2
+      }
+    },
+    {
+      "source": "type: git-log\nrange: main..no-such-branch",
+      "type": "git-log",
+      "command": "git log main..no-such-branch",
+      "facts": {"head": "d9bc9671e2b04c55a0f3c1f5e8a9b7d6c4e3f2a1", "branch": "pages/view", "dirty": false, "exit_code": 128, "at": "2026-12-12T09:30:00+00:00", "handle": "builder"},
+      "text": "$ git log main..no-such-branch\nexit 128\nfatal: ambiguous argument 'main..no-such-branch': unknown revision or path not in the working tree.",
+      "data": null
     }
   ]
 }
