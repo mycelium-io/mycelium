@@ -11,6 +11,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime
 
+from mycelium.tui.state.blocks import Block
 from mycelium.tui.state.model import Handle, MemoryKey
 
 
@@ -59,6 +60,8 @@ class Page:
     outbound: tuple[Link, ...] = ()
     #: "Referenced by".
     backlinks: tuple[Link, ...] = ()
+    #: What ``memory set`` froze for its ``mycelium-render`` fences.
+    blocks: tuple[Block, ...] = ()
 
 
 @dataclass(frozen=True)

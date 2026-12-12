@@ -9,7 +9,9 @@ chips (:mod:`.tokens`). This does the same with markdown-it, which Rich
 already depends on, and returns Rich renderables.
 
 A mermaid block is drawn as the code it is, and an image as a chip with its
-name: a terminal can't draw either faithfully everywhere.
+name: a terminal can't draw either faithfully everywhere. A
+``mycelium-render`` fence is drawn as the block ``memory set`` froze for it
+(:mod:`.blocks`), or as its source with a note while it has none.
 """
 
 from __future__ import annotations
@@ -17,6 +19,7 @@ from __future__ import annotations
 import re
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
+from datetime import datetime
 
 from markdown_it import MarkdownIt
 from markdown_it.tree import SyntaxTreeNode
@@ -27,9 +30,10 @@ from rich.syntax import Syntax
 from rich.table import Table
 from rich.text import Text
 
-from mycelium.tui.render import tokens
+from mycelium.tui.render import blocks, tokens
 from mycelium.tui.render.palette import Palette
 from mycelium.tui.render.pieces import Filled, Prefixed, Rule
+from mycelium.tui.state.blocks import FENCE, Block, source_key
 
 #: How many lines a code block shows before it folds, unless the message is open.
 CODE_FOLD = 6
@@ -53,6 +57,10 @@ class Context:
     open: bool = False
     #: Words to light where the message draws them: what's chosen in its menu.
     lit: str | None = None
+    #: A memory's frozen blocks, by their fence's text (:func:`source_key`).
+    blocks: Mapping[str, Block] = field(default_factory=dict)
+    #: When it's drawn, so a block's byline says how long ago it ran.
+    now: datetime | None = None
 
     def style(self, color: str, *, bold: bool = False, italic: bool = False) -> Style:
         return Style(color=color, bold=bold or None, italic=italic or None)
@@ -106,6 +114,8 @@ def _block(node: SyntaxTreeNode, ctx: Context) -> RenderableType | None:  # noqa
         case "blockquote":
             inner = Group(*_spaced(list(_blocks(node.children, ctx))))
             return Prefixed(inner, Text("│ ", ctx.style(p.accent2)))
+        case "fence" if node.info.strip() == FENCE:
+            return _frozen(node.content, ctx)
         case "fence":
             return _code(node.content, node.info.strip(), ctx)
         case "code_block":
@@ -192,6 +202,16 @@ def _code(source: str, lang: str, ctx: Context) -> RenderableType:
     if lang:
         body.insert(0, Filled(Text(lang, ctx.style(p.faint), justify="right"), p.code))
     return Group(*body)
+
+
+def _frozen(source: str, ctx: Context) -> RenderableType:
+    """A ``mycelium-render`` fence: its frozen block, else its source and a
+    note that it hasn't run yet. Nothing here runs it."""
+    block = ctx.blocks.get(source_key(source))
+    if block is None:
+        return Group(_code(source, FENCE, ctx), blocks.not_rendered(ctx.palette))
+    fold = None if ctx.open else CODE_FOLD
+    return blocks.draw(block, ctx.palette, fold=fold, now=ctx.now)
 
 
 def _table(node: SyntaxTreeNode, ctx: Context) -> RenderableType:

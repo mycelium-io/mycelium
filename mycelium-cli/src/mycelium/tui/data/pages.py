@@ -10,8 +10,9 @@ hold (:mod:`..state.memory`): the room's memories as a list shows them
 from __future__ import annotations
 
 import json
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
+from mycelium.tui.data import blocks
 from mycelium.tui.data.reads import unset
 from mycelium.tui.state.memory import Link, Listing, Page, Upload
 from mycelium.tui.state.model import Handle, MemoryKey
@@ -61,6 +62,7 @@ def page(memory: MemoryRead, links: MemoryLinksRead | None) -> Page:
         tags=tuple(unset(memory.tags) or ()),
         outbound=tuple(_outbound(link) for link in links.outbound) if links else (),
         backlinks=tuple(_backlink(link) for link in links.backlinks) if links else (),
+        blocks=blocks.blocks(_meta(memory)),
     )
 
 
@@ -73,6 +75,12 @@ def text_of(memory: MemoryRead) -> str:
     if isinstance(memory.value, str):
         return memory.value
     return "```json\n" + json.dumps(memory.value.to_dict(), indent=2) + "\n```"
+
+
+def _meta(memory: MemoryRead) -> dict[str, Any]:
+    """The memory's frontmatter the store doesn't manage; empty when unset."""
+    meta = unset(memory.meta)
+    return meta.to_dict() if meta is not None else {}
 
 
 def _outbound(link: LinkRead) -> Link:

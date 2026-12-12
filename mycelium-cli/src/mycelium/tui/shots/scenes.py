@@ -23,6 +23,10 @@ ROOMS = (RoomName("checkout"), RoomName("scratch"), RoomName("storefront"))
 
 #: A page that links both ways, one of its links to nothing.
 PAGE = "decisions/apple-pay-launch"
+#: A review whose blocks ran: a file tree and a passing test run.
+REVIEW = "reviews/apple-pay-sheet"
+#: A review with a failed test run and a block that hasn't run yet.
+FAILED_REVIEW = "reviews/double-charge-fix"
 
 Step = Callable[[MyceliumApp, Pilot], Awaitable[None]]
 
@@ -446,6 +450,11 @@ SCENES: tuple[Scene, ...] = (
     ),
     Scene("memory-page", steps=(opening_page(PAGE),)),
     Scene("memory-page-light", dark=False, steps=(opening_page(PAGE),)),
+    # A review's frozen blocks, drawn in place of their fences.
+    Scene("memory-blocks", steps=(opening_page(REVIEW),)),
+    Scene("memory-blocks-light", dark=False, steps=(opening_page(REVIEW),)),
+    Scene("memory-blocks-failed", steps=(opening_page(FAILED_REVIEW),)),
+    Scene("memory-blocks-failed-light", dark=False, steps=(opening_page(FAILED_REVIEW),)),
     # Enter on its first link: that page, with esc back to this one.
     Scene(
         "memory-followed",

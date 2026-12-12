@@ -22,6 +22,7 @@ from mycelium.tui.render.markdown import Context, render
 from mycelium.tui.render.palette import Palette
 from mycelium.tui.render.peek import Line
 from mycelium.tui.render.when import ago
+from mycelium.tui.state.blocks import source_key
 from mycelium.tui.state.memory import Link, Page
 
 
@@ -38,9 +39,7 @@ def lines(  # noqa: PLR0913 - what a page is drawn from
     p = palette
     out = [
         peek.head(page.key, facts(page, p, now), p, closes="esc back" if deeper else "esc close"),
-        Line(
-            Group(Text(), render(page.text, Context(p, threads or {}, open=True))), selectable=False
-        ),
+        Line(Group(Text(), render(page.text, _context(page, p, now, threads))), selectable=False),
     ]
     if page.outbound:
         out.append(peek.heading("Links to", len(page.outbound), p))
@@ -49,6 +48,16 @@ def lines(  # noqa: PLR0913 - what a page is drawn from
         out.append(peek.heading("Referenced by", len(page.backlinks), p))
         out += [_link(link, "←", "in", p) for link in page.backlinks]
     return out
+
+
+def _context(
+    page: Page,
+    palette: Palette,
+    now: datetime,
+    threads: Mapping[str, tuple[str, str | None]] | None,
+) -> Context:
+    frozen = {source_key(b.source): b for b in page.blocks}
+    return Context(palette, threads or {}, open=True, blocks=frozen, now=now)
 
 
 def facts(page: Page, palette: Palette, now: datetime) -> Text:

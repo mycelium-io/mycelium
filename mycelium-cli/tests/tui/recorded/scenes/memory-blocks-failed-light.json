@@ -1,0 +1,4 @@
+{
+ "GET /api/rooms/checkout/links?key=reviews%2Fdouble-charge-fix": "fa7d7993f1d9f4e4",
+ "GET /api/rooms/checkout/memory/reviews/double-charge-fix": "8b8425c2b7952731"
+}
