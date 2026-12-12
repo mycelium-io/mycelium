@@ -115,8 +115,10 @@ export function CandidateList({
           <span className={cn("min-w-0 truncate text-muted-foreground", dense ? "text-[11px]" : "text-micro")}>
             {c.working ? "Working" : c.tertiary}
           </span>
-          <span className="flex max-w-40 items-baseline justify-end gap-2 truncate text-right text-micro text-muted-foreground/70">
-            {mixedKinds && c.secondary}
+          <span className="flex max-w-40 items-baseline justify-end gap-2 text-right text-micro text-muted-foreground/70">
+            {/* Its own box, so a long one ends in an ellipsis rather than
+                losing its start past the column's right-aligned edge. */}
+            {mixedKinds && <span className="min-w-0 truncate">{c.secondary}</span>}
             {c.interrupt && (
               <span
                 role="button"
@@ -127,7 +129,7 @@ export function CandidateList({
                   e.stopPropagation();
                   onPick({ ...c, insert: c.interrupt as string });
                 }}
-                className="rounded px-1 font-mono text-accent hover:bg-accent-soft"
+                className="shrink-0 rounded px-1 font-mono text-accent hover:bg-accent-soft"
               >
                 @!
               </span>

@@ -385,7 +385,7 @@ export const SHOTS: Shot[] = [
   ...(
     [
       // The @ list over a message to the room, down to the composer's hints.
-      ["readme-mention", "mention", { x: 257, y: 496, width: 822, height: 375 }],
+      ["readme-mention", "mention", { x: 257, y: 528, width: 822, height: 343 }],
       // Waiting on you, then a task split into steps.
       ["readme-board", "room-board", { x: 237, y: 36, width: 863, height: 494 }],
       // A task's thread with its flow on top: the steps, the turns and the floor.

@@ -136,15 +136,26 @@ The app runs the hub, the UI and the runner on your computer, with no Docker. Ea
 
 ## Supported Agents
 
-Mycelium starts each agent in [herdr](https://herdr.dev), as an ordinary session of the agent CLI you already use. The app starts these for you:
+Mycelium starts each agent in [herdr](https://herdr.dev), as an ordinary session of the agent CLI you already use. It knows these:
 
+<!-- The names in mycelium-cli/src/mycelium/integrations/agents/__init__.py (KNOWN), in its order. -->
 <p>
   <kbd>Claude Code</kbd> &nbsp;
   <kbd>Codex</kbd> &nbsp;
-  <kbd>Cursor Agent</kbd> &nbsp;
-  <kbd>OpenCode</kbd> &nbsp;
   <kbd>Gemini CLI</kbd> &nbsp;
   <kbd>Antigravity CLI</kbd> &nbsp;
+  <kbd>Cursor Agent</kbd> &nbsp;
+  <kbd>OpenCode</kbd> &nbsp;
+  <kbd>Pi</kbd> &nbsp;
+  <kbd>GitHub Copilot CLI</kbd> &nbsp;
+  <kbd>Amp</kbd> &nbsp;
+  <kbd>Droid</kbd> &nbsp;
+  <kbd>Cline</kbd> &nbsp;
+  <kbd>Kiro</kbd> &nbsp;
+  <kbd>Kimi</kbd> &nbsp;
+  <kbd>Grok</kbd> &nbsp;
+  <kbd>Goose</kbd> &nbsp;
+  <kbd>Aider</kbd> &nbsp;
   <kbd>+ any agent with a shell</kbd>
 </p>
 
