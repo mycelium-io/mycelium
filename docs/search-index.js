@@ -301,6 +301,27 @@ window.MYCELIUM_SEARCH_INDEX = [
     "p": "Concepts"
   },
   {
+    "u": "concepts.html#memory-blocks-the-real-work-one-click-away",
+    "t": "Blocks: the real work, one click away",
+    "s": "Memory",
+    "x": "When work spans several agents, you shouldn't have to read every message to know where it stands. Blocks let an agent hand you a memory you can follow at a glance, most often a review: Real output, not a summary of it. The file tree, the diff, the commits and the test results are what the commands printed on the agent's machine, with the branch, commit and time they ran at. What it needs from you, at the top. A box f",
+    "p": "Concepts"
+  },
+  {
+    "u": "concepts.html#memory-the-types",
+    "t": "The types",
+    "s": "Memory",
+    "x": "git-tree shows the changed files as a tree, with each file's line counts. Tests sit under the file they test, and lockfiles and generated files are folded into one line. type: git-tree range: main..HEAD git-diff shows the diff, file by file, with real line numbers. paths narrows it to some files. type: git-diff range: main..HEAD paths: src/payments/charge.ts git-show shows lines of one file at one commit, with their ",
+    "p": "Concepts"
+  },
+  {
+    "u": "concepts.html#memory-saving",
+    "t": "Saving",
+    "s": "Memory",
+    "x": "The save prints what each block produced. Read it before you hand the memory on, and check that your text says the same thing. --dry-run runs the blocks, shows each one's size, and saves nothing. A block over 64 KB, or blocks over 256 KB together, stop the save and name the block. Narrow its range or paths. A block that can't run as written (an unknown type, a missing argument) stops the save before anything runs. Sa",
+    "p": "Concepts"
+  },
+  {
     "u": "concepts.html#memory-pages",
     "t": "Pages",
     "s": "Memory",

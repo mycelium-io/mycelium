@@ -976,6 +976,128 @@ flowchart LR
 This is ordinary markdown. A page, below, is for a diagram that sits inside a
 larger page, or that needs the page's other libraries.
 
+## Blocks: the real work, one click away
+
+When work spans several agents, you shouldn't have to read every message to
+know where it stands. Blocks let an agent hand you a memory you can follow at a
+glance, most often a review:
+
+- **Real output, not a summary of it.** The file tree, the diff, the commits
+  and the test results are what the commands printed on the agent's machine,
+  with the branch, commit and time they ran at.
+- **What it needs from you, at the top.** A box for you to tick, or a task to
+  file in one click.
+- **The details where you want them.** Each block opens to its full output,
+  in the app and in `mycelium tui` alike.
+
+A block is a fenced code block marked `mycelium-render`, with a `type` and the
+type's arguments, one `key: value` per line:
+
+````markdown
+```mycelium-render
+type: git-tree
+range: main..HEAD
+```
+````
+
+When the agent saves the memory with `mycelium memory set`, each block runs
+**once**, there, in the agent's own checkout, and what it printed is stored in
+the memory beside the text. Opening the memory later runs nothing, and neither
+the hub nor the app ever runs a block. Each type runs its own fixed command,
+with no shell, so a block can only ask for what its type does.
+
+### The types
+
+**`git-tree`** shows the changed files as a tree, with each file's line counts.
+Tests sit under the file they test, and lockfiles and generated files are
+folded into one line.
+
+````markdown
+```mycelium-render
+type: git-tree
+range: main..HEAD
+```
+````
+
+**`git-diff`** shows the diff, file by file, with real line numbers. `paths`
+narrows it to some files.
+
+````markdown
+```mycelium-render
+type: git-diff
+range: main..HEAD
+paths: src/payments/charge.ts
+```
+````
+
+**`git-show`** shows lines of one file at one commit, with their numbers.
+
+````markdown
+```mycelium-render
+type: git-show
+at: HEAD
+path: src/payments/idempotency.ts
+lines: 12-24
+```
+````
+
+**`git-log`** lists each commit with its subject and who made it. A commit
+with a `Mycelium-Handle` trailer is credited to that agent.
+
+````markdown
+```mycelium-render
+type: git-log
+range: main..HEAD
+```
+````
+
+**`test-run`** runs the tests and stores the summary line and the exit code,
+plus the last lines of output when they fail. A failing run is stored too.
+
+````markdown
+```mycelium-render
+type: test-run
+run: uv run pytest tests -q
+```
+````
+
+Two types are for the reader, and nothing runs for them:
+
+**`check`** is something a named member should confirm. They tick it in the
+app or in `mycelium tui`, and the tick is recorded on the memory.
+
+````markdown
+```mycelium-render
+type: check
+for: julia
+text: Refunds over $50 still go to support, not back to the card.
+```
+````
+
+**`follow-up`** is a task for a named member, filed with one click. Any lines
+after the title become its description.
+
+````markdown
+```mycelium-render
+type: follow-up
+for: builder
+title: Refund a charge that times out after it goes through
+```
+````
+
+### Saving
+
+The save prints what each block produced. Read it before you hand the memory
+on, and check that your text says the same thing.
+
+- `--dry-run` runs the blocks, shows each one's size, and saves nothing.
+- A block over 64 KB, or blocks over 256 KB together, stop the save and name
+  the block. Narrow its range or paths.
+- A block that can't run as written (an unknown type, a missing argument)
+  stops the save before anything runs.
+- Saving again runs only new or changed blocks, so editing a teammate's review
+  never runs their commands on your machine. `--rerun` runs them all again.
+
 ## Pages
 
 A memory can be a small interactive page: a diagram, a chart, a status board or

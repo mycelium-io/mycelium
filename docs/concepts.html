@@ -601,6 +601,56 @@ We chose Postgres because of myc://context/stack.</code></pre>
       <pre><code>flowchart LR
   PR[Merged PR] --&gt; Tag --&gt; Release</code></pre>
       <p>This is ordinary markdown. A page, below, is for a diagram that sits inside a larger page, or that needs the page&#x27;s other libraries.</p>
+      <h2 id="memory-blocks-the-real-work-one-click-away">Blocks: the real work, one click away</h2>
+      <p>When work spans several agents, you shouldn&#x27;t have to read every message to know where it stands. Blocks let an agent hand you a memory you can follow at a glance, most often a review:</p>
+      <ul>
+        <li><strong>Real output, not a summary of it.</strong> The file tree, the diff, the commits and the test results are what the commands printed on the agent&#x27;s machine, with the branch, commit and time they ran at.</li>
+        <li><strong>What it needs from you, at the top.</strong> A box for you to tick, or a task to file in one click.</li>
+        <li><strong>The details where you want them.</strong> Each block opens to its full output, in the app and in <code>mycelium tui</code> alike.</li>
+      </ul>
+      <p>A block is a fenced code block marked <code>mycelium-render</code>, with a <code>type</code> and the type&#x27;s arguments, one <code>key: value</code> per line:</p>
+      <pre><code></code></pre>
+      <p>type: git-tree range: main..HEAD</p>
+      <pre><code></code></pre>
+      <p>When the agent saves the memory with <code>mycelium memory set</code>, each block runs <strong>once</strong>, there, in the agent&#x27;s own checkout, and what it printed is stored in the memory beside the text. Opening the memory later runs nothing, and neither the hub nor the app ever runs a block. Each type runs its own fixed command, with no shell, so a block can only ask for what its type does.</p>
+      <h3 id="memory-the-types">The types</h3>
+      <p><strong><code>git-tree</code></strong> shows the changed files as a tree, with each file&#x27;s line counts. Tests sit under the file they test, and lockfiles and generated files are folded into one line.</p>
+      <pre><code></code></pre>
+      <p>type: git-tree range: main..HEAD</p>
+      <pre><code></code></pre>
+      <p><strong><code>git-diff</code></strong> shows the diff, file by file, with real line numbers. <code>paths</code> narrows it to some files.</p>
+      <pre><code></code></pre>
+      <p>type: git-diff range: main..HEAD paths: src/payments/charge.ts</p>
+      <pre><code></code></pre>
+      <p><strong><code>git-show</code></strong> shows lines of one file at one commit, with their numbers.</p>
+      <pre><code></code></pre>
+      <p>type: git-show at: HEAD path: src/payments/idempotency.ts lines: 12-24</p>
+      <pre><code></code></pre>
+      <p><strong><code>git-log</code></strong> lists each commit with its subject and who made it. A commit with a <code>Mycelium-Handle</code> trailer is credited to that agent.</p>
+      <pre><code></code></pre>
+      <p>type: git-log range: main..HEAD</p>
+      <pre><code></code></pre>
+      <p><strong><code>test-run</code></strong> runs the tests and stores the summary line and the exit code, plus the last lines of output when they fail. A failing run is stored too.</p>
+      <pre><code></code></pre>
+      <p>type: test-run run: uv run pytest tests -q</p>
+      <pre><code></code></pre>
+      <p>Two types are for the reader, and nothing runs for them:</p>
+      <p><strong><code>check</code></strong> is something a named member should confirm. They tick it in the app or in <code>mycelium tui</code>, and the tick is recorded on the memory.</p>
+      <pre><code></code></pre>
+      <p>type: check for: julia text: Refunds over $50 still go to support, not back to the card.</p>
+      <pre><code></code></pre>
+      <p><strong><code>follow-up</code></strong> is a task for a named member, filed with one click. Any lines after the title become its description.</p>
+      <pre><code></code></pre>
+      <p>type: follow-up for: builder title: Refund a charge that times out after it goes through</p>
+      <pre><code></code></pre>
+      <h3 id="memory-saving">Saving</h3>
+      <p>The save prints what each block produced. Read it before you hand the memory on, and check that your text says the same thing.</p>
+      <ul>
+        <li><code>--dry-run</code> runs the blocks, shows each one&#x27;s size, and saves nothing.</li>
+        <li>A block over 64 KB, or blocks over 256 KB together, stop the save and name the block. Narrow its range or paths.</li>
+        <li>A block that can&#x27;t run as written (an unknown type, a missing argument) stops the save before anything runs.</li>
+        <li>Saving again runs only new or changed blocks, so editing a teammate&#x27;s review never runs their commands on your machine. <code>--rerun</code> runs them all again.</li>
+      </ul>
       <h2 id="memory-pages">Pages</h2>
       <p>A memory can be a small interactive page: a diagram, a chart, a status board or a little tool. The app draws it in place of the text, and everyone in the room sees the same page. It&#x27;s still an ordinary memory, so search, links, versions and <code>memory get</code> work as usual.</p>
       <p>A page is a memory with <code>view: html</code> in its frontmatter. Its body is a line or two of description, which is what search finds, then the page in a fenced code block marked <code>html</code>. For example, a <code>page.md</code> that starts with &quot;How a release moves from a merged PR to an installed app.&quot; and then has this block:</p>
