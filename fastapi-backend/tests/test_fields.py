@@ -127,6 +127,46 @@ class TestWrite:
 
         assert frontmatter("fw5", "work/spike")["version"] == before + 1
 
+    async def test_a_tick_lands_only_on_the_version_it_read(self, client: AsyncClient):
+        # How a reader ticks a check in a review (contracts/render-blocks.json):
+        # the blocks' state merged onto the memory, at the version they read,
+        # leaving the frozen output and the prose as they were.
+        await make_room(client, "fw7")
+        frozen = [{"source": "type: git-log\nrange: a..b", "type": "git-log"}]
+        await make_memory(client, "fw7", "reviews/refunds", **{"mycelium-render": frozen})
+        seen = frontmatter("fw7", "reviews/refunds")["version"]
+        tick = [
+            {"source": "type: check\nfor: julia\ntext: Reads right.", "checked": {"by": "julia"}}
+        ]
+
+        resp = await client.post(
+            "/api/rooms/fw7/fields",
+            json={
+                "key": "reviews/refunds",
+                "handle": "julia",
+                "fields": {"mycelium-blocks": tick},
+                "base_version": seen,
+            },
+        )
+        assert resp.status_code == 200, resp.text
+        meta = frontmatter("fw7", "reviews/refunds")
+        assert meta["mycelium-blocks"] == tick
+        assert meta["mycelium-render"] == frozen
+        assert meta["version"] == seen + 1
+
+        # A second reader who read the same version is refused, not laid over it.
+        stale = await client.post(
+            "/api/rooms/fw7/fields",
+            json={
+                "key": "reviews/refunds",
+                "handle": "avery",
+                "fields": {"mycelium-blocks": []},
+                "base_version": seen,
+            },
+        )
+        assert stale.status_code == 409
+        assert frontmatter("fw7", "reviews/refunds")["mycelium-blocks"] == tick
+
     async def test_it_leaves_the_prose_alone(self, client: AsyncClient):
         await make_room(client, "fw6")
         await make_memory(client, "fw6", "work/spike")

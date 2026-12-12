@@ -21,7 +21,8 @@
     "the file a test tests, and `from` is set on a rename only; a git-diff file",
     "also has `hunks`, each line with its `kind` and its real `old`/`new` line",
     "numbers. git-show `lines` carry their numbers in the file. git-log",
-    "`handle` is a commit's Mycelium-Handle trailer, else null. test-run",
+    "`at` is a commit's author date and `handle` its Mycelium-Handle trailer,",
+    "else null. test-run",
     "`data.tail` is the last lines of output when it failed, else empty.",
     "Asserted by mycelium-cli/tests/test_render_blocks.py, the app",
     "(mycelium-frontend) and the TUI, which use `examples` as fixtures."
@@ -44,35 +45,44 @@
   "diff_line_kinds": ["add", "del", "ctx"],
   "interactive": {
     "_comment": [
-      "Blocks a reader acts on; nothing runs on save. A check is a box for a",
-      "named reader (`for:`, then what to confirm on the lines after); a",
-      "follow-up is a task to file (`for:`, `title:`, then any description on",
-      "the lines after). The CLI checks their fields on save and never writes",
-      "`key`. A reader's app or TUI records an action by saving a new version",
-      "of the memory at the version it read, with one entry under `key` per",
-      "acted-on block, matched by `source` like a frozen entry: a tick is",
-      "{source, kind: check, by, at}, and unticking removes it; filing is",
-      "{source, kind: follow-up, by, at, task} with the filed task's key, after",
-      "which the block shows Filed and its link and can't be filed again. A",
-      "save from the CLI leaves `key` as it was."
+      "Blocks a reader acts on, in the same mycelium-render fence with",
+      "`type: check` or `type: follow-up`. Nothing runs for them and they never",
+      "get a frozen entry, which is how a reader tells one from a block not",
+      "rendered yet. A check is a box for a named reader: `for:` and `text:`",
+      "(or the lines after `for:`). A follow-up is a task to file: `for:`,",
+      "`title:`, and any description in `text:` or the lines after. The CLI",
+      "checks their fields on save and never writes `key`; a save leaves it as",
+      "it was. A reader's state is one entry per acted-on block under `key`,",
+      "matched by `source` like a frozen entry. It is written with",
+      "`POST /api/rooms/{room}/fields` (`fields: {key: [...]}`, the whole list,",
+      "and `base_version` set to the version read), which merges onto the",
+      "stored memory without touching its text or other frontmatter; a 409",
+      "means it moved on, so re-read and look again. A tick sets `checked`",
+      "{by, at, version}; anyone who can tick can untick, which removes",
+      "`checked` in a new version, so the memory's history keeps both. Filing",
+      "creates the task with `POST /api/rooms/{room}/tasks`, then sets `filed`",
+      "{key, by, at} the same way, after which the block shows Filed and its",
+      "link and can't be filed again."
     ],
-    "key": "mycelium-actions",
-    "fences": {"check": "mycelium-check", "follow-up": "mycelium-follow-up"},
-    "fields": {"check": ["for"], "follow-up": ["for", "title"]},
-    "action_fields": {
-      "check": ["source", "kind", "by", "at"],
-      "follow-up": ["source", "kind", "by", "at", "task"]
-    },
+    "types": ["check", "follow-up"],
+    "key": "mycelium-blocks",
+    "write": "POST /api/rooms/{room}/fields",
+    "fields": {"check": ["for", "text"], "follow-up": ["for", "title"]},
+    "state_fields": {"checked": ["by", "at", "version"], "filed": ["key", "by", "at"]},
     "examples": [
       {
-        "fence": "mycelium-check",
-        "source": "for: julia\nThe receipt email reads right on an iPhone.",
-        "action": {"source": "for: julia\nThe receipt email reads right on an iPhone.", "kind": "check", "by": "julia", "at": "2026-12-12T10:05:00+00:00"}
+        "source": "type: check\nfor: julia\ntext: The receipt email reads right on an iPhone.",
+        "state": {
+          "source": "type: check\nfor: julia\ntext: The receipt email reads right on an iPhone.",
+          "checked": {"by": "julia", "at": "2026-12-12T10:05:00+00:00", "version": 7}
+        }
       },
       {
-        "fence": "mycelium-follow-up",
-        "source": "for: design\ntitle: Draw the refund state in the checkout\nThe sheet has no state for a refund in progress.",
-        "action": {"source": "for: design\ntitle: Draw the refund state in the checkout\nThe sheet has no state for a refund in progress.", "kind": "follow-up", "by": "julia", "at": "2026-12-12T10:06:00+00:00", "task": "work/draw-the-refund-state-in-the-checkout"}
+        "source": "type: follow-up\nfor: design\ntitle: Draw the refund state in the checkout\nThe sheet has no state for a refund in progress.",
+        "state": {
+          "source": "type: follow-up\nfor: design\ntitle: Draw the refund state in the checkout\nThe sheet has no state for a refund in progress.",
+          "filed": {"key": "work/draw-the-refund-state-in-the-checkout", "by": "julia", "at": "2026-12-12T10:06:00+00:00"}
+        }
       }
     ]
   },
@@ -200,8 +210,8 @@
       "text": "d9bc967  Draw a page in a sandboxed frame  @builder\n904c6c1  Add the page headers  Avery Chen",
       "data": {
         "commits": [
-          {"sha": "d9bc9671e2b04c55a0f3c1f5e8a9b7d6c4e3f2a1", "short": "d9bc967", "subject": "Draw a page in a sandboxed frame", "author": "Mycelium Agent", "handle": "builder"},
-          {"sha": "904c6c1f3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d", "short": "904c6c1", "subject": "Add the page headers", "author": "Avery Chen", "handle": null}
+          {"sha": "d9bc9671e2b04c55a0f3c1f5e8a9b7d6c4e3f2a1", "short": "d9bc967", "subject": "Draw a page in a sandboxed frame", "author": "Mycelium Agent", "at": "2026-12-12T09:12:40+00:00", "handle": "builder"},
+          {"sha": "904c6c1f3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d", "short": "904c6c1", "subject": "Add the page headers", "author": "Avery Chen", "at": "2026-12-11T17:48:03+00:00", "handle": null}
         ],
         "total": 2
       }

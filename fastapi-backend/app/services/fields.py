@@ -115,8 +115,20 @@ def read(room: str, key: str) -> dict:
     return {"key": key, "fields": unmanaged_meta(meta), "version": meta.get("version")}
 
 
-async def write(room: str, key: str, patch: dict, handle: str, *, reassign: bool = False) -> dict:
+async def write(
+    room: str,
+    key: str,
+    patch: dict,
+    handle: str,
+    *,
+    reassign: bool = False,
+    base_version: int | None = None,
+) -> dict:
     """Put ``patch`` on the row's frontmatter, refusing what a lease owns.
+
+    With ``base_version``, the write is refused (409) when the memory moved on
+    since the writer read it, which is how a reader's tick on a check lands
+    only on the version the reader saw.
 
     Giving a row to someone is holding it for them (#1136), so an ``assignee``
     on a board row moves through :func:`app.services.assignments.reassign`,
@@ -136,7 +148,7 @@ async def write(room: str, key: str, patch: dict, handle: str, *, reassign: bool
         if not patch:
             return read(room, key)
         meta, content = _load(room, key)
-    fresh = await upsert_patch(room, key, meta, content, patch, handle)
+    fresh = await upsert_patch(room, key, meta, content, patch, handle, base_version=base_version)
     await _maybe_raise_block_notice(room, key, meta, content, patch, handle)
     return {
         "key": key,

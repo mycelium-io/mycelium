@@ -74,10 +74,8 @@ def test_the_names_are_the_contracts() -> None:
     assert list(CONTRACT["types"]) == list(run.TYPES)
     interactive = CONTRACT["interactive"]
     assert interactive["key"] == blocks.ACTIONS_KEY
-    assert interactive["fences"] == {
-        "check": blocks.CHECK_FENCE,
-        "follow-up": blocks.FOLLOW_UP_FENCE,
-    }
+    assert tuple(interactive["types"]) == blocks.INTERACTIVE
+    assert not set(blocks.INTERACTIVE) & set(run.TYPES), "an interactive type never runs"
 
 
 def test_every_type_has_an_example_and_a_failure_where_one_can_fail() -> None:
@@ -110,13 +108,18 @@ def test_each_examples_text_is_what_the_cli_makes_from_its_data(example: dict) -
     assert found[0].source == example["source"]
 
 
-@pytest.mark.parametrize("example", CONTRACT["interactive"]["examples"], ids=lambda e: e["fence"])
+@pytest.mark.parametrize(
+    "example", CONTRACT["interactive"]["examples"], ids=lambda e: e["source"].split("\n")[0]
+)
 def test_each_interactive_example_is_a_block_the_save_accepts(example: dict) -> None:
-    (found,) = blocks.find_blocks(_fence(example["fence"], example["source"]))
+    (found,) = blocks.find_blocks(_fence(blocks.RENDER_FENCE, example["source"]))
+    assert found.interactive
     blocks.check_interactive(found)
-    kind = found.kind
-    assert list(example["action"]) == CONTRACT["interactive"]["action_fields"][kind]
-    assert example["action"]["source"] == found.source
+    assert run.render([found], Path.cwd(), "builder") == [], "nothing runs for it"
+    state = example["state"]
+    assert state["source"] == found.source
+    (what,) = set(state) - {"source"}
+    assert list(state[what]) == CONTRACT["interactive"]["state_fields"][what]
 
 
 # ── finding blocks ─────────────────────────────────────────────────────────────
@@ -129,14 +132,16 @@ def test_blocks_are_found_in_order_with_their_source_as_written() -> None:
             _fence("python", "type: git-tree\nrange: a..b"),  # not one of ours
             _fence(blocks.RENDER_FENCE, "type: git-tree\nrange:  main..HEAD "),
             "````md\n" + _fence(blocks.RENDER_FENCE, "type: git-log\nrange: x") + "\n````",
-            _fence(blocks.CHECK_FENCE, "for: julia\nIt reads right."),
+            _fence(blocks.RENDER_FENCE, "type: check\nfor: julia\nIt reads right."),
+            _fence(blocks.RENDER_FENCE, "type: check\nfor: julia\ntext: So does this."),
         ]
     )
     found = blocks.find_blocks(markdown)
-    assert [b.kind for b in found] == ["git-tree", "check"]
+    assert [b.kind for b in found] == ["git-tree", "check", "check"]
     assert found[0].source == "type: git-tree\nrange:  main..HEAD "
     assert found[0].fields == {"type": "git-tree", "range": "main..HEAD"}
-    assert found[1].text == "It reads right."
+    # A check's text is its `text:` field, or the lines after its fields.
+    assert [found[1].text, found[2].text] == ["It reads right.", "So does this."]
 
 
 @pytest.mark.parametrize(
@@ -145,9 +150,9 @@ def test_blocks_are_found_in_order_with_their_source_as_written() -> None:
         (_fence(blocks.RENDER_FENCE, "range: a..b"), "has no `type:`"),
         (_fence(blocks.RENDER_FENCE, "type: shell\nrun: ls"), "`type: shell`"),
         (_fence(blocks.RENDER_FENCE, "type: git-log"), "needs `range:`"),
-        (_fence(blocks.CHECK_FENCE, "It reads right."), "needs `for:`"),
-        (_fence(blocks.CHECK_FENCE, "for: julia"), "the thing to confirm"),
-        (_fence(blocks.FOLLOW_UP_FENCE, "for: design"), "needs `title:`"),
+        (_fence(blocks.RENDER_FENCE, "type: check\nIt reads right."), "needs `for:`"),
+        (_fence(blocks.RENDER_FENCE, "type: check\nfor: julia"), "the thing to confirm"),
+        (_fence(blocks.RENDER_FENCE, "type: follow-up\nfor: design"), "needs `title:`"),
     ],
 )
 def test_a_block_the_save_cant_use_is_refused_by_name(markdown: str, said: str) -> None:
@@ -230,6 +235,7 @@ def test_git_log_names_the_handle_from_the_trailer_else_the_author(repo: Path) -
         "builder",
         "Mycelium Agent",
     )
+    assert commit["at"] == _git(repo, "log", "-1", "--format=%aI", "HEAD")
     (start,) = _render(_fence(blocks.RENDER_FENCE, "type: git-log\nrange: start"), repo)
     assert start.entry["data"]["commits"][0]["handle"] is None
     assert "Mycelium Agent" in start.entry["text"]
@@ -318,7 +324,10 @@ REVIEW = "\n\n".join(
         "Refunds return the amount as a negative.",
         _fence(blocks.RENDER_FENCE, "type: git-tree\nrange: start..HEAD"),
         _fence(blocks.RENDER_FENCE, "type: test-run\n" + _python("print('2 passed in 0.1s')")),
-        _fence(blocks.CHECK_FENCE, "for: julia\nRefunds show as negative on the receipt."),
+        _fence(
+            blocks.RENDER_FENCE,
+            "type: check\nfor: julia\ntext: Refunds show as negative on the receipt.",
+        ),
     ]
 )
 

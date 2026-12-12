@@ -23,7 +23,7 @@ from typing import Any
 
 from mycelium.render import facts, git_diff, git_log, git_show, git_tree, test_run
 from mycelium.render.blocks import (
-    RENDER_FENCE,
+    INTERACTIVE,
     Block,
     BlockError,
     check_interactive,
@@ -230,11 +230,11 @@ def check_blocks(markdown: str) -> list[Block]:
     anything runs."""
     blocks = find_blocks(markdown)
     for block in blocks:
-        if block.fence != RENDER_FENCE:
+        if block.interactive:
             check_interactive(block)
         elif block.kind not in _RUN:
             got = f"`type: {block.kind}`" if block.kind else "no `type:`"
-            msg = f"{block.label} has {got}; a block's type is one of {', '.join(TYPES)}"
+            msg = f"{block.label} has {got}; a block's type is one of {', '.join(TYPES + INTERACTIVE)}"
             raise BlockError(msg)
         else:
             needed, _ = ARGUMENTS[block.kind]
@@ -251,7 +251,7 @@ def render(blocks: list[Block], cwd: Path, handle: str) -> list[Rendered]:
     top = Path(facts.top_of(cwd) or cwd)
     out: list[Rendered] = []
     for block in blocks:
-        if block.fence != RENDER_FENCE:
+        if block.interactive:
             continue
         got = _RUN[block.kind](block, cwd if block.kind == "test-run" else top)
         entry = {
@@ -317,12 +317,8 @@ def digest(blocks: list[Block], rendered: list[Rendered]) -> str:
     for block in blocks:
         if (r := by_block.get(id(block))) is not None:
             parts.append(f"── {block.label} ──\n{r.entry['text']}")
-        elif block.kind == "check":
-            parts.append(
-                f"── {block.label} ── for @{block.fields['for'].lstrip('@')}\n{block.text}"
-            )
         else:
-            parts.append(
-                f"── {block.label} ── for @{block.fields['for'].lstrip('@')}\n{block.fields['title']}"
-            )
+            who = block.fields["for"].lstrip("@")
+            said = block.text if block.kind == "check" else block.fields["title"]
+            parts.append(f"── {block.label} ── for @{who}\n{said}")
     return "\n\n".join(parts)

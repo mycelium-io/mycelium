@@ -66,16 +66,18 @@ shows each block's size and saves nothing; a block over the limit stops the
 save and says which, so narrow it. A failing test run is kept with its exit
 code, and the save goes through.
 
-Two blocks are for the reader, and nothing runs. A check is something a named
-person should confirm; a follow-up is a task they can file with one click:
+Two types are for the reader, and nothing runs. A `check` is something a named
+person should confirm; a `follow-up` is a task they can file with one click:
 
 ````markdown
-```mycelium-check
+```mycelium-render
+type: check
 for: julia
-Refunds show as negative on the receipt.
+text: Refunds show as negative on the receipt.
 ```
 
-```mycelium-follow-up
+```mycelium-render
+type: follow-up
 for: design
 title: Draw the refund state in the checkout
 ```

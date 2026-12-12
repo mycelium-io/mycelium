@@ -15,7 +15,7 @@ TRAILER = "Mycelium-Handle"
 
 #: ``git log --format`` for :func:`parse_log`: fields split by U+001F, commits
 #: ended by U+001E.
-FORMAT = f"%H%x1f%h%x1f%s%x1f%an%x1f%(trailers:key={TRAILER},valueonly,separator=%x2C)%x1e"
+FORMAT = f"%H%x1f%h%x1f%s%x1f%an%x1f%aI%x1f%(trailers:key={TRAILER},valueonly,separator=%x2C)%x1e"
 
 #: The most commits a block freezes; the rest are counted.
 MAX_COMMITS = 200
@@ -28,10 +28,17 @@ def parse_log(output: str) -> dict[str, Any]:
         record = record.strip("\n")
         if not record:
             continue
-        sha, short, subject, author, handles = (record.split("\x1f") + [""] * 5)[:5]
+        sha, short, subject, author, at, handles = (record.split("\x1f") + [""] * 6)[:6]
         handle = handles.split(",")[0].strip().lstrip("@") or None
         commits.append(
-            {"sha": sha, "short": short, "subject": subject, "author": author, "handle": handle}
+            {
+                "sha": sha,
+                "short": short,
+                "subject": subject,
+                "author": author,
+                "at": at,
+                "handle": handle,
+            }
         )
     return {"commits": commits[:MAX_COMMITS], "total": len(commits)}
 
