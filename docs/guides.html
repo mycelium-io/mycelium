@@ -578,7 +578,7 @@ tracker = &quot;https://tracker.example.com/issue/{id}&quot;</code></pre>
       <pre><code>tailscale serve <span class="flag">--bg</span> 8000
 tailscale serve <span class="flag">--bg</span> <span class="flag">--https</span>=8443 3000
 tailscale serve status</code></pre>
-      <p><code>--bg</code> keeps both running after you close the terminal and across restarts. <code>tailscale serve off</code> stops them.</p>
+      <p>8000 and 3000 are the hub&#x27;s ports on its machine (<code>runtime.backend_port</code> and <code>runtime.frontend_port</code>); use yours if you changed them. <code>--bg</code> keeps both running after you close the terminal and across restarts. <code>tailscale serve off</code> stops them.</p>
       <p>Two settings tell the hub it is behind Tailscale:</p>
       <pre><code><span class="bin">mycelium</span> <span class="cmd">config</span> <span class="cmd">set</span> runtime.trusted_proxies &#x27;*&#x27;
 <span class="bin">mycelium</span> <span class="cmd">config</span> <span class="cmd">set</span> ui.public_host hub.tail1234.ts.net
@@ -610,7 +610,12 @@ tailscale serve status</code></pre>
       <p>Limit it in one or both of these ways:</p>
       <ul>
         <li><strong>Tailscale&#x27;s access rules.</strong> Let only the people and machines that should use the hub reach it, on ports 443 and 8443. This is the simplest guard for a tailnet you share with others.</li>
-        <li><strong>Mycelium&#x27;s sign-in.</strong> Turn on <a href="#auth">Authentication</a>, so every call needs a token from your identity provider. On a hub in Docker, the local-machine exception (<code>auth.localhost_bypass</code>) never applies, so it doesn&#x27;t cover tailnet traffic either.</li>
+        <li><strong>Mycelium&#x27;s sign-in.</strong> Turn on <a href="#auth">Authentication</a>, so every call needs a token from your identity provider. Turn off the exception for calls from the hub&#x27;s own machine too:
+      <pre><code><span class="bin">mycelium</span> <span class="cmd">config</span> <span class="cmd">set</span> auth.localhost_bypass false
+<span class="bin">mycelium</span> <span class="cmd">config</span> <span class="cmd">apply</span>
+<span class="bin">mycelium</span> <span class="cmd">up</span></code></pre>
+      <p>With <code>runtime.trusted_proxies &#x27;*&#x27;</code>, the hub takes the caller&#x27;s address from the forwarding header, so the exception would trust whatever that header says.</p>
+        </li>
       </ul>
       <h3 id="tailscale-not-in-front-of-the-desktop-apps-hub">Not in front of the desktop app&#x27;s hub</h3>
       <p>Don&#x27;t put <code>tailscale serve</code> in front of the desktop app&#x27;s own hub. That hub runs directly on the machine, so Tailscale&#x27;s requests reach it from the machine itself. With sign-in on, the local-machine exception would then let every tailnet request in without a token. Use the Docker hub for a hub other machines reach.</p>
