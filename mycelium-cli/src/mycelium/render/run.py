@@ -255,12 +255,14 @@ def check_blocks(markdown: str) -> list[Block]:
 
 def kept_entries(stored: object) -> dict[str, dict[str, Any]]:
     """A memory's stored ``mycelium-render`` entries, by their source."""
-    entries = stored if isinstance(stored, list) else []
-    return {
-        e["source"]: e
-        for e in entries
-        if isinstance(e, dict) and isinstance(e.get("source"), str) and e.get("type") in TYPES
-    }
+    out: dict[str, dict[str, Any]] = {}
+    for entry in stored if isinstance(stored, list) else []:
+        if not isinstance(entry, dict):
+            continue
+        source, kind = entry.get("source"), entry.get("type")
+        if isinstance(source, str) and kind in TYPES:
+            out[source] = {str(k): v for k, v in entry.items()}
+    return out
 
 
 def render(

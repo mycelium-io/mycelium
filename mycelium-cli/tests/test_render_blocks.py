@@ -332,23 +332,27 @@ REVIEW = "\n\n".join(
 )
 
 
+#: What the memory's last version froze, as the stand-in hub answers it;
+#: empty means the memory is new.
+STORED: list[dict[str, Any]] = []
+
+
 @pytest.fixture
 def hub(monkeypatch: pytest.MonkeyPatch, repo: Path):
     monkeypatch.chdir(repo)
     monkeypatch.setenv("MYCELIUM_API_URL", "http://hub")
     monkeypatch.setenv("MYCELIUM_AGENT_HANDLE", "builder")
     hub = install_stand_in_hub(monkeypatch)
-    # What the memory's last version froze; none means the memory is new.
-    hub.stored = None
+    STORED.clear()
 
     def answer(request) -> Any:
         if request.method == "POST" and request.url.path.endswith("/memory"):
             item = json.loads(request.content)["items"][0]
             return 201, [memory_read(item["key"], room="cafe", version=1)]
         if request.method == "GET" and request.url.path.endswith("/memory/reviews/refunds"):
-            if hub.stored is None:
+            if not STORED:
                 return 404, {"detail": "no such memory"}
-            meta = {blocks.FROZEN_KEY: hub.stored}
+            meta = {blocks.FROZEN_KEY: STORED}
             return 200, memory_read("reviews/refunds", room="cafe", version=3, meta=meta)
         return 200, {}
 
@@ -453,7 +457,7 @@ def _their_entry() -> dict:
 
 
 def test_editing_someone_elses_review_runs_none_of_their_blocks(hub, repo: Path) -> None:
-    hub.stored = [_their_entry()]
+    STORED.append(_their_entry())
     body = "A typo fixed in the prose.\n\n" + _fence(blocks.RENDER_FENCE, THEIRS)
     result = _set("--body", body)
     assert result.exit_code == 0, result.output
@@ -464,7 +468,7 @@ def test_editing_someone_elses_review_runs_none_of_their_blocks(hub, repo: Path)
 
 
 def test_a_new_or_edited_block_runs_beside_the_kept_ones(hub, repo: Path) -> None:
-    hub.stored = [_their_entry()]
+    STORED.append(_their_entry())
     mine = "type: git-log\nrange: HEAD~1..HEAD"
     body = "\n\n".join([_fence(blocks.RENDER_FENCE, THEIRS), _fence(blocks.RENDER_FENCE, mine)])
     assert _set("--body", body).exit_code == 0
@@ -475,7 +479,7 @@ def test_a_new_or_edited_block_runs_beside_the_kept_ones(hub, repo: Path) -> Non
 
 
 def test_rerun_runs_every_block_again(hub, repo: Path) -> None:
-    hub.stored = [_their_entry()]
+    STORED.append(_their_entry())
     result = _set("--body", _fence(blocks.RENDER_FENCE, THEIRS), "--rerun")
     assert result.exit_code == 0, result.output
     assert (repo / "ran-here").exists()
