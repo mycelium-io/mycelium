@@ -8,10 +8,12 @@ put in the room, and a page as the peek shows it, with the memories it links to 
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from collections.abc import Mapping
+from dataclasses import dataclass, field
 from datetime import datetime
 
-from mycelium.tui.state.blocks import Block
+from mycelium.tui.state.blocks.interactive import Acted
+from mycelium.tui.state.blocks.model import Block, BlockRef
 from mycelium.tui.state.model import Handle, MemoryKey
 
 
@@ -62,6 +64,8 @@ class Page:
     backlinks: tuple[Link, ...] = ()
     #: What ``memory set`` froze for its ``mycelium-render`` fences.
     blocks: tuple[Block, ...] = ()
+    #: What readers did with its checks and follow-ups, by the fence's text.
+    acted: Mapping[BlockRef, Acted] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)

@@ -30,10 +30,18 @@ from rich.syntax import Syntax
 from rich.table import Table
 from rich.text import Text
 
-from mycelium.tui.render import blocks, tokens
+from mycelium.tui.render import tokens
+from mycelium.tui.render.blocks import draw as frozen
+from mycelium.tui.render.blocks import frame
+from mycelium.tui.render.blocks import interactive as acted_on
 from mycelium.tui.render.palette import Palette
 from mycelium.tui.render.pieces import Filled, Prefixed, Rule
-from mycelium.tui.state.blocks import FENCE, Block, source_key
+from mycelium.tui.state.blocks.interactive import FENCES, Acted, interactive
+from mycelium.tui.state.blocks.interactive import acted_on as with_acts
+from mycelium.tui.state.blocks.model import FENCE, Block, BlockRef, source_key
+
+#: Every fence drawn as a block.
+BLOCK_FENCES = frozenset({FENCE, *FENCES.values()})
 
 #: How many lines a code block shows before it folds, unless the message is open.
 CODE_FOLD = 6
@@ -59,6 +67,10 @@ class Context:
     lit: str | None = None
     #: A memory's frozen blocks, by their fence's text (:func:`source_key`).
     blocks: Mapping[str, Block] = field(default_factory=dict)
+    #: What readers did with its checks and follow-ups, by the fence's text.
+    acted: Mapping[BlockRef, Acted] = field(default_factory=dict)
+    #: The blocks the reader unfolded, by the fence's text.
+    unfolded: frozenset[str] = frozenset()
     #: When it's drawn, so a block's byline says how long ago it ran.
     now: datetime | None = None
 
@@ -70,6 +82,27 @@ def render(text: str, ctx: Context) -> RenderableType:
     """``text`` as markdown, drawn for the terminal."""
     tree = SyntaxTreeNode(_PARSER.parse(text))
     return Group(*_spaced(list(_blocks(tree.children, ctx))))
+
+
+def parts(text: str, ctx: Context) -> list[tuple[RenderableType, BlockRef | None]]:
+    """``text`` drawn in pieces, so a reader can stop on each block: the
+    markdown between blocks as one piece, and each block's fence as its own,
+    with which block it is."""
+    out: list[tuple[RenderableType, BlockRef | None]] = []
+    run: list[RenderableType] = []
+    for node in SyntaxTreeNode(_PARSER.parse(text)).children:
+        fence = node.info.strip() if node.type == "fence" else ""
+        if fence in BLOCK_FENCES:
+            if run:
+                out.append((Group(*_spaced(run)), None))
+                run = []
+            ref = BlockRef(fence, source_key(node.content))
+            out.append((_frozen(fence, node.content, ctx), ref))
+        elif (drawn := _block(node, ctx)) is not None:
+            run.append(drawn)
+    if run:
+        out.append((Group(*_spaced(run)), None))
+    return out
 
 
 def first_line(text: str) -> str:
@@ -114,8 +147,8 @@ def _block(node: SyntaxTreeNode, ctx: Context) -> RenderableType | None:  # noqa
         case "blockquote":
             inner = Group(*_spaced(list(_blocks(node.children, ctx))))
             return Prefixed(inner, Text("│ ", ctx.style(p.accent2)))
-        case "fence" if node.info.strip() == FENCE:
-            return _frozen(node.content, ctx)
+        case "fence" if node.info.strip() in BLOCK_FENCES:
+            return _frozen(node.info.strip(), node.content, ctx)
         case "fence":
             return _code(node.content, node.info.strip(), ctx)
         case "code_block":
@@ -204,14 +237,20 @@ def _code(source: str, lang: str, ctx: Context) -> RenderableType:
     return Group(*body)
 
 
-def _frozen(source: str, ctx: Context) -> RenderableType:
-    """A ``mycelium-render`` fence: its frozen block, else its source and a
-    note that it hasn't run yet. Nothing here runs it."""
-    block = ctx.blocks.get(source_key(source))
-    if block is None:
-        return Group(_code(source, FENCE, ctx), blocks.not_rendered(ctx.palette))
-    fold = None if ctx.open else CODE_FOLD
-    return blocks.draw(block, ctx.palette, fold=fold, now=ctx.now)
+def _frozen(fence: str, source: str, ctx: Context) -> RenderableType:
+    """A block's fence: a ``mycelium-render`` fence's frozen block, the check
+    or follow-up a fence of theirs writes, else its source and a note that
+    it hasn't run yet. Nothing here runs it."""
+    key = source_key(source)
+    block = ctx.blocks.get(key) if fence == FENCE else None
+    if block is not None:
+        fold = None if ctx.open else CODE_FOLD
+        return frozen.draw(block, ctx.palette, fold=fold, now=ctx.now, unfolded=key in ctx.unfolded)
+    if (written := interactive(fence, key)) is not None:
+        return acted_on.draw(
+            with_acts(written, ctx.acted.get(BlockRef(fence, key))), ctx.palette, ctx.now
+        )
+    return Group(_code(source, fence, ctx), frame.not_rendered(ctx.palette))
 
 
 def _table(node: SyntaxTreeNode, ctx: Context) -> RenderableType:

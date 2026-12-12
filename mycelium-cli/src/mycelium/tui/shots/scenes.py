@@ -27,6 +27,10 @@ PAGE = "decisions/apple-pay-launch"
 REVIEW = "reviews/apple-pay-sheet"
 #: A review with a failed test run and a block that hasn't run yet.
 FAILED_REVIEW = "reviews/double-charge-fix"
+#: A review with a log, a diff and an excerpt of a file.
+GIT_REVIEW = "reviews/refund-retry"
+#: A review with checks and follow-ups, one of each acted on.
+CHECKS_REVIEW = "reviews/apple-pay-launch"
 
 Step = Callable[[MyceliumApp, Pilot], Awaitable[None]]
 
@@ -455,6 +459,20 @@ SCENES: tuple[Scene, ...] = (
     Scene("memory-blocks-light", dark=False, steps=(opening_page(REVIEW),)),
     Scene("memory-blocks-failed", steps=(opening_page(FAILED_REVIEW),)),
     Scene("memory-blocks-failed-light", dark=False, steps=(opening_page(FAILED_REVIEW),)),
+    Scene("memory-blocks-git", steps=(opening_page(GIT_REVIEW),)),
+    Scene("memory-blocks-git-light", dark=False, steps=(opening_page(GIT_REVIEW),)),
+    # Enter on the diff, then "Unfold the diff": every line, by its number.
+    Scene(
+        "memory-blocks-diff-unfolded",
+        steps=(opening_page(GIT_REVIEW), keys("down", "enter"), picking(), keys("enter")),
+    ),
+    Scene("memory-blocks-checks", steps=(opening_page(CHECKS_REVIEW),)),
+    Scene("memory-blocks-checks-light", dark=False, steps=(opening_page(CHECKS_REVIEW),)),
+    # Enter on the first check: its menu offers to tick it.
+    Scene(
+        "memory-blocks-check-menu",
+        steps=(opening_page(CHECKS_REVIEW), keys("enter"), picking()),
+    ),
     # Enter on its first link: that page, with esc back to this one.
     Scene(
         "memory-followed",

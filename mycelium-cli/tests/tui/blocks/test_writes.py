@@ -1,0 +1,152 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Mycelium Contributors
+
+"""Ticking a check and filing a follow-up: each written at the version the
+reader read, through the fields route, keeping everything else the memory
+says; and a follow-up never filed twice."""
+
+from __future__ import annotations
+
+import json
+from typing import Any
+
+import httpx
+
+from mycelium.tui.data.blocks import interactive as kept
+from mycelium.tui.data.commands import Commands
+from mycelium.tui.shots import camera
+from mycelium.tui.state import events as ev
+from mycelium.tui.state.blocks.interactive import FollowUp, interactive
+from mycelium.tui.state.model import Handle
+from tests.tui.blocks.helpers import ACTIONS, CHECK, FILED, FOLLOW_UP
+from tests.tui.conftest import ROOM, T0
+
+KEY = "reviews/apple-pay-sheet"
+#: Another block's entry, with a field this TUI doesn't know, kept as it is.
+OTHER = {"source": "for: ana\nSomething else.", "kind": "check", "by": "ana", "note": "kept"}
+#: The same text as the check, in a follow-up's fence: not the check's entry.
+LOOKALIKE = {"source": CHECK, "kind": "follow-up", "by": "ana", "task": "work/x"}
+
+
+class Hub:
+    """The memory at ``version`` with ``meta``, and what was written."""
+
+    def __init__(self, version: int = 4, meta: dict[str, Any] | None = None) -> None:
+        self.version = version
+        self.meta = meta if meta is not None else {"mycelium-render": [], kept.KEY: [OTHER]}
+        self.fields: list[dict[str, Any]] = []
+        self.tasks: list[dict[str, Any]] = []
+
+    def __call__(self, request: httpx.Request) -> httpx.Response:
+        path = request.url.path
+        at = T0.isoformat()
+        if request.method == "GET" and path == f"/api/rooms/{ROOM}/memory/{KEY}":
+            return httpx.Response(200, json=self._memory(KEY, self.version, self.meta))
+        if request.method == "POST" and path == f"/api/rooms/{ROOM}/fields":
+            body = json.loads(request.content)
+            self.fields.append(body)
+            return httpx.Response(200, json={"key": KEY, "fields": {}, "version": self.version + 1})
+        if request.method == "POST" and path == f"/api/rooms/{ROOM}/tasks":
+            body = json.loads(request.content)
+            self.tasks.append(body)
+            return httpx.Response(
+                201, json=self._memory("work/refund-it", 1, {}) | {"created_at": at}
+            )
+        return httpx.Response(404, json={"detail": path})
+
+    def _memory(self, key: str, version: int, meta: dict[str, Any]) -> dict[str, Any]:
+        at = T0.isoformat()
+        return {
+            "id": "00000000-0000-0000-0000-000000000001",
+            "room_name": ROOM,
+            "key": key,
+            "value": "the review",
+            "created_by": "builder",
+            "version": version,
+            "created_at": at,
+            "updated_at": at,
+            "meta": meta,
+        }
+
+
+def commands(hub: Hub) -> Commands:
+    return Commands(
+        camera.client("http://hub", httpx.MockTransport(hub)), Handle("julia"), here=lambda: None
+    )
+
+
+def test_a_tick_writes_one_key_at_the_version_read_keeping_every_other_entry() -> None:
+    hub = Hub()
+    assert commands(hub).tick(ROOM, KEY, read=4, source=CHECK, ticked=True) is None
+    (written,) = hub.fields
+    assert written["key"] == KEY
+    assert written["handle"] == "julia"
+    assert written["base_version"] == 4
+    # Only the blocks' key is written; the fields route keeps the rest.
+    assert list(written["fields"]) == [kept.KEY]
+    other, mine = written["fields"][kept.KEY]
+    assert other == OTHER
+    assert set(mine) == set(ACTIONS["action_fields"]["check"])
+    assert mine["source"] == CHECK
+    assert mine["kind"] == "check"
+    assert mine["by"] == "julia"
+
+
+def test_an_untick_removes_the_tick_and_only_it() -> None:
+    ticked = {"source": CHECK, "kind": "check", "by": "ana"}
+    hub = Hub(meta={kept.KEY: [ticked, LOOKALIKE, OTHER]})
+    assert commands(hub).tick(ROOM, KEY, read=4, source=CHECK, ticked=False) is None
+    assert hub.fields[0]["fields"][kept.KEY] == [LOOKALIKE, OTHER]
+
+
+def test_a_memory_that_moved_since_it_was_read_is_not_ticked() -> None:
+    hub = Hub(version=5)
+    said = commands(hub).tick(ROOM, KEY, read=4, source=CHECK, ticked=True)
+    assert isinstance(said, ev.Problem)
+    assert "changed since you read it" in said.reason
+    assert hub.fields == []
+
+
+def test_a_follow_up_is_filed_for_its_reader_and_recorded_on_its_block() -> None:
+    hub = Hub()
+    follow = interactive("mycelium-follow-up", FOLLOW_UP)
+    assert isinstance(follow, FollowUp)
+    filed = commands(hub).file_follow_up(ROOM, KEY, read=4, follow_up=follow)
+    assert filed == "work/refund-it"
+    (task,) = hub.tasks
+    assert task["title"] == "Draw the refund state in the checkout"
+    assert task["assignee"] == "design"
+    (written,) = hub.fields
+    assert written["base_version"] == 4
+    mine = written["fields"][kept.KEY][-1]
+    assert set(mine) == set(FILED)
+    assert (mine["source"], mine["kind"], mine["task"]) == (
+        FOLLOW_UP,
+        "follow-up",
+        "work/refund-it",
+    )
+
+
+def test_a_follow_up_filed_meanwhile_is_not_filed_again() -> None:
+    hub = Hub(meta={kept.KEY: [{**FILED, "task": "work/theirs"}]})
+    follow = interactive("mycelium-follow-up", FOLLOW_UP)
+    assert isinstance(follow, FollowUp)
+    said = commands(hub).file_follow_up(ROOM, KEY, read=4, follow_up=follow)
+    assert isinstance(said, ev.Problem)
+    assert "work/theirs" in said.reason
+    assert hub.tasks == []
+    assert hub.fields == []
+
+
+def test_a_refused_write_is_said() -> None:
+    def refuse(request: httpx.Request) -> httpx.Response:
+        if request.method == "POST":
+            return httpx.Response(409, json={"detail": "moved"})
+        return Hub()(request)
+
+    commands_ = Commands(
+        camera.client("http://hub", httpx.MockTransport(refuse)), Handle("julia"), here=lambda: None
+    )
+    said = commands_.tick(ROOM, KEY, read=4, source=CHECK, ticked=True)
+    assert isinstance(said, ev.Problem)
+    assert said.reason.startswith("Couldn't tick it")

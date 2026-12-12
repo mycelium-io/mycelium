@@ -3,30 +3,28 @@
 
 // Review memories in the checkout room whose `mycelium-render` blocks are
 // already frozen, as `memory set` keeps them: one entry per block under the
-// `mycelium-render` frontmatter key (contracts/render-blocks.json), matched to its fence by the fence's text. One
-// review has a file tree and a passing run; the other a failed run and a
-// fence that hasn't run yet. The TUI's snapshot scenes are recorded from
-// these.
+// `mycelium-render` frontmatter key (contracts/render-blocks.json), matched
+// to its fence by the fence's text. One review has a file tree and a passing
+// run; another a failed run and a fence that hasn't run yet; the rest are in
+// ./review-git.ts (a log, a diff and an excerpt) and ./review-checks.ts
+// (checks and follow-ups, with what readers did kept under
+// `mycelium-blocks`). The TUI's snapshot scenes are recorded from these.
 
 import type { MockMemory } from "./fixtures";
+import { checksReview } from "./review-checks";
+import { facts, fence } from "./review-fences";
+import { gitReview } from "./review-git";
 
 const SHEET_TREE = "type: git-tree\nrange: 3f9c2e1..8b41d07";
 const SHEET_RUN = "type: test-run\nrun: pnpm test src/checkout";
 const FIX_RUN = "type: test-run\nrun: uv run pytest tests/payments -q";
 const FIX_TREE = "type: git-tree\nbase: main";
 
-const fence = (source: string): string => "```mycelium-render\n" + source + "\n```";
-
-const facts = (iso: (minsAgo: number) => string, head: string, exitCode: number | null) => ({
-  head,
-  branch: "apple-pay-sheet",
-  dirty: false,
-  exit_code: exitCode,
-  at: iso(60 * 22),
-  handle: "builder",
-});
-
 export function reviewMemories(iso: (minsAgo: number) => string): MockMemory[] {
+  return [...blockReviews(iso), gitReview(iso), checksReview(iso)];
+}
+
+function blockReviews(iso: (minsAgo: number) => string): MockMemory[] {
   const sheet = [
     "The Apple Pay sheet is built behind a flag, with the old card form kept as the fallback.",
     fence(SHEET_TREE),

@@ -22,7 +22,7 @@ from typing import TYPE_CHECKING
 
 from textual import on, work
 
-from mycelium.tui.commanding import Commanding
+from mycelium.tui.page_blocks import PageBlocks
 from mycelium.tui.render import labels, tokens
 from mycelium.tui.state import events as ev
 from mycelium.tui.state import message_actions as writes
@@ -47,7 +47,7 @@ if TYPE_CHECKING:
     from mycelium.tui.state.timeline import MessageRow
 
 
-class MessageMenus(Commanding):
+class MessageMenus(PageBlocks):
     @on(intents.OpenMessageMenu)
     def open_message_menu(self, intent: intents.OpenMessageMenu) -> None:
         row = intent.row

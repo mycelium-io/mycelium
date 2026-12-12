@@ -1,28 +1,18 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Mycelium Contributors
 
-"""A memory's frozen blocks, as the TUI draws them in place of their fences.
+"""A ``git-tree``: the files a change touched, laid out as a tree.
 
-An agent writes a ``mycelium-render`` fence in a memory, and ``memory set``
-runs it once on the agent's own checkout and keeps what it found in the
-memory's frontmatter: the command, the run's facts and what came out, as
-rows for a surface to draw. The TUI runs nothing. It matches each fence to
-its frozen block by the fence's text, and a fence with no block yet is drawn
-as the source it is.
-
-A ``git-tree`` is laid out here (:func:`tree_rows`): files under their
-folder, each test under the file it tests.
+:func:`tree_rows` puts files under their folder, each test under the file
+it tests. The change of each file (:class:`FileStatus`) is shared with a
+diff (:mod:`.diff`).
 """
 
 from __future__ import annotations
 
 import posixpath
 from dataclasses import dataclass
-from datetime import datetime
 from enum import Enum
-
-#: The fence language of a block ``memory set`` runs.
-FENCE = "mycelium-render"
 
 
 class FileStatus(Enum):
@@ -41,19 +31,6 @@ STATUS_WORDS = {
     FileStatus.RENAMED: "renamed",
     FileStatus.COPIED: "copied",
 }
-
-
-@dataclass(frozen=True)
-class Facts:
-    """Where and when the command ran: the agent's checkout at save."""
-
-    head: str | None = None
-    branch: str | None = None
-    #: Whether the checkout had uncommitted changes; None when it wasn't said.
-    dirty: bool | None = None
-    exit_code: int | None = None
-    at: datetime | None = None
-    handle: str | None = None
 
 
 @dataclass(frozen=True)
@@ -92,44 +69,6 @@ class Tree:
     files: tuple[TreeFile, ...] = ()
     folded: tuple[Folded, ...] = ()
     totals: Totals | None = None
-
-
-@dataclass(frozen=True)
-class Run:
-    summary: str
-    #: The last lines of the run's output.
-    tail: tuple[str, ...] = ()
-
-
-@dataclass(frozen=True)
-class Block:
-    """One fence's frozen result."""
-
-    #: The fence's text as written, which matches it to its fence.
-    source: str
-    type: str
-    command: str
-    facts: Facts
-    #: Its plain-text form, drawn for a type the TUI doesn't know.
-    text: str = ""
-    #: What a type the TUI knows draws from.
-    drawn: Tree | Run | None = None
-
-
-def weight(file: TreeFile) -> int:
-    """How many lines a file changed, for its bar; a binary file none."""
-    return (file.added or 0) + (file.deleted or 0)
-
-
-def source_key(source: str) -> str:
-    """A fence's text as it's matched: without the newline that ends it."""
-    return source.rstrip("\n")
-
-
-def passed(block: Block) -> bool | None:
-    """Whether a run passed, by its exit code; None when it wasn't said."""
-    code = block.facts.exit_code
-    return None if code is None else code == 0
 
 
 class RowKind(Enum):

@@ -15,6 +15,7 @@ from rich.table import Table
 from rich.text import Text
 
 from mycelium.tui.render.palette import Palette
+from mycelium.tui.state.blocks.model import BlockRef
 from mycelium.tui.state.links import Reference, WebLink
 from mycelium.tui.state.model import Episode, Handle, MemoryKey, MessageId
 
@@ -43,6 +44,8 @@ class Line:
     schedule: str | None = None
     #: The link or reference enter offers to open, copy or trace.
     link: WebLink | Reference | None = None
+    #: The block on a memory's page enter offers things to do with.
+    block: BlockRef | None = None
 
 
 def head(title: str, said: Text, palette: Palette, *, closes: str = "esc close") -> Line:
