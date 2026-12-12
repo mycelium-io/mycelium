@@ -350,9 +350,9 @@ export const SHOTS: Shot[] = [
       ["home-room", "room-channel", { x: 237, y: 425, width: 863, height: 445 }],
       // Ends before the thread's last message, which carries a verifier line.
       // Starts just inside the pane, past its accent edge and the tab's underline.
-      ["home-thread", "walk-thread", { x: 712, y: 68, width: 388, height: 532 }],
+      ["home-thread", "walk-thread", { x: 712, y: 101, width: 388, height: 499 }],
       // The @ list and the message under it, short of the channel behind.
-      ["home-mention", "mention", { x: 257, y: 496, width: 450, height: 300 }],
+      ["home-mention", "mention", { x: 257, y: 528, width: 450, height: 300 }],
     ] as const
   ).map(([id, from, crop]) => {
     const base = BASE.find((s) => s.id === from);
