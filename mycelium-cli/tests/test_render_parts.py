@@ -47,57 +47,57 @@ def tree() -> dict:
     return git_tree.tree_of(NAME_STATUS, NUMSTAT, generated=frozenset({"docs/reference.html"}))
 
 
-def test_files_group_by_folder_with_their_counts(tree) -> None:
-    dirs = [g["dir"] for g in tree["groups"]]
-    assert dirs == ["assets/", "cli/", "web/src/lib/"]
-    web = {r["name"]: r for r in tree["groups"][2]["files"]}
-    assert (web["page-headers.ts"]["status"], web["page-headers.ts"]["added"]) == ("modified", 5)
-    assert web["view-page.ts"]["status"] == "added"
+def _by_path(tree: dict) -> dict[str, dict]:
+    return {r["path"]: r for r in tree["files"]}
 
 
-def test_a_test_sits_under_the_file_it_tests(tree) -> None:
-    web = {r["name"]: r for r in tree["groups"][2]["files"]}
-    assert [t["name"] for t in web["view-page.ts"]["tests"]] == [
-        "view-page.test.ts",
-        "view-page.frame.test.ts",
-    ]
-    assert "view-page.test.ts" not in web
+def test_each_file_has_its_status_and_counts(tree) -> None:
+    files = _by_path(tree)
+    headers = files["web/src/lib/page-headers.ts"]
+    assert (headers["status"], headers["added"], headers["deleted"]) == ("modified", 5, 3)
+    assert files["web/src/lib/view-page.ts"]["status"] == "added"
+    assert list(files) == sorted(files), "in path order"
+
+
+def test_a_test_names_the_file_it_tests(tree) -> None:
+    files = _by_path(tree)
+    assert files["web/src/lib/view-page.test.ts"]["test_of"] == "web/src/lib/view-page.ts"
+    assert files["web/src/lib/view-page.frame.test.ts"]["test_of"] == "web/src/lib/view-page.ts"
     # In a tests/ folder elsewhere, found by name.
-    cli = tree["groups"][1]["files"]
-    assert [r["name"] for r in cli] == ["new_name.py"]
-    assert cli[0]["tests"][0]["path"] == "cli/tests/test_new_name.py"
+    assert files["cli/tests/test_new_name.py"]["test_of"] == "cli/new_name.py"
+    assert files["web/src/lib/view-page.ts"]["test_of"] is None
 
 
 def test_a_rename_says_where_it_came_from(tree) -> None:
-    moved = tree["groups"][1]["files"][0]
+    moved = _by_path(tree)["cli/new_name.py"]
     assert (moved["status"], moved["from"], moved["added"], moved["deleted"]) == (
         "renamed",
         "cli/old_name.py",
         4,
         2,
     )
+    assert "from" not in _by_path(tree)["web/src/lib/view-page.ts"]
 
 
 def test_lockfiles_and_generated_files_fold_with_their_counts(tree) -> None:
-    folded = tree["folded"]
-    assert [f["path"] for f in folded["lockfiles"]["files"]] == ["web/package-lock.json"]
-    assert (folded["lockfiles"]["added"], folded["lockfiles"]["deleted"]) == (1902, 47)
-    assert [f["path"] for f in folded["generated"]["files"]] == ["docs/reference.html"]
-    shown = [r["path"] for g in tree["groups"] for r in g["files"]]
-    assert "web/package-lock.json" not in shown
+    assert tree["folded"] == [
+        {"label": "lockfiles", "files": ["web/package-lock.json"], "added": 1902, "deleted": 47},
+        {"label": "generated", "files": ["docs/reference.html"], "added": 131, "deleted": 0},
+    ]
+    assert "web/package-lock.json" not in _by_path(tree)
     assert tree["totals"] == {"files": 9, "added": 2860, "deleted": 52}
 
 
 def test_a_binary_file_has_no_line_counts(tree) -> None:
-    logo = tree["groups"][0]["files"][0]
+    logo = _by_path(tree)["assets/logo.png"]
     assert (logo["added"], logo["deleted"]) == (None, None)
 
 
 def test_the_plain_text_reads_as_the_tree(tree) -> None:
     text = git_tree.text_of(tree)
     assert (
-        "web/src/lib/\n  page-headers.ts  +5 -3\n  view-page.ts  +358  new\n    view-page.test.ts  +126"
-        in text
+        "web/src/lib/\n  page-headers.ts  +5 -3\n  view-page.ts  +358  new\n"
+        "    view-page.frame.test.ts  +294  new\n    view-page.test.ts  +126  new\n" in text
     )
     assert "logo.png  binary  new" in text
     assert "folded: lockfiles 1 file +1902 -47 · generated 1 file +131 -0" in text

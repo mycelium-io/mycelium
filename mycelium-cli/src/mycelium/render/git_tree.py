@@ -7,12 +7,16 @@ Files are grouped by their folder, a test sits under the file it tests, and
 lockfiles and generated files are folded into one line with their counts, so
 a reader sees the change rather than its noise. Everything here reads git's
 own output; :func:`tree_of` does no git itself, so it is tested on text.
+
+What's frozen is flat (``contracts/render-blocks.json``): each file with its
+counts and, for a test, ``test_of`` naming its source. The app and the TUI
+build the tree from the paths; :func:`text_of` builds the plain-text one.
 """
 
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import PurePosixPath
 from typing import Any
 
@@ -58,20 +62,18 @@ class Changed:
     added: int | None = None  # None for a binary file
     deleted: int | None = None
     renamed_from: str | None = None
-    tests: list[Changed] = field(default_factory=list)
+    test_of: str | None = None
 
     def row(self) -> dict[str, Any]:
         out: dict[str, Any] = {
             "path": self.path,
-            "name": PurePosixPath(self.path).name,
             "status": self.status,
             "added": self.added,
             "deleted": self.deleted,
+            "test_of": self.test_of,
         }
         if self.renamed_from:
             out["from"] = self.renamed_from
-        if self.tests:
-            out["tests"] = [t.row() for t in self.tests]
         return out
 
 
@@ -88,8 +90,7 @@ def parse_name_status(text: str) -> list[Changed]:
     out: list[Changed] = []
     i = 0
     while i < len(fields):
-        code = fields[i]
-        letter = code[:1]
+        letter = fields[i][:1]
         if letter in ("R", "C"):
             out.append(
                 Changed(path=fields[i + 2], status=_STATUS[letter], renamed_from=fields[i + 1])
@@ -133,38 +134,38 @@ def _stem(path: str) -> str:
     return PurePosixPath(path).name.split(".", 1)[0]
 
 
-def _place_tests(files: list[Changed]) -> list[Changed]:
-    """Each test under the changed file it tests (by name, the same folder
-    first), and the rest as they were."""
+def _folder(path: str) -> str:
+    parent = str(PurePosixPath(path).parent)
+    return "" if parent == "." else f"{parent}/"
+
+
+def _place_tests(files: list[Changed]) -> None:
+    """Name each test's source: a changed file of the same name, in the same
+    folder if there is one."""
     sources = [f for f in files if test_stem(f.path) is None]
-    kept: list[Changed] = []
     for f in files:
         stem = test_stem(f.path)
         if stem is None:
-            kept.append(f)
             continue
-        here = str(PurePosixPath(f.path).parent)
         named = [s for s in sources if _stem(s.path) == stem]
-        home = next((s for s in named if str(PurePosixPath(s.path).parent) == here), None) or (
-            named[0] if named else None
-        )
-        if home is None:
-            kept.append(f)
-        else:
-            home.tests.append(f)
-    return kept
+        home = next((s for s in named if _folder(s.path) == _folder(f.path)), None)
+        home = home or (named[0] if named else None)
+        f.test_of = home.path if home else None
 
 
-def _fold(files: list[Changed]) -> dict[str, Any]:
-    added = sum(f.added or 0 for f in files)
-    deleted = sum(f.deleted or 0 for f in files)
-    return {"files": [f.row() for f in files], "added": added, "deleted": deleted}
+def _fold(label: str, files: list[Changed]) -> dict[str, Any]:
+    return {
+        "label": label,
+        "files": [f.path for f in files],
+        "added": sum(f.added or 0 for f in files),
+        "deleted": sum(f.deleted or 0 for f in files),
+    }
 
 
 def tree_of(
     name_status: str, numstat: str, generated: frozenset[str] = frozenset()
 ) -> dict[str, Any]:
-    """The tree a ``git-tree`` block freezes, from git's ``-z`` output.
+    """The ``data`` a ``git-tree`` block freezes, from git's ``-z`` output.
 
     ``generated`` is the paths git's attributes mark ``linguist-generated``.
     """
@@ -175,24 +176,20 @@ def tree_of(
 
     locks = [f for f in files if PurePosixPath(f.path).name in LOCKFILES]
     made = [f for f in files if f.path in generated and f not in locks]
-    shown = [f for f in files if f not in locks and f not in made]
+    shown = sorted((f for f in files if f not in locks and f not in made), key=lambda c: c.path)
+    _place_tests(shown)
 
-    groups: dict[str, list[Changed]] = {}
-    for f in _place_tests(shown):
-        parent = str(PurePosixPath(f.path).parent)
-        groups.setdefault("" if parent == "." else f"{parent}/", []).append(f)
-
-    every = shown + locks + made
     return {
-        "groups": [
-            {"dir": folder, "files": [f.row() for f in sorted(members, key=lambda c: c.path)]}
-            for folder, members in sorted(groups.items())
+        "files": [f.row() for f in shown],
+        "folded": [
+            _fold(label, part)
+            for label, part in (("lockfiles", locks), ("generated", made))
+            if part
         ],
-        "folded": {"lockfiles": _fold(locks), "generated": _fold(made)},
         "totals": {
-            "files": len(every),
-            "added": sum(f.added or 0 for f in every),
-            "deleted": sum(f.deleted or 0 for f in every),
+            "files": len(files),
+            "added": sum(f.added or 0 for f in files),
+            "deleted": sum(f.deleted or 0 for f in files),
         },
     }
 
@@ -210,31 +207,42 @@ def _counts(row: dict[str, Any]) -> str:
 _MARK = {"added": "new", "deleted": "deleted", "renamed": "renamed", "copied": "copied"}
 
 
-def text_of(tree: dict[str, Any]) -> str:
-    """The tree as plain text, for the TUI and the save's digest."""
+def _line(row: dict[str, Any], indent: str) -> str:
+    mark = _MARK.get(row["status"], "")
+    return f"{indent}{PurePosixPath(row['path']).name}  {_counts(row)}{f'  {mark}' if mark else ''}"
+
+
+def _plural(n: int) -> str:
+    return f"{n} file{'s' if n != 1 else ''}"
+
+
+def text_of(data: dict[str, Any]) -> str:
+    """The tree as plain text, for the TUI and the save's digest: files under
+    their folder, each test under its source."""
+    rows = data["files"]
+    tests: dict[str, list[dict[str, Any]]] = {}
+    for row in rows:
+        if row["test_of"]:
+            tests.setdefault(row["test_of"], []).append(row)
+    folders: dict[str, list[dict[str, Any]]] = {}
+    for row in rows:
+        if not row["test_of"]:
+            folders.setdefault(_folder(row["path"]), []).append(row)
+
     lines: list[str] = []
-    for group in tree["groups"]:
-        indent = "  " if group["dir"] else ""
-        if group["dir"]:
-            lines.append(group["dir"])
-        for row in group["files"]:
-            mark = _MARK.get(row["status"], "")
-            lines.append(f"{indent}{row['name']}  {_counts(row)}{f'  {mark}' if mark else ''}")
-            for test in row.get("tests", []):
-                lines.append(f"{indent}  {test['name']}  {_counts(test)}")
-    folded = [
-        f"{label} {len(part['files'])} file{'s' if len(part['files']) != 1 else ''} "
-        f"+{part['added']} -{part['deleted']}"
-        for label, part in (
-            ("lockfiles", tree["folded"]["lockfiles"]),
-            ("generated", tree["folded"]["generated"]),
-        )
-        if part["files"]
-    ]
-    if folded:
-        lines.append("folded: " + " · ".join(folded))
-    t = tree["totals"]
-    lines.append(
-        f"{t['files']} file{'s' if t['files'] != 1 else ''} changed, +{t['added']} -{t['deleted']}"
-    )
+    for folder in sorted(folders):
+        indent = "  " if folder else ""
+        if folder:
+            lines.append(folder)
+        for row in folders[folder]:
+            lines.append(_line(row, indent))
+            lines.extend(_line(t, indent + "  ") for t in tests.get(row["path"], []))
+    if data["folded"]:
+        parts = [
+            f"{f['label']} {_plural(len(f['files']))} +{f['added']} -{f['deleted']}"
+            for f in data["folded"]
+        ]
+        lines.append("folded: " + " · ".join(parts))
+    t = data["totals"]
+    lines.append(f"{_plural(t['files'])} changed, +{t['added']} -{t['deleted']}")
     return "\n".join(lines)
