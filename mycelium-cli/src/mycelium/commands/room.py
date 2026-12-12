@@ -938,7 +938,9 @@ def watch(
             config, name, timeout, everything=everything, as_json=as_json, activity=activity
         )
     except KeyboardInterrupt:
-        terminal.echo("\n  [Stopped]")
+        # Said on stderr: with --json, stdout is a stream of JSON lines a tool
+        # reads, and this line isn't one.
+        terminal.echo("\n  [Stopped]", err=True)
     except Exception as e:
         verbose = ctx.obj.get("verbose", False) if ctx.obj else False
         print_error(e, verbose=verbose)
