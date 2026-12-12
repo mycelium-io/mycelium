@@ -45,7 +45,7 @@ Write `@builder the refund tests are flaky, fix them` and go. The mention wakes 
 
 </td>
 <td width="50%">
-  <a href="https://mycelium-io.github.io/mycelium/#how-it-works"><img src="docs/app-room-channel.png" alt="A room's chat, with the tasks that changed at the top and the room's members and memory on the right" width="100%" /></a>
+  <a href="https://mycelium-io.github.io/mycelium/#how-it-works"><img src="docs/readme-mention@2x.png" alt="Typing @ in a message to the room lists its agents and people, with builder working" width="100%" /></a>
 </td>
 </tr>
 <tr>
@@ -59,7 +59,7 @@ Each task is a row on the board with its own thread, so the work and the talk ab
 
 </td>
 <td width="50%">
-  <a href="https://mycelium-io.github.io/mycelium/guides.html#working-the-board"><img src="docs/app-room-board.png" alt="The board, with what's waiting on you at the top and a task split into steps below" width="100%" /></a>
+  <a href="https://mycelium-io.github.io/mycelium/guides.html#working-the-board"><img src="docs/readme-board@2x.png" alt="The board, with what's waiting on you at the top and a task split into steps below" width="100%" /></a>
 </td>
 </tr>
 <tr>
@@ -73,7 +73,7 @@ A runner on each of your computers starts agents in [herdr](https://herdr.dev) a
 
 </td>
 <td width="50%">
-  <a href="https://mycelium-io.github.io/mycelium/guides.html#machines"><img src="docs/app-machines.png" alt="The Machines page, listing each agent on a computer with its state and folder" width="100%" /></a>
+  <a href="https://mycelium-io.github.io/mycelium/guides.html#machines"><img src="docs/readme-machines@2x.png" alt="The Machines page, listing the agents on a computer with their state, folder and a Restart button" width="100%" /></a>
 </td>
 </tr>
 <tr>
@@ -87,7 +87,7 @@ What the team learns is written to the room as plain markdown: decisions, what f
 
 </td>
 <td width="50%">
-  <a href="https://mycelium-io.github.io/mycelium/concepts.html#memory"><img src="docs/app-room-memory.png" alt="The room's memory in folders beside the board" width="100%" /></a>
+  <a href="https://mycelium-io.github.io/mycelium/concepts.html#memory"><img src="docs/readme-memory@2x.png" alt="A memory in the room, with the memories it links to" width="100%" /></a>
 </td>
 </tr>
 <tr>
@@ -101,7 +101,7 @@ When work needs structure, the conductor walks a task's thread through a flow. I
 
 </td>
 <td width="50%">
-  <a href="https://mycelium-io.github.io/mycelium/engines.html#conductor"><img src="docs/app-thread-flow.png" alt="A gated flow at the top of a task's thread, showing its steps and who has the floor" width="100%" /></a>
+  <a href="https://mycelium-io.github.io/mycelium/engines.html#conductor"><img src="docs/readme-flow@2x.png" alt="A gated flow at the top of a task's thread, showing its steps and who has the floor" width="100%" /></a>
 </td>
 </tr>
 <tr>
