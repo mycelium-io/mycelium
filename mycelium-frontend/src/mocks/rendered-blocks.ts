@@ -12,12 +12,12 @@ import { RENDER_KEY } from "@/lib/rendered-blocks";
 import type { MockMemory } from "./fixtures";
 
 const TREE_SOURCE = "type: git-tree\nrange: 3f9a2c1..8be41d0";
-const PASS_SOURCE = "type: test-run\ncommand: pnpm test src/checkout";
-const FAIL_SOURCE = "type: test-run\ncommand: pnpm test src/refunds";
-const LATER_SOURCE = "type: test-run\ncommand: pnpm test:e2e checkout";
+const PASS_SOURCE = "type: test-run\nrun: pnpm test src/checkout";
+const FAIL_SOURCE = "type: test-run\nrun: pnpm test src/refunds";
+const LATER_SOURCE = "type: test-run\nrun: pnpm test:e2e checkout";
 
-const runFacts = (at: string, exit_code = 0) => ({
-  head: "8be41d0",
+const runFacts = (at: string, exit_code: number | null = 0) => ({
+  head: "8be41d0c7a2f9e14b3d6a8c5e0f2b7d9a1c4e6f3",
   branch: "fix/double-charge",
   dirty: false,
   exit_code,
@@ -29,7 +29,7 @@ export function reviewMemory(at: string): MockMemory {
   // The run's own time reads against the real clock, as the memory's does once
   // the handlers move fixture times up to today.
   const ranAt = new Date(Date.now() - 12 * 60_000).toISOString();
-  const facts = (_at: string, exit_code = 0) => runFacts(ranAt, exit_code);
+  const facts = (_at: string, exit_code: number | null = 0) => runFacts(ranAt, exit_code);
   return {
     key: "context/review-double-charge-fix",
     value:
@@ -47,8 +47,8 @@ export function reviewMemory(at: string): MockMemory {
         {
           source: TREE_SOURCE,
           type: "git-tree",
-          command: "git diff --name-status -M --numstat 3f9a2c1 8be41d0",
-          facts: facts(at),
+          command: "git diff --name-status --numstat -M 3f9a2c1..8be41d0",
+          facts: facts(at, null),
           text: "src/payments/\n  refunds.ts  changed  +48 −12\n  ...",
           data: {
             files: [
@@ -62,9 +62,15 @@ export function reviewMemory(at: string): MockMemory {
               { path: "docs/refunds.md", status: "modified", added: 14, deleted: 1 },
             ],
             folded: [
-              { label: "pnpm-lock.yaml", added: 212, deleted: 40 },
-              { label: "generated API client", files: 3, added: 88 },
+              { label: "lockfiles", files: ["pnpm-lock.yaml"], added: 212, deleted: 40 },
+              {
+                label: "generated",
+                files: ["src/api/client.ts", "src/api/types.ts", "src/api/schema.json"],
+                added: 88,
+                deleted: 0,
+              },
             ],
+            totals: { files: 12, added: 649, deleted: 99 },
           },
         },
         {

@@ -22,7 +22,9 @@ import {
   gitTreeData,
   statusWord,
   testRunData,
+  totalsWord,
   treeRows,
+  weightOf,
   type FrozenBlock,
   type GitTreeData,
   type TestRunData,
@@ -84,7 +86,7 @@ function More({ hidden, open, onToggle }: { hidden: number; open: boolean; onTog
 function GitTree({ data }: { data: GitTreeData }) {
   const [open, setOpen] = useState(false);
   const rows = treeRows(data.files);
-  const heaviest = Math.max(1, ...data.files.map((f) => f.added + f.deleted));
+  const heaviest = Math.max(1, ...data.files.map(weightOf));
   const shown = open ? rows : rows.slice(0, FOLD_AT.tree);
   const hidden = rows.length - FOLD_AT.tree;
   return (
@@ -105,7 +107,11 @@ function GitTree({ data }: { data: GitTreeData }) {
               </div>
             ) : (
               <div key={`f${i}`} className="contents">
-                <span className={r.test ? "text-faint" : "text-text"} style={{ paddingLeft: 12 + r.depth * 18 }}>
+                <span
+                  className={r.test ? "text-faint" : "text-text"}
+                  style={{ paddingLeft: 12 + r.depth * 18 }}
+                  title={r.file.from ? `Renamed from ${r.file.from}` : r.file.path}
+                >
                   {r.name}
                 </span>
                 <span
@@ -120,7 +126,7 @@ function GitTree({ data }: { data: GitTreeData }) {
                 <span className="flex" aria-hidden>
                   <span
                     className="h-1.5 rounded-full bg-accent/70"
-                    style={{ width: `${Math.max(3, Math.round(((r.file.added + r.file.deleted) / heaviest) * 100))}%` }}
+                    style={{ width: `${Math.max(3, Math.round((weightOf(r.file) / heaviest) * 100))}%` }}
                   />
                 </span>
               </div>
@@ -129,16 +135,21 @@ function GitTree({ data }: { data: GitTreeData }) {
         </div>
       </div>
       {hidden > 0 && <More hidden={hidden} open={open} onToggle={() => setOpen((v) => !v)} />}
-      {data.folded && data.folded.length > 0 && (
-        <div className="border-t border-border px-3 py-1.5 font-mono text-[11px] leading-snug text-faint">
-          Folded {data.folded.map(foldWord).join(", ")}
+      {(data.folded?.length || data.totals) && (
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 border-t border-border px-3 py-1.5 font-mono text-[11px] leading-snug text-faint">
+          {data.folded && data.folded.length > 0 && (
+            <span title={data.folded.flatMap((g) => g.files).join("\n")}>
+              Folded {data.folded.map(foldWord).join(", ")}
+            </span>
+          )}
+          {data.totals && <span className="ml-auto">{totalsWord(data.totals)}</span>}
         </div>
       )}
     </>
   );
 }
 
-function TestRun({ data, exit }: { data: TestRunData; exit?: number }) {
+function TestRun({ data, exit }: { data: TestRunData; exit?: number | null }) {
   const [open, setOpen] = useState(false);
   const tail = data.tail ?? [];
   const shown = open ? tail : tail.slice(-FOLD_AT.tail);

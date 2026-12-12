@@ -84,13 +84,16 @@ describe("a block's parts", () => {
   });
 
   it("reads only data with the shape it draws", () => {
-    expect(gitTreeData({ files: [{ path: "a.ts", status: "weird" }] })?.files[0]).toEqual({
-      path: "a.ts",
+    // A binary file has no line counts, and an unknown status reads as a change.
+    expect(gitTreeData({ files: [{ path: "a.png", status: "weird", added: null, deleted: null }] })?.files[0]).toEqual({
+      path: "a.png",
       status: "modified",
-      added: 0,
-      deleted: 0,
+      added: null,
+      deleted: null,
       test_of: null,
+      from: null,
     });
+    expect(countOf(file("a.png", { added: null, deleted: null }))).toBe("binary");
     expect(gitTreeData({ nope: true })).toBeNull();
     expect(testRunData({ summary: "3 passed", tail: ["ok", 4] })).toEqual({ summary: "3 passed", tail: ["ok"] });
     expect(testRunData({})).toBeNull();
