@@ -14,6 +14,7 @@ import pytest
 from mycelium.tui.app import MyceliumApp
 from mycelium.tui.data import frames
 from mycelium.tui.state import events as ev
+from mycelium.tui.state.links import is_web
 from mycelium.tui.state.message_menu import Act, Points, Target
 from mycelium.tui.state.model import Episode, Handle, MessageId, Notice, Raised, RoomSettings
 from mycelium.tui.state.navigation import ThreadRoute
@@ -108,11 +109,31 @@ def test_an_upstream_notice_keeps_its_pull_requests_address() -> None:
     assert got.url == PR
 
 
+@pytest.mark.parametrize(
+    ("url", "opens"),
+    [
+        (PR, True),
+        ("http://ci.example.com/run/1", True),
+        ("HTTPS://GitHub.com/a/b/pull/1", True),
+        ("file:///etc/passwd", False),
+        ("javascript:alert(1)", False),
+        ("https:no-host", False),
+        ("ftp://example.com/x", False),
+        ("", False),
+    ],
+)
+def test_only_http_and_https_addresses_go_to_the_browser(url: str, opens: bool) -> None:
+    assert is_web(url) is opens
+
+
 class Room:
     handle = Handle("sam")
 
+    def __init__(self, *entries: Any) -> None:  # noqa: ANN401
+        self.entries = entries or (MERGED, FILED, JOINED)
+
     def load(self, room: Any) -> ev.Loaded:  # noqa: ANN401
-        return ev.Loaded(room, (MERGED, FILED, JOINED), (), (), (), RoomSettings(), ())
+        return ev.Loaded(room, self.entries, (), (), (), RoomSettings(), ())
 
     def waiting(self, room: Any) -> None:  # noqa: ANN401
         return None
@@ -164,3 +185,23 @@ async def test_enter_on_a_raised_line_opens_who_raised_it() -> None:
         menu = await _menu(tui, pilot, 1)
         assert [t.value for t in menu.targets] == ["cy", "ana"]
         assert menu.actions == []
+
+
+@pytest.mark.parametrize("url", ["file:///etc/passwd", "javascript:alert(1)"])
+async def test_a_notice_address_thats_not_http_or_https_opens_nothing(
+    monkeypatch: pytest.MonkeyPatch, url: str
+) -> None:
+    opened: list[str] = []
+    monkeypatch.setattr("webbrowser.open", opened.append)
+    odd = Notice(
+        MessageId("n9"), at(1), "upstream", "work/x", "X", change="merged", ref="a/b#1", url=url
+    )
+    tui = MyceliumApp(Room(odd), ROOM, clock=lambda: T0)  # ty: ignore[invalid-argument-type]
+    async with tui.run_test(size=(100, 40)) as pilot:
+        menu = await _menu(tui, pilot, 1)
+        assert menu.targets[0].value == url
+        await pilot.press("enter")
+        await pilot.pause()
+        assert opened == []
+        assert tui.state.problem is not None
+        assert "isn't http or https" in tui.state.problem

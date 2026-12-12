@@ -27,7 +27,7 @@ from mycelium.tui.render import labels, tokens
 from mycelium.tui.state import events as ev
 from mycelium.tui.state import message_actions as writes
 from mycelium.tui.state.commands.plans import READ_ONLY
-from mycelium.tui.state.links import href
+from mycelium.tui.state.links import href, is_web
 from mycelium.tui.state.message_menu import Act, Points, actions, targets
 from mycelium.tui.state.model import Episode, Handle
 from mycelium.tui.state.navigation import ThreadRoute
@@ -160,8 +160,10 @@ class MessageMenus(Commanding):
     def go_to_target(self, target: Target) -> None:
         """Go where ``target`` points."""
         match target.points:
-            case Points.WEB:
+            case Points.WEB if is_web(target.value):
                 webbrowser.open(target.value)
+            case Points.WEB:
+                self.dispatch(ev.Problem("That link isn't http or https, so it doesn't open."))
             case Points.REF:
                 opens = href(self.addresses_of(), target.value)
                 if opens is None:
