@@ -184,7 +184,16 @@ jobs:
             exit 1
           fi
           docker buildx imagetools create "${tags[@]}" "${sources[@]}"
-          docker buildx imagetools inspect "$REPO:$VERSION"
+          # GHCR can answer "not found" for a tag for a few seconds after
+          # pushing it, so the check waits for the tag to show up.
+          for wait in 2 4 8 16 0; do
+            docker buildx imagetools inspect "$REPO:$VERSION" && break
+            if [ "$wait" = 0 ]; then
+              echo "::error::$REPO:$VERSION was pushed but GHCR still doesn't serve it"
+              exit 1
+            fi
+            sleep "$wait"
+          done
 
   # The Mac binary is built in the desktop app's Mac job (desktop.yml), so a
   # release asks for one Mac runner, not two. GitHub's hosted Mac runners are
