@@ -43,7 +43,9 @@ dependencies = [
     "cryptography>=50.0.2,<51",
     "keyring>=25.7.0",
     # `mycelium tui`, and a bare `mycelium` at a terminal (mycelium/tui/).
-    "textual>=8.2.8,<9",
+    # Held to the minor: the draft marks mentions through TextArea's private
+    # highlight map (ui/widgets/composer.py), which a minor release may move.
+    "textual>=8.2.8,<8.3",
 ]
 
 [project.optional-dependencies]
