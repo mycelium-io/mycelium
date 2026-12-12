@@ -149,18 +149,40 @@ def _folder(path: str) -> str:
     return "" if parent == "." else f"{parent}/"
 
 
+def _folders(path: str) -> list[str]:
+    """A file's folders, without the ones that only say "tests"."""
+    return [p for p in PurePosixPath(path).parts[:-1] if p not in _TEST_DIRS]
+
+
+def _closeness(test: str, source: str) -> int:
+    """How much of their folders a test and a source share: the folders they
+    start with in common, plus the ones they end with in common. A test beside
+    its source shares them all."""
+    a, b = _folders(test), _folders(source)
+    head = next(
+        (i for i, (x, y) in enumerate(zip(a, b, strict=False)) if x != y), min(len(a), len(b))
+    )
+    tail = 0
+    while tail < min(len(a), len(b)) - head and a[-1 - tail] == b[-1 - tail]:
+        tail += 1
+    return head + tail
+
+
 def _place_tests(files: list[Changed]) -> None:
-    """Name each test's source: a changed file of the same name, in the same
-    folder if there is one."""
+    """Name each test's source: the changed file of the same name whose folder
+    is closest to the test's. When two are equally close, the test is left on
+    its own rather than put under a guess."""
     sources = [f for f in files if test_stem(f.path) is None]
     for f in files:
         stem = test_stem(f.path)
         if stem is None:
             continue
-        named = [s for s in sources if _stem(s.path) == stem]
-        home = next((s for s in named if _folder(s.path) == _folder(f.path)), None)
-        home = home or (named[0] if named else None)
-        f.test_of = home.path if home else None
+        named = sorted(
+            ((_closeness(f.path, s.path), s.path) for s in sources if _stem(s.path) == stem),
+            reverse=True,
+        )
+        tied = len(named) > 1 and named[0][0] == named[1][0]
+        f.test_of = named[0][1] if named and not tied else None
 
 
 def _fold(label: str, files: list[Changed]) -> dict[str, Any]:

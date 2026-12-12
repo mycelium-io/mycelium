@@ -68,6 +68,35 @@ def test_a_test_names_the_file_it_tests(tree) -> None:
     assert files["web/src/lib/view-page.ts"]["test_of"] is None
 
 
+def _placed(*paths: str) -> dict[str, str | None]:
+    """Which source each test in ``paths`` is put under."""
+    names = _z(*(x for p in paths for x in ("A", p)))
+    counts = _z(*(f"1\t0\t{p}" for p in paths))
+    tree = git_tree.tree_of(names, counts)
+    return {r["path"]: r["test_of"] for r in tree["files"] if git_tree.test_stem(r["path"])}
+
+
+def test_when_two_sources_share_a_name_the_closest_folder_wins() -> None:
+    placed = _placed(
+        "api/app/routes/fields.py",
+        "api/app/services/fields.py",
+        "api/tests/services/test_fields.py",
+    )
+    assert placed == {"api/tests/services/test_fields.py": "api/app/services/fields.py"}
+
+
+def test_when_two_sources_are_equally_close_the_test_stands_alone() -> None:
+    placed = _placed(
+        "api/app/routes/fields.py", "api/app/services/fields.py", "api/tests/test_fields.py"
+    )
+    assert placed == {"api/tests/test_fields.py": None}
+
+
+def test_a_test_beside_its_source_wins_over_one_elsewhere() -> None:
+    placed = _placed("web/a/b/x.ts", "web/c/b/x.ts", "web/a/b/x.test.ts")
+    assert placed == {"web/a/b/x.test.ts": "web/a/b/x.ts"}
+
+
 def test_a_rename_says_where_it_came_from(tree) -> None:
     moved = _by_path(tree)["cli/new_name.py"]
     assert (moved["status"], moved["from"], moved["added"], moved["deleted"]) == (
