@@ -1,0 +1,95 @@
+{
+  "_comment": [
+    "Frozen shape of a memory's rendered mycelium-render blocks. A memory's",
+    "markdown can hold fenced ```mycelium-render blocks; on `mycelium memory set`",
+    "(and `respond`) the CLI runs each one once, on the caller's machine in its",
+    "checkout, and writes what it produced into the memory's frontmatter under",
+    "`key`, a list with one entry per block. The body stays exactly as written.",
+    "Nothing runs when the memory is opened, and the hub and the app never run a",
+    "block. A reader matches a fence to its entry by `source`, the fence body",
+    "exactly as written; a fence with no entry is drawn as its source, not",
+    "rendered yet. `text` is plain text with no escape sequences or tabs: the",
+    "TUI's fallback and the digest the save prints. `facts.head` is the full",
+    "SHA, `facts.dirty` is null outside a checkout, `facts.exit_code` is null",
+    "for git-tree, and `facts.at` is ISO 8601 with a zone. A block that could",
+    "not run still has an entry, with its exit code and the error in `text`.",
+    "git-tree `data.files[].added`/`deleted` are null for a binary file,",
+    "`test_of` names the file a test tests, `from` is set on a rename only.",
+    "test-run `data.tail` is the last lines of output when it failed, else empty.",
+    "Asserted by mycelium-cli/tests/test_render_blocks.py, the app",
+    "(mycelium-frontend) and the TUI, which use `examples` as fixtures."
+  ],
+  "version": 1,
+  "fence": "mycelium-render",
+  "key": "mycelium-render",
+  "types": ["git-tree", "test-run"],
+  "entry_fields": ["source", "type", "command", "facts", "text", "data"],
+  "fact_fields": ["head", "branch", "dirty", "exit_code", "at", "handle"],
+  "statuses": ["added", "modified", "deleted", "renamed", "copied"],
+  "fold_labels": ["lockfiles", "generated"],
+  "examples": [
+    {
+      "source": "type: git-tree\nrange: 904c6c1..d9bc967",
+      "type": "git-tree",
+      "command": "git diff --name-status --numstat -M 904c6c1..d9bc967",
+      "facts": {
+        "head": "d9bc9671e2b04c55a0f3c1f5e8a9b7d6c4e3f2a1",
+        "branch": "pages/view",
+        "dirty": false,
+        "exit_code": null,
+        "at": "2026-12-12T09:30:00+00:00",
+        "handle": "builder"
+      },
+      "text": "mycelium-cli/src/mycelium/\n  new.py  +4 -2  renamed\nmycelium-frontend/src/lib/\n  page-headers.ts  +5 -3\n  view-page.ts  +358  new\n    view-page.test.ts  +126  new\nfolded: lockfiles 1 file +1902 -47\n5 files changed, +2395 -52",
+      "data": {
+        "files": [
+          {"path": "mycelium-cli/src/mycelium/new.py", "status": "renamed", "added": 4, "deleted": 2, "test_of": null, "from": "mycelium-cli/src/mycelium/old.py"},
+          {"path": "mycelium-frontend/src/lib/page-headers.ts", "status": "modified", "added": 5, "deleted": 3, "test_of": null},
+          {"path": "mycelium-frontend/src/lib/view-page.test.ts", "status": "added", "added": 126, "deleted": 0, "test_of": "mycelium-frontend/src/lib/view-page.ts"},
+          {"path": "mycelium-frontend/src/lib/view-page.ts", "status": "added", "added": 358, "deleted": 0, "test_of": null}
+        ],
+        "folded": [
+          {"label": "lockfiles", "files": ["mycelium-frontend/package-lock.json"], "added": 1902, "deleted": 47}
+        ],
+        "totals": {"files": 5, "added": 2395, "deleted": 52}
+      }
+    },
+    {
+      "source": "type: test-run\nrun: uv run pytest tests/tui -q",
+      "type": "test-run",
+      "command": "uv run pytest tests/tui -q",
+      "facts": {
+        "head": "a1bf016d9c2e4f3b8a7d6c5e4f3a2b1c0d9e8f7a",
+        "branch": "tui/notice-actions",
+        "dirty": false,
+        "exit_code": 0,
+        "at": "2026-12-12T09:31:12+00:00",
+        "handle": "tui"
+      },
+      "text": "$ uv run pytest tests/tui -q\n526 passed in 41.2s\nexit 0",
+      "data": {"summary": "526 passed in 41.2s", "tail": []}
+    },
+    {
+      "source": "type: test-run\nrun: npx vitest run src/lib",
+      "type": "test-run",
+      "command": "npx vitest run src/lib",
+      "facts": {
+        "head": "a1bf016d9c2e4f3b8a7d6c5e4f3a2b1c0d9e8f7a",
+        "branch": "tui/notice-actions",
+        "dirty": true,
+        "exit_code": 1,
+        "at": "2026-12-12T09:32:40+00:00",
+        "handle": "design"
+      },
+      "text": "$ npx vitest run src/lib\nTests  1 failed | 211 passed (212)\nexit 1\n FAIL  src/lib/threads.test.ts > noticeLabel > reads a merge\nAssertionError: expected 'Merged' to be 'Pull request merged'\n      Tests  1 failed | 211 passed (212)",
+      "data": {
+        "summary": "Tests  1 failed | 211 passed (212)",
+        "tail": [
+          " FAIL  src/lib/threads.test.ts > noticeLabel > reads a merge",
+          "AssertionError: expected 'Merged' to be 'Pull request merged'",
+          "      Tests  1 failed | 211 passed (212)"
+        ]
+      }
+    }
+  ]
+}

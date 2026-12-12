@@ -45,5 +45,12 @@ def summary_of(output: str) -> str:
 
 
 def tail_of(output: str, n: int = FAILED_TAIL) -> list[str]:
-    """The last ``n`` lines that say anything."""
-    return [line for line in clean(output) if line.strip()][-n:]
+    """The last ``n`` lines that say anything, with tabs as spaces."""
+    return [line.expandtabs(4) for line in clean(output) if line.strip()][-n:]
+
+
+def text_of(command: str, data: dict, exit_code: int | None) -> str:
+    """The run as plain text, for the TUI and the save's digest: the command,
+    its summary, its exit code, and on a failure the lines that say why."""
+    lines = [f"$ {command}", data["summary"] or "(no output)", f"exit {exit_code}"]
+    return "\n".join([*lines, *data["tail"]])
