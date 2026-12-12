@@ -290,9 +290,13 @@ def _chip(out: Text, label: str, ctx: Context, *, link: str | None = None) -> No
 
 
 def _mention(mode: str | None, ctx: Context) -> Style:
-    p = ctx.palette
+    return mention_style(mode, ctx.palette)
+
+
+def mention_style(mode: str | None, p: Palette) -> Style:
+    """How a mention is drawn in its form, in the chat and in the draft."""
     if mode == "silent":
-        return ctx.style(p.dim, italic=True)
+        return Style(color=p.dim, italic=True)
     if mode == "urgent":
-        return ctx.style(p.red, bold=True)
-    return ctx.style(p.accent, bold=True)
+        return Style(color=p.red, bold=True)
+    return Style(color=p.accent, bold=True)
