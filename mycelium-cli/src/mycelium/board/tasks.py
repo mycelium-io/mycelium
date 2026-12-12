@@ -22,6 +22,7 @@ if TYPE_CHECKING:
         AssignmentRead,
         AssignmentWatchRead,
         BoardEpic,
+        BoardRead,
         MemoryRead,
         WaitingRead,
     )
@@ -54,8 +55,11 @@ def create_task(
     body: str | None = None,
     assign: str | None = None,
     parent: str | None = None,
+    key: str | None = None,
 ) -> MemoryRead:
-    """File a task on the board. ``parent`` is the memory key of the row it is part of."""
+    """File a task on the board. ``parent`` is the memory key of the row it
+    is part of; ``key`` puts it somewhere other than ``work/`` (a decision
+    goes under ``decisions/``)."""
     from mycelium.client import answered
     from mycelium_backend_client.api.tasks import create_task_api_rooms_room_name_tasks_post
     from mycelium_backend_client.models import MemoryRead, TaskCreate
@@ -67,6 +71,8 @@ def create_task(
         fields["assignee"] = assign.lstrip("@")
     if parent:
         fields["parent"] = parent
+    if key:
+        fields["key"] = key
     resp = create_task_api_rooms_room_name_tasks_post.sync_detailed(
         room, client=client, body=TaskCreate.from_dict(fields)
     )
@@ -168,6 +174,17 @@ def read_row(client: Client, room: str, key: str) -> BoardEpic:
 
     resp = read_board_row_api_rooms_room_name_board_key_get.sync_detailed(room, key, client=client)
     return answered(resp, BoardEpic)
+
+
+def board(client: Client, room: str) -> BoardRead:
+    """The board as people read it, worked out on the hub: its epics, each
+    with its parts in order, and the open tasks that stand alone."""
+    from mycelium.client import answered
+    from mycelium_backend_client.api.board import read_board_api_rooms_room_name_board_get
+    from mycelium_backend_client.models import BoardRead
+
+    resp = read_board_api_rooms_room_name_board_get.sync_detailed(room, client=client)
+    return answered(resp, BoardRead)
 
 
 def waiting_on(client: Client, room: str, handle: str) -> WaitingRead:

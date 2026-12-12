@@ -1,0 +1,177 @@
+/* The TUI's one stylesheet. Colors come from the theme (ui/theme.py): $rule,
+   $rule-dim, $faint, $dim and $sel are its own variables. */
+
+Screen { background: $background; color: $foreground; }
+
+/* ── Status line ─────────────────────────────────────────────────────── */
+#status { height: 1; padding: 0 1; background: $panel; }
+
+/* ── The chat ────────────────────────────────────────────────────────── */
+Timeline {
+    height: 1fr;
+    padding: 1 0 0 1;
+    scrollbar-size-vertical: 1;
+    scrollbar-background: $background;
+    scrollbar-background-hover: $background;
+    scrollbar-background-active: $background;
+    scrollbar-color: $rule-dim;
+    scrollbar-color-hover: $rule;
+    scrollbar-color-active: $rule;
+}
+Timeline .note { color: $faint; padding: 0 0 1 8; }
+RowView { padding: 0 2 0 1; }
+RowView.message { margin-top: 1; }
+RowView.-continued { margin-top: 0; }
+RowView.line { margin-top: 1; }
+RowView.-run { margin-top: 0; }
+RowView.day { margin-top: 1; }
+RowView.-cursor { background: $sel; }
+
+#body { height: 1fr; }
+#chat { width: 1fr; }
+
+/* ── A peek beside the chat ──────────────────────────────────────────── */
+Peek {
+    display: none;
+    width: 46%;
+    min-width: 40;
+    max-width: 64;
+    padding: 0 1;
+    background: $panel;
+    border-left: tall $rule-dim;
+    border-title-color: $foreground;
+    border-title-style: bold;
+    scrollbar-size-vertical: 1;
+    scrollbar-background: $panel;
+    scrollbar-color: $rule-dim;
+}
+Peek:focus { border-left: tall $accent; }
+Peek LineView { padding: 0 1; }
+Peek LineView.-cursor { background: $sel; }
+Peek LineView.-one-line { text-wrap: nowrap; text-overflow: ellipsis; }
+
+#problem { height: auto; padding: 0 3; color: $error; display: none; }
+#told { height: auto; padding: 0 3; color: $dim; display: none; }
+/* Who is working, over the composer: the spore lines up with its ">". */
+#working { height: auto; padding: 0 2; }
+
+/* ── The composer ────────────────────────────────────────────────────── */
+Composer {
+    height: auto;
+    margin: 1 2 0 2;
+    border-top: solid $rule-dim;
+    border-bottom: solid $rule-dim;
+    border-title-color: $faint;
+    border-subtitle-color: $faint;
+}
+Composer.-under-working { margin: 0 2 0 2; }
+Composer:focus-within { border-top: solid $rule; border-bottom: solid $rule; }
+Composer Horizontal { height: auto; }
+/* Drawn over the chat, above the composer's top rule, so the chat doesn't
+   move while the list is open (CompletionList.offer sets how far up). */
+Composer #completions {
+    overlay: screen;
+    constrain: none inside;
+    height: auto;
+    max-height: 10;
+    width: auto;
+    min-width: 30;
+    max-width: 60;
+    border: none;
+    padding: 0 1;
+    background: $panel;
+    /* One row each, cut where the list ends rather than wrapped. */
+    text-wrap: nowrap;
+    text-overflow: ellipsis;
+}
+/* A command's signature, over the draft while one's typed. */
+Composer #signature { display: none; height: auto; padding: 0 0 0 2; margin: 0 0 1 0; }
+Composer #prompt { width: 2; color: $faint; }
+Composer:focus-within #prompt { color: $accent; text-style: bold; }
+Draft {
+    border: none;
+    padding: 0;
+    height: auto;
+    background: $background;
+    scrollbar-size-vertical: 0;
+}
+Draft:focus { border: none; }
+Draft > .text-area--cursor-line { background: $background; }
+
+/* ── Overlays ────────────────────────────────────────────────────────── */
+/* The opening: the "m" alone, on the window's own background. */
+SweepScreen { background: $background; }
+SweepScreen #art { width: auto; height: auto; }
+KeysScreen { align: center middle; background: $background 60%; }
+KeysScreen > Static {
+    width: 96;
+    max-width: 100%;
+    height: auto;
+    padding: 1 2;
+    background: $panel;
+    border: round $rule;
+}
+LeaderScreen { align: center bottom; background: $background 0%; }
+LeaderScreen > Static {
+    width: 100%;
+    height: 1;
+    padding: 0 2;
+    background: $panel;
+}
+PickScreen, SearchScreen, FindScreen { align: center top; background: $background 60%; }
+PickScreen > Vertical, SearchScreen > Vertical, FindScreen > Vertical {
+    width: 60;
+    height: auto;
+    max-height: 70%;
+    margin-top: 3;
+    background: $panel;
+    border: round $rule;
+    padding: 0 1;
+}
+PickScreen Input, SearchScreen Input, FindScreen Input { border: none; background: $panel; padding: 0; height: 1; margin: 1 0; }
+PickScreen OptionList, SearchScreen OptionList, FindScreen OptionList { border: none; background: $panel; height: auto; max-height: 20; }
+/* Search is wider: a row says what it is, its title and where it is. */
+SearchScreen > Vertical, FindScreen > Vertical { width: 90; }
+SearchScreen #scope, FindScreen #scope { margin-bottom: 1; }
+SearchScreen #said, FindScreen #said { margin-top: 1; }
+
+/* Enter on a message: a short menu at the foot of the chat, the message
+   still in view above it. */
+MessageScreen { align: left bottom; background: $background 0%; }
+MessageScreen > Vertical {
+    width: 64;
+    max-width: 100%;
+    height: auto;
+    max-height: 60%;
+    margin: 0 2 4 2;
+    background: $panel;
+    border: round $rule;
+    padding: 0 1;
+}
+MessageScreen #about { height: 1; text-wrap: nowrap; text-overflow: ellipsis; }
+MessageScreen OptionList { border: none; background: $panel; height: auto; max-height: 20; }
+
+/* The question before an act that can't be taken back. */
+ConfirmScreen { align: center top; background: $background 60%; }
+ConfirmScreen > Vertical {
+    width: 60;
+    height: auto;
+    margin-top: 3;
+    background: $panel;
+    border: round $rule;
+    padding: 1 2;
+}
+ConfirmScreen #title { text-style: bold; margin-bottom: 1; }
+ConfirmScreen #says { color: $dim; margin-bottom: 1; }
+ConfirmScreen Horizontal { height: auto; align: right middle; }
+ConfirmScreen #also { margin-bottom: 1; background: transparent; color: $foreground; }
+ConfirmScreen #also:focus { background: $sel; }
+/* Only the focused button stands out, so the act never looks chosen
+   before it is; the act turns red once it has the focus, or the accent
+   for one that starts something. */
+ConfirmScreen Button { margin-left: 2; background: $panel; color: $dim; text-style: none; }
+ConfirmScreen Button:focus { background: $sel; color: $foreground; text-style: bold; }
+ConfirmScreen #do { color: $error; }
+ConfirmScreen #do:focus { background: $error; color: $background; }
+ConfirmScreen #do.-starts { color: $accent; }
+ConfirmScreen #do.-starts:focus { background: $accent; color: $background; }

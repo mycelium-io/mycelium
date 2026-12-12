@@ -254,6 +254,19 @@ def create_a2a(client: Client, room: str, body: dict[str, Any]) -> AgentRead:
     return answered(resp, AgentRead)
 
 
+def create_engine(client: Client, room: str, *, handle: str, kind: str, by: str) -> AgentRead:
+    """Add an engine the hub runs, as ``handle``. A retired kind, or a handle
+    the room already has, is refused."""
+    from mycelium.client import answered
+    from mycelium_backend_client.api.engines import (
+        create_engine_api_rooms_room_name_engines_post as create_api,
+    )
+    from mycelium_backend_client.models import AgentRead, EngineCreate
+
+    body = EngineCreate(handle=handle, kind=kind, description="", created_by=by)
+    return answered(create_api.sync_detailed(room, client=client, body=body), AgentRead)
+
+
 def invite(client: Client, room: str, body: dict[str, Any]) -> JoinRead:
     """A single-use join code for one member of the room."""
     from mycelium.client import answered
@@ -321,6 +334,15 @@ def control_mine(
     api = {"pause": pause_mine_api, "resume": resume_mine_api}[verb]
     resp = api.sync_detailed(client=client, body=AgentsControl.from_dict({"by": by, "room": room}))
     return answered(resp, AgentsControlRead)
+
+
+def listed(client: Client, room: str) -> list[AgentRead]:
+    """Every agent registered in ``room``, with the runner that started each."""
+    from mycelium.client import answered
+    from mycelium_backend_client.api.agents import list_agents_api_rooms_room_name_agents_get
+
+    resp = list_agents_api_rooms_room_name_agents_get.sync_detailed(room, client=client)
+    return answered(resp, list)
 
 
 def running(client: Client, owner: str) -> AgentsRunningRead:

@@ -46,6 +46,23 @@ def test_ping_payload_matches_contract():
     assert message_format.ping_of({"content": "hello"}) is None
 
 
+def test_notice_payload_matches_contract():
+    """The CLI's notice type, subkinds and upstream changes are the contract's."""
+    g = _contract()["notice"]
+    assert g["payload_type"] == message_format.NOTICE_PAYLOAD_TYPE
+    assert set(g["subkinds"]) == message_format.NOTICE_SUBKINDS
+    assert set(g["upstream_changes"]) == message_format.UPSTREAM_CHANGES
+
+    data = {"subkind": "filed", "key": "work/x", "title": "X"}
+    notice = {"envelope": {"payload": {"type": g["payload_type"], "data": data}}}
+    assert message_format.notice_of(notice) == data
+    # A notice with no row or no subkind isn't one, nor is a ping.
+    bare = {"envelope": {"payload": {"type": g["payload_type"], "data": {"key": "work/x"}}}}
+    assert message_format.notice_of(bare) is None
+    ping = {"envelope": {"payload": {"type": "ping", "data": data}}}
+    assert message_format.notice_of(ping) is None
+
+
 def test_episode_and_topic_urns_match_contract():
     """The CLI's episode/topic URN forms match the backend's."""
     g = _contract()["urn"]

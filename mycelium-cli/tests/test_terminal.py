@@ -186,10 +186,25 @@ def test_room_watch_prints_no_escape(monkeypatch: pytest.MonkeyPatch, watch) -> 
 
 
 def calls_and_imports(path: Path) -> list[str]:
-    """``typer.echo``-like calls and imports of Rich's console in ``path``."""
+    """``typer.echo``-like calls and imports of Rich's console in ``path``. An
+    import only for type checking prints nothing (a renderable's
+    ``__rich_console__`` names the console it's handed), so it isn't counted."""
+    tree = ast.parse(path.read_text())
+    typing_only = {
+        id(inner)
+        for node in ast.walk(tree)
+        if isinstance(node, ast.If)
+        and isinstance(node.test, ast.Name)
+        and node.test.id == "TYPE_CHECKING"
+        for inner in node.body
+    }
     found = []
-    for node in ast.walk(ast.parse(path.read_text())):
-        if isinstance(node, ast.ImportFrom) and node.module == "rich.console":
+    for node in ast.walk(tree):
+        if (
+            isinstance(node, ast.ImportFrom)
+            and node.module == "rich.console"
+            and id(node) not in typing_only
+        ):
             found += [f"import {a.name}" for a in node.names if a.name == "Console"]
         if (
             isinstance(node, ast.Call)

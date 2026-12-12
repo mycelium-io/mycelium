@@ -18,7 +18,12 @@ from typing import Any
 
 from rich.markup import escape
 
-from mycelium.message_format import frame_kind, payload_data_of, payload_type_of
+from mycelium.message_format import (
+    NOTICE_PAYLOAD_TYPE,
+    frame_kind,
+    payload_data_of,
+    payload_type_of,
+)
 from mycelium.names import who
 
 #: The conductor engine's handle, whose posts are drawn from their structured line.
@@ -135,7 +140,7 @@ class LiveView:
             return None
         stamp = f"[dim]{time.strftime('%H:%M:%S')}[/]"
         ptype = payload_type_of(data)
-        if ptype == "notice":
+        if ptype == NOTICE_PAYLOAD_TYPE:
             return self._notice(payload_data_of(data), stamp)
         if ptype in {"ping", "presence", "keepalive"}:
             return None

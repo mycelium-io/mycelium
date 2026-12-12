@@ -17,7 +17,7 @@ fast unit gate red.
 import json
 from pathlib import Path
 
-from mycelium.commands.room import RAISE_UP_TYPES
+from mycelium.message_format import RAISE_UP_TYPES
 
 _CONTRACT_PATH = (
     Path(__file__).resolve().parent.parent.parent / "contracts" / "channel-surface.json"

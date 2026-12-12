@@ -1,0 +1,99 @@
+{
+ "body": {
+  "counts": {
+   "memory": 7
+  },
+  "query": "memory: @builder",
+  "results": [
+   {
+    "id": "work/review-double-charge-fix",
+    "kind": "work",
+    "room": "checkout",
+    "score": 0.2,
+    "snippet": "PR #504 on fix/double-charge; CI green; wants a review.",
+    "subtitle": "checkout \u00b7 work",
+    "timestamp": "2026-08-28T17:18:00.000Z",
+    "title": "work/review-double-charge-fix",
+    "type": "memory"
+   },
+   {
+    "id": "work/add-apple-pay",
+    "kind": "work",
+    "room": "checkout",
+    "score": 0.2,
+    "snippet": "Adding Apple Pay to checkout on feat/apple-pay; PR #502; CI green.",
+    "subtitle": "checkout \u00b7 work",
+    "timestamp": "2026-08-28T17:18:00.000Z",
+    "title": "work/add-apple-pay",
+    "type": "memory"
+   },
+   {
+    "id": "uploads/double-click-test-plan.markdown",
+    "kind": "uploads",
+    "room": "checkout",
+    "score": 0.2,
+    "snippet": "# Double-click test plan\n\n- Tap Pay twice within 300 ms: one charge.\n- Throttle to 3G and tap five times: one charge.\n- Kill the network after the charge: refun",
+    "subtitle": "checkout \u00b7 uploads",
+    "timestamp": "2026-08-28T17:08:00.000Z",
+    "title": "uploads/double-click-test-plan.markdown",
+    "type": "memory"
+   },
+   {
+    "id": "failed/duplicate-order-emails",
+    "kind": "failed",
+    "room": "checkout",
+    "score": 0.2,
+    "snippet": "Some customers get two order confirmation emails when Stripe retries a webhook; fix on fix/duplicate-emails; CI red.",
+    "subtitle": "checkout \u00b7 failed",
+    "timestamp": "2026-08-28T16:35:00.000Z",
+    "title": "failed/duplicate-order-emails",
+    "type": "memory"
+   },
+   {
+    "id": "work/stripe-payments",
+    "kind": "work",
+    "room": "checkout",
+    "score": 0.2,
+    "snippet": "Card payments now go through Stripe (PR #499).",
+    "subtitle": "checkout \u00b7 work",
+    "timestamp": "2026-08-28T16:28:00.000Z",
+    "title": "work/stripe-payments",
+    "type": "memory"
+   },
+   {
+    "id": "uploads/stripe-webhook-sample.json",
+    "kind": "uploads",
+    "room": "checkout",
+    "score": 0.2,
+    "snippet": "{\n  \"type\": \"charge.succeeded\",\n  \"data\": { \"object\": { \"amount\": 1450, \"currency\": \"usd\" } },\n  \"request\": { \"idempotency_key\": \"chk_8f2a\" }\n}\n",
+    "subtitle": "checkout \u00b7 uploads",
+    "timestamp": "2026-08-28T15:55:00.000Z",
+    "title": "uploads/stripe-webhook-sample.json",
+    "type": "memory"
+   },
+   {
+    "id": "status/this-week",
+    "kind": "status",
+    "room": "checkout",
+    "score": 0.2,
+    "snippet": "Stripe payments are live. Apple Pay is built; test orders thursday, switch it on friday morning.",
+    "subtitle": "checkout \u00b7 status",
+    "timestamp": "2026-08-28T15:30:00.000Z",
+    "title": "status/this-week",
+    "type": "memory"
+   }
+  ],
+  "scope": {
+   "actors": [
+    "builder"
+   ],
+   "kinds": [],
+   "rooms": [],
+   "text": "",
+   "types": [
+    "memory"
+   ]
+  }
+ },
+ "status": 200
+}

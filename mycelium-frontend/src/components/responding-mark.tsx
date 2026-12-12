@@ -13,7 +13,8 @@ export const SPORE_FRAMES = ["·", "∙", "•", "∘", "○", "◌", "◍", "�
 /** What a spore shows when motion is reduced. */
 export const SPORE_STILL = "•";
 
-const FRAME_MS = 110;
+/** How long each glyph shows. */
+export const SPORE_FRAME_MS = 110;
 
 // Every spore on screen steps from one timer, which runs only while one is
 // mounted and the window can be seen, and writes its glyph straight to the
@@ -32,7 +33,7 @@ function tick() {
 /** Runs the timer when there's a spore to step and the window can be seen, and only then. */
 function syncTimer() {
   const run = spores.size > 0 && !windowHidden();
-  if (run && !timer) timer = setInterval(tick, FRAME_MS);
+  if (run && !timer) timer = setInterval(tick, SPORE_FRAME_MS);
   if (!run && timer) {
     clearInterval(timer);
     timer = null;

@@ -1164,6 +1164,15 @@ def _get_latest_release_tag() -> str | None:
 _INSTALL_SH = "curl -fsSL https://mycelium-io.github.io/mycelium/install.sh | bash"
 
 
+def release_wheel_url(version: str, tag: str | None = None) -> str:
+    """Where the CLI's wheel for ``version`` is published: the release's own
+    asset, the only place the CLI is installed from (``install.sh``)."""
+    wheel_name = f"mycelium_cli-{version}-py3-none-any.whl"
+    return (
+        f"https://github.com/{_GITHUB_REPO}/releases/download/{tag or f'v{version}'}/{wheel_name}"
+    )
+
+
 def _install_release_wheel(tag: str, version: str) -> None:
     """Install the release's own wheel from GitHub, or exit 1 saying why.
 
@@ -1173,8 +1182,8 @@ def _install_release_wheel(tag: str, version: str) -> None:
     """
     import urllib.request
 
-    wheel_name = f"mycelium_cli-{version}-py3-none-any.whl"
-    wheel_url = f"https://github.com/{_GITHUB_REPO}/releases/download/{tag}/{wheel_name}"
+    wheel_url = release_wheel_url(version, tag)
+    wheel_name = wheel_url.rsplit("/", 1)[-1]
     retry = f"mycelium upgrade --version {version}"
     with tempfile.TemporaryDirectory() as tmp:
         wheel = Path(tmp) / wheel_name

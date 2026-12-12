@@ -110,6 +110,12 @@ async function mockedRoutes(): Promise<Route[]> {
   for (const route of candidates) {
     // A route the mock doesn't serve 404s in the browser too — no shape to check.
     const response = await handleMock(request(route));
+    // A stream (the room's SSE) has frames, not one JSON body: `ids.test.ts`
+    // checks what the scripted streams send.
+    if (response?.headers.get("content-type")?.startsWith("text/event-stream")) {
+      await response.body?.cancel();
+      continue;
+    }
     if (response && response.status < 300) answered.push(route);
   }
   return answered;

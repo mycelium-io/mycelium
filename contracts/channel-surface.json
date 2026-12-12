@@ -9,7 +9,7 @@
     "of this shared list).",
     "",
     "Both the frontend (mycelium-frontend/src/components/event-stream.tsx) and",
-    "the CLI (mycelium-cli/src/mycelium/commands/room.py) carry their own copy",
+    "the CLI (mycelium-cli/src/mycelium/message_format.py) carry their own copy",
     "of this list rather than importing this file at runtime: the frontend's",
     "Docker build context is mycelium-frontend/ only (no repo root), and the",
     "CLI is a thin `uv tool` install that doesn't ship the monorepo tree. A",

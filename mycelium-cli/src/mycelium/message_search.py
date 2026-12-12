@@ -19,11 +19,12 @@ import typer
 
 from mycelium import search_grammar, terminal
 from mycelium.client import typed_client as _typed_client
-from mycelium.exceptions import MyceliumError
+from mycelium.exceptions import HubError, MyceliumError
 from mycelium.names import who
 
 if TYPE_CHECKING:
     from mycelium.config import MyceliumConfig
+    from mycelium_backend_client import Client
 
 #: The facets worth a line in the terminal, in the order a reader narrows by.
 FACET_ORDER: tuple[str, ...] = (
@@ -84,6 +85,35 @@ def _needles(scope: dict[str, Any]) -> list[str]:
     return [*phrases, *words]
 
 
+def search(  # noqa: PLR0913 - every knob the read has
+    client: Client,
+    room: str,
+    query: str,
+    *,
+    limit: int,
+    cursor: str | None = None,
+    context: int = 0,
+) -> dict[str, Any]:
+    """One page of the room's messages matching ``query``, as the hub
+    answers it: ``hits``, ``next_cursor`` and the facets."""
+    from mycelium_backend_client.api.messages import (
+        search_messages_api_rooms_room_name_messages_search_get as search_api,
+    )
+    from mycelium_backend_client.types import UNSET
+
+    response = search_api.sync_detailed(
+        room_name=room,
+        client=client,
+        q=query,
+        limit=limit,
+        cursor=cursor or UNSET,
+        context=context,
+    )
+    if response.status_code != 200:  # noqa: PLR2004
+        raise HubError(response.status_code, response.content)
+    return json_module.loads(response.content)
+
+
 def run(  # noqa: PLR0913 — every knob the read has
     config: MyceliumConfig,
     room_name: str,
@@ -95,27 +125,24 @@ def run(  # noqa: PLR0913 — every knob the read has
     facets_only: bool,
     json_output: bool,
 ) -> None:
-    from mycelium_backend_client.api.messages import (
-        search_messages_api_rooms_room_name_messages_search_get as search_api,
-    )
-    from mycelium_backend_client.types import UNSET
-
     with _typed_client(config) as client:
-        response = search_api.sync_detailed(
-            room_name=room_name,
-            client=client,
-            q=query,
-            limit=1 if facets_only else limit,
-            cursor=cursor or UNSET,
-            context=context,
-        )
-    if response.status_code == 404:  # noqa: PLR2004
-        raise MyceliumError(
-            f"Room '{room_name}' not found", suggestion="List rooms with: mycelium room ls"
-        )
-    if response.status_code != 200:  # noqa: PLR2004
-        raise MyceliumError(f"Search failed ({response.status_code}): {response.content[:200]!r}")
-    body: dict[str, Any] = json_module.loads(response.content)
+        try:
+            body = search(
+                client,
+                room_name,
+                query,
+                limit=1 if facets_only else limit,
+                cursor=cursor,
+                context=context,
+            )
+        except HubError as err:
+            if err.status_code == 404:  # noqa: PLR2004
+                raise MyceliumError(
+                    f"Room '{room_name}' not found", suggestion="List rooms with: mycelium room ls"
+                ) from err
+            raise MyceliumError(
+                f"Search failed ({err.status_code}): {err.content[:200]!r}"
+            ) from err
 
     if json_output:
         if facets_only:

@@ -1,0 +1,16 @@
+{
+ "body": {
+  "created_at": "2026-08-28T17:08:00.000Z",
+  "created_by": "builder",
+  "id": "212c974d-e0eb-0a8e-3293-fa35adac1197",
+  "key": "uploads/double-click-test-plan.markdown",
+  "meta": {
+   "filename": "double-click-test-plan.md"
+  },
+  "room_name": "checkout",
+  "updated_at": "2026-08-28T17:08:00.000Z",
+  "value": "# Double-click test plan\n\n- Tap Pay twice within 300 ms: one charge.\n- Throttle to 3G and tap five times: one charge.\n- Kill the network after the charge: refunded within a minute.\n",
+  "version": 1
+ },
+ "status": 200
+}

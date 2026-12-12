@@ -1,0 +1,129 @@
+{
+ "body": {
+  "facets": {
+   "day": [
+    {
+     "count": 2,
+     "label": "2026-08-28",
+     "value": "2026-08-28"
+    }
+   ],
+   "from": [
+    {
+     "count": 1,
+     "label": "builder",
+     "value": "builder"
+    },
+    {
+     "count": 1,
+     "label": "reviewer",
+     "value": "reviewer"
+    }
+   ],
+   "in": [
+    {
+     "count": 2,
+     "label": "thread",
+     "value": "thread"
+    }
+   ],
+   "task": [
+    {
+     "count": 2,
+     "label": "Turn on Apple Pay for everyone",
+     "value": "work/turn-on-apple-pay"
+    }
+   ],
+   "type": [
+    {
+     "count": 2,
+     "label": "broadcast",
+     "value": "broadcast"
+    }
+   ]
+  },
+  "fields": [
+   "from",
+   "to",
+   "mentions",
+   "task",
+   "in",
+   "type",
+   "kind",
+   "status",
+   "stance",
+   "step",
+   "is",
+   "has",
+   "day",
+   "thread"
+  ],
+  "hits": [
+   {
+    "context_after": [],
+    "context_before": [],
+    "mentions": [],
+    "message": {
+     "content": "reviewer approved #502, so i'm putting it on staging for the test orders.",
+     "created_at": "2026-08-28T17:11:00.000Z",
+     "episode": "urn:mycelium:episode:checkout:f1a5c7",
+     "id": "03ddb7da-202a-52e2-862b-deeb625b4935",
+     "message_type": "broadcast",
+     "metadata": null,
+     "recipient_handle": null,
+     "room_name": "checkout",
+     "sender_handle": "builder"
+    },
+    "recipients": [],
+    "score": 1,
+    "snippet": "reviewer approved #502, so i'm putting it on staging for the test orders.",
+    "stance": null,
+    "task_key": "work/turn-on-apple-pay",
+    "task_title": "Turn on Apple Pay for everyone",
+    "thread": "urn:mycelium:episode:checkout:f1a5c7"
+   },
+   {
+    "context_after": [],
+    "context_before": [],
+    "mentions": [],
+    "message": {
+     "content": "don't switch it on until i've placed test orders on a real phone. i'll post the results here.",
+     "created_at": "2026-08-28T17:09:00.000Z",
+     "episode": "urn:mycelium:episode:checkout:f1a5c7",
+     "id": "01c44830-7a7b-53dd-9635-d6097c26399d",
+     "message_type": "broadcast",
+     "metadata": null,
+     "recipient_handle": null,
+     "room_name": "checkout",
+     "sender_handle": "reviewer"
+    },
+    "recipients": [],
+    "score": 1,
+    "snippet": "don't switch it on until i've placed test orders on a real phone. i'll post the results here.",
+    "stance": null,
+    "task_key": "work/turn-on-apple-pay",
+    "task_title": "Turn on Apple Pay for everyone",
+    "thread": "urn:mycelium:episode:checkout:f1a5c7"
+   }
+  ],
+  "next_cursor": null,
+  "query": "thread:urn:mycelium:episode:checkout:f1a5c7 test",
+  "scanned": 50,
+  "scope": {
+   "after": null,
+   "before": null,
+   "clauses": [
+    {
+     "field": "thread",
+     "negate": false,
+     "value": "urn:mycelium:episode:checkout:f1a5c7"
+    }
+   ],
+   "problems": [],
+   "sort": "newest",
+   "text": "test"
+  },
+  "total": 2
+ },
+ "status": 200
+}

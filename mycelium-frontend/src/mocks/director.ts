@@ -12,6 +12,7 @@
 import type { RoomFloor } from "@/lib/api";
 import type { MockMemory, MockMessage, RoomFixture } from "./fixtures";
 import { liveEpisode, memoryChangedFrame, noticeFrame, pingFrame, publish, respondingFrame } from "./live";
+import { mockId } from "./ids";
 
 export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 export const nowIso = (): string => new Date().toISOString();
@@ -49,7 +50,7 @@ export class Director {
   /** Post a message as `who`, in `episode` (a thread) or the room. */
   say(who: string, content: string, episode: string | null = null, conductor?: Record<string, unknown>): MockMessage {
     const msg: MockMessage = {
-      id: `${this.room}-${++seq}`,
+      id: mockId(`${this.room}-${++seq}`),
       sender_handle: who,
       message_type: "broadcast",
       content,
@@ -68,7 +69,7 @@ export class Director {
   /** A member joining the room, or a negotiation in it. */
   join(handle: string, intent: string, episode: string = this.live): void {
     const msg: MockMessage = {
-      id: `join-${episode}-${handle}`,
+      id: mockId(`join-${episode}-${handle}`),
       sender_handle: handle,
       message_type: "coordination_join",
       content: JSON.stringify({ handle, intent, episode }),

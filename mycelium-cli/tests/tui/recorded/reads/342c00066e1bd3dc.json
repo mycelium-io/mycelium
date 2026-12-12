@@ -1,0 +1,97 @@
+{
+ "body": {
+  "counts": {
+   "memory": 7
+  },
+  "query": "memory: test plan",
+  "results": [
+   {
+    "id": "uploads/double-click-test-plan.markdown",
+    "kind": "uploads",
+    "room": "checkout",
+    "score": 0.6666666666666666,
+    "snippet": "# Double-click test plan\n\n- Tap Pay twice within 300 ms: one charge.\n- Throttle to 3G and tap five times: one charge.\n- Kill the network after the charge: refun",
+    "subtitle": "checkout \u00b7 uploads",
+    "timestamp": "2026-08-28T17:08:00.000Z",
+    "title": "uploads/double-click-test-plan.markdown",
+    "type": "memory"
+   },
+   {
+    "id": "failed/test-on-real-iphone",
+    "kind": "failed",
+    "room": "checkout",
+    "score": 0.3333333333333333,
+    "snippet": "Can't test on a real phone until the Apple Pay PR is on staging (#502).",
+    "subtitle": "checkout \u00b7 failed",
+    "timestamp": "2026-08-28T16:50:00.000Z",
+    "title": "failed/test-on-real-iphone",
+    "type": "memory"
+   },
+   {
+    "id": "context/briefing",
+    "kind": "context",
+    "room": "checkout",
+    "score": 0.16666666666666666,
+    "snippet": "Checkout briefing: Apple Pay on friday morning after test orders; Stripe live; double-charge fix in review.\n\nThe goal this all serves, embedded verbatim:\n\n![[co",
+    "subtitle": "checkout \u00b7 context",
+    "timestamp": "2026-08-28T16:52:00.000Z",
+    "title": "context/briefing",
+    "type": "memory"
+   },
+   {
+    "id": "work/turn-on-apple-pay",
+    "kind": "work",
+    "room": "checkout",
+    "score": 0.16666666666666666,
+    "snippet": "Turn on Apple Pay for everyone, behind a switch. Waiting on the test orders.",
+    "subtitle": "checkout \u00b7 work",
+    "timestamp": "2026-08-28T16:50:00.000Z",
+    "title": "work/turn-on-apple-pay",
+    "type": "memory"
+   },
+   {
+    "id": "decisions/apple-pay-launch",
+    "kind": "decisions",
+    "room": "checkout",
+    "score": 0.16666666666666666,
+    "snippet": "Turn Apple Pay on friday morning, after a day of test orders on real phones. Keep the old card form as a fallback through the sale.",
+    "subtitle": "checkout \u00b7 decisions",
+    "timestamp": "2026-08-28T16:49:00.000Z",
+    "title": "decisions/apple-pay-launch",
+    "type": "memory"
+   },
+   {
+    "id": "status/this-week",
+    "kind": "status",
+    "room": "checkout",
+    "score": 0.16666666666666666,
+    "snippet": "Stripe payments are live. Apple Pay is built; test orders thursday, switch it on friday morning.",
+    "subtitle": "checkout \u00b7 status",
+    "timestamp": "2026-08-28T15:30:00.000Z",
+    "title": "status/this-week",
+    "type": "memory"
+   },
+   {
+    "id": "agents/reviewer",
+    "kind": "agents",
+    "room": "checkout",
+    "score": 0.16666666666666666,
+    "snippet": "adapter: claude_code\ndescription: \"Reviews checkout changes and places test orders on real phones.\"\n",
+    "subtitle": "checkout \u00b7 agents",
+    "timestamp": "2026-08-27T21:30:00.000Z",
+    "title": "agents/reviewer",
+    "type": "memory"
+   }
+  ],
+  "scope": {
+   "actors": [],
+   "kinds": [],
+   "rooms": [],
+   "text": "test plan",
+   "types": [
+    "memory"
+   ]
+  }
+ },
+ "status": 200
+}

@@ -1,0 +1,189 @@
+{
+ "body": {
+  "facets": {
+   "day": [
+    {
+     "count": 3,
+     "label": "2026-08-26",
+     "value": "2026-08-26"
+    }
+   ],
+   "from": [
+    {
+     "count": 2,
+     "label": "operator",
+     "value": "operator"
+    },
+    {
+     "count": 1,
+     "label": "builder",
+     "value": "builder"
+    }
+   ],
+   "has": [
+    {
+     "count": 6,
+     "label": "mention",
+     "value": "mention"
+    },
+    {
+     "count": 3,
+     "label": "ref",
+     "value": "ref"
+    },
+    {
+     "count": 2,
+     "label": "link",
+     "value": "link"
+    },
+    {
+     "count": 1,
+     "label": "code",
+     "value": "code"
+    }
+   ],
+   "in": [
+    {
+     "count": 3,
+     "label": "channel",
+     "value": "channel"
+    }
+   ],
+   "ref": [
+    {
+     "count": 2,
+     "label": "tracker:1229",
+     "value": "tracker:1229"
+    },
+    {
+     "count": 1,
+     "label": "figma:k2Lx@v3",
+     "value": "figma:k2Lx@v3"
+    },
+    {
+     "count": 1,
+     "label": "figma:k2Lx@v4",
+     "value": "figma:k2Lx@v4"
+    },
+    {
+     "count": 1,
+     "label": "tracker:1187",
+     "value": "tracker:1187"
+    }
+   ],
+   "type": [
+    {
+     "count": 3,
+     "label": "broadcast",
+     "value": "broadcast"
+    }
+   ]
+  },
+  "fields": [
+   "from",
+   "to",
+   "mentions",
+   "task",
+   "in",
+   "type",
+   "kind",
+   "status",
+   "stance",
+   "step",
+   "is",
+   "has",
+   "day",
+   "thread"
+  ],
+  "hits": [
+   {
+    "context_after": [],
+    "context_before": [],
+    "mentions": [],
+    "message": {
+     "content": "updated the screens, they're figma:k2Lx@v4 now. still tracking tracker:1229.",
+     "created_at": "2026-08-26T18:30:00.000Z",
+     "episode": null,
+     "id": "34d8efb2-d331-55e7-949e-6531a614b625",
+     "message_type": "broadcast",
+     "metadata": null,
+     "recipient_handle": null,
+     "room_name": "checkout",
+     "sender_handle": "operator"
+    },
+    "recipients": [],
+    "score": 0,
+    "snippet": "updated the screens, they're figma:k2Lx@v4 now. still tracking tracker:1229.",
+    "stance": null,
+    "task_key": null,
+    "task_title": null,
+    "thread": null
+   },
+   {
+    "context_after": [],
+    "context_before": [],
+    "mentions": [],
+    "message": {
+     "content": "double charges look like tracker:1229. same cause as [Retry captures with the same key](https://github.com/acme/payments/pull/412).",
+     "created_at": "2026-08-26T17:30:00.000Z",
+     "episode": null,
+     "id": "57973e82-341c-50f3-9ac7-d681208dd686",
+     "message_type": "broadcast",
+     "metadata": null,
+     "recipient_handle": null,
+     "room_name": "checkout",
+     "sender_handle": "builder"
+    },
+    "recipients": [],
+    "score": 0,
+    "snippet": "double charges look like tracker:1229. same cause as [Retry captures with the same key](https://github.com/acme/payments/pull/412).",
+    "stance": null,
+    "task_key": null,
+    "task_title": null,
+    "thread": null
+   },
+   {
+    "context_after": [],
+    "context_before": [],
+    "mentions": [],
+    "message": {
+     "content": "the new checkout screens are figma:k2Lx@v3, and the old bug is tracker:1187.",
+     "created_at": "2026-08-26T16:30:00.000Z",
+     "episode": null,
+     "id": "b08e08e0-5783-5f3c-a2a4-fe474c0deba0",
+     "message_type": "broadcast",
+     "metadata": null,
+     "recipient_handle": null,
+     "room_name": "checkout",
+     "sender_handle": "operator"
+    },
+    "recipients": [],
+    "score": 0,
+    "snippet": "the new checkout screens are figma:k2Lx@v3, and the old bug is tracker:1187.",
+    "stance": null,
+    "task_key": null,
+    "task_title": null,
+    "thread": null
+   }
+  ],
+  "next_cursor": null,
+  "query": "has:ref",
+  "scanned": 50,
+  "scope": {
+   "after": null,
+   "before": null,
+   "clauses": [
+    {
+     "field": "has",
+     "negate": false,
+     "value": "ref"
+    }
+   ],
+   "problems": [],
+   "sort": "newest",
+   "text": ""
+  },
+  "total": 3
+ },
+ "status": 200
+}

@@ -46,24 +46,6 @@ if TYPE_CHECKING:
     from mycelium.live_view import LiveView
     from mycelium_backend_client.models import RoomMembers, RoomPresenceRead
 
-# The "raise-up" whitelist: message types promoted onto the primary channel
-# surface (here, `room watch`'s live stream) rather than staying inspector-only.
-# Must mirror contracts/channel-surface.json's `raise_up_types` byte-for-byte; the
-# frontend (mycelium-frontend/src/components/event-stream.tsx) carries an
-# independent copy, and tests/test_channel_surface_contract.py asserts both stay in
-# sync with the contract so the two surfaces can't silently drift apart.
-# (`room watch` also renders CLI-native detail: ticks, session start, raw
-# memory_changed; that has no frontend-inspector equivalent to hide behind;
-# that detail is intentionally outside this shared list.)
-RAISE_UP_TYPES = frozenset(
-    {
-        "coordination_join",
-        "coordination_consensus",
-        "envelope_knowledge",
-    }
-)
-
-
 app = typer.Typer(
     help="Shared spaces for agent coordination. Rooms are persistent namespaces for memory and coordination. Spawn sessions within rooms for real-time negotiation.",
     invoke_without_command=True,

@@ -30,7 +30,7 @@ from mycelium.message_format import envelope_of, frame_kind
 from mycelium.names import who
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Callable, Iterator
 
     from mycelium.config import MyceliumConfig
     from mycelium_backend_client import Client
@@ -38,6 +38,7 @@ if TYPE_CHECKING:
         AskCreate,
         AskPosted,
         AwaitTurn,
+        MemoryRead,
         MessageAmended,
         MessageInterrupted,
         MessageListResponse,
@@ -193,27 +194,79 @@ def send(
     return answered(send_api.sync_detailed(room_name=room, client=client, body=body), MessageRead)
 
 
-def history(client: Client, room: str, limit: int = 50) -> MessageListResponse:
-    """The room's newest messages, every thread's included."""
+def history(
+    client: Client,
+    room: str,
+    limit: int = 50,
+    *,
+    episode: str | None = None,
+    before: datetime | None = None,
+) -> MessageListResponse:
+    """The room's newest messages, every thread's included; with ``episode``,
+    one thread's. ``before`` reads back from that time."""
+    from mycelium_backend_client.api.messages import (
+        list_messages_api_rooms_room_name_messages_get as messages_api,
+    )
+    from mycelium_backend_client.models import MessageListResponse
+    from mycelium_backend_client.types import UNSET
+
+    resp = messages_api.sync_detailed(
+        room,
+        client=client,
+        limit=limit,
+        episode=episode if episode is not None else UNSET,
+        before=before if before is not None else UNSET,
+    )
+    return answered(resp, MessageListResponse)
+
+
+def message(client: Client, room: str, message_id: str) -> MessageRead | None:
+    """One message by its id, the full one or its first eight characters as
+    ``room messages --id`` takes it; None when the room has no such message."""
     from mycelium_backend_client.api.messages import (
         list_messages_api_rooms_room_name_messages_get as messages_api,
     )
     from mycelium_backend_client.models import MessageListResponse
 
-    return answered(
-        messages_api.sync_detailed(room, client=client, limit=limit), MessageListResponse
+    resp = messages_api.sync_detailed(room, client=client, limit=1, id=message_id)
+    found = answered(resp, MessageListResponse).messages
+    return found[0] if found else None
+
+
+def wire(
+    client: Client, room: str, limit: int = 200, *, before: datetime | None = None
+) -> list[dict[str, Any]]:
+    """The room's wire, replayed from its transcript, oldest first: what was
+    said and every frame the room raised about it (pings, board notices,
+    coordination). Each frame as the hub sent it."""
+    from mycelium_backend_client.api.messages import (
+        list_wire_api_rooms_room_name_messages_wire_get as wire_api,
     )
+    from mycelium_backend_client.types import UNSET
+
+    resp = wire_api.sync_detailed(
+        room, client=client, limit=limit, before=before if before is not None else UNSET
+    )
+    return [item.to_dict() for item in answered(resp, list)]
 
 
-def stream(http: Any, room: str) -> Iterator[dict[str, Any] | None]:
+def stream(
+    http: Any,  # noqa: ANN401 - a raw httpx client
+    room: str,
+    opened: Callable[[Any], None] | None = None,
+) -> Iterator[dict[str, Any] | None]:
     """The room's messages as they arrive, through a raw ``httpx`` client.
 
     Each item is one message, or ``None`` for a line that carried none (a
     keep-alive), so a caller can check a deadline between messages.
+    ``opened`` is handed the response once it's open, so a caller can end a
+    read that's waiting on a quiet room (``tui.data.feed.hang_up``).
     """
     from urllib.parse import quote
 
     with http.stream("GET", f"/api/rooms/{quote(room, safe='')}/messages/stream") as response:
+        if opened is not None:
+            opened(response)
         for raw in response.iter_lines():
             line = raw.strip()
             if not line.startswith("data:"):
@@ -271,6 +324,20 @@ def ask(client: Client, room: str, body: AskCreate) -> AskPosted:
     return answered(
         create_ask_api_rooms_room_name_asks_post.sync_detailed(room, client=client, body=body),
         AskPosted,
+    )
+
+
+def thread_from(client: Client, room: str, message_id: str, by: str) -> MemoryRead:
+    """Start a thread from a message in the room's channel; the hub names it
+    after the message's first line, and answers with its task."""
+    from mycelium_backend_client.api.threads import (
+        start_thread_api_rooms_room_name_threads_post as start,
+    )
+    from mycelium_backend_client.models import MemoryRead, ThreadCreate
+
+    return answered(
+        start.sync_detailed(room, client=client, body=ThreadCreate(from_=message_id, handle=by)),
+        MemoryRead,
     )
 
 
