@@ -17,6 +17,10 @@ from a send.
 A command being typed (:mod:`...state.commands`) has its signature drawn over
 the draft, the argument at the cursor lit, and that argument's values listed
 as it's typed.
+
+Each ``@mention`` of a member is marked in the draft as the chat will draw it
+once it's sent (:mod:`...state.mentioned`), so a name that's no one here, or
+one inside code, shows as plain text before it goes.
 """
 
 from __future__ import annotations
@@ -28,8 +32,11 @@ from textual import events, on
 from textual.actions import SkipAction
 from textual.containers import Horizontal, Vertical
 from textual.widgets import Static, TextArea
+from textual.widgets.text_area import TextAreaTheme
 
+from mycelium.mentions import MODES
 from mycelium.tui import keymap
+from mycelium.tui.render.markdown import mention_style
 from mycelium.tui.render.signature import signature
 from mycelium.tui.state import draft
 from mycelium.tui.state.commands import signatures
@@ -37,12 +44,14 @@ from mycelium.tui.state.completion import mentions as mention_offers
 from mycelium.tui.state.completion import offering
 from mycelium.tui.state.completion.typing import put, typing_at
 from mycelium.tui.state.memory import Listing, Skill
+from mycelium.tui.state.mentioned import marks
 from mycelium.tui.ui import editing, intents
 from mycelium.tui.ui.widgets.completions import CompletionList
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Collection, Mapping
 
+    from rich.style import Style
     from textual.app import ComposeResult
     from textual.binding import BindingType
     from textual.message import Message
@@ -56,11 +65,46 @@ class Draft(TextArea):
     """What's being written."""
 
     BINDINGS: ClassVar[list[BindingType]] = keymap.bindings(keymap.Where.DRAFT)
+    #: Whom a mention can name here: the room's members. Set on the class
+    #: too, as the text area builds its highlights before ``__init__`` ends.
+    members: Collection[str] = ()
 
     def __init__(self) -> None:
         super().__init__(
             id="draft", soft_wrap=True, show_line_numbers=False, highlight_cursor_line=False
         )
+        #: How each form of mention is drawn, in the palette shown: the
+        #: draft's own theme holds this, so a change of palette reaches it.
+        self.mention_styles: dict[str, Style] = {}
+
+    def on_mount(self) -> None:
+        self.register_theme(TextAreaTheme(name=_THEME, syntax_styles=self.mention_styles))
+        self.style_mentions()
+        self.theme = _THEME
+
+    def know_members(self, members: Collection[str]) -> None:
+        """The room's members, as the app last read them: mark mentions of them."""
+        if set(members) != set(self.members):
+            self.members = tuple(members)
+            self._build_highlight_map()
+            self.refresh()
+
+    def style_mentions(self) -> None:
+        palette = self.app.palette  # ty: ignore[unresolved-attribute]
+        for mode in MODES.values():
+            self.mention_styles[_highlight(mode)] = mention_style(mode, palette)
+
+    def _app_theme_changed(self) -> None:
+        # Light or dark: the mentions take the palette now shown.
+        self.style_mentions()
+        super()._app_theme_changed()
+
+    def _build_highlight_map(self) -> None:
+        # The text area's own (none: the draft has no language), then the
+        # mentions. It's rebuilt on every edit, and when the members change.
+        super()._build_highlight_map()
+        for mark in marks(self.text, self.members):
+            self._highlights[mark.row].append((mark.start, mark.end, _highlight(mark.mode)))
 
     async def _on_key(self, event: events.Key) -> None:
         # `?` in an empty draft shows the keys; anywhere else it's a question mark.
@@ -200,6 +244,7 @@ class Composer(Vertical):
             self.memories, self.skills, self.reach = [], [], None
             self.memories_read = False
         self.room, self.members, self.you, self.episode = room, members, you, episode
+        self.draft.know_members(members)
 
     def reached(self, episode: Episode | None, reach: mention_offers.Reach) -> None:
         """How many the groups reach in ``episode``, read: the list says so."""
@@ -314,6 +359,15 @@ class Composer(Vertical):
         )
         self.border_title = said.top
         self.border_subtitle = said.bottom
+
+
+#: The draft's theme: the plain one the CSS styles, with the mentions' styles.
+_THEME = "mycelium-draft"
+
+
+def _highlight(mode: str) -> str:
+    """What the text area calls a mention in ``mode`` among its highlights."""
+    return f"mention.{mode}"
 
 
 def _index(text: str, location: tuple[int, int]) -> int:
