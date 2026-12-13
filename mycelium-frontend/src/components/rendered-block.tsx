@@ -124,7 +124,7 @@ function Frame({ command, type, children, foot }: { command: string; type: strin
 
 function Byline({ children }: { children: ReactNode }) {
   // Not a <p>: the memory view gives those margins of their own.
-  return <div className="border-t border-border px-3 py-1.5 font-mono text-[11px] leading-snug text-faint">{children}</div>;
+  return <div className="border-t border-border px-3 py-1.5 font-mono text-micro leading-snug text-faint">{children}</div>;
 }
 
 function More({ hidden, open, onToggle }: { hidden: number; open: boolean; onToggle: () => void }) {
@@ -133,7 +133,7 @@ function More({ hidden, open, onToggle }: { hidden: number; open: boolean; onTog
       type="button"
       aria-expanded={open}
       onClick={onToggle}
-      className="flex w-full items-center gap-1 px-3 py-1 text-left font-mono text-[11px] text-muted-foreground transition-colors hover:bg-hairline hover:text-text"
+      className="flex w-full items-center gap-1 px-3 py-1 text-left font-mono text-micro text-muted-foreground transition-colors hover:bg-hairline hover:text-text"
     >
       <ChevronDown aria-hidden className={cn("size-3 transition-transform", open && "rotate-180")} />
       {open ? "Fewer lines" : `${hidden} more ${hidden === 1 ? "line" : "lines"}`}
@@ -154,7 +154,7 @@ function GitTree({ data }: { data: GitTreeData }) {
           narrow pane scrolls the tree sideways rather than overlapping it. */}
       <div className="overflow-x-auto py-1.5">
         <div
-          className="grid items-center gap-x-2.5 whitespace-nowrap pr-3 font-mono text-[12px] leading-[22px]"
+          className="grid items-center gap-x-2.5 whitespace-nowrap pr-3 font-mono text-micro leading-5"
           // The bars' column gives way first in a narrow pane, before the tree scrolls.
           style={{ gridTemplateColumns: `minmax(max-content, 1fr) auto auto minmax(28px, ${BAR_MAX}px)` }}
         >
@@ -174,7 +174,7 @@ function GitTree({ data }: { data: GitTreeData }) {
                 </span>
                 <span
                   className={cn(
-                    "text-right text-[11px]",
+                    "text-right text-micro",
                     r.file.status === "added" ? "text-green" : r.file.status === "deleted" ? "text-red" : "text-faint",
                   )}
                 >
@@ -194,7 +194,7 @@ function GitTree({ data }: { data: GitTreeData }) {
       </div>
       {hidden > 0 && <More hidden={hidden} open={open} onToggle={() => setOpen((v) => !v)} />}
       {(data.folded?.length || data.totals) && (
-        <div className="flex flex-wrap items-baseline justify-between gap-x-4 border-t border-border px-3 py-1.5 font-mono text-[11px] leading-snug text-faint">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 border-t border-border px-3 py-1.5 font-mono text-micro leading-snug text-faint">
           {data.folded && data.folded.length > 0 && (
             <span title={data.folded.flatMap((g) => g.files).join("\n")}>
               Folded {data.folded.map(foldWord).join(", ")}
@@ -217,7 +217,7 @@ function TestRun({ data, exit }: { data: TestRunData; exit?: number | null }) {
     <>
       {hidden > 0 && <More hidden={hidden} open={open} onToggle={() => setOpen((v) => !v)} />}
       {shown.length > 0 && (
-        <div className="overflow-x-auto py-1.5 font-mono text-[12px] leading-[20px] text-muted-foreground">
+        <div className="overflow-x-auto py-1.5 font-mono text-micro leading-5 text-muted-foreground">
           {shown.map((line, i) => (
             <div key={i} className="whitespace-pre px-3">
               {line}
@@ -227,7 +227,7 @@ function TestRun({ data, exit }: { data: TestRunData; exit?: number | null }) {
       )}
       <div
         className={cn(
-          "px-3 py-1.5 font-mono text-[12px]",
+          "px-3 py-1.5 font-mono text-micro",
           shown.length > 0 && "border-t border-border",
           failed ? "text-red" : "text-green",
         )}
@@ -250,7 +250,7 @@ function DiffFileRows({ file, startOpen }: { file: DiffFile; startOpen: boolean 
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
         disabled={file.hunks.length === 0}
-        className="flex w-full items-center gap-2.5 px-3 py-1 text-left font-mono text-[12px] leading-[22px] transition-colors enabled:hover:bg-hairline"
+        className="flex w-full items-center gap-2.5 px-3 py-1 text-left font-mono text-micro leading-5 transition-colors enabled:hover:bg-hairline"
         title={file.from ? `Renamed from ${file.from}` : file.path}
       >
         <ChevronRight
@@ -260,7 +260,7 @@ function DiffFileRows({ file, startOpen }: { file: DiffFile; startOpen: boolean 
         <span className="min-w-0 flex-1 truncate text-text">{file.path}</span>
         <span
           className={cn(
-            "shrink-0 text-[11px]",
+            "shrink-0 text-micro",
             file.status === "added" ? "text-green" : file.status === "deleted" ? "text-red" : "text-faint",
           )}
         >
@@ -269,7 +269,7 @@ function DiffFileRows({ file, startOpen }: { file: DiffFile; startOpen: boolean 
         <span className="w-16 shrink-0 text-right tabular text-muted-foreground">{countOf(file)}</span>
       </button>
       {open && (
-        <div className="overflow-x-auto pb-1 font-mono text-[12px] leading-[20px]">
+        <div className="overflow-x-auto pb-1 font-mono text-micro leading-5">
           {file.hunks.map((h, i) => (
             <div key={i}>
               <div className="whitespace-pre px-3 text-faint">{h.header}</div>
@@ -307,7 +307,7 @@ function GitDiff({ data }: { data: NonNullable<ReturnType<typeof gitDiffData>> }
         ))}
       </div>
       {data.totals && (
-        <div className="border-t border-border px-3 py-1.5 text-right font-mono text-[11px] text-faint">
+        <div className="border-t border-border px-3 py-1.5 text-right font-mono text-micro text-faint">
           {totalsWord(data.totals)}
         </div>
       )}
@@ -322,7 +322,7 @@ function GitShow({ data }: { data: GitShowData }) {
   const hidden = data.lines.length - FOLD_AT.excerpt;
   return (
     <>
-      <div className="border-b border-border px-3 py-1 font-mono text-[11px] text-muted-foreground" title={data.at}>
+      <div className="border-b border-border px-3 py-1 font-mono text-micro text-muted-foreground" title={data.at}>
         {data.path} <span className="text-faint">at {data.at.slice(0, 7)}</span>
         {data.lines.length > 0 && (
           <span className="text-faint">
@@ -332,7 +332,7 @@ function GitShow({ data }: { data: GitShowData }) {
           </span>
         )}
       </div>
-      <div className="overflow-x-auto py-1 font-mono text-[12px] leading-[20px] text-muted-foreground">
+      <div className="overflow-x-auto py-1 font-mono text-micro leading-5 text-muted-foreground">
         {shown.map((l) => (
           <div key={l.n} className="flex min-w-max whitespace-pre">
             <span className={NUM}>{l.n}</span>
@@ -353,7 +353,7 @@ function GitLog({ data }: { data: GitLogData }) {
   return (
     <>
       <div className="overflow-x-auto py-1">
-        <div className="grid items-baseline gap-x-3 whitespace-nowrap px-3 font-mono text-[12px] leading-[22px]" style={{ gridTemplateColumns: "auto minmax(0, 1fr) auto" }}>
+        <div className="grid items-baseline gap-x-3 whitespace-nowrap px-3 font-mono text-micro leading-5" style={{ gridTemplateColumns: "auto minmax(0, 1fr) auto" }}>
           {shown.map((c) => (
             <div key={c.sha} className="contents">
               <span className="text-accent" title={c.sha}>
@@ -372,7 +372,7 @@ function GitLog({ data }: { data: GitLogData }) {
       {hidden > 0 && <More hidden={hidden} open={open} onToggle={() => setOpen((v) => !v)} />}
       {/* The CLI keeps the first commits of a long range; say how many it left out. */}
       {data.total && data.total > data.commits.length && (
-        <div className="border-t border-border px-3 py-1.5 font-mono text-[11px] text-faint">
+        <div className="border-t border-border px-3 py-1.5 font-mono text-micro text-faint">
           {data.total - data.commits.length} more {data.total - data.commits.length === 1 ? "commit" : "commits"} in the range
         </div>
       )}
@@ -412,7 +412,7 @@ export function RenderedBlock({ block }: { block: FrozenBlock }) {
   return (
     <Frame command={block.command} type={block.type} foot={byline}>
       {/* Not a <pre>: the memory view styles those as boxes of their own. */}
-      <div className="overflow-x-auto whitespace-pre px-3 py-1.5 font-mono text-[12px] text-muted-foreground">
+      <div className="overflow-x-auto whitespace-pre px-3 py-1.5 font-mono text-micro text-muted-foreground">
         {block.text ?? ""}
       </div>
     </Frame>
@@ -494,10 +494,10 @@ function Check({ block, source }: { block: InteractiveBlock; source: string }) {
         />
         <span className="min-w-0 flex-1">
           <span className={cn("text-label", checked ? "text-muted-foreground line-through" : "text-text")}>{block.text}</span>
-          <span className="block font-mono text-[11px] text-faint">
+          <span className="block font-mono text-micro text-faint">
             {checked ? `Checked by @${checked.by} on ${when(checked.at)}` : block.for ? `For @${block.for}` : "For anyone"}
           </span>
-          {error && <span className="block text-[11px] text-red">{error}</span>}
+          {error && <span className="block text-micro text-red">{error}</span>}
         </span>
       </label>
     </Interactive>
@@ -527,7 +527,7 @@ function FollowUp({ block, source }: { block: InteractiveBlock; source: string }
         <span className="min-w-0 flex-1">
           <span className="text-label text-text">{block.text}</span>
           {block.detail && <span className="block text-label text-muted-foreground">{block.detail}</span>}
-          <span className="block font-mono text-[11px] text-faint">
+          <span className="block font-mono text-micro text-faint">
             {filed ? (
               <>
                 Filed as{" "}
@@ -546,7 +546,7 @@ function FollowUp({ block, source }: { block: InteractiveBlock; source: string }
               "For anyone"
             )}
           </span>
-          {error && <span className="block text-[11px] text-red">{error}</span>}
+          {error && <span className="block text-micro text-red">{error}</span>}
         </span>
         {!filed && (
           <button
@@ -576,7 +576,7 @@ export function RenderFence({ source }: { source: string }) {
   return (
     <figure className="not-prose my-2 overflow-hidden rounded-lg border border-border bg-surface" aria-label="A block not rendered yet">
       <div className="overflow-x-auto whitespace-pre px-3 py-2 font-mono text-micro text-text">{source}</div>
-      <figcaption className="border-t border-border px-3 py-1.5 font-mono text-[11px] text-faint">Not rendered yet</figcaption>
+      <figcaption className="border-t border-border px-3 py-1.5 font-mono text-micro text-faint">Not rendered yet</figcaption>
     </figure>
   );
 }
