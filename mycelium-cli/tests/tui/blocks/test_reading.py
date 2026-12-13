@@ -52,7 +52,9 @@ def test_every_example_in_the_contract_is_read_and_drawn_in_place(example: dict)
     assert (block.drawn is None) == (example["data"] is None)
     assert set(example["facts"]) == set(CONTRACT["fact_fields"])
     out = plain(fence(example["source"]), [example])
-    assert f"$ {example['command']}"[:40] in out
+    # Drawn in its fence's place: not the fence's text, and closed by its age.
+    assert example["source"].splitlines()[0] not in out
+    assert out.splitlines()[-1].rstrip().endswith("ago")
     assert "not rendered yet" not in out
     if example["data"] is None:
         assert example["text"].splitlines()[-1][:60] in out

@@ -71,16 +71,16 @@ def test_a_git_tree_is_drawn_in_place_of_its_fence() -> None:
     out = plain("Review.\n\n" + fence(TREE["source"]), [TREE])
     assert "range: 904c6c1" not in out
     lines = out.splitlines()
-    caption = next(line for line in lines if "$ git diff" in line)
-    assert caption.endswith("git-tree")
     page = next(line for line in lines if "view-page.ts" in line)
     test = next(line for line in lines if "view-page.test.ts" in line)
     # The test is indented under its source, and the columns line up.
     assert test.index("view-page") > page.index("view-page")
     assert page.index("new") == test.index("new")
     assert page.rstrip().endswith("━" * files.BAR)
-    assert "folded: lockfiles 1 file +1902 −47 · 5 files changed +2395 −52" in out
-    assert "as of d9bc967 · pages/view · @builder · 2h" in out
+    # Its totals close it, with how long ago it ran at the right.
+    last = lines[-1].strip()
+    assert last.startswith("folded: lockfiles 1 file +1902 −47 · 5 files changed +2395 −52")
+    assert last.endswith("2h ago")
 
 
 def test_a_narrow_tree_drops_the_bar_and_cuts_folders_from_the_left() -> None:

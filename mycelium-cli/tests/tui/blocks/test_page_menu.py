@@ -107,7 +107,7 @@ async def test_enter_on_a_diff_unfolds_it_and_again_folds_it() -> None:
         await pilot.press("down", "down", "enter")
         await pilot.pause()
         assert isinstance(app.screen, PickScreen)
-        assert [c.id for c in app.screen.choices] == ["unfold", "copy-command"]
+        assert [c.id for c in app.screen.choices] == ["unfold", "copy-command", "details"]
         await pilot.press("enter")
         await pilot.pause()
         assert app.trail.unfolded == frozenset({DIFF["source"]})
@@ -117,3 +117,31 @@ async def test_enter_on_a_diff_unfolds_it_and_again_folds_it() -> None:
         await pilot.pause()
         assert app.trail.unfolded == frozenset()
         assert app.trail.page == MemoryKey("decisions/launch")
+
+
+async def test_a_blocks_details_list_what_isnt_drawn_on_it_and_copy_one() -> None:
+    session = Kept()
+    app = MyceliumApp(session, ROOM, clock=lambda: T0)  # ty: ignore[invalid-argument-type]
+    copied: list[str] = []
+    app.copy_to_clipboard = copied.append  # ty: ignore[invalid-assignment]
+    async with app.run_test() as pilot:
+        await pilot.pause()
+        app.read_page("decisions/launch")
+        await app.workers.wait_for_complete()
+        await pilot.pause()
+        await pilot.press("down", "down", "enter")
+        await pilot.pause()
+        await pilot.press("down", "down", "enter")
+        await pilot.pause()
+        assert isinstance(app.screen, PickScreen)
+        assert app.screen.placeholder == "Details of the git-diff"
+        said = {c.id: c.detail for c in app.screen.choices}
+        assert said["Command"] == DIFF["command"]
+        assert said["Type"] == "git-diff"
+        assert said["Commit"] == DIFF["facts"]["head"]
+        assert said["Branch"] == DIFF["facts"]["branch"]
+        assert said["By"] == f"@{DIFF['facts']['handle']}"
+        await pilot.press(*"branch", "enter")
+        await pilot.pause()
+        assert copied == [DIFF["facts"]["branch"]]
+        assert not isinstance(app.screen, PickScreen)
