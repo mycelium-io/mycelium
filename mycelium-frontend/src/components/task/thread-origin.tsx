@@ -39,7 +39,7 @@ export function ThreadOrigin({
   const sent = splitContext(typeof message.content === "string" ? message.content : "");
   return (
     <div className="flex gap-2 px-3 py-2" data-testid="thread-origin">
-      <Monogram handle={sender} className="mt-0.5 size-5 flex-shrink-0 text-[9px]" />
+      <Monogram handle={sender} className="mt-0.5 size-5 flex-shrink-0 text-tiny" />
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline gap-2 text-label">
           <span className="font-medium text-text">{sender}</span>

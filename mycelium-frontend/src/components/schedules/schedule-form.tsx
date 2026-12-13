@@ -437,7 +437,7 @@ function Step({ n, label, children }: { n: number; label: string; children: Reac
   return (
     <section className="flex flex-col gap-2">
       <h3 className="flex items-center gap-2 text-micro font-medium uppercase tracking-wide text-faint">
-        <span className="flex size-4 items-center justify-center rounded-full border border-border text-[10px]">
+        <span className="flex size-4 items-center justify-center rounded-full border border-border text-tiny">
           {n}
         </span>
         {label}
@@ -497,7 +497,7 @@ function AgentPill({ handle, selected, onClick }: { handle: string; selected: bo
         !onClick && "cursor-default",
       )}
     >
-      <Monogram handle={handle} className="size-6 text-[10px]" kind="agent" />
+      <Monogram handle={handle} className="size-6 text-tiny" kind="agent" />
       <span className="font-mono text-label">@{handle}</span>
       {selected && onClick && <Check className="size-3 text-accent" />}
     </button>

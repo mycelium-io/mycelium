@@ -37,7 +37,7 @@ export function SenderName({
       </span>
       {name && <span className="flex-shrink-0 text-micro text-faint">@{handle.replace(/^@/, "")}</span>}
       {tag && (
-        <span className="flex-shrink-0 self-center rounded bg-hairline px-1.5 py-0.5 text-[11px] leading-none text-muted-foreground">
+        <span className="flex-shrink-0 self-center rounded bg-hairline px-1.5 py-0.5 text-micro leading-none text-muted-foreground">
           {tag}
         </span>
       )}

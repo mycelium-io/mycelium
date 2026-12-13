@@ -307,7 +307,7 @@ export function RoomStream({ roomName, onOpenThread, onOpenMemory }: Props) {
                     });
                   }}
                 >
-                  <span className="font-mono text-[11px] tabular text-faint">{clock(ev.at)}</span>
+                  <span className="font-mono text-micro tabular text-faint">{clock(ev.at)}</span>
                   <span className="relative self-stretch" aria-hidden>
                     <span className="absolute inset-y-0 w-px bg-border" style={{ left: 4 }} />
                     {lanes

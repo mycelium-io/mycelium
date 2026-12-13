@@ -301,6 +301,13 @@ window.MYCELIUM_SEARCH_INDEX = [
     "p": "Concepts"
   },
   {
+    "u": "concepts.html#memory-a-memory-to-read-top-to-bottom",
+    "t": "A memory to read top to bottom",
+    "s": "Memory",
+    "x": "A memory with view: prose in its frontmatter is drawn for reading: larger text on a longer line, and more room between its title, its sections and its paragraphs. Use it for something read from start to end, like a review, a plan or a write-up. Every other memory keeps the app's usual density. mycelium memory set reviews/pr-1820 --file review.md -m view=prose",
+    "p": "Concepts"
+  },
+  {
     "u": "concepts.html#memory-pages",
     "t": "Pages",
     "s": "Memory",

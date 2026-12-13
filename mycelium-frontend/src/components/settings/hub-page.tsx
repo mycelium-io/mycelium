@@ -25,7 +25,7 @@ const RESTART_WAIT_MS = 60_000;
 
 /** The config key a row comes from, so it can be found on the hub's machine. */
 function Key({ name }: { name: string }) {
-  return <code className="font-mono text-[11px] text-faint">{name}</code>;
+  return <code className="font-mono text-micro text-faint">{name}</code>;
 }
 
 function help(text: ReactNode, key: string): ReactNode {
