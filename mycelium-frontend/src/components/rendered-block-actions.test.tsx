@@ -75,7 +75,18 @@ describe("git-diff, git-show and git-log", () => {
     });
     const line = screen.getByText("export function key() {").parentElement!;
     expect(within(line).getByText("12")).toBeInTheDocument();
-    expect(screen.getByText(/at b2c3d4e/)).toBeInTheDocument();
+    // Labeled by its path alone; the commit it was shown at is in the details.
+    expect(screen.getByText("keys.ts")).toBeInTheDocument();
+    expect(screen.queryByText(/b2c3d4e/)).toBeNull();
+  });
+
+  it("labels a log with its range, from the fence", () => {
+    const source = "type: git-log\nrange: 3f9a2c1..8be41d0";
+    page(fence(source), {
+      entries: [{ source, type: "git-log", command: "git log --format=%H 3f9a2c1..8be41d0", facts, data: { commits: [{ sha: "8be41d0c7a2f", subject: "Refund once", author: "M", handle: null }] } }],
+    });
+    expect(screen.getByText("3f9a2c1..8be41d0")).toBeInTheDocument();
+    expect(screen.queryByText(/git log/)).toBeNull();
   });
 
   it("lists commits by short SHA, with the handle from the trailer when there is one", () => {

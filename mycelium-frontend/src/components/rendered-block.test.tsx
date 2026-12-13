@@ -24,7 +24,7 @@ function page(entries: unknown[], body: string) {
 const fence = (source: string) => "```mycelium-render\n" + source + "\n```";
 
 describe("a frozen mycelium-render block", () => {
-  it("draws a git-tree in place of its fence: caption, files, tests under their source, folds and byline", () => {
+  it("draws a git-tree in place of its fence: files, tests under their source, its totals and its age", async () => {
     page(
       [
         {
@@ -44,14 +44,23 @@ describe("a frozen mycelium-render block", () => {
       fence(TREE),
     );
     const block = screen.getByRole("figure", { name: /git-tree/ });
-    expect(within(block).getByText("$ git diff --numstat a1 b2")).toBeInTheDocument();
     expect(within(block).getByText("src/")).toBeInTheDocument();
     expect(within(block).getByText("+48 −12")).toBeInTheDocument();
     expect(within(block).getByText("new")).toBeInTheDocument();
     expect(within(block).getByText(/Folded pnpm-lock\.yaml \+212 −40/)).toBeInTheDocument();
-    expect(within(block).getByText(/^frozen at save · as of b2 · fix\/x · @builder/)).toBeInTheDocument();
+    // Nothing about the run is on the block but its age: no command, type,
+    // commit, branch or who.
+    for (const fact of [/git diff/, /^git-tree$/, /\bb2\b/, /fix\/x/, /@builder/, /exit/]) {
+      expect(within(block).queryByText(fact)).toBeNull();
+    }
     // The source the agent wrote isn't shown once there's output for it.
     expect(screen.queryByText(/range: a1\.\.b2/)).toBeNull();
+    // The age opens the rest.
+    await userEvent.hover(within(block).getByRole("button", { name: /ago|yesterday/ }));
+    const details = await screen.findByRole("tooltip");
+    for (const row of ["git diff --numstat a1 b2", "git-tree", "b2", "fix/x", "Clean", "@builder"]) {
+      expect(within(details).getByText(row)).toBeInTheDocument();
+    }
   });
 
   it("folds a long tree behind a more-lines control", async () => {
@@ -63,7 +72,7 @@ describe("a frozen mycelium-render block", () => {
     expect(screen.getByRole("button", { name: "Fewer lines" })).toHaveAttribute("aria-expanded", "true");
   });
 
-  it("draws a passing run green and a failed one red, with its exit code", () => {
+  it("draws a passing run green and a failed one red, with exit 1 in red only on the failed one", () => {
     page(
       [
         { source: RUN, type: "test-run", command: "pnpm test", facts: facts(0), data: { summary: "42 passed" } },
@@ -74,7 +83,8 @@ describe("a frozen mycelium-render block", () => {
     expect(screen.getByText("42 passed")).toHaveClass("text-green");
     expect(screen.getByText("1 failed")).toHaveClass("text-red");
     expect(screen.getByText("✗ refunds a timeout")).toBeInTheDocument();
-    expect(screen.getByText(/frozen at save · exit 1/)).toBeInTheDocument();
+    expect(screen.getByText("exit 1")).toHaveClass("text-red");
+    expect(screen.queryByText("exit 0")).toBeNull();
   });
 
   it("shows a fence with no frozen output as its source, not rendered yet", () => {

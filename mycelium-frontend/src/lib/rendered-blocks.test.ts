@@ -4,9 +4,11 @@
 import { describe, expect, it } from "vitest";
 import {
   RENDER_KEY,
-  bylineOf,
+  argumentOf,
   captionOf,
   countOf,
+  detailsOf,
+  failedExit,
   findFrozen,
   frozenBlocksOf,
   gitTreeData,
@@ -107,14 +109,47 @@ describe("a block's parts", () => {
     expect(testRunData({})).toBeNull();
   });
 
-  it("says a test run's exit code in its byline, and a git command's only when it failed", () => {
+  it("lists a block's details: the command, its type, and only the facts that were recorded", () => {
     const facts = { head: "8be41d0c7a2f9e14", branch: "fix/x", dirty: true, exit_code: 1, at: "t", handle: "builder" };
-    const run: FrozenBlock = { source: "", type: "test-run", command: "", facts, data: {} };
-    expect(bylineOf(run, () => "Dec 12")).toBe(
-      "frozen at save · exit 1 · as of 8be41d0 · fix/x · uncommitted changes · @builder · Dec 12",
-    );
-    const tree: FrozenBlock = { ...run, type: "git-tree", facts: { ...facts, exit_code: null } };
-    expect(bylineOf(tree, () => "Dec 12")).not.toContain("exit");
-    expect(bylineOf({ ...tree, facts: { ...facts, exit_code: 128 } }, () => "Dec 12")).toContain("exit 128");
+    const run: FrozenBlock = { source: "", type: "test-run", command: "pnpm test", facts, data: {} };
+    expect(detailsOf(run, () => "Dec 12, 09:00")).toEqual([
+      ["Command", "pnpm test"],
+      ["Type", "test-run"],
+      ["Commit", "8be41d0"],
+      ["Branch", "fix/x"],
+      ["Checkout", "Uncommitted changes"],
+      ["By", "@builder"],
+      ["Ran", "Dec 12, 09:00"],
+      ["Exit code", "1"],
+    ]);
+    // A git command that ran has no exit code, and nothing unrecorded is listed.
+    expect(detailsOf({ ...run, type: "git-tree", facts: { exit_code: null } }, () => "")).toEqual([
+      ["Command", "pnpm test"],
+      ["Type", "git-tree"],
+    ]);
+    // An excerpt also says which commit and lines it shows.
+    const show: FrozenBlock = {
+      ...run,
+      type: "git-show",
+      facts: {},
+      data: { path: "a.ts", at: "8be41d0c7a2f", file_lines: 40, lines: [{ n: 12, text: "x" }, { n: 13, text: "y" }] },
+    };
+    expect(detailsOf(show, () => "").slice(2)).toEqual([
+      ["Shown at", "8be41d0"],
+      ["Lines", "12–13 of 40"],
+    ]);
+  });
+
+  it("draws an exit code only when the run failed", () => {
+    const run = (exit_code: number | null): FrozenBlock => ({ source: "", type: "test-run", command: "", facts: { exit_code }, data: {} });
+    expect(failedExit(run(1))).toBe(1);
+    expect(failedExit(run(128))).toBe(128);
+    expect(failedExit(run(0))).toBeNull();
+    expect(failedExit(run(null))).toBeNull();
+  });
+
+  it("reads a fence's own argument, such as a log's range", () => {
+    expect(argumentOf("type: git-log\nrange: 3f9a2c1..8be41d0", "range")).toBe("3f9a2c1..8be41d0");
+    expect(argumentOf("type: git-log", "range")).toBeNull();
   });
 });

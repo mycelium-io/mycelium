@@ -7,9 +7,12 @@
  * A memory's `mycelium-render` blocks, drawn where their fences were.
  *
  * A frozen block (`git-tree`, `git-diff`, `git-show`, `git-log`, `test-run`)
- * shows the command and its type, what it printed, and a byline saying where
- * and when it ran. The app runs nothing, and a fence the CLI hasn't frozen
- * yet shows its source.
+ * shows only what the run found, a faint age, and "exit 1" in red when it
+ * failed. A plain label from the content goes on top where the block needs
+ * one (an excerpt's path, a log's range). The command, the type and where,
+ * when and by whom it ran are in the details behind the age, on hover or
+ * focus, as the TUI keeps them under Details in a block's menu. The app runs
+ * nothing, and a fence the CLI hasn't frozen yet shows its source.
  *
  * A `check` or `follow-up` has no command: the agent writes it and a reader
  * acts on it. Ticking a check, or filing a follow-up's task, saves a new
@@ -26,10 +29,12 @@ import { usePrincipal } from "@/components/current-user";
 import { ApiError, createTask, writeFields } from "@/lib/api";
 import {
   STATE_KEY,
+  argumentOf,
   blockStatesOf,
-  bylineOf,
   captionOf,
   countOf,
+  detailsOf,
+  failedExit,
   findFrozen,
   foldWord,
   gitDiffData,
@@ -53,8 +58,10 @@ import {
   type InteractiveBlock,
   type TestRunData,
 } from "@/lib/rendered-blocks";
+import { relativeTime, useNow } from "@/lib/relative-time";
 import { useRoomRevalidate } from "@/lib/room-data";
 import { cn } from "@/lib/utils";
+import { Tooltip } from "@/components/ui/tooltip";
 
 /** The memory a check is ticked in or a follow-up filed from. */
 export interface BlocksMemory {
@@ -110,22 +117,75 @@ function when(iso: string): string {
     : d.toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 }
 
-function Frame({ command, type, children, foot }: { command: string; type: string; children: ReactNode; foot?: ReactNode }) {
+/** A frozen block's box. It shows only what the run found; the command and
+ *  everything about the run are in its details, behind the age. */
+function Frame({ block, children }: { block: FrozenBlock; children: ReactNode }) {
   return (
-    <figure className="not-prose my-2 overflow-hidden rounded-lg border border-border bg-surface" aria-label={`${type}: ${command}`}>
-      <figcaption className="flex items-baseline justify-between gap-3 border-b border-border px-3 py-1.5 font-mono text-micro text-faint">
-        <span className="min-w-0 break-words">$ {command}</span>
-        <span className="shrink-0 text-accent">{type}</span>
-      </figcaption>
+    <figure className="not-prose my-2 overflow-hidden rounded-lg border border-border bg-surface" aria-label={`${block.type}: ${captionOf(block)}`}>
       {children}
-      {foot}
     </figure>
   );
 }
 
-function Byline({ children }: { children: ReactNode }) {
+/** A plain label from the content, for a block that needs one to make sense:
+ *  an excerpt's path, a log's range. Never the command. The age sits at its
+ *  right, so a block with a label needs no last row just for that. */
+function Label({ block, children }: { block: FrozenBlock; children: ReactNode }) {
+  return (
+    <div className="flex items-baseline gap-3 border-b border-border px-3 py-1 font-mono text-micro text-muted-foreground">
+      <span className="min-w-0 flex-1 break-all">{children}</span>
+      <span className="shrink-0 text-faint">
+        <Details block={block} />
+      </span>
+    </div>
+  );
+}
+
+/** The block's last row: what ends its content (totals, a test's summary) on
+ *  the left, and on the right a red exit code when the run failed, then the
+ *  faint age. Hovering or focusing the age shows the block's details. */
+function Foot({ block, children, age = true }: { block: FrozenBlock; children?: ReactNode; age?: boolean }) {
+  const exit = failedExit(block);
+  // A labeled block shows its age on the label, so it needs this row only for
+  // something of its own to say.
+  if (!age && !children && exit === null) return null;
   // Not a <p>: the memory view gives those margins of their own.
-  return <div className="border-t border-border px-3 py-1.5 font-mono text-micro leading-snug text-faint">{children}</div>;
+  return (
+    <div className="flex flex-wrap items-baseline gap-x-4 border-t border-border px-3 py-1.5 font-mono text-micro leading-snug text-faint">
+      {children}
+      <span className="ml-auto flex items-baseline gap-3">
+        {exit !== null && <span className="text-red">exit {exit}</span>}
+        {age && <Details block={block} />}
+      </span>
+    </div>
+  );
+}
+
+function Details({ block }: { block: FrozenBlock }) {
+  const now = useNow();
+  const ms = block.facts.at ? Date.parse(block.facts.at) || 0 : 0;
+  const rows = detailsOf(block, when);
+  return (
+    <Tooltip
+      side="top"
+      align="end"
+      className="max-w-96 whitespace-normal p-2"
+      content={
+        <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-0.5 font-mono text-micro">
+          {rows.map(([label, value]) => (
+            <div key={label} className="contents">
+              <dt className="text-muted-foreground">{label}</dt>
+              <dd className="break-words text-text">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      }
+    >
+      <button type="button" className="rounded-sm text-faint transition-colors hover:text-muted-foreground focus-visible:text-muted-foreground">
+        {ms ? relativeTime(ms, now) : "Details"}
+      </button>
+    </Tooltip>
+  );
 }
 
 function More({ hidden, open, onToggle }: { hidden: number; open: boolean; onToggle: () => void }) {
@@ -142,7 +202,7 @@ function More({ hidden, open, onToggle }: { hidden: number; open: boolean; onTog
   );
 }
 
-function GitTree({ data }: { data: GitTreeData }) {
+function GitTree({ data, block }: { data: GitTreeData; block: FrozenBlock }) {
   const [open, setOpen] = useState(false);
   const rows = treeRows(data.files);
   const heaviest = Math.max(1, ...data.files.map(weightOf));
@@ -194,26 +254,22 @@ function GitTree({ data }: { data: GitTreeData }) {
         </div>
       </div>
       {hidden > 0 && <More hidden={hidden} open={open} onToggle={() => setOpen((v) => !v)} />}
-      {(data.folded?.length || data.totals) && (
-        <div className="flex flex-wrap items-baseline justify-between gap-x-4 border-t border-border px-3 py-1.5 font-mono text-micro leading-snug text-faint">
-          {data.folded && data.folded.length > 0 && (
-            <span title={data.folded.flatMap((g) => g.files).join("\n")}>
-              Folded {data.folded.map(foldWord).join(", ")}
-            </span>
-          )}
-          {data.totals && <span className="ml-auto">{totalsWord(data.totals)}</span>}
-        </div>
-      )}
+      <Foot block={block}>
+        {data.totals && <span>{totalsWord(data.totals)}</span>}
+        {data.folded && data.folded.length > 0 && (
+          <span title={data.folded.flatMap((g) => g.files).join("\n")}>Folded {data.folded.map(foldWord).join(", ")}</span>
+        )}
+      </Foot>
     </>
   );
 }
 
-function TestRun({ data, exit }: { data: TestRunData; exit?: number | null }) {
+function TestRun({ data, block }: { data: TestRunData; block: FrozenBlock }) {
   const [open, setOpen] = useState(false);
   const tail = data.tail ?? [];
   const shown = open ? tail : tail.slice(-FOLD_AT.tail);
   const hidden = tail.length - FOLD_AT.tail;
-  const failed = typeof exit === "number" && exit !== 0;
+  const failed = failedExit(block) !== null;
   return (
     <>
       {hidden > 0 && <More hidden={hidden} open={open} onToggle={() => setOpen((v) => !v)} />}
@@ -226,15 +282,9 @@ function TestRun({ data, exit }: { data: TestRunData; exit?: number | null }) {
           ))}
         </div>
       )}
-      <div
-        className={cn(
-          "px-3 py-1.5 font-mono text-micro",
-          shown.length > 0 && "border-t border-border",
-          failed ? "text-red" : "text-green",
-        )}
-      >
-        {data.summary}
-      </div>
+      <Foot block={block}>
+        <span className={failed ? "text-red" : "text-green"}>{data.summary}</span>
+      </Foot>
     </>
   );
 }
@@ -299,7 +349,7 @@ function DiffFileRows({ file, startOpen }: { file: DiffFile; startOpen: boolean 
 }
 
 /** A diff, folded to a row per file. A one-file diff starts open. */
-function GitDiff({ data }: { data: NonNullable<ReturnType<typeof gitDiffData>> }) {
+function GitDiff({ data, block }: { data: NonNullable<ReturnType<typeof gitDiffData>>; block: FrozenBlock }) {
   return (
     <>
       <div>
@@ -307,32 +357,20 @@ function GitDiff({ data }: { data: NonNullable<ReturnType<typeof gitDiffData>> }
           <DiffFileRows key={f.path} file={f} startOpen={data.files.length === 1} />
         ))}
       </div>
-      {data.totals && (
-        <div className="border-t border-border px-3 py-1.5 text-right font-mono text-micro text-faint">
-          {totalsWord(data.totals)}
-        </div>
-      )}
+      <Foot block={block}>{data.totals && <span>{totalsWord(data.totals)}</span>}</Foot>
     </>
   );
 }
 
 /** A file's lines at a commit, with their real line numbers. */
-function GitShow({ data }: { data: GitShowData }) {
+function GitShow({ data, block }: { data: GitShowData; block: FrozenBlock }) {
   const [open, setOpen] = useState(false);
   const shown = open ? data.lines : data.lines.slice(0, FOLD_AT.excerpt);
   const hidden = data.lines.length - FOLD_AT.excerpt;
   return (
     <>
-      <div className="border-b border-border px-3 py-1 font-mono text-micro text-muted-foreground" title={data.at}>
-        {data.path} <span className="text-faint">at {data.at.slice(0, 7)}</span>
-        {data.lines.length > 0 && (
-          <span className="text-faint">
-            {" "}
-            lines {data.lines[0].n}–{data.lines[data.lines.length - 1].n}
-            {data.file_lines ? ` of ${data.file_lines}` : ""}
-          </span>
-        )}
-      </div>
+      {/* The commit and the lines are in the details; the numbers down the side say which lines. */}
+      <Label block={block}>{data.path}</Label>
       <div className="overflow-x-auto py-1 font-mono text-micro leading-5 text-muted-foreground">
         {shown.map((l) => (
           <div key={l.n} className="flex min-w-max whitespace-pre">
@@ -342,17 +380,21 @@ function GitShow({ data }: { data: GitShowData }) {
         ))}
       </div>
       {hidden > 0 && <More hidden={hidden} open={open} onToggle={() => setOpen((v) => !v)} />}
+      <Foot block={block} age={false} />
     </>
   );
 }
 
 /** Commits, one a line: short SHA, subject, and who made it. */
-function GitLog({ data }: { data: GitLogData }) {
+function GitLog({ data, block }: { data: GitLogData; block: FrozenBlock }) {
   const [open, setOpen] = useState(false);
   const shown = open ? data.commits : data.commits.slice(0, FOLD_AT.log);
   const hidden = data.commits.length - FOLD_AT.log;
+  const range = argumentOf(block.source, "range");
+  const left = data.total && data.total > data.commits.length ? data.total - data.commits.length : 0;
   return (
     <>
+      {range && <Label block={block}>{range}</Label>}
       <div className="overflow-x-auto py-1">
         <div className="grid items-baseline gap-x-3 whitespace-nowrap px-3 font-mono text-micro leading-5" style={{ gridTemplateColumns: "auto minmax(0, 1fr) auto" }}>
           {shown.map((c) => (
@@ -371,52 +413,45 @@ function GitLog({ data }: { data: GitLogData }) {
         </div>
       </div>
       {hidden > 0 && <More hidden={hidden} open={open} onToggle={() => setOpen((v) => !v)} />}
-      {/* The CLI keeps the first commits of a long range; say how many it left out. */}
-      {data.total && data.total > data.commits.length && (
-        <div className="border-t border-border px-3 py-1.5 font-mono text-micro text-faint">
-          {data.total - data.commits.length} more {data.total - data.commits.length === 1 ? "commit" : "commits"} in the range
-        </div>
-      )}
+      <Foot block={block} age={!range}>
+        {/* The CLI keeps the first commits of a long range; say how many it left out. */}
+        {left > 0 && <span>{left} more {left === 1 ? "commit" : "commits"} in the range</span>}
+      </Foot>
     </>
   );
 }
 
 /** A block the CLI froze, or its source until it does. */
 export function RenderedBlock({ block }: { block: FrozenBlock }) {
-  const byline = <Byline>{bylineOf(block, when)}</Byline>;
-  const frame = (body: ReactNode) => (
-    <Frame command={captionOf(block)} type={block.type} foot={byline}>
-      {body}
-    </Frame>
-  );
+  const frame = (body: ReactNode) => <Frame block={block}>{body}</Frame>;
   if (block.type === "git-tree") {
     const data = gitTreeData(block.data);
-    if (data) return frame(<GitTree data={data} />);
+    if (data) return frame(<GitTree data={data} block={block} />);
   }
   if (block.type === "git-diff") {
     const data = gitDiffData(block.data);
-    if (data) return frame(<GitDiff data={data} />);
+    if (data) return frame(<GitDiff data={data} block={block} />);
   }
   if (block.type === "git-show") {
     const data = gitShowData(block.data);
-    if (data) return frame(<GitShow data={data} />);
+    if (data) return frame(<GitShow data={data} block={block} />);
   }
   if (block.type === "git-log") {
     const data = gitLogData(block.data);
-    if (data) return frame(<GitLog data={data} />);
+    if (data) return frame(<GitLog data={data} block={block} />);
   }
   if (block.type === "test-run") {
     const data = testRunData(block.data);
-    if (data) return frame(<TestRun data={data} exit={block.facts.exit_code} />);
+    if (data) return frame(<TestRun data={data} block={block} />);
   }
-  // A type the app doesn't draw yet: its plain-text form, as the TUI shows it.
-  return (
-    <Frame command={captionOf(block)} type={block.type} foot={byline}>
+  // A type the app doesn't draw yet, or a run that failed with no data: its
+  // plain-text form, as the TUI shows it.
+  return frame(
+    <>
       {/* Not a <pre>: the memory view styles those as boxes of their own. */}
-      <div className="overflow-x-auto whitespace-pre px-3 py-1.5 font-mono text-micro text-muted-foreground">
-        {block.text ?? ""}
-      </div>
-    </Frame>
+      <div className="overflow-x-auto whitespace-pre px-3 py-1.5 font-mono text-micro text-muted-foreground">{block.text ?? ""}</div>
+      <Foot block={block} />
+    </>,
   );
 }
 

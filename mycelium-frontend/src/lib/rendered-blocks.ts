@@ -225,8 +225,8 @@ export function totalsWord(t: NonNullable<GitTreeData["totals"]>): string {
   return [`${fileCount(t.files)} changed`, lines(t.added, t.deleted)].filter(Boolean).join(" ");
 }
 
-/** The command a block's caption shows: what ran, without the output format
- *  the CLI asked git for, which tells a reader nothing. `git log
+/** The command as a block's details list it: what ran, without the output
+ *  format the CLI asked git for, which tells a reader nothing. `git log
  *  --format=%H%x09%s 3f9a2c1..8be41d0` reads `git log 3f9a2c1..8be41d0`, as
  *  the TUI shows it. */
 export function captionOf(block: FrozenBlock): string {
@@ -236,25 +236,48 @@ export function captionOf(block: FrozenBlock): string {
     .join(" ");
 }
 
+/** One `key: value` line of a fence's source, such as a log's `range:`. */
+export function argumentOf(source: string, key: string): string | null {
+  for (const line of source.split("\n")) {
+    const at = line.indexOf(":");
+    if (at > 0 && line.slice(0, at).trim() === key) return line.slice(at + 1).trim() || null;
+  }
+  return null;
+}
+
+/** A run's exit code when it failed, the one fact drawn on the block. */
+export function failedExit(block: FrozenBlock): number | null {
+  const code = block.facts.exit_code;
+  return typeof code === "number" && code !== 0 ? code : null;
+}
+
 /**
- * The byline under a block: what was frozen, where and when. An exit code
- * comes second, since it's what a reader looks for: a test run's always, and
- * a git command's only when it failed.
+ * Everything about a block's run that isn't drawn on it, for its details:
+ * the command, its type, and where, when and by whom it ran. Only what was
+ * recorded is listed. A `git-show` also lists the commit the file was shown
+ * at and which lines.
  */
-export function bylineOf(block: FrozenBlock, when: (iso: string) => string): string {
+export function detailsOf(block: FrozenBlock, when: (iso: string) => string): [label: string, value: string][] {
   const f = block.facts;
-  return [
-    "frozen at save",
-    // A test run's exit code, or a git command's when it failed (null when it ran).
-    typeof f.exit_code === "number" ? `exit ${f.exit_code}` : "",
-    f.head ? `as of ${f.head.slice(0, 7)}` : "",
-    f.branch ?? "",
-    f.dirty ? "uncommitted changes" : "",
-    f.handle ? `@${f.handle}` : "",
-    f.at ? when(f.at) : "",
-  ]
-    .filter(Boolean)
-    .join(" · ");
+  const rows: [string, string][] = [
+    ["Command", captionOf(block)],
+    ["Type", block.type],
+  ];
+  if (f.head) rows.push(["Commit", f.head.slice(0, 7)]);
+  if (f.branch) rows.push(["Branch", f.branch]);
+  if (typeof f.dirty === "boolean") rows.push(["Checkout", f.dirty ? "Uncommitted changes" : "Clean"]);
+  if (f.handle) rows.push(["By", `@${f.handle}`]);
+  if (f.at) rows.push(["Ran", when(f.at)]);
+  if (typeof f.exit_code === "number") rows.push(["Exit code", String(f.exit_code)]);
+  const show = block.type === "git-show" ? gitShowData(block.data) : null;
+  if (show) {
+    rows.push(["Shown at", show.at.slice(0, 7)]);
+    if (show.lines.length > 0) {
+      const first = show.lines[0].n, last = show.lines[show.lines.length - 1].n;
+      rows.push(["Lines", `${first}–${last}${show.file_lines ? ` of ${show.file_lines}` : ""}`]);
+    }
+  }
+  return rows;
 }
 
 // ── git-diff, git-show, git-log ─────────────────────────────────────────────
