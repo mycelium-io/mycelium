@@ -165,6 +165,20 @@ describe("follow-up", () => {
     expect(states).toEqual([{ source, filed: { key: "work/refund-a-timeout", by: "julia", at: expect.any(String) } }]);
   });
 
+  it("says where the task is when the block can't be marked, and marks it again without filing twice", async () => {
+    page(fence(source));
+    api.writeFields.mockRejectedValueOnce(new ApiError("conflict", 409));
+    await userEvent.click(screen.getByRole("button", { name: "File" }));
+    expect(await screen.findByText(/It isn.t marked on this block yet\./)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "work/refund-a-timeout" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Mark as filed" }));
+    expect(api.createTask).toHaveBeenCalledTimes(1);
+    expect(api.writeFields).toHaveBeenCalledTimes(2);
+    expect(api.writeFields.mock.calls[1][1].fields[STATE_KEY]).toEqual([
+      { source, filed: { key: "work/refund-a-timeout", by: "julia", at: expect.any(String) } },
+    ]);
+  });
+
   it("links to the task once filed, with no File to press again", async () => {
     const onOpen = page(fence(source), {
       meta: { [STATE_KEY]: [{ source, filed: { key: "work/refund-a-timeout", by: "julia", at: "2026-12-12T09:00:00Z" } }] },

@@ -225,6 +225,17 @@ export function totalsWord(t: NonNullable<GitTreeData["totals"]>): string {
   return [`${fileCount(t.files)} changed`, lines(t.added, t.deleted)].filter(Boolean).join(" ");
 }
 
+/** The command a block's caption shows: what ran, without the output format
+ *  the CLI asked git for, which tells a reader nothing. `git log
+ *  --format=%H%x09%s 3f9a2c1..8be41d0` reads `git log 3f9a2c1..8be41d0`, as
+ *  the TUI shows it. */
+export function captionOf(block: FrozenBlock): string {
+  return block.command
+    .split(/\s+/)
+    .filter((part) => !/^--(format|pretty)(=|$)/.test(part))
+    .join(" ");
+}
+
 /**
  * The byline under a block: what was frozen, where and when. An exit code
  * comes second, since it's what a reader looks for: a test run's always, and

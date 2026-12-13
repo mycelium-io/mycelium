@@ -28,6 +28,7 @@ import {
   STATE_KEY,
   blockStatesOf,
   bylineOf,
+  captionOf,
   countOf,
   findFrozen,
   foldWord,
@@ -384,7 +385,7 @@ function GitLog({ data }: { data: GitLogData }) {
 export function RenderedBlock({ block }: { block: FrozenBlock }) {
   const byline = <Byline>{bylineOf(block, when)}</Byline>;
   const frame = (body: ReactNode) => (
-    <Frame command={block.command} type={block.type} foot={byline}>
+    <Frame command={captionOf(block)} type={block.type} foot={byline}>
       {body}
     </Frame>
   );
@@ -410,7 +411,7 @@ export function RenderedBlock({ block }: { block: FrozenBlock }) {
   }
   // A type the app doesn't draw yet: its plain-text form, as the TUI shows it.
   return (
-    <Frame command={block.command} type={block.type} foot={byline}>
+    <Frame command={captionOf(block)} type={block.type} foot={byline}>
       {/* Not a <pre>: the memory view styles those as boxes of their own. */}
       <div className="overflow-x-auto whitespace-pre px-3 py-1.5 font-mono text-micro text-muted-foreground">
         {block.text ?? ""}
@@ -510,17 +511,30 @@ function FollowUp({ block, source }: { block: InteractiveBlock; source: string }
   const { states, room, onOpen } = useContext(FrozenBlocksContext);
   const { record, error, busy, canSave, me } = useRecordState(source);
   const filed = stateFor(states, source)?.filed ?? null;
+  // The task this reader just made, kept so a mark the hub refused can be tried
+  // again without filing a second task.
+  const [made, setMade] = useState<string | null>(null);
   const file = () =>
     void record(async () => {
       // The task first, then its key on the block, so it can't be filed twice.
-      const task = await createTask(room!, {
-        title: block.text,
-        handle: me,
-        ...(block.detail ? { content: block.detail } : {}),
-        ...(block.for ? { assignee: block.for } : {}),
-      });
-      return { filed: { key: task.key, by: me, at: new Date().toISOString() } };
+      let key = made;
+      if (!key) {
+        const task = await createTask(room!, {
+          title: block.text,
+          handle: me,
+          ...(block.detail ? { content: block.detail } : {}),
+          ...(block.for ? { assignee: block.for } : {}),
+        });
+        key = task.key;
+        setMade(key);
+      }
+      return { filed: { key, by: me, at: new Date().toISOString() } };
     });
+  const taskLink = (key: string) => (
+    <button type="button" onClick={() => onOpen?.(key)} className="break-all text-accent hover:underline">
+      {key}
+    </button>
+  );
   return (
     <Interactive label={`Follow-up for ${block.for || "anyone"}`}>
       <div className="flex items-center gap-3 px-3 py-2">
@@ -530,16 +544,12 @@ function FollowUp({ block, source }: { block: InteractiveBlock; source: string }
           <span className="block font-mono text-micro text-faint">
             {filed ? (
               <>
-                Filed as{" "}
-                <button
-                  type="button"
-                  onClick={() => onOpen?.(filed.key)}
-                  className="break-all text-accent hover:underline"
-                >
-                  {filed.key}
-                </button>{" "}
-                by @{filed.by} on {when(filed.at)}
+                Filed as {taskLink(filed.key)} by @{filed.by} on {when(filed.at)}
               </>
+            ) : made ? (
+              // The task exists but the block doesn't say so yet: say where it
+              // is, so nobody files it again.
+              <>Filed as {taskLink(made)}. It isn&apos;t marked on this block yet.</>
             ) : block.for ? (
               `For @${block.for}`
             ) : (
@@ -555,7 +565,7 @@ function FollowUp({ block, source }: { block: InteractiveBlock; source: string }
             disabled={!canSave || busy}
             className="shrink-0 rounded-md border border-border px-2.5 py-0.5 text-label text-text transition-colors enabled:hover:bg-hairline disabled:opacity-50"
           >
-            File
+            {made ? "Mark as filed" : "File"}
           </button>
         )}
       </div>

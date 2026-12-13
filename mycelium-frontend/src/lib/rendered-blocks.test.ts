@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import {
   RENDER_KEY,
   bylineOf,
+  captionOf,
   countOf,
   findFrozen,
   frozenBlocksOf,
@@ -77,6 +78,13 @@ describe("treeRows", () => {
 });
 
 describe("a block's parts", () => {
+  it("captions a command without the output format git was asked for", () => {
+    const block = (command: string): FrozenBlock => ({ source: "", type: "git-log", command, facts: {}, data: {} });
+    expect(captionOf(block("git log --format=%H%x09%s%x09%an 3f9a2c1..8be41d0"))).toBe("git log 3f9a2c1..8be41d0");
+    expect(captionOf(block("git log --pretty=oneline a..b"))).toBe("git log a..b");
+    expect(captionOf(block("git diff -M a..b -- src/x.ts"))).toBe("git diff -M a..b -- src/x.ts");
+  });
+
   it("counts a new file's lines, a deleted file's loss, and a change both ways", () => {
     expect(countOf(file("a", { status: "added", added: 94, deleted: 0 }))).toBe("94");
     expect(countOf(file("a", { status: "deleted", added: 0, deleted: 37 }))).toBe("−37");

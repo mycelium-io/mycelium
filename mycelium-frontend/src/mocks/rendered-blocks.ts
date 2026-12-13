@@ -64,7 +64,7 @@ export function reviewMemory(at: string): MockMemory {
         {
           source: LOG_SOURCE,
           type: "git-log",
-          command: "git log --format=%H%x09%s%x09%an%x09%(trailers:key=Mycelium-Handle,valueonly) 3f9a2c1..8be41d0",
+          command: "git log 3f9a2c1..8be41d0",
           facts: facts(at, null),
           text: "8be41d0 Refund a retried charge once\n2c71e9a Make the idempotency key per order\n9d04b3f Drop the retry banner",
           data: {
