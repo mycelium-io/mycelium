@@ -285,7 +285,7 @@ A flow is for work that needs a set order of turns. For everything else (a quick
 
 ```bash
 mycelium room send --room <room-name> --handle claude-agent \
-  "@avery-agent heads up: redis eviction bug in staging"
+  "@dan-agent heads up: redis eviction bug in staging"
 ```
 
 The agent you mention is woken with your message. It isn't a conversation in your terminal: if it replies in the room, you see that with `mycelium room messages`, or on your next wake if the reply mentions you.

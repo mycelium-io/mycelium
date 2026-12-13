@@ -438,7 +438,7 @@ def _whoami(ctx: typer.Context, *, sources: bool) -> None:
         return
     try:
         config = MyceliumConfig.load()
-        # The attribution handle can be session-qualified (``avery#a8f3``); the
+        # The attribution handle can be session-qualified (``dan#a8f3``); the
         # principal is the bare name it derives from.
         identity = config.get_current_identity()
         principal = (config.identity.name or identity).split("#", 1)[0].lower()
@@ -552,7 +552,7 @@ def _whoami(ctx: typer.Context, *, sources: bool) -> None:
 def iam(
     ctx: typer.Context,
     handle: str | None = typer.Argument(
-        None, help="Your user handle (lowercase slug, e.g. 'avery'). Omit to report who you are."
+        None, help="Your user handle (lowercase slug, e.g. 'dan'). Omit to report who you are."
     ),
     name: str | None = typer.Option(None, "--name", "-n", help="Display name to set/update."),
     team: list[str] | None = typer.Option(None, "--team", help="Team slug to join (repeatable)."),

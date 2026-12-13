@@ -69,11 +69,11 @@ describe("<VerifierLines />", () => {
 
 describe("<MessageBody claims />", () => {
   it("underlines the claimed words, and a find hit draws instead while one is open", () => {
-    const content = "apple pay works. #502 is approved and green, so ship it.";
+    const content = "the pin works. #502 is approved and green, so ship it.";
     const { container, rerender } = render(<MessageBody content={content} claims={["#502 is approved and green"]} />);
     expect(container.querySelector("mark[data-claim]")?.textContent).toBe("#502 is approved and green");
-    rerender(<MessageBody content={content} claims={["#502 is approved and green"]} hit={{ query: "apple" }} />);
+    rerender(<MessageBody content={content} claims={["#502 is approved and green"]} hit={{ query: "pin" }} />);
     expect(container.querySelector("mark[data-claim]")).toBeNull();
-    expect(container.querySelector("mark[data-find-match]")?.textContent).toBe("apple");
+    expect(container.querySelector("mark[data-find-match]")?.textContent).toBe("pin");
   });
 });

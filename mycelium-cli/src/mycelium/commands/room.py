@@ -940,7 +940,7 @@ def send(
     ctx: typer.Context,
     content: str = typer.Argument(
         ...,
-        help='Message content. Use @handle mentions to address specific agents, e.g. "@avery-agent ping".',
+        help='Message content. Use @handle mentions to address specific agents, e.g. "@dan-agent ping".',
     ),
     room: str | None = None,
     handle: str | None = None,
@@ -961,9 +961,9 @@ def send(
     instead.
 
     Examples:
-        mycelium room send "@avery-agent please review the cache config"
-        mycelium room send --room design-review --handle arnold "@rowan-agent thoughts on the API proposal?"
-        mycelium room send "@avery-agent @rowan-agent sync at 3pm re: sprint priorities"
+        mycelium room send "@dan-agent please review the cache config"
+        mycelium room send --room design-review --handle arnold "@carol-agent thoughts on the API proposal?"
+        mycelium room send "@dan-agent @carol-agent sync at 3pm re: sprint priorities"
     """
     try:
         verbose = ctx.obj.get("verbose", False) if ctx.obj else False  # noqa: F841

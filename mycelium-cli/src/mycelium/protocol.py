@@ -153,7 +153,7 @@ class AgentManifest(BaseModel):
     allow_from: list[str] = Field(
         default_factory=list,
         description=(
-            "Sender handles allowed to invoke this agent (e.g. ['@avery', '@docs-agent']). "
+            "Sender handles allowed to invoke this agent (e.g. ['@dan', '@docs-agent']). "
             "Empty list means anyone in the room can invoke. "
             "Also the 'act on behalf of' grant: with the hub's auth gate enabled, these "
             "handles (and the owner) may await or join as this agent; an empty list "

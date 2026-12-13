@@ -70,7 +70,7 @@ describe("<MarkdownContent /> with what a member wrote", () => {
 
 describe("<MarkdownContent /> links", () => {
   it("opens a link to another site in a new tab", () => {
-    render(<MarkdownContent>{"see [the PR](https://github.com/coffee-shop/web/pull/504)"}</MarkdownContent>);
+    render(<MarkdownContent>{"see [the PR](https://github.com/riverbus/exporter/pull/504)"}</MarkdownContent>);
     const link = screen.getByRole("link", { name: "the PR" });
     expect(link).toHaveAttribute("target", "_blank");
     expect(link).toHaveAttribute("rel", "noopener noreferrer");

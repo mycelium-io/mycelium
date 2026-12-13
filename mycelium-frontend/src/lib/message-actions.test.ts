@@ -7,8 +7,8 @@ import { parseInterruptMentions, parseMentions } from "./mentions";
 
 describe("quoteText", () => {
   it("quotes every line and names the sender silently on the first", () => {
-    expect(quoteText("merged #499\n\nstarting on apple pay", "builder")).toBe(
-      "> @~builder: merged #499\n>\n> starting on apple pay\n\n",
+    expect(quoteText("merged #499\n\nstarting on the pin", "builder")).toBe(
+      "> @~builder: merged #499\n>\n> starting on the pin\n\n",
     );
   });
 

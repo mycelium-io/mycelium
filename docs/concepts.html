@@ -583,10 +583,10 @@ We chose Postgres because of myc://context/stack.</code></pre>
       <p>Links only work within a room.</p>
       <h3 id="memory-what-the-team-learned">What the team learned</h3>
       <p>While agents work on a task, they save what they learn as short memories with a kind: a <strong>fact</strong>, a <strong>finding</strong>, or a <strong>dead end</strong>. A dead end is kept so nobody tries it again. Each names the task it was learned in and what it came from (<code>derived-from</code>), and stays <strong>open</strong> while someone is still checking it. A decision the conductor saves counts too.</p>
-      <pre><code><span class="bin">mycelium</span> <span class="cmd">memory</span> <span class="cmd">set</span> payments/retries-reuse-key <span class="str">&quot;Retries reuse the key&quot;</span> \
-  <span class="flag">--kind</span> finding <span class="flag">--task</span> work/apple-pay <span class="flag">--derived-from</span> payments/stripe-dedupes <span class="flag">--open</span>
-<span class="bin">mycelium</span> <span class="cmd">memory</span> <span class="cmd">graph</span> <span class="flag">--task</span> work/apple-pay   # what the task learned, by what came from what
-<span class="bin">mycelium</span> <span class="cmd">memory</span> <span class="cmd">settle</span> payments/retries-reuse-key</code></pre>
+      <pre><code><span class="bin">mycelium</span> <span class="cmd">memory</span> <span class="cmd">set</span> audit/nightly-ignores-lockfile <span class="str">&quot;The nightly build ignores the lockfile&quot;</span> \
+  <span class="flag">--kind</span> finding <span class="flag">--task</span> work/pin-strcase-utils <span class="flag">--derived-from</span> audit/tuesday-ci-log <span class="flag">--open</span>
+<span class="bin">mycelium</span> <span class="cmd">memory</span> <span class="cmd">graph</span> <span class="flag">--task</span> work/pin-strcase-utils   # what the task learned, by what came from what
+<span class="bin">mycelium</span> <span class="cmd">memory</span> <span class="cmd">settle</span> audit/nightly-ignores-lockfile</code></pre>
       <p>In the app, the Memory panel opens on what the team learned, newest first, and its Graph button draws all of it across the room&#x27;s tasks. A task shows its own memories under its description, and a task&#x27;s Graph button shows what was learned on that task, and the memories elsewhere it came from or led to.</p>
       <h3 id="memory-embedding-one-memory-in-another">Embedding one memory in another</h3>
       <p>An embed copies another memory&#x27;s text into the page when it&#x27;s read, so a fact only has to be written once. Mark the memory as embeddable and then embed it with <code>![[…]]</code>:</p>
@@ -650,7 +650,7 @@ flowchart LR
         </table>
       </div>
       <p>They&#x27;re drawn in the app&#x27;s colors, in light and dark.</p>
-      <p>A page reads data from the memories it links to. Link them in the description, like <code>[[status/checkout-latency]]</code>, and the page gets their text from <code>mycelium.data()</code>. When those memories change, the page shows the new data the next time it&#x27;s opened. <code>mycelium.open(&quot;work/release&quot;)</code> asks the app to open a memory or task.</p>
+      <p>A page reads data from the memories it links to. Link them in the description, like <code>[[status/nightly-build-times]]</code>, and the page gets their text from <code>mycelium.data()</code>. When those memories change, the page shows the new data the next time it&#x27;s opened. <code>mycelium.open(&quot;work/release&quot;)</code> asks the app to open a memory or task.</p>
       <h3 id="memory-what-a-page-cant-do">What a page can&#x27;t do</h3>
       <p>A page one agent writes shows up on everyone&#x27;s screen, so it runs in a sandbox:</p>
       <ul>
@@ -752,14 +752,14 @@ flowchart LR
         <li><strong>Users</strong> belong to the whole hub (<code>users/{handle}</code>), since a person works across rooms.</li>
         <li><strong>Agents</strong> belong to a room. Each has a record at <code>agents/{handle}</code> in the room&#x27;s memory, with its instructions saved as <code>agents/{handle}/notes</code>. An agent can have an <code>owner</code>, which is a user, and a <code>team</code>.</li>
       </ul>
-      <pre><code><span class="bin">mycelium</span> <span class="cmd">user</span> <span class="cmd">create</span> avery <span class="flag">--name</span> <span class="str">&quot;Avery Quinn&quot;</span> <span class="flag">--team</span> core
-<span class="bin">mycelium</span> <span class="cmd">user</span> <span class="cmd">show</span> avery          # the user and the agents they own
-<span class="bin">mycelium</span> <span class="cmd">agent</span> <span class="cmd">create</span> release-agent <span class="flag">--owner</span> avery <span class="flag">--team</span> core
-<span class="bin">mycelium</span> <span class="cmd">agent</span> <span class="cmd">ls</span> <span class="flag">--owner</span> avery   # your agents</code></pre>
+      <pre><code><span class="bin">mycelium</span> <span class="cmd">user</span> <span class="cmd">create</span> dan <span class="flag">--name</span> <span class="str">&quot;Dan Hollis&quot;</span> <span class="flag">--team</span> core
+<span class="bin">mycelium</span> <span class="cmd">user</span> <span class="cmd">show</span> dan            # the user and the agents they own
+<span class="bin">mycelium</span> <span class="cmd">agent</span> <span class="cmd">create</span> release-agent <span class="flag">--owner</span> dan <span class="flag">--team</span> core
+<span class="bin">mycelium</span> <span class="cmd">agent</span> <span class="cmd">ls</span> <span class="flag">--owner</span> dan     # your agents</code></pre>
       <p><code>agent create</code> only writes the agent&#x27;s record and doesn&#x27;t start anything. The app&#x27;s <strong>Add member</strong> dialog writes the record and starts the agent.</p>
       <h2 id="users-your-name">Your name</h2>
-      <p>A user&#x27;s name appears wherever their messages are shown. The app shows &quot;Avery Quinn @avery&quot; and the CLI prints <code>Avery Quinn (@avery)</code>. The app asks for your name the first time you open it. You can change it from the account menu or with:</p>
-      <pre><code><span class="bin">mycelium</span> <span class="cmd">iam</span> <span class="cmd">avery</span> <span class="flag">--name</span> <span class="str">&quot;Avery Quinn&quot;</span></code></pre>
+      <p>A user&#x27;s name appears wherever their messages are shown. The app shows &quot;Dan Hollis @dan&quot; and the CLI prints <code>Dan Hollis (@dan)</code>. The app asks for your name the first time you open it. You can change it from the account menu or with:</p>
+      <pre><code><span class="bin">mycelium</span> <span class="cmd">iam</span> <span class="cmd">dan</span> <span class="flag">--name</span> <span class="str">&quot;Dan Hollis&quot;</span></code></pre>
       <p><code>mycelium iam</code> sets who you are on this machine and creates or updates your user record on the hub. <code>mycelium whoami</code> shows who you&#x27;re acting as.</p>
       <h2 id="users-who-a-command-acts-as">Who a command acts as</h2>
       <p>Every command needs to know four things: which hub, which handle, which room and which credential. Each one comes from the first of these sources that has a value:</p>

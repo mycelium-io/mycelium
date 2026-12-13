@@ -113,7 +113,7 @@ with their own credentials. See [Signing in agents](#auth-signing-in-agents).
 `mycelium whoami` shows who you're acting as and when your sign-in expires:
 
 ```
-acting as @avery  (avery#a8f3)
+acting as @dan  (dan#a8f3)
   signed in (https://sso.example.com/realms/mycelium, expires in 42 min)
 ```
 
@@ -248,8 +248,8 @@ Some providers, such as Keycloak, put a UUID in `sub`. With those, set
 ## People's handles
 
 If your sign-in uses email addresses, each person's handle is the part of
-their email before the @. For example, avery.quinn@example.com is
-@avery.quinn. The email is used only to sign in. It doesn't appear in rooms.
+their email before the @. For example, dan.hollis@example.com is
+@dan.hollis. The email is used only to sign in. It doesn't appear in rooms.
 
 If that handle already belongs to someone else, the app asks the person to
 choose another one the first time they sign in. After that, their handle

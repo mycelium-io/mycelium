@@ -524,7 +524,7 @@ def agent_create(
         "--allow-from",
         help=(
             "Comma-separated sender handles allowed to invoke this agent, and (under "
-            "an enabled auth gate) to act on its behalf (e.g. '@avery,@docs-agent')."
+            "an enabled auth gate) to act on its behalf (e.g. '@dan,@docs-agent')."
         ),
     ),
     owner: str | None = typer.Option(
@@ -552,7 +552,7 @@ def agent_create(
         # cursor (a resident Cursor session)
         mycelium agent create design-agent --adapter cursor \\
             --cwd ~/repos/my-frontend \\
-            --description "Owns the design system; pings @avery on ambiguity"
+            --description "Owns the design system; pings @dan on ambiguity"
     """
     try:
         config = MyceliumConfig.load()
