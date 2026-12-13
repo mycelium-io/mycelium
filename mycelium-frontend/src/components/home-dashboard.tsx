@@ -150,7 +150,7 @@ export function HomeDashboard() {
         <header className="mb-10 flex flex-col items-center text-center">
           <Image src="/logo-128.png" alt="" width={40} height={40} className="opacity-90" />
           <h1
-            className="mt-3 text-[40px] leading-none text-text"
+            className="mt-3 text-hero leading-none text-text"
             style={{ fontFamily: "'Cormorant Garamond', Georgia, serif", fontStyle: "italic", fontWeight: 600 }}
           >
             mycelium
@@ -239,7 +239,7 @@ function RoomRow({ room }: { room: Room }) {
       href={`/room/${encodeURIComponent(room.name)}`}
       className="flex h-9 items-center gap-2.5 rounded px-2 text-label transition-colors hover:bg-hairline"
     >
-      <RoomAvatar name={room.name} className="size-[18px] rounded-[4px] text-[8px]" />
+      <RoomAvatar name={room.name} className="size-[18px] rounded-[4px] text-tiny" />
       {/* The name in a column of one width, so what was last said starts at
           the same place on every row; a long name is cut, the title shows it. */}
       <span className="flex w-48 flex-shrink-0 items-center gap-1.5" title={room.name}>

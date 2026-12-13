@@ -69,7 +69,7 @@ export function RunDetail({ widget }: { widget: Widget }) {
   if (keptRunning(widget)) {
     return (
       <span className="flex max-w-80 flex-col gap-1">
-        <code className="font-mono text-[11px] break-all">{widget.command}</code>
+        <code className="font-mono text-micro break-all">{widget.command}</code>
         {tooltip && <WidgetTooltip text={tooltip} />}
         {!run && <span className="text-muted-foreground">Starting. Kept running while the app is open.</span>}
         {run?.running && (
@@ -89,7 +89,7 @@ export function RunDetail({ widget }: { widget: Widget }) {
   }
   return (
     <span className="flex max-w-80 flex-col gap-1">
-      <code className="font-mono text-[11px] break-all">{widget.command}</code>
+      <code className="font-mono text-micro break-all">{widget.command}</code>
       {tooltip && <WidgetTooltip text={tooltip} />}
       {!run && <span className="text-muted-foreground">Hasn&apos;t run yet. Runs every {widget.every}.</span>}
       {run?.ok && (

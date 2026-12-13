@@ -590,7 +590,7 @@ export function SubagentRow({ subagent }: { subagent: Subagent }) {
       {/* Starts where the parent's avatar does, so what it's doing lines up
           with the parent's own. */}
       <span className={NAME_COLUMN}>
-        <Monogram handle={subagent.handle} className="size-4 text-[8px]" kind="agent" />
+        <Monogram handle={subagent.handle} className="size-4 text-tiny" kind="agent" />
         <span className="truncate text-micro text-text">{subagent.name}</span>
       </span>
       <span className={META_COLUMN}>{done ? "done" : "working"}</span>
@@ -624,7 +624,7 @@ function OtherRow({
           marked ? "bg-accent/15" : ""
         }`}
       >
-        <Monogram handle={o.handle} color="var(--avatar-neutral)" className="size-5 text-[9px]" presence={memberPresence?.kind} status={memberPresence?.status} mutePresence />
+        <Monogram handle={o.handle} color="var(--avatar-neutral)" className="size-5 text-tiny" presence={memberPresence?.kind} status={memberPresence?.status} mutePresence />
         <span className={NAME_COLUMN}>
           <span className="truncate text-label text-text">@{o.handle}</span>
         </span>
@@ -668,7 +668,7 @@ function PersonRow({
           marked ? "bg-accent/15" : ""
         }`}
       >
-        <Monogram handle={p.handle} color="var(--avatar-neutral)" className="size-5 text-[9px]" presence={memberPresence?.kind} status={memberPresence?.status} wakePending={memberPresence?.wake_pending} mutePresence />
+        <Monogram handle={p.handle} color="var(--avatar-neutral)" className="size-5 text-tiny" presence={memberPresence?.kind} status={memberPresence?.status} wakePending={memberPresence?.wake_pending} mutePresence />
         {/* Their name when they gave one (the handle is in the card), and
             whether it's you, in the name column. */}
         <span className={NAME_COLUMN}>
@@ -800,7 +800,7 @@ export function AgentRow({
           onOpen ? "cursor-pointer" : ""
         } ${marked ? "bg-accent/15" : ""}`}
       >
-        <Monogram handle={a.handle} className="size-5 text-[9px]" presence={memberPresence?.kind} status={memberPresence?.status} wakePending={memberPresence?.wake_pending} mutePresence kind={a.adapter === "engine" ? "engine" : "agent"} />
+        <Monogram handle={a.handle} className="size-5 text-tiny" presence={memberPresence?.kind} status={memberPresence?.status} wakePending={memberPresence?.wake_pending} mutePresence kind={a.adapter === "engine" ? "engine" : "agent"} />
         <span className={NAME_COLUMN}>
           <span className="truncate text-label text-text">{a.handle}</span>
           {schedules > 0 && (
@@ -825,7 +825,7 @@ export function AgentRow({
             </Tooltip>
           ) : null}
           {a.adapter === "a2a" && (
-            <span className="inline-flex flex-shrink-0 items-center rounded border border-accent/30 bg-accent-soft/40 px-1 text-[9px] font-medium leading-tight text-accent">
+            <span className="inline-flex flex-shrink-0 items-center rounded border border-accent/30 bg-accent-soft/40 px-1 text-tiny font-medium leading-tight text-accent">
               a2a
             </span>
           )}

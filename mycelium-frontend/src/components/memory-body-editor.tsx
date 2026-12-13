@@ -499,7 +499,7 @@ export function DraftLinks({
           <>
             <Icon className={cn("size-3 flex-shrink-0", l.exists ? "text-faint" : "text-yellow")} />
             <span className="min-w-0 truncate font-mono">{l.key}</span>
-            {l.embed && <span className="ml-auto flex-shrink-0 text-[10px] text-faint">embed</span>}
+            {l.embed && <span className="ml-auto flex-shrink-0 text-tiny text-faint">embed</span>}
           </>
         );
         return l.exists && onNavigate ? (

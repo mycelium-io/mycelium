@@ -39,7 +39,7 @@ export function WidgetIcon({ name, className }: { name: string | null; className
   const base = cn("size-3.5 flex-shrink-0", className);
   if (name && !NAME.test(name)) {
     return (
-      <span aria-hidden className={cn(base, "grid place-items-center text-[12px] leading-none")}>
+      <span aria-hidden className={cn(base, "grid place-items-center text-micro leading-none")}>
         {name}
       </span>
     );

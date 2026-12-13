@@ -165,7 +165,7 @@ function PatternRail({
   return (
     <nav className="flex min-h-0 flex-col border-r border-border">
       <div className={cn("flex h-12 shrink-0 items-center border-b border-border", collapsed ? "justify-center" : "gap-2 px-4")}>
-        {!collapsed && <span className="flex-1 truncate font-serif text-[17px] font-semibold">Multi-agent patterns</span>}
+        {!collapsed && <span className="flex-1 truncate font-serif text-ui font-semibold">Multi-agent patterns</span>}
         <button
           type="button"
           onClick={onToggle}
@@ -189,12 +189,12 @@ function PatternRail({
               type="button"
               onClick={() => onPick(p.pattern)}
               className={cn(
-                "flex w-full items-center gap-2.5 rounded-md text-left text-[13.5px]",
+                "flex w-full items-center gap-2.5 rounded-md text-left text-body",
                 collapsed ? "justify-center p-1.5" : "px-2 py-1.5",
                 on ? "bg-elevated text-text" : "text-muted-foreground hover:bg-surface",
               )}
             >
-              <span className="relative grid size-6 shrink-0 place-items-center rounded-md border border-border2 bg-paper text-[9.5px] font-semibold text-text">
+              <span className="relative grid size-6 shrink-0 place-items-center rounded-md border border-border2 bg-paper text-tiny font-semibold text-text">
                 {initialsOf(p.title)}
                 {ran && <span className="absolute -right-1 -top-1 size-2 rounded-full border-2 border-bg bg-green" />}
               </span>
@@ -327,7 +327,7 @@ function Attendants({
   const speakers = new Set((floor?.speakers ?? []).map((s) => s.toLowerCase()));
   return (
     <aside className="flex min-h-0 flex-col border-r border-border">
-      <div className="flex h-12 shrink-0 items-center border-b border-border px-4 text-[11px] font-medium uppercase tracking-wider text-faint">
+      <div className="flex h-12 shrink-0 items-center border-b border-border px-4 text-micro font-medium uppercase tracking-wider text-faint">
         In the room
       </div>
       <div className="flex-1 overflow-y-auto p-2" data-guide="members">
@@ -348,11 +348,11 @@ function Attendants({
                 : role;
           const card = (
             <div className="whitespace-normal">
-              <p className="text-[13px] font-semibold">
+              <p className="text-label font-semibold">
                 {human ? "you" : m.handle} <span className="font-normal text-faint">{role}</span>
               </p>
-              {m.description && <p className="mt-1 text-[12.5px] text-muted-foreground">{m.description}</p>}
-              {m.notes && <p className="mt-2 line-clamp-5 whitespace-pre-line text-[12px] text-faint">{m.notes}</p>}
+              {m.description && <p className="mt-1 text-label text-muted-foreground">{m.description}</p>}
+              {m.notes && <p className="mt-2 line-clamp-5 whitespace-pre-line text-micro text-faint">{m.notes}</p>}
             </div>
           );
           return (
@@ -362,8 +362,8 @@ function Attendants({
                   <Monogram handle={handle} className="size-7" color={human ? "var(--muted-foreground)" : undefined} kind={human ? "person" : "agent"} />
                 </span>
                 <span className="min-w-0">
-                  <span className="block truncate text-[13.5px] font-medium leading-tight">{human ? "you" : m.handle}</span>
-                  <span className={cn("block truncate text-[11.5px] leading-tight", up ? (human ? "text-yellow" : "text-accent") : "text-faint")}>
+                  <span className="block truncate text-body font-medium leading-tight">{human ? "you" : m.handle}</span>
+                  <span className={cn("block truncate text-micro leading-tight", up ? (human ? "text-yellow" : "text-accent") : "text-faint")}>
                     {status}
                   </span>
                 </span>
@@ -376,13 +376,13 @@ function Attendants({
             content="It has no model of its own: it follows the flow and decides whose turn it is."
             side="right"
             align="start"
-            className="max-w-72 p-3 text-[12.5px] text-muted-foreground"
+            className="max-w-72 p-3 text-label text-muted-foreground"
           >
             <div className="mt-1 flex cursor-default items-center gap-2.5 rounded-md px-2 py-1.5 opacity-70">
               <Monogram handle="conductor" className="size-7" color="var(--faint)" kind="engine" />
               <span className="min-w-0">
-                <span className="block text-[13.5px] font-medium leading-tight">conductor</span>
-                <span className="block text-[11.5px] leading-tight text-faint">runs the flow</span>
+                <span className="block text-body font-medium leading-tight">conductor</span>
+                <span className="block text-micro leading-tight text-faint">runs the flow</span>
               </span>
             </div>
           </Tooltip>
@@ -435,7 +435,7 @@ function RunHeader({ pattern, room, onRan }: { pattern: PatternRead; room: Room 
     <header className="flex h-12 shrink-0 items-center gap-3 border-b border-border px-4">
       <div className="min-w-0 flex-1">
         <div className="truncate text-xs text-faint">{pattern.title}</div>
-        <div className="truncate text-[14px] font-medium leading-tight">{pattern.scenario.task.title}</div>
+        <div className="truncate text-body font-medium leading-tight">{pattern.scenario.task.title}</div>
       </div>
       {failed && <span className="max-w-64 truncate text-xs text-red" title={failed}>{failed}</span>}
       {room && (
@@ -453,7 +453,7 @@ function RunHeader({ pattern, room, onRan }: { pattern: PatternRead; room: Room 
         onClick={run}
         disabled={busy}
         className={cn(
-          "flex items-center gap-1.5 rounded border px-3 py-1 text-[12.5px] font-medium disabled:opacity-60",
+          "flex items-center gap-1.5 rounded border px-3 py-1 text-label font-medium disabled:opacity-60",
           room ? "border-border2 text-text hover:bg-surface" : "border-accent bg-accent text-accent-fg",
         )}
       >
@@ -484,18 +484,18 @@ function BeforeAfter({ pattern, standing, state }: { pattern: PatternRead; stand
   return (
     <div className="grid shrink-0 grid-cols-[1fr_24px_1fr] items-stretch border-b border-border px-5 py-3">
       <div className="rounded-md border border-border bg-surface px-3.5 py-2.5" data-guide="before">
-        <div className="text-[11.5px] text-faint">Before</div>
-        <div className="mt-0.5 font-serif text-[19px] leading-snug">{before?.headline ?? pattern.scenario.task.title}</div>
-        {before?.detail && <div className="mt-0.5 text-[12.5px] text-muted-foreground">{before.detail}</div>}
+        <div className="text-micro text-faint">Before</div>
+        <div className="mt-0.5 font-serif text-title leading-snug">{before?.headline ?? pattern.scenario.task.title}</div>
+        {before?.detail && <div className="mt-0.5 text-label text-muted-foreground">{before.detail}</div>}
       </div>
       <div className="grid place-items-center text-faint">→</div>
       <div className={cn("rounded-md border bg-surface px-3.5 py-2.5", tone.box)} data-guide="after">
-        <div className="flex justify-between text-[11.5px]">
+        <div className="flex justify-between text-micro">
           <span className="text-faint">{done ? "After" : "Now"}</span>
           <span className={tone.tone}>{tone.label}</span>
         </div>
-        <div className={cn("mt-0.5 font-serif text-[19px] leading-snug", !standing && "text-muted-foreground")}>{headline}</div>
-        {standing?.detail && <div className="mt-0.5 text-[12.5px] text-muted-foreground">{standing.detail}</div>}
+        <div className={cn("mt-0.5 font-serif text-title leading-snug", !standing && "text-muted-foreground")}>{headline}</div>
+        {standing?.detail && <div className="mt-0.5 text-label text-muted-foreground">{standing.detail}</div>}
       </div>
     </div>
   );
@@ -568,13 +568,13 @@ function Feed({ messages, me, floor, closed }: { messages: RoomMessage[]; me: st
             <div key={m.id ?? i} className="mb-1 flex gap-3">
               <Monogram handle={sender} className="size-7 shrink-0" color={mine ? "var(--muted-foreground)" : undefined} />
               <div className="min-w-0 flex-1">
-                <div className="flex items-baseline gap-2 text-[13px] text-faint">
+                <div className="flex items-baseline gap-2 text-label text-faint">
                   <span className="font-semibold text-text">{mine ? "you" : sender}</span>
                   {clock(m.created_at)}
                   {stance && (
                     <span
                       className={cn(
-                        "rounded px-1.5 text-[11px]",
+                        "rounded px-1.5 text-micro",
                         stance === "approved" ? "bg-green/10 text-green" : "bg-red/10 text-red",
                       )}
                     >
@@ -588,7 +588,7 @@ function Feed({ messages, me, floor, closed }: { messages: RoomMessage[]; me: st
           );
         })}
         {waitingOn.length > 0 && (
-          <div className="mt-2 flex items-center gap-3 text-[13px] text-faint">
+          <div className="mt-2 flex items-center gap-3 text-label text-faint">
             <Monogram handle={waitingOn[0]} className="size-7" />
             {waitingOn.join(", ")} {waitingOn.length > 1 ? "are" : "is"} responding…
           </div>
@@ -664,14 +664,14 @@ function Composer({
           rows={yourTurn ? 2 : 1}
           disabled={busy || !thread}
           placeholder={yourTurn ? "Your reason (optional to approve, worth giving to block)" : closed ? "Ask a follow-up…" : "Say something in the room…"}
-          className="w-full resize-none bg-transparent text-[14px] text-text outline-none placeholder:text-faint"
+          className="w-full resize-none bg-transparent text-body text-text outline-none placeholder:text-faint"
         />
         {yourTurn && (
           <div className="mt-2 flex items-center gap-2">
-            <button type="button" disabled={busy} onClick={() => void send(withStance(text, "accept"))} className="rounded border border-green/50 px-3 py-1 text-[12.5px] font-medium text-green hover:bg-green/10 disabled:opacity-60">
+            <button type="button" disabled={busy} onClick={() => void send(withStance(text, "accept"))} className="rounded border border-green/50 px-3 py-1 text-label font-medium text-green hover:bg-green/10 disabled:opacity-60">
               Approve
             </button>
-            <button type="button" disabled={busy} onClick={() => void send(withStance(text, "reject"))} className="rounded border border-red/45 px-3 py-1 text-[12.5px] font-medium text-red hover:bg-red/10 disabled:opacity-60">
+            <button type="button" disabled={busy} onClick={() => void send(withStance(text, "reject"))} className="rounded border border-red/45 px-3 py-1 text-label font-medium text-red hover:bg-red/10 disabled:opacity-60">
               Block
             </button>
           </div>

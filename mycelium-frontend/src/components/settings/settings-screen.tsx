@@ -50,7 +50,7 @@ const APP_PAGES: RailItem[] = [
 function RailGroup({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="mb-4">
-      <div className="mb-1 px-2 text-[11px] font-semibold uppercase tracking-wide text-faint">{title}</div>
+      <div className="mb-1 px-2 text-micro font-semibold uppercase tracking-wide text-faint">{title}</div>
       <ul className="space-y-0.5">{children}</ul>
     </div>
   );

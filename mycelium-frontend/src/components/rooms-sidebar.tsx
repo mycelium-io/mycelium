@@ -359,7 +359,7 @@ export function RoomsSidebar({ activeRoom = null, collapsed = false, onCollapsed
               active && !roomViews ? "bg-hairline" : "hover:bg-hairline"
             }`}
           >
-            <RoomAvatar name={room.name} className="size-[18px] rounded-[4px] text-[8px]">
+            <RoomAvatar name={room.name} className="size-[18px] rounded-[4px] text-tiny">
               {i >= 0 && i < 9 && <KeyBadge chord={`alt+${i + 1}`} overlay />}
             </RoomAvatar>
             <span
@@ -378,7 +378,7 @@ export function RoomsSidebar({ activeRoom = null, collapsed = false, onCollapsed
             {unread > 0 && (
               <span
                 aria-label={`${unread} unread`}
-                className="flex h-4 min-w-4 flex-shrink-0 items-center justify-center rounded-full bg-accent px-1 text-[10px] font-semibold tabular leading-none text-accent-fg transition-opacity group-hover/room:opacity-0"
+                className="flex h-4 min-w-4 flex-shrink-0 items-center justify-center rounded-full bg-accent px-1 text-tiny font-semibold tabular leading-none text-accent-fg transition-opacity group-hover/room:opacity-0"
               >
                 {unreadLabel(unread)}
               </span>
@@ -476,7 +476,7 @@ export function RoomsSidebar({ activeRoom = null, collapsed = false, onCollapsed
                       )}
                       <RoomAvatar
                         name={room.name}
-                        className="size-6 rounded text-[9px] hover:brightness-125"
+                        className="size-6 rounded text-tiny hover:brightness-125"
                       />
                       <span className="sr-only">{room.name}</span>
                       {unread > 0 && (
@@ -746,7 +746,7 @@ function InlineNewRoom({
   return (
     <div className="mb-0.5">
       <div className="flex h-7 items-center gap-2 rounded bg-hairline px-1.5 ring-1 ring-border">
-        <RoomAvatar name={name.trim() || "?"} className="size-[18px] rounded-[4px] text-[8px]" />
+        <RoomAvatar name={name.trim() || "?"} className="size-[18px] rounded-[4px] text-tiny" />
         <input
           autoFocus
           value={name}

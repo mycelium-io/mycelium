@@ -24,8 +24,8 @@ const kbdVariants = cva(
   {
     variants: {
       size: {
-        xs: "h-4 min-w-4 gap-0.5 px-1 text-[10px]",
-        sm: "h-5 min-w-5 gap-0.5 px-1.5 text-[11px]",
+        xs: "h-4 min-w-4 gap-0.5 px-1 text-tiny",
+        sm: "h-5 min-w-5 gap-0.5 px-1.5 text-micro",
         md: "h-[22px] min-w-[22px] gap-1 px-1.5 text-micro",
       },
       tone: {

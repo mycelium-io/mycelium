@@ -70,7 +70,7 @@ function Row({
       ) : (
         <span className="min-w-0 flex-1 truncate font-mono text-text">{m.key}</span>
       )}
-      <Monogram handle={m.updated_by ?? m.created_by} className="size-4 shrink-0 text-[8px]" />
+      <Monogram handle={m.updated_by ?? m.created_by} className="size-4 shrink-0 text-tiny" />
       <span className="w-12 shrink-0 text-right text-micro tabular text-faint">{stampOf(m.updated_at, grain)}</span>
     </button>
     </MemoryMenu>

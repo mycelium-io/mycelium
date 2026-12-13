@@ -225,11 +225,11 @@ export function MermaidFrame({ source }: { source: string }) {
 
   if (blank || failed) return <DiagramSource source={source} />;
   if (!doc) {
-    return <div ref={measure} aria-busy="true" className="my-[0.5em] w-full" style={{ minHeight: DIAGRAM_MIN_HEIGHT }} />;
+    return <div ref={measure} aria-busy="true" className="my-1.5 w-full" style={{ minHeight: DIAGRAM_MIN_HEIGHT }} />;
   }
 
   return (
-    <div data-testid="mermaid-frame" className="group/diagram relative my-[0.5em] w-full">
+    <div data-testid="mermaid-frame" className="group/diagram relative my-1.5 w-full">
       {/* The frame is the column's width; the diagram is drawn in it at its
           own size, top left, and the slot is as tall as what's shown. A
           cropped edge fades, which says there's more in the large view. */}

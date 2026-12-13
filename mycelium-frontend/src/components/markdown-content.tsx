@@ -153,7 +153,7 @@ function MemoryLinkChip({ link, broken, onClick, room }: LinkProps) {
   // rather than dropping to a line of its own as a box. The rounding and
   // padding follow it onto the next line.
   const base =
-    "inline rounded px-1 font-mono text-[0.92em] transition-colors [overflow-wrap:anywhere] [box-decoration-break:clone]";
+    "inline rounded px-1 font-mono text-code transition-colors [overflow-wrap:anywhere] [box-decoration-break:clone]";
 
   if (broken) {
     return (
