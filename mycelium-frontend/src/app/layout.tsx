@@ -3,6 +3,8 @@
 
 import type { Metadata } from "next";
 import "./globals.css";
+// MOCK: the proposed type and spacing rhythm, on with ?rhythm=1.
+import "./rhythm-mock.css";
 import { ThemeProvider } from "@/components/theme-provider";
 import { CustomThemeStyle, ThemeFileSync } from "@/components/custom-theme";
 import { WindowThemeSync } from "@/components/window-theme-sync";
@@ -29,6 +31,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className="dark" suppressHydrationWarning>
       <head>
+        {/* MOCK: ?rhythm=1 turns the proposed rhythm on for this tab, and it
+            stays on as the tab moves around the app; ?rhythm=0 turns it off. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "try{var r=new URLSearchParams(location.search).get('rhythm');if(r!==null)sessionStorage.setItem('rhythm',r);if(sessionStorage.getItem('rhythm')==='1')document.documentElement.dataset.rhythm='1'}catch(e){}",
+          }}
+        />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         {/* The next/next/no-page-custom-font rule targets the Pages Router; this is the App Router. */}
         {/* Plex is the variable face, upright and italic: every weight the app

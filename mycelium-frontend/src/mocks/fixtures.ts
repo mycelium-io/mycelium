@@ -875,6 +875,24 @@ const checkout: RoomFixture = {
       updated_at: iso(120),
       episode: checkoutEpisode("a8c0e2"),
     },
+    // MOCK (rhythm): a memory with a title, sections, a list and code, to show
+    // the prose variant on.
+    {
+      key: "context/refunds-how",
+      value:
+        "# Refunds: how a double charge is handled\n\n" +
+        "When a customer is charged twice, the second charge is refunded automatically if it's under $50. Anything larger goes to support, who refund it by hand after checking the order.\n\n" +
+        "## Why the line is at $50\n\n" +
+        "Most double charges come from a retried payment on a slow connection. Those are small and safe to undo without a person. Larger ones are rarer, and a person should see them before money moves.\n\n" +
+        "- Under $50: refunded within a minute, and the order notes it.\n- $50 or more: a support ticket, with the two charges linked.\n\n" +
+        "## What to check after a change\n\n" +
+        "Run the refund tests, then place one test order on a real phone with the network throttled.\n\n" +
+        "```bash\npnpm test src/refunds\n```\n\n" +
+        "The test at refunds.test.ts:142 covers a charge that times out after it goes through.",
+      created_by: "operator",
+      version: 1,
+      updated_at: iso(30),
+    },
     {
       key: "context/briefing",
       value:
