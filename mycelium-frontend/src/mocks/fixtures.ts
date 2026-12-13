@@ -42,6 +42,7 @@ import { demoCheckout, isDemoScenario } from "./demo";
 import { mockId } from "./ids";
 import { LEARN_ROOM, learnRoom } from "./learn";
 import { PATTERN_ROOMS } from "./patterns";
+import { reviewMemory } from "./rendered-blocks";
 import { reviewMemories } from "./review-blocks";
 
 // A fixed "now" so relative timestamps render deterministically. Callers
@@ -892,6 +893,8 @@ const checkout: RoomFixture = {
       updated_at: iso(38),
       episode: checkoutEpisode("b9d1f3"),
     },
+    // A review with frozen `mycelium-render` blocks (`rendered-blocks.ts`).
+    reviewMemory(iso(12)),
     ...checkoutBoardRows,
     ...reviewMemories(iso),
     // Files put in the room (uploads.ts stores each from its text). The hub

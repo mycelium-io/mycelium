@@ -10,6 +10,8 @@ import ReactMarkdown, { defaultUrlTransform } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import remarkBreaks from "remark-breaks";
 import { MermaidFrame } from "@/components/mermaid-frame";
+import { RenderFence } from "@/components/rendered-block";
+import { RENDER_LANG } from "@/lib/rendered-blocks";
 import { Tooltip } from "@/components/ui/tooltip";
 import { MarkdownTable } from "@/components/markdown-table";
 import { useHighlighter, type Highlight } from "@/components/ui/highlight-text";
@@ -274,6 +276,8 @@ function fencedCode(children: React.ReactNode): { lang: string; source: string }
 function BlockPre({ children }: { children?: React.ReactNode }) {
   const fence = fencedCode(children);
   if (fence?.lang === "mermaid") return <MermaidFrame source={fence.source} />;
+  // A command's output, frozen when the memory was saved (`lib/rendered-blocks`).
+  if (fence?.lang === RENDER_LANG) return <RenderFence source={fence.source} />;
   return <pre>{children}</pre>;
 }
 

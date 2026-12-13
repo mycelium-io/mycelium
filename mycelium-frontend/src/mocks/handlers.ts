@@ -731,10 +731,19 @@ export async function handleMock(req: Request): Promise<Response | null> {
             content_text: item.content_text ?? text,
             version: (idx >= 0 ? fx.memories[idx].version : 0) + 1,
             updated_at: now,
-            // tags and expandable are replaced on every write, not merged —
-            // the real store treats both as managed frontmatter.
+            // tags are replaced on every write, not merged: the real store
+            // treats them as managed frontmatter.
             tags: item.tags,
-            expandable: Boolean(item.meta?.expandable),
+            // Frontmatter the store doesn't own is carried forward, and what a
+            // write sends is merged over it, as the real store does. A write
+            // that leaves `expandable` out keeps it.
+            meta: { ...(idx >= 0 ? (fx.memories[idx].meta ?? {}) : {}), ...(item.meta ?? {}) },
+            expandable:
+              item.meta && "expandable" in item.meta
+                ? Boolean(item.meta.expandable)
+                : idx >= 0
+                  ? fx.memories[idx].expandable
+                  : false,
           };
           if (idx >= 0) fx.memories[idx] = next; else fx.memories.push(next);
           written.push(next);
@@ -1202,6 +1211,11 @@ export async function handleMock(req: Request): Promise<Response | null> {
       if (!row) return notFound(`memory ${key} not found (mock)`);
       const fields = (body.fields ?? {}) as Record<string, unknown>;
       const by = String(body.handle ?? "user");
+      // A write made at a version that's no longer current is refused, as
+      // the hub's is: the writer re-reads and looks again.
+      if (typeof body.base_version === "number" && body.base_version !== row.version) {
+        return json({ detail: `memory ${key} is at version ${row.version}, not ${body.base_version}` }, 409);
+      }
       row.meta = { ...(row.meta ?? {}), ...fields };
       row.version += 1;
       row.updated_at = new Date().toISOString();

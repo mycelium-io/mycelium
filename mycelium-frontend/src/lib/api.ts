@@ -487,7 +487,13 @@ export interface FieldState {
  */
 export async function writeFields(
   roomName: string,
-  body: { key: string; handle: string; fields: Record<string, unknown> },
+  body: {
+    key: string;
+    handle: string;
+    fields: Record<string, unknown>;
+    /** The version the writer read; the hub answers 409 when the row has moved on. */
+    base_version?: number;
+  },
 ): Promise<FieldState> {
   return apiFetch<FieldState>(`${roomApiPath(roomName)}/fields`, {
     method: "POST",
