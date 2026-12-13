@@ -1,73 +1,33 @@
-/* ── MOCK: one type and spacing rhythm ────────────────────────────────────
+/* ── MOCK: one type and spacing rhythm, take 2 ────────────────────────────
  *
  * Applies only when the page is opened with ?rhythm=1 (layout.tsx sets
- * `data-rhythm` on <html>). It remaps today's classes onto the proposed system
- * so real screens can be compared side by side, with no component changed:
+ * `data-rhythm` on <html>). The app keeps today's feel. What changes is that
+ * only standard steps are allowed:
  *
- *   1. A 4px grid: every line height and vertical gap a multiple of 4.
- *   2. Each size token has its line height: micro 12/16, label 13/20,
- *      body 14/20, ui 16/24, display 25/32. One-off sizes map onto them;
- *      glyph 10 is kept only for initials inside an avatar.
- *   3. Vertical spacing on whole steps only (4, 8, 12, 16, 24, 32, 48, 96).
- *   4. A prose variant for reading, on a 24px line.
+ *   - Spacing: Tailwind's scale as the app already uses it. Nothing here
+ *     re-spaces anything.
+ *   - Type: the size tokens (glyph 10 for initials, micro 12, label 13,
+ *     body 14, ui 16, display 25). A one-off `text-[…]` moves to the nearest.
+ *   - Line heights: multiples of 4. A one-off `leading-[…]` moves to the
+ *     nearest one.
+ *   - The prose variant, for a memory that opts in (`view: prose`): a 24px
+ *     line and gaps of 96, 48 and 24.
  *
- * Not for main: the real change moves the tokens into globals.css and the
- * components onto them.
+ * Not for main: the real change replaces the one-offs in the components and
+ * adds a test that fails on a new one.
  * ──────────────────────────────────────────────────────────────────────── */
 
-:root[data-rhythm] body { line-height: 20px; }
+/* One-off font sizes, to the nearest token. */
+:root[data-rhythm] :is(.text-\[7px\], .text-\[8px\], .text-\[9px\], .text-\[10px\]) { font-size: 10px; }
+:root[data-rhythm] :is(.text-\[11px\], .text-\[11\.5px\], .text-\[12px\]) { font-size: 12px; }
+:root[data-rhythm] :is(.text-\[12\.5px\], .text-\[13px\]) { font-size: 13px; }
+:root[data-rhythm] .text-\[14px\] { font-size: 14px; }
 
-/* 2 · Each size token with its line height. */
-:root[data-rhythm] .text-micro { font-size: 12px; line-height: 16px; }
-:root[data-rhythm] .text-label { font-size: 13px; line-height: 20px; }
-:root[data-rhythm] .text-body { font-size: 14px; line-height: 20px; }
-:root[data-rhythm] .text-ui { font-size: 16px; line-height: 24px; }
-:root[data-rhythm] .text-display { font-size: 25px; line-height: 32px; }
-
-/* One-off sizes, onto the scale. 7 to 9px only ever sat inside avatars and
-   counters, so they become the glyph size; the rest join micro and label. */
-:root[data-rhythm] :is(.text-\[7px\], .text-\[8px\], .text-\[9px\]) { font-size: 10px; }
-:root[data-rhythm] :is(.text-\[10px\], .text-\[11px\], .text-\[11\.5px\], .text-\[12px\]) { font-size: 12px; line-height: 16px; }
-:root[data-rhythm] :is(.text-\[12\.5px\], .text-\[13px\]) { font-size: 13px; line-height: 20px; }
-:root[data-rhythm] .text-\[14px\] { font-size: 14px; line-height: 20px; }
-
-/* Line heights named per place, onto the grid. */
-:root[data-rhythm] :is(.leading-relaxed, .leading-snug, .leading-5, .leading-\[18px\], .leading-\[20px\], .leading-\[1\.4\], .leading-\[1\.45\]) { line-height: 20px; }
-:root[data-rhythm] .leading-tight { line-height: 16px; }
+/* One-off line heights, to the nearest multiple of 4. */
+:root[data-rhythm] :is(.leading-\[18px\], .leading-\[1\.4\], .leading-\[1\.45\]) { line-height: 20px; }
 :root[data-rhythm] .leading-\[22px\] { line-height: 24px; }
 
-/* 3 · Vertical half steps onto whole ones. The rows that used them to reach an
-   odd height now reach it on the grid, with the 20px line beside them. */
-:root[data-rhythm] .py-0\.5 { padding-block: 4px; }
-:root[data-rhythm] .py-1\.5 { padding-block: 8px; }
-:root[data-rhythm] .py-2\.5 { padding-block: 12px; }
-:root[data-rhythm] .py-3\.5 { padding-block: 16px; }
-:root[data-rhythm] .pt-0\.5 { padding-top: 4px; }
-:root[data-rhythm] .pt-1\.5 { padding-top: 8px; }
-:root[data-rhythm] .pt-2\.5 { padding-top: 12px; }
-:root[data-rhythm] .pt-3\.5 { padding-top: 16px; }
-:root[data-rhythm] .pb-0\.5 { padding-bottom: 4px; }
-:root[data-rhythm] .pb-1\.5 { padding-bottom: 8px; }
-:root[data-rhythm] .pb-2\.5 { padding-bottom: 12px; }
-:root[data-rhythm] .mt-0\.5 { margin-top: 4px; }
-:root[data-rhythm] .mt-1\.5 { margin-top: 8px; }
-:root[data-rhythm] .mt-2\.5 { margin-top: 12px; }
-:root[data-rhythm] .mb-0\.5 { margin-bottom: 4px; }
-:root[data-rhythm] .mb-1\.5 { margin-bottom: 8px; }
-:root[data-rhythm] .my-0\.5 { margin-block: 4px; }
-
-/* Markdown in chat and threads: the body's 20px line, gaps in whole steps
-   rather than em. */
-:root[data-rhythm] .markdown-body p,
-:root[data-rhythm] .markdown-body li { line-height: 20px; }
-:root[data-rhythm] .markdown-body p { margin: 8px 0; }
-:root[data-rhythm] .markdown-body li { margin: 4px 0; }
-:root[data-rhythm] .markdown-body :is(h1, h2, h3, h4, h5, h6) { line-height: 24px; margin: 16px 0 4px; }
-:root[data-rhythm] .markdown-body :is(h1, h2, h3, h4, h5, h6) + :is(h1, h2, h3, h4, h5, h6) { margin-top: 8px; }
-:root[data-rhythm] .markdown-body pre { margin: 8px 0; line-height: 20px; }
-
-/* 4 · The prose variant, for a memory read as a page: a 24px line, and every
-   gap a whole number of lines. */
+/* The prose variant, only where a memory asks for it. */
 :root[data-rhythm] .memory-prose { --line: 24px; font-size: 15px; }
 :root[data-rhythm] .memory-prose :is(p, li) { line-height: var(--line); }
 :root[data-rhythm] .memory-prose :is(p, ul, ol, pre, figure, table) { margin: var(--line) 0; }

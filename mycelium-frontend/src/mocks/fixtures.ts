@@ -889,6 +889,8 @@ const checkout: RoomFixture = {
         "Run the refund tests, then place one test order on a real phone with the network throttled.\n\n" +
         "```bash\npnpm test src/refunds\n```\n\n" +
         "The test at refunds.test.ts:142 covers a charge that times out after it goes through.",
+      // It opts into the prose variant.
+      meta: { view: "prose" },
       created_by: "operator",
       version: 1,
       updated_at: iso(30),

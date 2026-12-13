@@ -508,8 +508,8 @@ export function MemoryDetail({
             // A memory is read as a page, so its diagrams may run taller.
             <DiagramCap height={DIAGRAM_CAP.memory}>
               <MarkdownContent
-                // MOCK: `memory-prose` is where the rhythm mock's reading variant applies.
-                className={`memory-prose contrast leading-relaxed ${variant === "page" ? "text-body max-w-prose" : "text-body"}`}
+                // MOCK: the rhythm mock's reading variant, only for a memory that asks for it.
+                className={`${memory.meta?.view === "prose" ? "memory-prose " : ""}contrast leading-relaxed ${variant === "page" ? "text-body max-w-prose" : "text-body"}`}
                 onLinkClick={onNavigate}
                 brokenLinks={broken}
               >
