@@ -431,7 +431,7 @@ function Row({
           {who ? (
             <AgentCardHover handle={avatar ?? who}>
               <span className="flex">
-                <Monogram handle={avatar ?? who} className="size-4 text-[8px]" kind={agent ? "agent" : "person"} />
+                <Monogram handle={avatar ?? who} className="size-4 text-tiny" kind={agent ? "agent" : "person"} />
               </span>
             </AgentCardHover>
           ) : (

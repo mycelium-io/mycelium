@@ -247,7 +247,7 @@ function Poster({ handle, agent }: { handle: string; agent: boolean }) {
         handle={handle}
         color={agent ? undefined : "var(--avatar-neutral)"}
         kind={agent ? "agent" : "person"}
-        className="size-4 text-[8px]"
+        className="size-4 text-tiny"
       />
       <span className="truncate">{handle}</span>
     </span>
