@@ -1,8 +1,11 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Mycelium Contributors
 
-"""What every frozen block shares: its background, its caption, the line
-saying how much is folded, and its byline."""
+"""What every frozen block shares: its background, the line saying how much
+is folded, and its last row: how long ago it ran, faint, and "exit 1" in red
+when the run failed. Nothing else about the run is on the block: the command,
+its type, the commit, branch, who and the exact time are behind its menu's
+Details (:mod:`...state.blocks.details`)."""
 
 from __future__ import annotations
 
@@ -34,12 +37,6 @@ def line(body: RenderableType, p: Palette) -> RenderableType:
     return Backed(body, p.code)
 
 
-def caption(block: Block, p: Palette) -> RenderableType:
-    """``$ <command>`` on the left, the type on the right."""
-    command = Text(f"$ {block.command}" if block.command else "", Style(color=p.faint))
-    return line(Labelled(command, Text(block.type, Style(color=p.accent))), p)
-
-
 def more(hidden: int, p: Palette, unit: str = "more lines") -> RenderableType:
     """``⋯ 12 more lines``."""
     said = Text()
@@ -58,28 +55,29 @@ def not_rendered(palette: Palette) -> RenderableType:
     return line(Text("not rendered yet", Style(color=palette.faint, italic=True)), palette)
 
 
-def byline(block: Block, now: datetime | None) -> str:
-    """``as of d9bc967 · tui/notice-actions · @tui · 2h · exit 0``."""
-    return APART.join(facts(block, now))
+def last_row(
+    block: Block, ending: list[str], p: Palette, now: datetime | None
+) -> RenderableType | None:
+    """What closes a block: ``ending`` (its totals, faint) and "exit 1" in
+    red when its run failed on the left, how long ago it ran on the right.
+    None of it when there's nothing to say."""
+    left = Text()
+    if ending:
+        left.append(APART.join(ending), Style(color=p.faint))
+    code = block.facts.exit_code
+    if code is not None and code != 0:
+        if left:
+            left.append(APART, Style(color=p.faint))
+        left.append(f"exit {code}", Style(color=p.red))
+    when = since(block.facts.at, now)
+    return line(Labelled(left, Text(when, Style(color=p.faint))), p) if left or when else None
 
 
-def facts(block: Block, now: datetime | None) -> list[str]:
-    """What the byline says, fact by fact; "frozen at save" when nothing was."""
-    f = block.facts
-    said: list[str] = []
-    if f.head:
-        said.append(f"as of {f.head[:SHORT_HEAD]}")
-    if f.branch:
-        said.append(f.branch)
-    if f.dirty:
-        said.append("uncommitted changes")
-    if f.handle:
-        said.append(f"@{f.handle}")
-    if now is not None and (when := ago(f.at, now)):
-        said.append(when)
-    if block.type == "test-run" and f.exit_code is not None:
-        said.append(f"exit {f.exit_code}")
-    return said or ["frozen at save"]
+def since(at: datetime | None, now: datetime | None) -> str:
+    """``22h ago``, or ``just now``; nothing without a clock or a time."""
+    if now is None or not (said := ago(at, now)):
+        return ""
+    return "just now" if said == "now" else f"{said} ago"
 
 
 def count_of(added: int, deleted: int) -> str:

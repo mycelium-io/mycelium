@@ -3,7 +3,9 @@
 
 """What enter on a block of a memory's page offers.
 
-A diff unfolds or folds; any frozen block copies the command it ran. A
+A diff unfolds or folds; any frozen block copies the command it ran, and
+opens its Details (:mod:`.details`), which is where what isn't drawn on the
+block is read. A
 check ticks or unticks; a follow-up files as a task, or, once filed, opens
 that task. Ticking and filing are writes, so a reader with no handle is
 offered neither.
@@ -30,6 +32,7 @@ class BlockAct(StrEnum):
     UNFOLD = "unfold"
     FOLD = "fold"
     COPY_COMMAND = "copy-command"
+    DETAILS = "details"
     TICK = "tick"
     UNTICK = "untick"
     FILE = "file"
@@ -91,6 +94,7 @@ def offers(found: Found, *, unfolded: bool, can_write: bool) -> list[Offer]:
                 )
             if block.command:
                 out.append(Offer(BlockAct.COPY_COMMAND, "Copy the command", block.command))
+            out.append(Offer(BlockAct.DETAILS, "Details", "the command, commit, branch, who, when"))
             return out
         case Found(written=Check() as check):
             if not can_write:

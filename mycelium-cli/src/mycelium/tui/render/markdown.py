@@ -243,7 +243,7 @@ def _frozen(source: str, ctx: Context) -> RenderableType:
         return frozen.draw(block, ctx.palette, fold=fold, now=ctx.now, unfolded=key in ctx.unfolded)
     if (written := interactive(key)) is not None:
         return acted_on.draw(with_acts(written, ctx.acted.get(key)), ctx.palette, ctx.now)
-    return Group(_code(source, FENCE, ctx), frame.not_rendered(ctx.palette))
+    return Group(_code(source, "", ctx), frame.not_rendered(ctx.palette))
 
 
 def _table(node: SyntaxTreeNode, ctx: Context) -> RenderableType:

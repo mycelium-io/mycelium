@@ -54,17 +54,6 @@ def excerpt(said: Excerpt, p: Palette) -> list[RenderableType]:
     return out
 
 
-def where(said: Excerpt) -> list[str]:
-    """``src/pay.py at d9bc967`` and ``lines 40–43 of 358``, over a
-    ``git-show``, to be joined and broken between."""
-    out = [f"{said.path} at {said.at[:SHORT_HEAD]}" if said.at else said.path]
-    if said.lines:
-        first, last = said.lines[0][0], said.lines[-1][0]
-        span = f"line {first}" if first == last else f"lines {first}–{last}"
-        out.append(span + (f" of {said.file_lines}" if said.file_lines else ""))
-    return out
-
-
 def more_commits(said: Log) -> list[str]:
     """``3 more commits`` when the range holds more than were kept."""
     hidden = (said.total or 0) - len(said.commits)

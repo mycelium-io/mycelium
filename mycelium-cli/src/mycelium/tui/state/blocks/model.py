@@ -96,6 +96,15 @@ def source_key(source: str) -> str:
     return source.rstrip("\n")
 
 
+def argument(source: str, name: str) -> str | None:
+    """The value a fence's text gives ``name`` (``range: main..HEAD``)."""
+    for written in source.splitlines():
+        said, colon, value = written.partition(":")
+        if colon and said.strip() == name:
+            return value.strip() or None
+    return None
+
+
 def passed(block: Block) -> bool | None:
     """Whether a run passed, by its exit code; None when it wasn't said."""
     code = block.facts.exit_code

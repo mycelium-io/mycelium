@@ -10,8 +10,9 @@ from typing import Any
 
 from mycelium.tui.data.blocks import frozen
 from mycelium.tui.render.palette import DARK
+from mycelium.tui.state.blocks.details import Detail, details
 from mycelium.tui.state.blocks.diff import Diff, LineKind
-from mycelium.tui.state.blocks.model import Excerpt, Log
+from mycelium.tui.state.blocks.model import Excerpt, Log, argument
 from tests.tui.blocks.helpers import (
     DIFF,
     LIB,
@@ -98,16 +99,17 @@ def test_an_excerpt_has_its_real_line_numbers_and_where_its_from() -> None:
     assert isinstance(block.drawn, Excerpt)
     assert block.drawn.file_lines == SHOW["data"]["file_lines"]
     out = plain(fence(SHOW["source"]), [SHOW])
-    assert f"{LIB}/view-page.ts at d9bc967 · lines 40–43 of 358" in out
+    assert out.splitlines()[0].strip() == f"{LIB}/view-page.ts"
     assert "40  export function viewPage(html: string): string {" in out
     assert "41    const body = sanitize(html);" in out
 
 
-def test_an_excerpt_of_one_line_says_so() -> None:
+def test_an_excerpt_of_one_line_says_so_in_its_details() -> None:
     entry = copy.deepcopy(SHOW)
     entry["data"]["lines"] = entry["data"]["lines"][1:2]
     entry["data"]["file_lines"] = None
-    assert f"{LIB}/view-page.ts at d9bc967 · line 41\n" in plain(fence(SHOW["source"]), [entry])
+    (block,) = frozen.blocks({frozen.KEY: [entry]})
+    assert Detail("Lines", "line 41") in details(block)
 
 
 def test_a_log_is_a_commit_to_a_row_by_its_handle_or_its_author() -> None:
@@ -115,7 +117,7 @@ def test_a_log_is_a_commit_to_a_row_by_its_handle_or_its_author() -> None:
     assert isinstance(block.drawn, Log)
     lines = plain(fence(LOG["source"]), [LOG]).splitlines()
     first = next(line for line in lines if line.lstrip().startswith("d9bc967"))
-    second = next(line for line in lines if line.lstrip().startswith("904c6c1"))
+    second = next(line for line in lines if line.lstrip().startswith("904c6c1 "))
     assert "Draw a page in a sandboxed frame" in first
     assert first.rstrip().endswith("@builder · 2h")
     # No trailer, so the git name.
@@ -149,7 +151,15 @@ def test_one_with_data_but_nothing_to_draw_is_drawn_as_its_text() -> None:
     assert "Add the page headers  Avery Chen" in plain(fence(LOG["source"]), [entry])
 
 
-def test_where_an_excerpt_is_from_breaks_between_its_facts() -> None:
+def test_an_excerpt_is_labeled_with_its_path_alone() -> None:
     out = plain(fence(SHOW["source"]), [SHOW], width=56).splitlines()
-    at = next(i for i, line in enumerate(out) if "view-page.ts at d9bc967" in line)
-    assert out[at + 1].strip() == "lines 40–43 of 358"
+    path = SHOW["data"]["path"]
+    assert out[0].strip() == path
+    # The commit it was shown at and its span are in its Details.
+    assert "d9bc967" not in "\n".join(out)
+    assert "of 358" not in "\n".join(out)
+
+
+def test_a_log_is_labeled_with_its_range() -> None:
+    out = plain(fence(LOG["source"]), [LOG], width=90).splitlines()
+    assert out[0].strip() == argument(LOG["source"], "range")

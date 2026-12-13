@@ -466,6 +466,17 @@ SCENES: tuple[Scene, ...] = (
         "memory-blocks-diff-unfolded",
         steps=(opening_page(GIT_REVIEW), keys("down", "enter"), picking(), keys("enter")),
     ),
+    # The diff's menu, then Details: what isn't drawn on the block.
+    Scene(
+        "memory-blocks-details",
+        steps=(
+            opening_page(GIT_REVIEW),
+            keys("down", "enter"),
+            picking(),
+            keys("down", "down", "enter"),
+            picking(),
+        ),
+    ),
     Scene("memory-blocks-checks", steps=(opening_page(CHECKS_REVIEW),)),
     Scene("memory-blocks-checks-light", dark=False, steps=(opening_page(CHECKS_REVIEW),)),
     # Enter on the first check: its menu offers to tick it.

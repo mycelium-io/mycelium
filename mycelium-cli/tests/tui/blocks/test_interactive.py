@@ -128,7 +128,9 @@ def test_a_frozen_entry_for_a_check_is_drawn_as_frozen() -> None:
     # A check never has one; one there was written by something else, and
     # is drawn as what it says it is rather than as a box to tick.
     lookalike = {**TREE, "source": CHECK}
-    assert "git-tree" in plain(fence(CHECK), [lookalike])
+    out = plain(fence(CHECK), [lookalike])
+    assert "5 files changed" in out
+    assert "receipt email" not in out
 
 
 def page_of(text: str, meta: dict[str, Any] | None = None) -> Page:
@@ -175,14 +177,18 @@ def test_a_reader_with_no_handle_is_offered_no_write() -> None:
 def test_a_diff_offers_to_unfold_and_unfolded_to_fold() -> None:
     meta = {"mycelium-render": [DIFF]}
     ref = DIFF["source"]
-    assert offered(fence(DIFF["source"]), ref, meta) == [BlockAct.UNFOLD, BlockAct.COPY_COMMAND]
+    assert offered(fence(DIFF["source"]), ref, meta) == [
+        BlockAct.UNFOLD,
+        BlockAct.COPY_COMMAND,
+        BlockAct.DETAILS,
+    ]
     assert offered(fence(DIFF["source"]), ref, meta, unfolded=True)[0] is BlockAct.FOLD
 
 
-def test_a_frozen_block_offers_its_command_and_one_not_rendered_its_text() -> None:
+def test_a_frozen_block_offers_its_command_and_details_and_one_not_rendered_its_text() -> None:
     meta = {"mycelium-render": [TREE]}
     ref = TREE["source"]
-    assert offered(fence(TREE["source"]), ref, meta) == [BlockAct.COPY_COMMAND]
+    assert offered(fence(TREE["source"]), ref, meta) == [BlockAct.COPY_COMMAND, BlockAct.DETAILS]
     later = "type: git-tree\nrange: main..HEAD"
     assert offered(fence(later), later) == [BlockAct.COPY_SOURCE]
 

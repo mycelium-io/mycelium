@@ -5,7 +5,8 @@
 
 :class:`PageBlocks` is the app's layer over :class:`~.commanding.Commanding`.
 Enter on a block offers its menu (:mod:`.state.blocks.acts`): unfold or fold
-a diff, copy the command a frozen block ran, tick or untick a check, file a
+a diff, copy the command a frozen block ran or read its Details (and copy
+one), tick or untick a check, file a
 follow-up as a task or open the task it was filed as.
 
 A tick and a filing are made at the version of the page the reader is
@@ -20,7 +21,9 @@ from textual import on, work
 from mycelium.tui.commanding import Commanding
 from mycelium.tui.state import events as ev
 from mycelium.tui.state.blocks.acts import BlockAct, Found, find, offers, title
+from mycelium.tui.state.blocks.details import details
 from mycelium.tui.state.blocks.interactive import FollowUp
+from mycelium.tui.state.blocks.model import Block
 from mycelium.tui.state.memory import Page
 from mycelium.tui.state.model import MemoryKey, RoomName
 from mycelium.tui.state.pick import Choice
@@ -57,6 +60,8 @@ class PageBlocks(Commanding):
             case BlockAct.COPY_COMMAND if found.frozen is not None:
                 self.copy_to_clipboard(found.frozen.command)
                 self.dispatch(ev.Told("Copied the command."))
+            case BlockAct.DETAILS if found.frozen is not None:
+                self.show_details(found.frozen)
             case BlockAct.COPY_SOURCE:
                 self.copy_to_clipboard(found.key)
                 self.dispatch(ev.Told("Copied the block."))
@@ -67,6 +72,18 @@ class PageBlocks(Commanding):
                 self.file_block(room, page.key, page.version, found.written)
             case BlockAct.OPEN_TASK if isinstance(found.written, FollowUp) and found.written.filed:
                 self.read_page(found.written.filed.key)
+
+    def show_details(self, block: Block) -> None:
+        """The block's details, one to a row; enter on one copies it."""
+        said = {d.name: d.value for d in details(block)}
+        choices = [Choice(name, name, value) for name, value in said.items()]
+
+        def copy(chosen: str | None) -> None:
+            if chosen is not None:
+                self.copy_to_clipboard(said[chosen])
+                self.dispatch(ev.Told(f"Copied the {chosen.lower()}."))
+
+        self._pick(f"Details of the {block.type}", choices, copy)
 
     @work(thread=True, group="act")
     def tick_block(  # noqa: PLR0913 - what a tick is

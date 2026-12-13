@@ -50,9 +50,10 @@ def context(  # noqa: PLR0913 - what a drawing is made from
     open_: bool = True,
     acted: Mapping[str, Acted] | None = None,
     unfolded: frozenset[str] = frozenset(),
+    now: datetime | None = NOW,
 ) -> Context:
     found = {source_key(b.source): b for b in frozen.blocks({frozen.KEY: entries})}
-    return Context(DARK, open=open_, blocks=found, acted=acted or {}, unfolded=unfolded, now=NOW)
+    return Context(DARK, open=open_, blocks=found, acted=acted or {}, unfolded=unfolded, now=now)
 
 
 def plain(  # noqa: PLR0913 - what a drawing is made from
@@ -63,9 +64,11 @@ def plain(  # noqa: PLR0913 - what a drawing is made from
     width: int = 90,
     acted: Mapping[str, Acted] | None = None,
     unfolded: frozenset[str] = frozenset(),
+    now: datetime | None = NOW,
 ) -> str:
     console = Console(width=width, color_system=None, record=True)
-    console.print(render(text, context(entries, open_=open_, acted=acted, unfolded=unfolded)))
+    drawn = context(entries, open_=open_, acted=acted, unfolded=unfolded, now=now)
+    console.print(render(text, drawn))
     return "\n".join(line.rstrip() for line in console.export_text().splitlines())
 
 
