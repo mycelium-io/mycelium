@@ -4,11 +4,10 @@
 import coreWebVitals from "eslint-config-next/core-web-vitals";
 import typescript from "eslint-config-next/typescript";
 
-/** A class with a made-up font size, line height or gap: `text-[11px]`,
- *  `leading-[1.4]`, `-mx-[9px]`. Lengths only, so `text-[var(--x)]`, a color
- *  and a viewport offset like `mt-[12vh]` aren't caught. */
-const OFF_SCALE =
-  "/(^|[\\s\"'`:!])-?(text|leading|m[trblxy]?|p[trblxy]?|gap(-[xy])?|space-[xy])-\\[-?[0-9.]+(px|rem|em)?\\]/";
+import { OFF_SCALE as OFF_SCALE_SOURCE } from "./eslint/off-scale.mjs";
+
+/** A class with a made-up font size, line height or gap (eslint/off-scale.mjs). */
+const OFF_SCALE = `/${OFF_SCALE_SOURCE}/`;
 
 /**
  * `tsc --noEmit` covers types; this config adds checks a type checker cannot
