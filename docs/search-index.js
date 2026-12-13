@@ -145,7 +145,14 @@ window.MYCELIUM_SEARCH_INDEX = [
     "u": "concepts.html#rooms-room-settings",
     "t": "Room settings",
     "s": "Rooms",
-    "x": "A room has a few settings of its own, which apply to everyone in the room. Setting Default What it does chat-board-moves filed, resolved Which board moves get a line in the chat. Choose from filed, claimed, released, blocked, unblocked, expired and resolved. chat-thread-messages each How messages in a task's thread show in the chat: each gives every message a line (who, the task, and its first line), latest one line ",
+    "x": "A room has a few settings of its own, which apply to everyone in the room. Setting Default What it does chat-events see below Which kinds of event get a line in the chat. dependency-gate the hub's board.dependency_gate Whether a task waiting on an unfinished one can be claimed. worker-turns the hub's worker.max_turns_per_room How many turns the hub's workers can take in this room. A room can lower the hub's limit but",
+    "p": "Concepts"
+  },
+  {
+    "u": "concepts.html#rooms-what-the-chat-shows",
+    "t": "What the chat shows",
+    "s": "Rooms",
+    "x": "Everything that happens in a room stays on the activity rail and in the Stream. chat-events says which kinds also get a line in the chat, each on or off: Group Kinds (on by default in bold) Board filed, claimed, released, resolved, blocked, unblocked, expired, quiet (a held task went quiet), floor (whose turn it is in a flow) Threads thread-message: each (a line per message: who, the task, its first line), latest (on",
     "p": "Concepts"
   },
   {

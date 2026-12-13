@@ -64,10 +64,35 @@ if TYPE_CHECKING:
 
 #: Where a thread started from a message keeps its memory.
 MESSAGE_THREAD_PREFIX = "threads/"
-#: The room settings saying what the chat shows besides what's said in it.
-BOARD_MOVES_SETTING = "chat-board-moves"
-THREAD_MESSAGES_SETTING = "chat-thread-messages"
-PR_CHANGES_SETTING = "chat-pr-changes"
+#: The room setting saying what the chat shows besides what's said in it: a
+#: map from each kind of event to its value (``contracts/chat-events.json``).
+CHAT_EVENTS_SETTING = "chat-events"
+THREAD_MESSAGES_KIND = "thread-message"
+#: The board kinds the chat follows: a board notice's subkind, by its own name.
+BOARD_KINDS = frozenset(
+    {
+        "filed",
+        "claimed",
+        "released",
+        "resolved",
+        "blocked",
+        "unblocked",
+        "expired",
+        "quiet",
+        "floor",
+    }
+)
+#: A pull request change's kind, by the change's own name.
+PR_KINDS = {
+    "opened": "pr-opened",
+    "review_requested": "pr-review-requested",
+    "approved": "pr-approved",
+    "changes_requested": "pr-changes-requested",
+    "ci_failed": "pr-ci-failed",
+    "ci_passed": "pr-ci-passed",
+    "merged": "pr-merged",
+    "closed": "pr-closed",
+}
 #: Where the room's settings are kept as memories: a write there changes one.
 SETTINGS_PREFIX = "settings/"
 
@@ -188,24 +213,33 @@ def _aware(at: datetime | None) -> datetime | None:
 
 
 def settings(rows: list[RoomSettingRead]) -> RoomSettings:
-    """The settings the chat follows; one the hub gave in a shape it doesn't
-    take keeps its default."""
-    found = {row.id: row.value for row in rows}
+    """The parts of the room's ``chat-events`` the chat follows: board moves,
+    thread messages and pull request changes. A kind the hub gave a value it
+    doesn't take keeps its default."""
+    value = next((row.value for row in rows if row.id == CHAT_EVENTS_SETTING), None)
     default = RoomSettings()
-    threads = found.get(THREAD_MESSAGES_SETTING)
+    if not isinstance(value, dict):
+        return default
+    chosen = {str(k): v for k, v in value.items()}
+    threads = chosen.get(THREAD_MESSAGES_KIND)
     return RoomSettings(
-        board_moves=_names(found.get(BOARD_MOVES_SETTING), default.board_moves),
+        board_moves=_on(chosen, {k: k for k in BOARD_KINDS}, default.board_moves),
         thread_messages=(
             ThreadMessages(threads) if threads in set(ThreadMessages) else default.thread_messages
         ),
-        pr_changes=_names(found.get(PR_CHANGES_SETTING), default.pr_changes),
+        pr_changes=_on(chosen, PR_KINDS, default.pr_changes),
     )
 
 
-def _names(value: Any, default: frozenset[str]) -> frozenset[str]:  # noqa: ANN401
-    if isinstance(value, list) and all(isinstance(v, str) for v in value):
-        return frozenset(str(v) for v in value)
-    return default
+def _on(chosen: dict[str, Any], kinds: dict[str, str], default: frozenset[str]) -> frozenset[str]:
+    """The names whose kind is on: a kind set to anything but on or off keeps
+    its default."""
+    out = set()
+    for name, kind in kinds.items():
+        value = chosen.get(kind)
+        if value == "on" or (value not in ("on", "off") and name in default):
+            out.add(name)
+    return frozenset(out)
 
 
 def _dict(model: Any) -> dict[str, Any]:

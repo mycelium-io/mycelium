@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Mycelium Contributors
 
-"""The room's chat follows its ``chat-thread-messages`` and ``chat-pr-changes``
-settings, as the app's does (``lib/chat-shows.ts``): by default a line for
+"""The room's chat follows its ``chat-events`` setting for thread messages,
+board moves and pull request changes, as the app's does: by default a line for
 each thread message, enter on it opening the thread. A setting written while
 the room is open is followed from then on."""
 
@@ -32,9 +32,9 @@ from mycelium_backend_client.models import RoomSettingRead
 from tests.tui.conftest import ROOM, T0, notice, ping, said
 
 CONTRACT = json.loads(
-    (Path(__file__).resolve().parents[3] / "contracts" / "room-settings.json").read_text("utf-8")
+    (Path(__file__).resolve().parents[3] / "contracts" / "chat-events.json").read_text("utf-8")
 )
-SETTINGS = {s["id"]: s for s in CONTRACT["settings"]}
+KINDS = {k["id"]: k for g in CONTRACT["groups"] for k in g["kinds"]}
 
 PAY = f"urn:mycelium:episode:{ROOM}:t1"
 MENU = f"urn:mycelium:episode:{ROOM}:t2"
@@ -61,19 +61,25 @@ def pings(drawn: list[timeline.Row]) -> list[tuple[str, str, int]]:
     return [(str(r.id), r.quote, r.count) for r in drawn if isinstance(r, timeline.PingRow)]
 
 
-def setting(ident: str, value: Any) -> RoomSettingRead:  # noqa: ANN401
-    kind = SETTINGS[ident]["kind"]
+def setting(value: Any) -> RoomSettingRead:  # noqa: ANN401
+    """The room's ``chat-events`` as the hub hands it back."""
     return RoomSettingRead.from_dict(
-        {"id": ident, "kind": kind, "value": value, "source": "room", "hub_value": None}
+        {"id": "chat-events", "kind": "events", "value": value, "source": "room", "hub_value": None}
     )
 
 
 def test_the_defaults_are_the_contracts() -> None:
     default = RoomSettings()
-    assert default.thread_messages == SETTINGS["chat-thread-messages"]["default"]
-    assert [str(t) for t in ThreadMessages] == SETTINGS["chat-thread-messages"]["options"]
-    assert default.pr_changes == set(SETTINGS["chat-pr-changes"]["default"])
-    assert default.board_moves == set(SETTINGS["chat-board-moves"]["default"])
+    threads = KINDS["thread-message"]
+    assert default.thread_messages == threads["default"]
+    assert sorted(str(t) for t in ThreadMessages) == sorted(threads["values"])
+    on = {k for k, kind in KINDS.items() if kind["default"] == "on"}
+    assert default.board_moves == {k for k in reads.BOARD_KINDS if k in on}
+    assert default.pr_changes == {c for c, k in reads.PR_KINDS.items() if k in on}
+    assert set(reads.BOARD_KINDS) == {
+        k for k in KINDS if KINDS[k] in CONTRACT["groups"][0]["kinds"]
+    }
+    assert set(reads.PR_KINDS.values()) == {k["id"] for k in CONTRACT["groups"][2]["kinds"]}
     # A room that set nothing reads as the defaults.
     assert reads.settings([]) == default
 
@@ -107,11 +113,12 @@ def test_the_pull_request_changes_shown_are_the_rooms_choice() -> None:
 
 
 def test_the_hubs_settings_are_read_and_a_value_it_cant_take_keeps_the_default() -> None:
+    everything_off = {k: "off" for k in KINDS if k != "thread-message"}
     read = reads.settings(
         [
-            setting("chat-thread-messages", "latest"),
-            setting("chat-pr-changes", ["merged"]),
-            setting("chat-board-moves", ["claimed"]),
+            setting(
+                {**everything_off, "thread-message": "latest", "pr-merged": "on", "claimed": "on"}
+            )
         ]
     )
     assert read == RoomSettings(
@@ -119,10 +126,9 @@ def test_the_hubs_settings_are_read_and_a_value_it_cant_take_keeps_the_default()
         thread_messages=ThreadMessages.LATEST,
         pr_changes=frozenset({"merged"}),
     )
-    odd = reads.settings(
-        [setting("chat-thread-messages", "sometimes"), setting("chat-pr-changes", "merged")]
-    )
+    odd = reads.settings([setting({"thread-message": "sometimes", "pr-merged": "maybe"})])
     assert odd == RoomSettings()
+    assert reads.settings([setting(["filed"])]) == RoomSettings()
 
 
 class Room:
@@ -144,7 +150,7 @@ class Room:
     def settings(self, room: Any) -> ev.SettingsLoaded:  # noqa: ANN401
         self.read += 1
         return ev.SettingsLoaded(
-            room, reads.settings([setting("chat-thread-messages", self.thread_messages)])
+            room, reads.settings([setting({"thread-message": self.thread_messages})])
         )
 
     def thread(self, room: Any, episode: Episode) -> ev.ThreadLoaded:  # noqa: ANN401
@@ -174,7 +180,7 @@ async def test_a_setting_written_while_the_room_is_open_is_followed() -> None:
         await tui.workers.wait_for_complete()
         assert room.read == 0
         room.thread_messages = "latest"
-        tui.heard(ROOM, ev.MemoryChanged(MemoryKey("settings/chat-thread-messages")))
+        tui.heard(ROOM, ev.MemoryChanged(MemoryKey("settings/chat-events")))
         await tui.workers.wait_for_complete()
         await pilot.pause()
         assert room.read == 1

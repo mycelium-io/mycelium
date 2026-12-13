@@ -18,8 +18,8 @@ import {
   useRoomSettings,
   type ThreadOwner,
 } from "@/lib/room-data";
-import { boardMovesInChat, prChangesInChat, threadMessagesInChat } from "@/lib/room-settings";
-import { alsoInChat, pingLinesOf, type ChatShows } from "@/lib/chat-shows";
+import { chatShowsOf, shownInChat, threadMessagesOf } from "@/lib/chat-events";
+import { pingLinesOf } from "@/lib/chat-shows";
 import { NOTICE_TYPE, PING_TYPE, isLiveEpisode, noticeLabel, threadShortId } from "@/lib/threads";
 import { CHAT_TYPES, parseEvent, withReaction, type Event } from "@/lib/room-events";
 import { foldAnswers } from "@/lib/approvals";
@@ -100,7 +100,13 @@ export { RAISE_UP_TYPES };
 // negotiation lifecycle ("alice joined session X", "CONSENSUS in session X
 // → 4 work rows", "TIMEOUT in session X, no agreement") instead of
 // burying it all under the EVENTS tab.
-const CHANNEL_VIEW_TYPES = new Set([...CHAT_TYPES, ...RAISE_UP_TYPES, PING_TYPE, NOTICE_TYPE]);
+const CHANNEL_VIEW_TYPES = new Set([
+  ...CHAT_TYPES,
+  ...RAISE_UP_TYPES,
+  "coordination_leave",
+  PING_TYPE,
+  NOTICE_TYPE,
+]);
 
 /** One line of "who is responding": the system-notice scale the channel already
  *  speaks in, with a spore growing for a turn in flight. `offset` staggers the
@@ -539,17 +545,11 @@ export function EventStream({ roomName, onMemoryChanged, onConnectionChange, onO
   const { threads, rowNames, refreshFlags } = feed;
   const messageThreads = useMessageThreadsByEpisode(roomName);
   const { refresh: refreshMemories } = useRoomMemories(roomName);
-  // What the room shows in its chat besides what's said in it: its threads'
-  // messages, board moves and pull-request changes (room settings).
+  // What the room shows in its chat besides what's said in it: one choice per
+  // kind of event (the room's `chat-events`, lib/chat-events.ts).
   const { settings: roomSettings } = useRoomSettings(roomName);
-  const chatShows = useMemo<ChatShows>(
-    () => ({
-      boardMoves: boardMovesInChat(roomSettings),
-      prChanges: prChangesInChat(roomSettings),
-      threadMessages: threadMessagesInChat(roomSettings),
-    }),
-    [roomSettings],
-  );
+  const chatShows = useMemo(() => chatShowsOf(roomSettings), [roomSettings]);
+  const threadMessages = threadMessagesOf(chatShows);
   const searchHandles = useMemo(() => [...feed.agentHandles], [feed.agentHandles]);
 
   // Where reading back has got to: the cursor the next older page is asked for,
@@ -839,11 +839,11 @@ export function EventStream({ roomName, onMemoryChanged, onConnectionChange, onO
     return out;
   }, [events, liveInterrupts]);
 
-  // Activity the chat shows as well, as the room's settings pick it: its
-  // threads' messages, the board moves and the pull-request changes it chose.
-  // Each stays on the rail too, where the task's whole life collects.
+  // What was said, and each kind of event the room chose to show in its chat.
+  // The activity among them stays on the rail too, where a task's whole life
+  // collects.
   const candidates = useMemo(
-    () => inChannel.filter(e => !isActivity(e) || alsoInChat(e, chatShows)),
+    () => inChannel.filter(e => shownInChat(e, chatShows)),
     [inChannel, chatShows],
   );
 
@@ -883,8 +883,8 @@ export function EventStream({ roomName, onMemoryChanged, onConnectionChange, onO
   }, [events]);
 
   const pingLines = useMemo(
-    () => pingLinesOf(candidates, saidById, chatShows.threadMessages),
-    [candidates, saidById, chatShows.threadMessages],
+    () => pingLinesOf(candidates, saidById, threadMessages),
+    [candidates, saidById, threadMessages],
   );
 
   // What the channel draws, row for row: a ping that draws nothing is not

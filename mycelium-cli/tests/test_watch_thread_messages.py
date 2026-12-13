@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Mycelium Contributors
 
-"""``room watch`` follows the room's ``chat-thread-messages`` setting.
+"""``room watch`` follows the ``thread-message`` kind of the room's ``chat-events``.
 
 The hub never sends a thread's text in the room; a thread write raises a ping,
 and the watch prints a line for it. The room's setting says how many: a line
@@ -27,7 +27,7 @@ ROOM = "cafe"
 LIVE = f"urn:mycelium:episode:{ROOM}:live"
 APPLE_PAY = f"urn:mycelium:episode:{ROOM}:t1aa"
 MENU = f"urn:mycelium:episode:{ROOM}:t2bb"
-CONTRACT = Path(__file__).resolve().parents[2] / "contracts" / "room-settings.json"
+CONTRACT = Path(__file__).resolve().parents[2] / "contracts" / "chat-events.json"
 
 
 def _config() -> MyceliumConfig:
@@ -59,7 +59,7 @@ def _said(text: str) -> dict:
 
 def _setting_written() -> dict:
     """The record a write to the room's setting leaves on the stream."""
-    data = {"key": "settings/chat-thread-messages", "updated_by": "julia"}
+    data = {"key": "settings/chat-events", "updated_by": "julia"}
     envelope = {"header": {"kind": "knowledge"}, "payload": {"data": data}}
     return {
         "message_type": "envelope_knowledge",
@@ -115,11 +115,11 @@ def watch(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]):
                     return []
                 return [
                     {
-                        "id": "chat-thread-messages",
-                        "kind": "choice",
-                        "value": value,
+                        "id": "chat-events",
+                        "kind": "events",
+                        "value": {"filed": "on", "thread-message": value},
                         "source": "room",
-                        "hub_value": "each",
+                        "hub_value": {"filed": "on", "thread-message": "each"},
                     }
                 ]
             if request.url.path.endswith("/sessions"):
@@ -185,7 +185,8 @@ def test_json_follows_the_setting_too(watch, setting, count) -> None:
 
 def test_the_choices_are_the_contract_s() -> None:
     contract = json.loads(CONTRACT.read_text(encoding="utf-8"))
-    row = next(s for s in contract["settings"] if s["id"] == room_cmd.THREAD_MESSAGES_SETTING)
-    assert row["kind"] == "choice"
-    assert tuple(row["options"]) == room_cmd.THREAD_MESSAGES_CHOICES
+    assert contract["setting"] == room_cmd.CHAT_EVENTS_SETTING
+    kinds = [k for g in contract["groups"] for k in g["kinds"]]
+    row = next(k for k in kinds if k["id"] == room_cmd.THREAD_MESSAGES_KIND)
+    assert tuple(row["values"]) == room_cmd.THREAD_MESSAGES_CHOICES
     assert row["default"] == room_cmd.THREAD_MESSAGES_DEFAULT

@@ -169,7 +169,7 @@ export async function setRoomTitle(roomName: string, title: string): Promise<Roo
 /** One room setting as the hub reports it: its value, and where that comes from. */
 export interface RoomSetting {
   id: string;
-  kind: "bool" | "int" | "set" | "choice";
+  kind: "bool" | "int" | "set" | "choice" | "events";
   value: unknown;
   /** room = set for this room; hub = the hub's value; default = the table's. */
   source: "room" | "hub" | "default";

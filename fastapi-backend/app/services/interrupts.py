@@ -54,6 +54,9 @@ logger = logging.getLogger(__name__)
 #: Where a room keeps the interrupts made with messages already sent.
 INTERRUPTED_FILE = "log/interrupted.jsonl"
 
+#: The frame that marks a message as having interrupted (contracts/chat-events.json).
+INTERRUPTED_TYPE = "message_interrupted"
+
 #: One upgrade at a time per room, so "once per member per message" holds.
 _upgrading: dict[str, asyncio.Lock] = {}
 
@@ -224,7 +227,7 @@ def _announce(room: str, mark: Interrupted) -> None:
     bus.publish(
         room_channel(room),
         {
-            "type": "message_interrupted",
+            "type": INTERRUPTED_TYPE,
             "room_name": room,
             "message_id": mark.message,
             **mark.wire(),

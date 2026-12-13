@@ -20,6 +20,7 @@ import {
 import { settingHref } from "@/lib/client-settings";
 import { useRoom, useRoomSettings, useRooms } from "@/lib/room-data";
 import { ROOM_SETTINGS, type RoomSettingCopy } from "@/lib/room-settings";
+import { CHAT_EVENT_GROUPS, chatEventDefaults, chatShowsOf } from "@/lib/chat-events";
 import { RoomConnection } from "./room-connection";
 import { CheckChips, Confirm, Note, Row, Section, Segmented, SettingsPage, Toggle } from "./settings-ui";
 
@@ -38,6 +39,109 @@ function provenance(s: RoomSetting): string | null {
   const who = s.updated_by ? `@${s.updated_by.replace(/^@/, "")}` : "someone";
   const when = s.updated_at ? new Date(s.updated_at).toLocaleDateString() : null;
   return `Set by ${who}${when ? ` on ${when}` : ""}${s.version ? ` · version ${s.version}` : ""}`;
+}
+
+const THREAD_LABELS: Record<string, string> = { each: "Every message", latest: "Latest only", off: "Off" };
+
+/** The room's `chat-events`: one row per group of kinds, each kind on or off
+ *  (a thread's messages: every message, latest only, or off), saved as one
+ *  setting. A group's reset puts its kinds back to their defaults. */
+function ChatEventsRows({
+  room,
+  copy,
+  setting,
+  onSaved,
+}: {
+  room: string;
+  copy: RoomSettingCopy;
+  setting: RoomSetting | undefined;
+  onSaved: () => void;
+}) {
+  const { principal } = useCurrentUser();
+  const [error, setError] = useState<string | null>(null);
+  const shows = chatShowsOf(setting ? [setting] : []);
+  const defaults = chatEventDefaults();
+  const write = async (changes: Record<string, string>) => {
+    setError(null);
+    try {
+      await setRoomSetting(room, copy.id, { ...shows, ...changes }, principal, setting?.version ?? null);
+      onSaved();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    }
+  };
+  // A room's own choice has a memory; one carried over from the three chat
+  // settings this replaced has none until it's next changed.
+  const saved = setting?.source === "room" && setting.version !== null;
+  const carried = setting?.source === "room" && setting.version === null;
+  const by = saved && setting ? provenance(setting) : null;
+  return (
+    <>
+      <Row
+        id={copy.id}
+        label={copy.label}
+        help={copy.help}
+        below={
+          <>
+            {by && (
+              <p className="mt-1 text-micro text-faint">
+                {by}
+                {setting?.reason ? ` · “${setting.reason}”` : ""} ·{" "}
+                <Link
+                  href={`/room/${encodeURIComponent(room)}/memory/settings/${copy.id}`}
+                  className="text-accent hover:underline"
+                >
+                  History and discussion
+                </Link>
+              </p>
+            )}
+            {carried && (
+              <p className="mt-1 text-micro text-faint">Carried over from this room&apos;s earlier chat settings.</p>
+            )}
+            {error && <Note tone="error">{error}</Note>}
+          </>
+        }
+      />
+      {CHAT_EVENT_GROUPS.map((group) => {
+        const changed = group.kinds.some((k) => shows[k.id] !== defaults[k.id]);
+        const reset = () => void write(Object.fromEntries(group.kinds.map((k) => [k.id, k.default])));
+        const describe = group.kinds
+          .filter((k) => k.default !== "off")
+          .map((k) => (k.values.length > 2 ? THREAD_LABELS[k.default] : k.label))
+          .join(", ");
+        const [only] = group.kinds;
+        return (
+          <Row
+            key={group.id}
+            id={`${copy.id}.${group.id}`}
+            label={group.label}
+            help={group.kinds.length === 1 ? only.label : undefined}
+            changed={changed}
+            onReset={setting ? reset : undefined}
+            defaultLabel={describe || "none"}
+          >
+            {group.kinds.length === 1 && only.values.length > 2 ? (
+              <Segmented
+                label={only.label}
+                value={shows[only.id]}
+                options={only.values.map((v) => ({ value: v, label: THREAD_LABELS[v] ?? v }))}
+                onChange={(v) => void write({ [only.id]: v })}
+              />
+            ) : (
+              <CheckChips
+                label={group.label}
+                value={group.kinds.filter((k) => shows[k.id] === "on").map((k) => k.id)}
+                options={group.kinds.map((k) => ({ value: k.id, label: k.label }))}
+                onChange={(on) =>
+                  void write(Object.fromEntries(group.kinds.map((k) => [k.id, on.includes(k.id) ? "on" : "off"])))
+                }
+              />
+            )}
+          </Row>
+        );
+      })}
+    </>
+  );
 }
 
 function SettingRow({
@@ -312,15 +416,18 @@ export function RoomSettingsPage({ room: asked }: { room: string | null }) {
 
       {sections.map((section) => (
         <Section key={section} title={section}>
-          {ROOM_SETTINGS.filter((c) => c.section === section).map((copy) => (
-            <SettingRow
-              key={copy.id}
-              room={room}
-              copy={copy}
-              setting={settings.find((s) => s.id === copy.id)}
-              onSaved={refresh}
-            />
-          ))}
+          {ROOM_SETTINGS.filter((c) => c.section === section).map((copy) => {
+            const Rows = copy.kind === "events" ? ChatEventsRows : SettingRow;
+            return (
+              <Rows
+                key={copy.id}
+                room={room}
+                copy={copy}
+                setting={settings.find((s) => s.id === copy.id)}
+                onSaved={refresh}
+              />
+            );
+          })}
         </Section>
       ))}
 
