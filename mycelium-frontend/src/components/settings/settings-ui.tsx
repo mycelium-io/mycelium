@@ -98,7 +98,7 @@ export function Row({
             {changed && <span aria-label="Changed" className="size-1.5 flex-shrink-0 rounded-full bg-accent" />}
             {label}
             {tag && (
-              <span className="rounded border border-border px-1.5 text-[11px] leading-4 text-muted-foreground">
+              <span className="rounded border border-border px-1.5 text-micro leading-4 text-muted-foreground">
                 {tag}
               </span>
             )}

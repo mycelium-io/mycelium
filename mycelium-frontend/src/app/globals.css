@@ -551,22 +551,43 @@
   --color-dim: var(--faint);
 
   /* ── font-size scale ─────────────────────────────────────────────────
-   * Five semantic tokens. Pick by role, not pixels.
+   * The only font sizes the app uses. Pick by role, not pixels; a one-off
+   * `text-[…]` fails lint (eslint.config.mjs).
+   *   text-tiny    initials in an avatar, a badge's count, a key cap
    *   text-micro   counts, timestamps, tabular nums, decorations
    *   text-label   secondary copy, dense labels
    *   text-body    default conversation + table cells
    *   text-ui      room names, prominent identifiers
+   *   text-title   a task's or a page's title, a headline
    *   text-display serif brand wordmark
+   *   text-hero    one big number on a dashboard
+   *   text-code    inline code, a touch smaller than the text around it
    * ──────────────────────────────────────────────────────────────────── */
+  --text-tiny:    10px;
   --text-micro:   12px;
   --text-label:   13px;
   --text-body:    14px;
   --text-ui:      16px;
+  --text-title:   20px;
   --text-display: 25px;
+  --text-hero:    40px;
+  --text-code:    0.92em;
 
   --font-mono: "Geist Mono", "SF Mono", "JetBrains Mono", Menlo, monospace;
   --font-sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, sans-serif;
   --font-serif: "Cormorant Garamond", Georgia, serif;
+}
+
+/* Two offsets the spacing scale can't name, because they follow from an icon's
+ * size rather than the rhythm. They're declared here once, so a component says
+ * what it lines up with instead of a number (eslint.config.mjs refuses one-offs).
+ *   ml-under-icon  a guide line hung from the center of a 14px icon (7px)
+ *   pl-past-icon   text lined up past a 14px icon and its 8px gap (22px) */
+@utility ml-under-icon {
+  margin-left: 7px;
+}
+@utility pl-past-icon {
+  padding-left: 22px;
 }
 
 body {
@@ -767,6 +788,20 @@ html[data-window-hidden] *::after {
   border-radius: 4px;
   color: var(--accent);
 }
+
+/* ── The reading layout, for a memory with `view: prose` ─────────────────
+ * One unit, the line (24px), and every size and gap a whole number of lines
+ * or half of one: the title 4 lines down and 1.5 tall, a section 2 lines down,
+ * paragraphs, lists and blocks 1 line apart. Only a memory that asks for it
+ * reads this way; everything else keeps the app's density. */
+.markdown-body.prose-reading { --line: 24px; font-size: 15px; }
+.markdown-body.prose-reading :is(p, li) { line-height: var(--line); }
+.markdown-body.prose-reading :is(p, ul, ol, pre, figure, table) { margin: var(--line) 0; }
+.markdown-body.prose-reading li { margin: calc(var(--line) / 2) 0; }
+.markdown-body.prose-reading h1 { font-size: 28px; line-height: calc(var(--line) * 1.5); margin: calc(var(--line) * 4) 0 var(--line); }
+.markdown-body.prose-reading h2 { font-size: 18px; line-height: var(--line); margin: calc(var(--line) * 2) 0 calc(var(--line) / 2); }
+.markdown-body.prose-reading :is(h3, h4) { font-size: 15px; line-height: var(--line); margin: var(--line) 0 calc(var(--line) / 2); }
+
 .markdown-body pre {
   margin: 0.5em 0;
   padding: 10px 12px;

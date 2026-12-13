@@ -40,6 +40,11 @@ export interface MemoryLike {
   meta?: Record<string, unknown> | null;
 }
 
+/** A memory that asks to be read top to bottom (`view: prose`). */
+export function isProse(meta: Record<string, unknown> | null | undefined): boolean {
+  return String(meta?.view ?? "").trim().toLowerCase() === "prose";
+}
+
 function formatValue(v: unknown): string {
   if (typeof v === "string") return v;
   if (typeof v === "object" && v !== null) {
@@ -512,7 +517,8 @@ export function MemoryDetail({
               {/* Its `mycelium-render` fences draw what the CLI froze at save. */}
               <FrozenBlocks blocks={frozenBlocksOf(memory.meta)} room={roomName} memory={memory} onOpen={onNavigate}>
                 <MarkdownContent
-                  className={`contrast leading-relaxed ${variant === "page" ? "text-body max-w-prose" : "text-body"}`}
+                  // `view: prose` asks for the reading layout (globals.css); every other memory stays dense.
+                  className={`contrast leading-relaxed ${variant === "page" ? "text-body max-w-prose" : "text-body"}${isProse(memory.meta) ? " prose-reading" : ""}`}
                   onLinkClick={onNavigate}
                   brokenLinks={broken}
                 >

@@ -747,7 +747,7 @@ export function MessageRow({
                 <Monogram
                   handle={subagent?.parent ?? ev.sender}
                   color={color}
-                  className="size-6 text-[10px]"
+                  className="size-6 text-tiny"
                   kind={engineHandles.has(ev.sender) ? "engine" : isAgent ? "agent" : "person"}
                 />
               </span>
@@ -779,7 +779,7 @@ export function MessageRow({
                 </span>
               </AgentCardHover>
               {ev.recipient && (
-                <span className="flex-shrink-0 rounded bg-hairline px-1.5 py-0.5 text-[11px] leading-none text-muted-foreground">
+                <span className="flex-shrink-0 rounded bg-hairline px-1.5 py-0.5 text-micro leading-none text-muted-foreground">
                   → {ev.recipient}
                 </span>
               )}

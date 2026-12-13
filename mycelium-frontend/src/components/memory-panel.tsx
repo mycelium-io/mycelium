@@ -243,7 +243,7 @@ function TreeRows({
                   }
                 </span>
 
-                <span className="font-mono text-[11.5px] leading-none truncate min-w-0">
+                <span className="font-mono text-micro leading-none truncate min-w-0">
                   {isFolder ? node.name : fileName(node)}
                 </span>
 
@@ -254,19 +254,19 @@ function TreeRows({
 
               {/* skill tag — a skill is just a skills/… memory, flagged here */}
               {node.memory && !isFolder && node.memory.key.startsWith("skills/") && (
-                <span className="flex-shrink-0 rounded-sm border border-accent/30 bg-accent/10 px-1 text-[9px] font-medium leading-tight text-accent">
+                <span className="flex-shrink-0 rounded-sm border border-accent/30 bg-accent/10 px-1 text-tiny font-medium leading-tight text-accent">
                   skill
                 </span>
               )}
 
               {isFolder && (
-                <span className="flex-shrink-0 font-mono text-[10px] tabular text-faint">
+                <span className="flex-shrink-0 font-mono text-tiny tabular text-faint">
                   {countMemories(node)}
                 </span>
               )}
 
               {node.memory && !isFolder && (
-                <span className="flex-shrink-0 font-mono text-[10px] tabular text-faint">
+                <span className="flex-shrink-0 font-mono text-tiny tabular text-faint">
                   v{node.memory.version}
                 </span>
               )}

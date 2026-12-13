@@ -70,7 +70,7 @@ export function TaskHeader({ roomName, memory, className }: { roomName: string; 
   return (
     <div className={cn("pt-6 pb-4", className)}>
       {epic && <div className="mb-1.5 truncate text-micro text-faint">Part of {epic.title}</div>}
-      <h1 className="text-[20px] leading-snug font-medium text-text">{row?.title ?? memoryTitle(memory)}</h1>
+      <h1 className="text-title leading-snug font-medium text-text">{row?.title ?? memoryTitle(memory)}</h1>
       <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
         <span className="flex items-center gap-1.5 text-label" style={{ color: standing.tone }}>
           <span aria-hidden className="size-2 rounded-full" style={{ background: standing.tone }} />
@@ -82,7 +82,7 @@ export function TaskHeader({ roomName, memory, className }: { roomName: string; 
               <Monogram
                 handle={holder}
                 kind={agentHandles.has(holder.toLowerCase()) ? "agent" : "person"}
-                className="size-5 text-[9px]"
+                className="size-5 text-tiny"
               />
               Held by {mine ? "you" : `@${holder}`}
             </span>

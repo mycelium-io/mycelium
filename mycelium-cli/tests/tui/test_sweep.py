@@ -173,7 +173,7 @@ class SlowRoom(Room):
         self.let_through = threading.Event()
 
     def load(self, room: Any) -> ev.Loaded:  # noqa: ANN401
-        self.let_through.wait(5)
+        self.let_through.wait(30)
         return super().load(room)
 
 
@@ -187,12 +187,24 @@ async def test_it_keeps_playing_until_the_room_is_read(monkeypatch: pytest.Monke
     monkeypatch.setenv("COLORTERM", "truecolor")
     monkeypatch.delenv("NO_COLOR", raising=False)
     session = SlowRoom()
+    steps: list[int] = []
+    step = SweepScreen.step
+
+    def counting(screen: SweepScreen) -> None:
+        steps.append(screen.at)
+        step(screen)
+
+    monkeypatch.setattr(SweepScreen, "step", counting)
     app = MyceliumApp(session, ROOM, clock=lambda: T0, opening=Opening())  # ty: ignore[invalid-argument-type]
     async with app.run_test(size=(120, 36)) as pilot:
-        # Well past the first pass's 0.4 s, the room still being read: glinting.
-        await pilot.pause(0.9)
+        # Counted in frames, not seconds, so a slow runner can't end the
+        # wait early: the first pass and a whole glint after it, and with
+        # the room still being read it's glinting again.
+        await _until(pilot, lambda: len(steps) > 2 * (sweep.FRAMES + 1), seconds=10)
+        assert len(steps) > 2 * (sweep.FRAMES + 1)
         assert isinstance(app.screen, SweepScreen)
         assert app.screen.frames is app.screen.glints
+        assert not app.ready
         session.let_through.set()
         await _until(pilot, lambda: not isinstance(app.screen, SweepScreen))
         assert not isinstance(app.screen, SweepScreen)

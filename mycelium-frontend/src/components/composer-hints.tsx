@@ -112,7 +112,7 @@ export function CandidateList({
             {c.working && <WorkingDot />}
             {c.primary}
           </span>
-          <span className={cn("min-w-0 truncate text-muted-foreground", dense ? "text-[11px]" : "text-micro")}>
+          <span className={cn("min-w-0 truncate text-muted-foreground", dense ? "text-micro" : "text-micro")}>
             {c.working ? "Working" : c.tertiary}
           </span>
           <span className="flex max-w-40 items-baseline justify-end gap-2 text-right text-micro text-muted-foreground/70">
