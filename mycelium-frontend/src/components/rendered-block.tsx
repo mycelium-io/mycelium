@@ -431,7 +431,12 @@ function useRecordState(source: string) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const canSave = !!room && !!memory;
-  const record = async (next: () => Promise<Partial<Omit<BlockState, "source">>> | Partial<Omit<BlockState, "source">>) => {
+  /** `onConflict` says what to do once the memory has moved on: the block
+   *  fetches the new version itself, so the reader acts again right here. */
+  const record = async (
+    next: () => Promise<Partial<Omit<BlockState, "source">>> | Partial<Omit<BlockState, "source">>,
+    onConflict: string,
+  ) => {
     if (!room || !memory || busy) return;
     setBusy(true);
     setError(null);
@@ -445,13 +450,13 @@ function useRecordState(source: string) {
       });
       revalidate();
     } catch (err) {
-      setError(
-        err instanceof ApiError && err.status === 409
-          ? "This memory changed while you read it. Reopen it and try again."
-          : err instanceof Error
-            ? err.message
-            : String(err),
-      );
+      if (err instanceof ApiError && err.status === 409) {
+        // Fetch the version it moved on to, so the next try is made against it.
+        revalidate();
+        setError(`This memory changed while you read it. ${onConflict}`);
+      } else {
+        setError(err instanceof Error ? err.message : String(err));
+      }
     } finally {
       setBusy(false);
     }
@@ -486,9 +491,12 @@ function Check({ block, source }: { block: InteractiveBlock; source: string }) {
           onChange={(e) => {
             const tick = e.target.checked;
             // A tick records the version the reader was looking at; unticking takes it away.
-            void record(() => ({
-              checked: tick ? { by: me, at: new Date().toISOString(), version: memory?.version ?? 0 } : null,
-            }));
+            void record(
+              () => ({
+                checked: tick ? { by: me, at: new Date().toISOString(), version: memory?.version ?? 0 } : null,
+              }),
+              "Read it again, then tick it.",
+            );
           }}
           title={theirs ? undefined : `For @${block.for}`}
           className="mt-1 size-3.5 shrink-0 accent-[var(--accent)]"
@@ -515,21 +523,25 @@ function FollowUp({ block, source }: { block: InteractiveBlock; source: string }
   // again without filing a second task.
   const [made, setMade] = useState<string | null>(null);
   const file = () =>
-    void record(async () => {
-      // The task first, then its key on the block, so it can't be filed twice.
-      let key = made;
-      if (!key) {
-        const task = await createTask(room!, {
-          title: block.text,
-          handle: me,
-          ...(block.detail ? { content: block.detail } : {}),
-          ...(block.for ? { assignee: block.for } : {}),
-        });
-        key = task.key;
-        setMade(key);
-      }
-      return { filed: { key, by: me, at: new Date().toISOString() } };
-    });
+    void record(
+      async () => {
+        // The task first, then its key on the block, so it can't be filed twice.
+        let key = made;
+        if (!key) {
+          const task = await createTask(room!, {
+            title: block.text,
+            handle: me,
+            ...(block.detail ? { content: block.detail } : {}),
+            ...(block.for ? { assignee: block.for } : {}),
+          });
+          key = task.key;
+          setMade(key);
+        }
+        return { filed: { key, by: me, at: new Date().toISOString() } };
+      },
+      // By the time this shows, the task exists: marking it is all that's left.
+      "Press Mark as filed to mark it now.",
+    );
   const taskLink = (key: string) => (
     <button type="button" onClick={() => onOpen?.(key)} className="break-all text-accent hover:underline">
       {key}

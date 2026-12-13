@@ -10,11 +10,12 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const api = vi.hoisted(() => ({ writeFields: vi.fn(), createTask: vi.fn() }));
+const refetch = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/api", async (importOriginal) => ({ ...(await importOriginal<object>()), ...api }));
 vi.mock("@/components/current-user", () => ({ usePrincipal: () => "julia" }));
 vi.mock("@/lib/room-data", async (importOriginal) => ({
   ...(await importOriginal<object>()),
-  useRoomRevalidate: () => () => {},
+  useRoomRevalidate: () => refetch,
 }));
 
 import { MarkdownContent } from "@/components/markdown-content";
@@ -37,6 +38,7 @@ function page(body: string, { entries = [] as unknown[], meta = {} as Record<str
 
 beforeEach(() => {
   api.writeFields.mockReset().mockResolvedValue({ key: "context/review", fields: {}, version: 8 });
+  refetch.mockReset();
   api.createTask.mockReset().mockResolvedValue({ key: "work/refund-a-timeout", version: 1 });
 });
 
@@ -139,11 +141,12 @@ describe("check", () => {
     expect(written().states).toEqual([]);
   });
 
-  it("says so when the memory changed while it was read", async () => {
+  it("fetches the memory's new version when it changed while it was read, and asks for another look", async () => {
     page(fence(source));
     api.writeFields.mockRejectedValueOnce(new ApiError("conflict", 409));
     await userEvent.click(screen.getByRole("checkbox"));
-    expect(await screen.findByText("This memory changed while you read it. Reopen it and try again.")).toBeInTheDocument();
+    expect(await screen.findByText("This memory changed while you read it. Read it again, then tick it.")).toBeInTheDocument();
+    expect(refetch).toHaveBeenCalled();
   });
 });
 
@@ -171,6 +174,9 @@ describe("follow-up", () => {
     await userEvent.click(screen.getByRole("button", { name: "File" }));
     expect(await screen.findByText(/It isn.t marked on this block yet\./)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "work/refund-a-timeout" })).toBeInTheDocument();
+    // The block fetched the new version, and says the way on is right here.
+    expect(screen.getByText("This memory changed while you read it. Press Mark as filed to mark it now.")).toBeInTheDocument();
+    expect(refetch).toHaveBeenCalled();
     await userEvent.click(screen.getByRole("button", { name: "Mark as filed" }));
     expect(api.createTask).toHaveBeenCalledTimes(1);
     expect(api.writeFields).toHaveBeenCalledTimes(2);
