@@ -73,6 +73,14 @@ class ChooseSchedule(Message):
         self.name = name
 
 
+class ChooseBlock(Message):
+    """A block on a memory's page was chosen, by its fence's text."""
+
+    def __init__(self, block: str) -> None:
+        super().__init__()
+        self.block = block
+
+
 class Send(Message):
     """The person sent what they wrote."""
 

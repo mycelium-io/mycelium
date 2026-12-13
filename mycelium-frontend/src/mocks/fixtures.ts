@@ -42,6 +42,7 @@ import { demoCheckout, isDemoScenario } from "./demo";
 import { mockId } from "./ids";
 import { LEARN_ROOM, learnRoom } from "./learn";
 import { PATTERN_ROOMS } from "./patterns";
+import { reviewMemories } from "./review-blocks";
 
 // A fixed "now" so relative timestamps render deterministically. Callers
 // offset from this; nothing here calls Date.now(), so snapshots stay stable.
@@ -892,6 +893,7 @@ const checkout: RoomFixture = {
       episode: checkoutEpisode("b9d1f3"),
     },
     ...checkoutBoardRows,
+    ...reviewMemories(iso),
     // Files put in the room (uploads.ts stores each from its text). The hub
     // writes a `.md` file under a `.markdown` key.
     {

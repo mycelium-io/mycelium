@@ -150,7 +150,9 @@ def _peek(  # noqa: PLR0913 - everything a peek is drawn from
         if page is None:
             return [quiet(f"loading {trail.page}…", palette)]
         deeper = len(trail.pages) > 1
-        return memory_lines.lines(page, palette, now, threads=look.threads, deeper=deeper)
+        return memory_lines.lines(
+            page, palette, now, threads=look.threads, deeper=deeper, unfolded=trail.unfolded
+        )
     return None
 
 
