@@ -15,6 +15,7 @@ mod close;
 mod download;
 mod hub_check;
 mod hub_files;
+mod motion;
 mod navigation;
 mod window_theme;
 mod paths;
@@ -1803,6 +1804,13 @@ fn main_window(app: &AppHandle) -> tauri::Result<tauri::WebviewWindow> {
     let builder = builder
         .initialization_script(zoom::keys_script())
         .initialization_script(close::keys_script());
+    // A window WebKit draws on the CPU holds the page's endless animations still.
+    #[cfg(target_os = "linux")]
+    let builder = if motion::software_drawn_now() {
+        builder.initialization_script(motion::page_script())
+    } else {
+        builder
+    };
     // The title bar and background in the theme the UI last had, so a light
     // theme opens light; the computer's appearance before it ever said.
     let saved = window_theme::load();
