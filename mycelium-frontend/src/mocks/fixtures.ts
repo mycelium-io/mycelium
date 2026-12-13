@@ -43,6 +43,7 @@ import { mockId } from "./ids";
 import { LEARN_ROOM, learnRoom } from "./learn";
 import { PATTERN_ROOMS } from "./patterns";
 import { reviewMemory } from "./rendered-blocks";
+import { reviewMemories } from "./review-blocks";
 
 // A fixed "now" so relative timestamps render deterministically. Callers
 // offset from this; nothing here calls Date.now(), so snapshots stay stable.
@@ -895,6 +896,7 @@ const checkout: RoomFixture = {
     // A review with frozen `mycelium-render` blocks (`rendered-blocks.ts`).
     reviewMemory(iso(12)),
     ...checkoutBoardRows,
+    ...reviewMemories(iso),
     // Files put in the room (uploads.ts stores each from its text). The hub
     // writes a `.md` file under a `.markdown` key.
     {

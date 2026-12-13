@@ -55,6 +55,8 @@ class Trail:
     pages: tuple[MemoryKey, ...] = ()
     #: The agent whose terminal the agents peek shows.
     watching: Handle | None = None
+    #: The blocks unfolded on the page shown, by their fence's text.
+    unfolded: frozenset[str] = frozenset()
 
     @classmethod
     def at(cls, room: RoomName, *, peek: Peek | None = None) -> Trail:
@@ -87,7 +89,7 @@ class Trail:
         return replace(self, peek=None if self.peek is peek else peek, pages=(), watching=None)
 
     def closed(self) -> Trail:
-        return replace(self, peek=None, pages=(), watching=None)
+        return replace(self, peek=None, pages=(), watching=None, unfolded=frozenset())
 
     def watch(self, handle: Handle) -> Trail:
         """``handle``'s terminal, in the agents peek."""
@@ -104,13 +106,19 @@ class Trail:
         if self.page == key:
             return self
         pages = self.pages if self.peek is Peek.MEMORY else ()
-        return replace(self, peek=Peek.MEMORY, pages=(*pages, key), watching=None)
+        return replace(
+            self, peek=Peek.MEMORY, pages=(*pages, key), watching=None, unfolded=frozenset()
+        )
+
+    def unfolding(self, block: str) -> Trail:
+        """Unfold ``block`` on the page shown, or fold it again."""
+        return replace(self, unfolded=self.unfolded ^ {block})
 
     def page_back(self) -> Trail:
         """Back a page in the peek, or from a terminal to who's here; from
         the first page, the peek closes."""
         if self.peek is Peek.MEMORY and len(self.pages) > 1:
-            return replace(self, pages=self.pages[:-1])
+            return replace(self, pages=self.pages[:-1], unfolded=frozenset())
         if self.peek is Peek.AGENTS and self.watching is not None:
             return replace(self, watching=None)
         return self.closed()
