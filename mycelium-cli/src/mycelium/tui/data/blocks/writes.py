@@ -71,7 +71,7 @@ def tick(  # noqa: PLR0913 - what a tick is
     ``read``. Raises :class:`Moved` when the memory changed since."""
     entries = _entries(client, room, key, read)
     if ticked:
-        checked = {"by": by, "at": _now(), "version": read + 1}
+        checked = {"by": by, "at": _now(), "version": read}
         entries = _with(entries, source, checked=checked)
     else:
         entries = _without(entries, source, "checked")

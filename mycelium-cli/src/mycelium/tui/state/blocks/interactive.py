@@ -30,7 +30,7 @@ FIELDS = frozenset({"type", "for", "text", "title"})
 class Ticked:
     by: str
     at: datetime | None = None
-    #: The memory's version the tick was saved as.
+    #: The memory's version the reader saw when they ticked it.
     version: int | None = None
 
 

@@ -87,8 +87,9 @@ def test_a_tick_writes_one_key_at_the_version_read_keeping_every_other_entry() -
     assert mine["source"] == CHECK
     assert set(mine["checked"]) == set(ACTIONS["state_fields"]["checked"])
     assert mine["checked"]["by"] == "julia"
-    # The version the tick is saved as: the one read, and one more.
-    assert mine["checked"]["version"] == 5
+    # The version the reader saw, since that's what they confirmed, not
+    # the one the tick is saved as.
+    assert mine["checked"]["version"] == written["base_version"] == 4
 
 
 def test_an_untick_takes_the_tick_off_and_keeps_the_rest() -> None:
