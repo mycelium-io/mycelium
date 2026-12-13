@@ -36,6 +36,7 @@ const COMMANDS: &[&str] = &[
     "links",
     "save_link",
     "set_window_theme",
+    "expect_sign_in",
     "hub_files",
     "hub_file_path",
     "reveal_hub_file",
