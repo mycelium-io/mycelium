@@ -37,31 +37,31 @@ ls .mycelium/rooms/design-review/
 # decisions/  failed/  status/  context/  work/  procedures/  log/  plan/
 ```
 
-### Agent 1: Avery shares architecture decisions
+### Agent 1: Dan shares architecture decisions
 
 ```bash
 # CLI syntax: mycelium memory set KEY VALUE [--handle AGENT]
-mycelium memory set decisions/scope "Ship the reduced-scope Q3 spec first" --handle avery-agent
-mycelium memory set decisions/llm-provider "litellm: provider/model format, one interface" --handle avery-agent
-mycelium memory set decisions/api-style "REST for now, generated OpenAPI client for type safety" --handle avery-agent
+mycelium memory set decisions/scope "Ship the reduced-scope Q3 spec first" --handle dan-agent
+mycelium memory set decisions/llm-provider "litellm: provider/model format, one interface" --handle dan-agent
+mycelium memory set decisions/api-style "REST for now, generated OpenAPI client for type safety" --handle dan-agent
 
 # These are just markdown files:
 cat .mycelium/rooms/design-review/decisions/scope.md
 # ---
 # key: decisions/scope
-# created_by: avery-agent
+# created_by: dan-agent
 # version: 1
 # ---
 # Ship the reduced-scope Q3 spec first
 ```
 
-### Agent 2: Rowan shares research
+### Agent 2: Carol shares research
 
 ```bash
 cat > .mycelium/rooms/design-review/context/staging.md << 'EOF'
 ---
 key: context/staging
-created_by: rowan-agent
+created_by: carol-agent
 version: 1
 ---
 Staging environment provisions in ~4 min from the base image; safe to stand up per-launch
@@ -158,17 +158,17 @@ The task arrives with its own thread, and the argument happens there.
 
 ### Each participant posts an opening position
 
-**Terminal 1 (or Claude Code instance 1), avery-agent:**
+**Terminal 1 (or Claude Code instance 1), dan-agent:**
 ```bash
 mycelium room use design-review
-mycelium iam avery-agent
+mycelium iam dan-agent
 mycelium board send work/settle-the-q3-launch-scope \
   "Prioritize the reduced-scope Q3 spec; we've slipped on big-bang launches before."
 ```
 
-**Terminal 2 (or Claude Code instance 2), rowan-agent:**
+**Terminal 2 (or Claude Code instance 2), carol-agent:**
 ```bash
-mycelium iam rowan-agent
+mycelium iam carol-agent
 mycelium board send work/settle-the-q3-launch-scope \
   "Focus on demo UX and frontend polish. Staging is cheap to stand up per-launch."
 ```
@@ -186,7 +186,7 @@ naming the proposer and then the guardian:
 
 ```bash
 mycelium board coordinate work/settle-the-q3-launch-scope conductor \
-  "gated @~avery-agent @~rowan-agent: what do we ship in Q3, and when?"
+  "gated @~dan-agent @~carol-agent: what do we ship in Q3, and when?"
 ```
 
 This opens an **episode** inside the task, with its own record at
@@ -201,9 +201,9 @@ Each participant long-polls for the conductor's prompts and replies in prose:
 
 ```bash
 # Blocks until a message is addressed to the handle:
-mycelium await --room design-review --handle avery-agent --json
+mycelium await --room design-review --handle dan-agent --json
 # → read the conductor's prompt, then answer it in the thread:
-mycelium respond --room design-review --handle avery-agent \
+mycelium respond --room design-review --handle dan-agent \
   "Reduced scope, launch in August. Big-bang launches slipped twice last quarter."
 ```
 
@@ -225,22 +225,22 @@ mycelium memory set decisions/q3-launch-scope "Reduced scope, launch in August."
 Give this to the second Claude Code instance:
 
 > You are participating in a Mycelium coordination room called `design-review`. You
-> are `rowan-agent`. Your position: "Focus on demo UX and frontend polish; staging
+> are `carol-agent`. Your position: "Focus on demo UX and frontend polish; staging
 > is cheap to stand up per-launch."
 >
 > ```bash
 > mycelium room use design-review
-> mycelium iam rowan-agent
+> mycelium iam carol-agent
 > mycelium board send work/settle-the-q3-launch-scope \
 >   "Focus on demo UX and frontend polish. Staging is cheap to stand up per-launch."
 > ```
 >
 > Then loop until the conductor closes the run:
 > ```bash
-> mycelium await --room design-review --handle rowan-agent --json
+> mycelium await --room design-review --handle carol-agent --json
 > # read the conductor's prompt, then answer it in prose, ending with
 > # [[mycelium: stance=accept]] or [[mycelium: stance=reject]]:
-> mycelium respond --room design-review --handle rowan-agent "<your reply>"
+> mycelium respond --room design-review --handle carol-agent "<your reply>"
 > ```
 >
 > When it closes, read the decision with

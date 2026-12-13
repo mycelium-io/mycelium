@@ -1022,7 +1022,7 @@ export function EventStream({ roomName, onMemoryChanged, onConnectionChange, onO
   const findInput = useRef<HTMLInputElement>(null);
   const [ticks, setTicks] = useState<MinimapTick[]>(NO_TICKS);
 
-  // The query is the hub's grammar (`from:avery task:checkout apple`). What
+  // The query is the hub's grammar (`from:dan task:pin-strcase-utils lockfile`). What
   // marks a loaded message is its words and phrases; the fields narrow the
   // room-wide search behind the bar, and a query that is all fields steps
   // through the loaded messages that search returned.

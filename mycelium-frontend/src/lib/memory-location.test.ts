@@ -17,7 +17,7 @@ describe("threadKey", () => {
 
 describe("slugify", () => {
   it("turns a title into a key segment", () => {
-    expect(slugify("Refund policy for double charges")).toBe("refund-policy-for-double-charges");
+    expect(slugify("Hold new releases for seven days")).toBe("hold-new-releases-for-seven-days");
   });
 
   it("drops accents and punctuation, and trims the dashes they leave", () => {

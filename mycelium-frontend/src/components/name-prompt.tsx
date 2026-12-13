@@ -126,7 +126,7 @@ export function NamePrompt() {
               id="your-name"
               autoFocus
               value={name}
-              placeholder="e.g. Avery Quinn"
+              placeholder="e.g. Dan Hollis"
               onChange={e => {
                 setName(e.target.value);
                 setError(null);
@@ -141,7 +141,7 @@ export function NamePrompt() {
                 <Input
                   id="your-handle"
                   value={handleEdited ? handle : derived}
-                  placeholder="e.g. avery"
+                  placeholder="e.g. dan"
                   onChange={e => {
                     setHandle(e.target.value);
                     setHandleEdited(true);

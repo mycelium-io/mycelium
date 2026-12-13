@@ -21,7 +21,7 @@ from app.services.persister import (
     parse_silent_mentions,
 )
 
-ROOM = "checkout"
+ROOM = "dependencies"
 
 
 @pytest.fixture(autouse=True)
@@ -90,7 +90,7 @@ def test_a_group_is_never_read_as_a_member_called_here_or_all():
 async def test_here_in_a_task_reaches_whoever_takes_part_not_the_whole_room():
     _room()
     row = await tasks.create_task(
-        ROOM, "Turn on Apple Pay", created_by="julia", meta={"assignee": "scout"}
+        ROOM, "Take strcase-utils 4.1.5", created_by="julia", meta={"assignee": "scout"}
     )
     episode = row.episode
     _said("builder", "on it", episode)
@@ -124,7 +124,7 @@ def test_in_the_rooms_channel_here_is_all():
 @pytest.mark.asyncio
 async def test_a_sent_group_asks_exactly_the_members_it_reached_then():
     _room()
-    row = await tasks.create_task(ROOM, "Turn on Apple Pay", created_by="julia")
+    row = await tasks.create_task(ROOM, "Take strcase-utils 4.1.5", created_by="julia")
     episode = row.episode
     _said("builder", "on it", episode)
     _said("reviewer", "I'll test it", episode)
@@ -155,7 +155,7 @@ async def test_a_sent_group_asks_exactly_the_members_it_reached_then():
 @pytest.mark.asyncio
 async def test_the_endpoint_says_who_each_group_reaches(client):
     _room()
-    row = await tasks.create_task(ROOM, "Turn on Apple Pay", created_by="julia")
+    row = await tasks.create_task(ROOM, "Take strcase-utils 4.1.5", created_by="julia")
     _said("builder", "on it", row.episode)
 
     resp = await client.get(

@@ -32,7 +32,7 @@ def _help(app: typer.Typer, *path: str) -> str:
     return re.sub(r"\x1b\[[0-9;]*m", "", out)
 
 
-BODY = "Two options:\n\n- ship today, refunds manual\n- wait a day for automatic ones\n"
+BODY = "Two options:\n\n- pin 4.1.2 today\n- take 4.1.5 after seven days\n"
 
 
 def _app() -> tuple[typer.Typer, list[dict]]:

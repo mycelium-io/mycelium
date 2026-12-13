@@ -28,7 +28,7 @@ const message: Event = {
   messageId: "m1",
   wireId: null,
   type: "broadcast",
-  content: "The totals match the receipts.",
+  content: "The lockfile still pins 4.1.2.",
   sender: "builder",
   recipient: null,
   time: "20:30:00",
@@ -47,7 +47,7 @@ const message: Event = {
 };
 
 const ctx: FeedContext = {
-  roomName: "checkout",
+  roomName: "dependencies",
   agentHandles: new Set(["builder"]),
   engineHandles: new Set(),
   agentTags: new Map(),
@@ -69,7 +69,7 @@ function rows(props: Partial<React.ComponentProps<typeof FeedRow>> = {}) {
 describe("a message's row in a list that draws again", () => {
   it("doesn't draw again when nothing it shows changed", () => {
     drawn.length = 0;
-    const query = ["refund"];
+    const query = ["lockfile"];
     const { rerender } = renderWithSWR(rows({ hit: { query, active: false } }));
     expect(drawn).toHaveLength(1);
     // A find passes a new hit each time it draws, holding the same.

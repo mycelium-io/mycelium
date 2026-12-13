@@ -58,8 +58,8 @@ def result(type_: str, ident: str, title: str, subtitle: str | None = None) -> d
 def test_the_answer_reads_as_its_scope_and_its_hits() -> None:
     found = reads.found(
         answer(
-            "memory: @ada #acme charge",
-            result("memory", "work/refunds", "work/refunds", "acme · work"),
+            "memory: @ada #acme lockfile",
+            result("memory", "work/lockfiles", "work/lockfiles", "acme · work"),
             result("message", "m1", "first line\nsecond line"),
             rooms=["acme"],
             actors=["ada"],
@@ -68,13 +68,13 @@ def test_the_answer_reads_as_its_scope_and_its_hits() -> None:
     )
     assert found.scope == ("#acme", "@ada", "memory:")
     assert found.hits == (
-        Hit(HitKind.MEMORY, ROOM, "work/refunds", "work/refunds", "acme · work"),
+        Hit(HitKind.MEMORY, ROOM, "work/lockfiles", "work/lockfiles", "acme · work"),
         Hit(HitKind.MESSAGE, ROOM, "m1", "first line second line"),
     )
 
 
 HITS = (
-    Hit(HitKind.MEMORY, ROOM, "work/refunds", "work/refunds"),
+    Hit(HitKind.MEMORY, ROOM, "work/lockfiles", "work/lockfiles"),
     Hit(HitKind.AGENT, ROOM, "ada", "ada"),
     Hit(HitKind.MESSAGE, ROOM, "in-thread", "a reply"),
     Hit(HitKind.MESSAGE, ROOM, "in-chat", "said in the room"),
@@ -163,9 +163,9 @@ async def chosen(typed: str, check: Callable[[MyceliumApp], None]) -> None:
 
 async def test_a_memory_opens_its_page() -> None:
     def check(app: MyceliumApp) -> None:
-        assert app.trail.page == MemoryKey("work/refunds")
+        assert app.trail.page == MemoryKey("work/lockfiles")
 
-    await chosen("refunds", check)
+    await chosen("lockfiles", check)
 
 
 async def test_a_member_is_mentioned_in_the_draft() -> None:

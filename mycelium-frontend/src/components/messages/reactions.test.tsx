@@ -22,14 +22,14 @@ describe("<ReactionChips />", () => {
   beforeEach(() => reactToMessage.mockClear());
 
   it("draws nothing for a message with no reactions", () => {
-    const { container } = render(<ReactionChips roomName="checkout" messageId="m1" reactions={[]} />);
+    const { container } = render(<ReactionChips roomName="dependencies" messageId="m1" reactions={[]} />);
     expect(container).toBeEmptyDOMElement();
   });
 
   it("shows each emoji with its count, and marks the ones you put on", () => {
     render(
       <ReactionChips
-        roomName="checkout"
+        roomName="dependencies"
         messageId="m1"
         reactions={[
           { emoji: "🎉", by: ["lead", "julia"] },
@@ -46,7 +46,7 @@ describe("<ReactionChips />", () => {
   it("takes yours off a chip you're in, and adds you to one you're not", async () => {
     render(
       <ReactionChips
-        roomName="checkout"
+        roomName="dependencies"
         messageId="m1"
         reactions={[
           { emoji: "🎉", by: ["julia"] },
@@ -57,8 +57,8 @@ describe("<ReactionChips />", () => {
     await userEvent.click(screen.getByRole("button", { name: "🎉 from you" }));
     await userEvent.click(screen.getByRole("button", { name: "👀 from @lead" }));
     await waitFor(() => expect(reactToMessage).toHaveBeenCalledTimes(2));
-    expect(reactToMessage).toHaveBeenNthCalledWith(1, "checkout", "m1", { emoji: "🎉", on: false, sender_handle: "julia" });
-    expect(reactToMessage).toHaveBeenNthCalledWith(2, "checkout", "m1", { emoji: "👀", on: true, sender_handle: "julia" });
+    expect(reactToMessage).toHaveBeenNthCalledWith(1, "dependencies", "m1", { emoji: "🎉", on: false, sender_handle: "julia" });
+    expect(reactToMessage).toHaveBeenNthCalledWith(2, "dependencies", "m1", { emoji: "👀", on: true, sender_handle: "julia" });
   });
 });
 

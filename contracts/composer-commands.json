@@ -365,26 +365,26 @@
   ],
   "capture": [
     {
-      "input": "fix the refund double charge",
-      "title": "fix the refund double charge",
+      "input": "pin strcase-utils to 4.1.2",
+      "title": "pin strcase-utils to 4.1.2",
       "request": {
-        "title": "fix the refund double charge",
+        "title": "pin strcase-utils to 4.1.2",
         "handle": "julia"
       },
       "extra": {}
     },
     {
-      "input": "@ana fix the refund double charge",
-      "title": "fix the refund double charge",
+      "input": "@ana pin strcase-utils to 4.1.2",
+      "title": "pin strcase-utils to 4.1.2",
       "request": {
-        "title": "fix the refund double charge",
+        "title": "pin strcase-utils to 4.1.2",
         "handle": "julia",
         "assignee": "ana"
       },
       "extra": {}
     },
     {
-      "input": "fix it ! #payments #ios",
+      "input": "fix it ! #security #ci",
       "title": "fix it",
       "request": {
         "title": "fix it",
@@ -393,8 +393,8 @@
       "extra": {
         "priority": "high",
         "tags": [
-          "payments",
-          "ios"
+          "security",
+          "ci"
         ]
       }
     },
@@ -424,12 +424,12 @@
       }
     },
     {
-      "input": "should we refund automatically?",
-      "title": "should we refund automatically?",
+      "input": "should we hold new releases?",
+      "title": "should we hold new releases?",
       "request": {
-        "title": "should we refund automatically?",
+        "title": "should we hold new releases?",
         "handle": "julia",
-        "key": "decisions/should-we-refund-automatically"
+        "key": "decisions/should-we-hold-new-releases"
       },
       "extra": {}
     },
@@ -740,8 +740,8 @@
     ],
     "threads": [
       {
-        "title": "Refund policy for double charges",
-        "key": "context/refund-policy-for-double-charges"
+        "title": "Release cooldown for new versions",
+        "key": "context/release-cooldown-for-new-versions"
       },
       {
         "title": "  Café über alles!  ",

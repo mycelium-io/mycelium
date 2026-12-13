@@ -35,10 +35,10 @@ def test_the_copy_matches_the_frozen_contract() -> None:
 
 def test_flags_become_clauses_after_the_words() -> None:
     query = build_query(
-        ["apple", "pay"],
-        {"from": ["avery"], "task": ["Add Apple Pay"], "after": ["2d"], "in": []},
+        ["npm", "install"],
+        {"from": ["dan"], "task": ["Pin strcase-utils"], "after": ["2d"], "in": []},
     )
-    assert query == 'apple pay from:avery task:"Add Apple Pay" after:2d'
+    assert query == 'npm install from:dan task:"Pin strcase-utils" after:2d'
 
 
 @pytest.mark.parametrize(
@@ -51,8 +51,8 @@ def test_a_flag_value_the_hub_would_not_read_is_refused_before_sending(flags) ->
 
 
 def test_problems_name_each_misreading() -> None:
-    assert search_grammar.problems('from:avery "a b" https://x.test on:2026-09-03') == []
-    assert search_grammar.problems("frm:avery is:new") == [
-        "frm:avery: no field 'frm' (fields: " + ", ".join(search_grammar.FIELDS) + ")",
+    assert search_grammar.problems('from:dan "a b" https://x.test on:2026-09-03') == []
+    assert search_grammar.problems("frm:dan is:new") == [
+        "frm:dan: no field 'frm' (fields: " + ", ".join(search_grammar.FIELDS) + ")",
         "is:new: is is one of edited, conductor",
     ]

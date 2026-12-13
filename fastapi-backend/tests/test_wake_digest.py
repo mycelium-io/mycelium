@@ -546,7 +546,7 @@ def test_the_board_line_lists_what_changed_newest_first_then_whats_open():
             50,
             subkind="filed",
             key="work/a",
-            title="Add Apple Pay",
+            title="Pin strcase-utils",
             by="julia",
             kind="task",
             **{"for": "builder"},
@@ -556,7 +556,7 @@ def test_the_board_line_lists_what_changed_newest_first_then_whats_open():
             40,
             subkind="filed",
             key="decisions/b",
-            title="Refund or support?",
+            title="4.1.2 or 4.1.5?",
             by="reviewer",
             kind="decision",
         ),
@@ -581,8 +581,8 @@ def test_the_board_line_lists_what_changed_newest_first_then_whats_open():
         "@schedule-ux resolved \"Say 'the desktop app' everywhere in the docs…\"",
         '"Nobody held this" expired',
         '"Hands-free voice mode" expired, @voice-model stopped renewing',
-        '@reviewer filed a decision "Refund or support?"',
-        '@julia filed "Add Apple Pay" for @builder',
+        '@reviewer filed a decision "4.1.2 or 4.1.5?"',
+        '@julia filed "Pin strcase-utils" for @builder',
         "open now: nothing open",
     ]
     # The changes are listed, so the count of them is no longer said.
@@ -617,7 +617,7 @@ def test_a_pull_request_changing_shares_the_board_list():
     write_memory_file(
         room_dir, "work/theirs", "# Theirs", created_by="hay", extra_meta={"assignee": "scout"}
     )
-    pr = {"subkind": "upstream", "ref": "acme/shop#12"}
+    pr = {"subkind": "upstream", "ref": "acme/transit#12"}
     records = [
         _said(0, "builder", "back", 60),
         _notice(1, 50, subkind="claimed", key="work/theirs", title="Theirs", by="scout"),
@@ -628,9 +628,9 @@ def test_a_pull_request_changing_shares_the_board_list():
     ]
     lines = _board_lines(wake_digest.build(ROOM, {"handle": "builder"}, records, NOW))
     assert lines[:4] == [
-        'review requested on "Mine" from @ana (acme/shop#12, 10m ago)',
-        '"Theirs" merged (acme/shop#12, 20m ago)',
-        'CI went red on "Mine" (acme/shop#12, 40m ago)',
+        'review requested on "Mine" from @ana (acme/transit#12, 10m ago)',
+        '"Theirs" merged (acme/transit#12, 20m ago)',
+        'CI went red on "Mine" (acme/transit#12, 40m ago)',
         '@scout claimed "Theirs"',
     ]
     assert lines[4].startswith("open now: ")
@@ -639,12 +639,14 @@ def test_a_pull_request_changing_shares_the_board_list():
 
 
 def test_a_pull_request_line_cuts_a_long_title_like_the_board_does():
-    long = "Turn on Apple Pay for every customer in every region before the sale starts"
+    long = (
+        "Take strcase-utils 4.1.5 in every repo that pulls in the timetable exporter before Friday"
+    )
     line = wake_digest.upstream_line(
-        {"change": "merged", "title": long, "ref": "acme/shop#12"}, NOW, NOW
+        {"change": "merged", "title": long, "ref": "acme/transit#12"}, NOW, NOW
     )
     cut_title = wake_digest._short(long, wake_digest.TITLE_CHARS)
-    assert line == f'"{cut_title}" merged (acme/shop#12, now)'
+    assert line == f'"{cut_title}" merged (acme/transit#12, now)'
     assert cut_title.endswith("…")
 
 

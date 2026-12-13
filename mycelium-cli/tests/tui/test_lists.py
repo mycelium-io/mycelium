@@ -105,14 +105,14 @@ def test_a_hit_reads_as_who_said_it_where() -> None:
             "content": "see https://a.com",
         },
         "thread": f"urn:mycelium:episode:{ROOM}:t1",
-        "task_key": "work/refunds",
-        "task_title": "Refunds",
+        "task_key": "work/lockfiles",
+        "task_title": "Lockfiles",
     }
     found = found_read.said(hit, ROOM)
     assert found is not None
     assert found.by == ADA
     assert found.thread == Episode(f"urn:mycelium:episode:{ROOM}:t1")
-    assert found.task == MemoryKey("work/refunds")
+    assert found.task == MemoryKey("work/lockfiles")
     assert found_read.said({"message": {"id": "x"}}, ROOM) is None
 
 

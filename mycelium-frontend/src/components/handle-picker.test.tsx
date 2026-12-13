@@ -6,7 +6,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const refresh = vi.fn();
-let session = { signedIn: true, needsHandle: true, suggested: "avery" as string | null };
+let session = { signedIn: true, needsHandle: true, suggested: "dan" as string | null };
 
 vi.mock("@/lib/api", () => ({ pickHandle: vi.fn() }));
 vi.mock("@/components/auth-session", () => ({
@@ -18,26 +18,26 @@ import { pickHandle } from "@/lib/api";
 
 beforeEach(() => {
   vi.clearAllMocks();
-  session = { signedIn: true, needsHandle: true, suggested: "avery" };
-  vi.mocked(pickHandle).mockResolvedValue({ handle: "aquinn" });
+  session = { signedIn: true, needsHandle: true, suggested: "dan" };
+  vi.mocked(pickHandle).mockResolvedValue({ handle: "dhollis" });
 });
 
 describe("<HandlePicker />", () => {
   it("asks a signed-in person whose short handle is taken to pick one, and keeps it", async () => {
     render(<HandlePicker />);
-    expect(screen.getByText(/@avery is taken here/)).toBeInTheDocument();
-    await userEvent.type(screen.getByLabelText("Your handle"), "@AQuinn");
+    expect(screen.getByText(/@dan is taken here/)).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText("Your handle"), "@DHollis");
     await userEvent.click(screen.getByRole("button", { name: "Continue" }));
-    expect(pickHandle).toHaveBeenCalledWith("aquinn");
+    expect(pickHandle).toHaveBeenCalledWith("dhollis");
     expect(refresh).toHaveBeenCalled();
   });
 
   it("says the hub's reason when it refuses", async () => {
-    vi.mocked(pickHandle).mockRejectedValueOnce(new Error("@aquinn is taken. Pick another."));
+    vi.mocked(pickHandle).mockRejectedValueOnce(new Error("@dhollis is taken. Pick another."));
     render(<HandlePicker />);
-    await userEvent.type(screen.getByLabelText("Your handle"), "aquinn");
+    await userEvent.type(screen.getByLabelText("Your handle"), "dhollis");
     await userEvent.click(screen.getByRole("button", { name: "Continue" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("@aquinn is taken");
+    expect(await screen.findByRole("alert")).toHaveTextContent("@dhollis is taken");
   });
 
   it("asks nobody who has a handle", () => {

@@ -13,7 +13,7 @@ import { CopyPathItem, ShowInFileManagerItem } from "@/components/hub-file-items
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from "@/components/ui/context-menu";
 import { NO_ANSWER_HINT, NOT_HERE_HINT, OUTSIDE_APP_HINT, uploadFile, type HubFile } from "@/lib/hub-files";
 
-const memory: HubFile = { kind: "memory", room: "checkout", key: "work/add-search" };
+const memory: HubFile = { kind: "memory", room: "dependencies", key: "work/add-search" };
 const writeText = vi.fn<(text: string) => Promise<void>>(async () => {});
 
 function app(local: boolean) {
@@ -57,7 +57,7 @@ describe("Copy path and Show in Finder", () => {
     await openMenu();
     await waitFor(() => expect(screen.getByRole("menuitem", { name: "Show in Finder" })).not.toHaveAttribute("data-disabled"));
     fireEvent.click(screen.getByRole("menuitem", { name: "Path" }));
-    await waitFor(() => expect(writeText).toHaveBeenCalledWith("/Users/me/.mycelium/rooms/checkout/work/add-search.md"));
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith("/Users/me/.mycelium/rooms/dependencies/work/add-search.md"));
     expect(invoke).toHaveBeenCalledWith("hub_file_path", { file: memory });
 
     fireEvent.contextMenu(screen.getByText("work/add-search"));

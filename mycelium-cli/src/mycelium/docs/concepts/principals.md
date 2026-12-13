@@ -13,10 +13,10 @@ There are two kinds of record, both kept on the hub:
   agent can have an `owner`, which is a user, and a `team`.
 
 ```bash
-mycelium user create avery --name "Avery Quinn" --team core
-mycelium user show avery          # the user and the agents they own
-mycelium agent create release-agent --owner avery --team core
-mycelium agent ls --owner avery   # your agents
+mycelium user create dan --name "Dan Hollis" --team core
+mycelium user show dan            # the user and the agents they own
+mycelium agent create release-agent --owner dan --team core
+mycelium agent ls --owner dan     # your agents
 ```
 
 `agent create` only writes the agent's record and doesn't start anything. The
@@ -25,12 +25,12 @@ app's **Add member** dialog writes the record and starts the agent.
 ## Your name
 
 A user's name appears wherever their messages are shown. The app shows
-"Avery Quinn @avery" and the CLI prints `Avery Quinn (@avery)`. The app asks
+"Dan Hollis @dan" and the CLI prints `Dan Hollis (@dan)`. The app asks
 for your name the first time you open it. You can change it from the account
 menu or with:
 
 ```bash
-mycelium iam avery --name "Avery Quinn"
+mycelium iam dan --name "Dan Hollis"
 ```
 
 `mycelium iam` sets who you are on this machine and creates or updates your

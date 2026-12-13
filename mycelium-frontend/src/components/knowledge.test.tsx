@@ -16,11 +16,11 @@ vi.mock("next/link", () => ({
   ),
 }));
 
-const TASK = "work/apple-pay-for-everyone";
-const OTHER = "work/payment-alerts";
+const TASK = "work/pin-strcase-utils";
+const OTHER = "work/rotate-ci-tokens";
 const TASKS: KnowledgeTask[] = [
-  { key: TASK, title: "Apple Pay for everyone" },
-  { key: OTHER, title: "Payment alerts" },
+  { key: TASK, title: "Pin strcase-utils to 4.1.2" },
+  { key: OTHER, title: "Rotate the CI tokens" },
 ];
 
 function wire(over: Partial<KnowledgeWire> & Pick<KnowledgeWire, "key" | "title">): KnowledgeWire {
@@ -38,30 +38,30 @@ function wire(over: Partial<KnowledgeWire> & Pick<KnowledgeWire, "key" | "title"
 }
 
 const WIRE: KnowledgeWire[] = [
-  wire({ key: "payments/stripe", title: "Stripe dedupes a retry", kind: "fact", updated_at: "2026-11-14T10:00:00Z" }),
+  wire({ key: "deps/lockfile", title: "The lockfile pins 4.1.2", kind: "fact", updated_at: "2026-11-14T10:00:00Z" }),
   wire({
-    key: "payments/new-key",
-    title: "A new key for every retry",
+    key: "deps/latest",
+    title: "Take 4.1.5 at once",
     kind: "dead-end",
     by: "builder:retry",
-    derived_from: ["payments/stripe"],
+    derived_from: ["deps/lockfile"],
   }),
   wire({
-    key: "payments/reuse",
-    title: "Retries reuse the key",
+    key: "deps/cooldown",
+    title: "Hold releases for seven days",
     by: "builder:retry",
     open: true,
-    derived_from: ["payments/stripe"],
+    derived_from: ["deps/lockfile"],
     tags: ["flaky"],
     updated_at: "2026-11-15T10:00:00Z",
   }),
   wire({
-    key: "payments/alert",
-    title: "Alert on two captures in 10s",
+    key: "deps/tokens",
+    title: "Rotate the tokens the nightly had",
     task: OTHER,
-    derived_from: ["payments/reuse"],
+    derived_from: ["deps/cooldown"],
   }),
-  wire({ key: "payments/webhooks", title: "Webhooks arrive in order", kind: "fact", task: OTHER }),
+  wire({ key: "deps/ci-log", title: "CI ran npm install on Tuesday", kind: "fact", task: OTHER }),
 ];
 const MEMORIES: Knowledge[] = WIRE.map(fromWire);
 
@@ -97,7 +97,7 @@ describe("a task's Memories", () => {
       .getAllByRole("button")
       .map((b) => b.getAttribute("title"))
       .filter(Boolean);
-    expect(titles).toEqual(["payments/reuse", "payments/new-key", "payments/stripe"]);
+    expect(titles).toEqual(["deps/cooldown", "deps/latest", "deps/lockfile"]);
     expect(within(section).getAllByText("builder:retry")).toHaveLength(2);
   });
 });
@@ -105,11 +105,11 @@ describe("a task's Memories", () => {
 describe("the knowledge graph", () => {
   it("through a task's lens shows what it produced and where those went, not the rest", () => {
     render(<KnowledgeGraph tasks={TASKS} memories={MEMORIES} lens={TASK} />);
-    expect(screen.getByText("Retries reuse the key")).toBeInTheDocument();
+    expect(screen.getByText("Hold releases for seven days")).toBeInTheDocument();
     // Fed by this task's finding, so it's in the picture, named by its task.
-    expect(screen.getByText("Alert on two captures in 10s")).toBeInTheDocument();
-    expect(screen.getByText("Payment alerts")).toBeInTheDocument();
-    expect(screen.queryByText("Webhooks arrive in order")).not.toBeInTheDocument();
+    expect(screen.getByText("Rotate the tokens the nightly had")).toBeInTheDocument();
+    expect(screen.getByText("Rotate the CI tokens")).toBeInTheDocument();
+    expect(screen.queryByText("CI ran npm install on Tuesday")).not.toBeInTheDocument();
     expect(screen.getByText("3 memories")).toBeInTheDocument();
     expect(screen.getByText("1 open")).toBeInTheDocument();
   });
@@ -118,16 +118,16 @@ describe("the knowledge graph", () => {
     render(<KnowledgeGraph tasks={TASKS} memories={MEMORIES} />);
     fireEvent.click(screen.getByRole("button", { name: "#flaky" }));
     const node = (title: string) => screen.getByText(title).closest("button")!;
-    expect(node("Retries reuse the key").className).not.toContain("opacity-40");
-    expect(node("Stripe dedupes a retry").className).toContain("opacity-40");
+    expect(node("Hold releases for seven days").className).not.toContain("opacity-40");
+    expect(node("The lockfile pins 4.1.2").className).toContain("opacity-40");
   });
 });
 
 describe("the room's memory graph", () => {
   it("draws what the team learned when there is any", async () => {
     api.fetchKnowledge.mockResolvedValue({ tasks: TASKS, memories: MEMORIES });
-    renderWithSWR(<MemoryGraphView roomName="checkout" />);
-    expect(await screen.findByText("Webhooks arrive in order")).toBeInTheDocument();
+    renderWithSWR(<MemoryGraphView roomName="dependencies" />);
+    expect(await screen.findByText("CI ran npm install on Tuesday")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "All tasks" })).toBeInTheDocument();
   });
 });
@@ -136,7 +136,7 @@ describe("the Memory panel", () => {
   it("says how many are open, and opens on the folders with the findings a click away", async () => {
     api.fetchKnowledge.mockResolvedValue({ tasks: TASKS, memories: MEMORIES });
     renderWithSWR(
-      <MemoryPanel roomName="checkout" onOpenMemory={() => {}} />,
+      <MemoryPanel roomName="dependencies" onOpenMemory={() => {}} />,
     );
     expect(await screen.findByText("1 open")).toBeInTheDocument();
     const findings = await screen.findByRole("button", { name: "Findings" });
@@ -144,8 +144,8 @@ describe("the Memory panel", () => {
     expect(folders).toHaveAttribute("aria-pressed", "true");
     // Folders comes first in the switch.
     expect(folders.compareDocumentPosition(findings) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(screen.queryByText("Retries reuse the key")).not.toBeInTheDocument();
+    expect(screen.queryByText("Hold releases for seven days")).not.toBeInTheDocument();
     fireEvent.click(findings);
-    expect(await screen.findByText("Retries reuse the key")).toBeInTheDocument();
+    expect(await screen.findByText("Hold releases for seven days")).toBeInTheDocument();
   });
 });

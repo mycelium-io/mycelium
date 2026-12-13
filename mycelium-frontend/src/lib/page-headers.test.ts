@@ -35,9 +35,9 @@ describe("page security headers", () => {
 
   it("cover the app's pages and leave the hub's responses alone", () => {
     expect(matches("/")).toBe(true);
-    expect(matches("/room/checkout")).toBe(true);
+    expect(matches("/room/dependencies")).toBe(true);
     expect(matches("/settings/general")).toBe(true);
-    expect(matches("/api/rooms/checkout/uploads/a.svg/raw")).toBe(false);
+    expect(matches("/api/rooms/dependencies/uploads/a.svg/raw")).toBe(false);
     expect(matches("/api/health")).toBe(false);
   });
 });

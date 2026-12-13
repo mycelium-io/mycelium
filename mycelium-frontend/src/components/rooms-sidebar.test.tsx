@@ -375,7 +375,7 @@ describe("<RoomsSidebar /> private rooms", () => {
 });
 
 describe("<RoomsSidebar /> folders", () => {
-  const payments = { id: "f1", name: "Payments", rooms: ["beta"] };
+  const ops = { id: "f1", name: "Ops", rooms: ["beta"] };
 
   beforeEach(() => {
     push.mockClear();
@@ -385,7 +385,7 @@ describe("<RoomsSidebar /> folders", () => {
     window.localStorage.clear();
     // Folders are kept under your name.
     window.localStorage.setItem("mycelium.principal", "julia");
-    vi.mocked(fetchRoomFolders).mockReset().mockResolvedValue({ folders: [payments] });
+    vi.mocked(fetchRoomFolders).mockReset().mockResolvedValue({ folders: [ops] });
     vi.mocked(saveRoomFolders).mockReset().mockImplementation(async (_h, layout) => layout);
   });
 
@@ -393,7 +393,7 @@ describe("<RoomsSidebar /> folders", () => {
     const user = await renderSidebar(["alpha", "beta"], "alpha");
 
     expect(fetchRoomFolders).toHaveBeenCalledWith("julia");
-    expect(screen.getByRole("button", { name: "Payments folder, 1 room" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Ops folder, 1 room" })).toBeInTheDocument();
     const links = screen.getAllByRole("link").map(l => l.textContent);
     expect(links[0]).toContain("beta");
     expect(links[1]).toContain("alpha");
@@ -405,10 +405,10 @@ describe("<RoomsSidebar /> folders", () => {
   it("folds a folder and remembers it", async () => {
     const user = await renderSidebar(["alpha", "beta"]);
 
-    await user.click(screen.getByRole("button", { name: "Payments folder, 1 room" }));
+    await user.click(screen.getByRole("button", { name: "Ops folder, 1 room" }));
     expect(screen.queryByRole("link", { name: /beta/ })).not.toBeInTheDocument();
     expect(saveRoomFolders).toHaveBeenCalledWith("julia", {
-      folders: [{ ...payments, collapsed: true }],
+      folders: [{ ...ops, collapsed: true }],
     });
   });
 
@@ -429,11 +429,11 @@ describe("<RoomsSidebar /> folders", () => {
   it("deletes a folder and keeps its rooms", async () => {
     const user = await renderSidebar(["alpha", "beta"]);
 
-    fireEvent.contextMenu(screen.getByRole("button", { name: "Payments folder, 1 room" }));
+    fireEvent.contextMenu(screen.getByRole("button", { name: "Ops folder, 1 room" }));
     await user.click(await screen.findByRole("menuitem", { name: "Delete" }));
 
     expect(saveRoomFolders).toHaveBeenCalledWith("julia", { folders: [] });
-    expect(screen.queryByRole("button", { name: /Payments folder/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Ops folder/ })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: /beta/ })).toBeInTheDocument();
   });
 
@@ -451,13 +451,13 @@ describe("<RoomsSidebar /> folders", () => {
       effectAllowed: "",
       dropEffect: "",
     };
-    const folder = screen.getByRole("button", { name: "Payments folder, 1 room" });
+    const folder = screen.getByRole("button", { name: "Ops folder, 1 room" });
     fireEvent.dragStart(screen.getByRole("link", { name: /alpha/ }), { dataTransfer });
     fireEvent.dragOver(folder, { dataTransfer });
     fireEvent.drop(folder, { dataTransfer });
 
     expect(saveRoomFolders).toHaveBeenCalledWith("julia", {
-      folders: [{ ...payments, rooms: ["beta", "alpha"] }],
+      folders: [{ ...ops, rooms: ["beta", "alpha"] }],
     });
   });
 });

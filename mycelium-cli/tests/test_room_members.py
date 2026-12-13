@@ -34,12 +34,12 @@ def _hub(backend, monkeypatch: pytest.MonkeyPatch) -> None:  # noqa: ANN001
     known = RoomMembers.from_dict(
         {
             "people": [
-                {"handle": "avery", "joined_at": "2026-10-01T10:00:00+00:00", "via": "added"},
+                {"handle": "dan", "joined_at": "2026-10-01T10:00:00+00:00", "via": "added"},
                 {"handle": "sam", "joined_at": "2026-10-01T10:00:00+00:00", "via": "added"},
             ],
             "agents": [
-                {"handle": "coder", "owner": "avery"},
-                {"handle": "scout", "owner": "avery"},
+                {"handle": "coder", "owner": "dan"},
+                {"handle": "scout", "owner": "dan"},
                 {"handle": "quiet", "owner": "sam"},
             ],
             "engines": [{"handle": "conductor", "owner": None}],
@@ -50,7 +50,7 @@ def _hub(backend, monkeypatch: pytest.MonkeyPatch) -> None:  # noqa: ANN001
     live = RoomPresenceRead.from_dict(
         {
             "members": [
-                {"handle": "avery", "kind": "lease"},
+                {"handle": "dan", "kind": "lease"},
                 {"handle": "drifter", "kind": "lease", "status": "working"},
                 {"handle": "coder", "kind": "lease", "status": "working", "wake_pending": True},
                 {
@@ -79,7 +79,7 @@ def _rows() -> dict[str, dict[str, Any]]:
 def test_everyone_the_room_knows_with_what_each_is_doing():
     rows = _rows()
     assert {h: (r["kind"], r["status"]) for h, r in rows.items()} == {
-        "avery": ("person", "here"),
+        "dan": ("person", "here"),
         "sam": ("person", "away"),
         "coder": ("agent", "working"),
         "scout": ("agent", "idle"),
@@ -88,7 +88,7 @@ def test_everyone_the_room_knows_with_what_each_is_doing():
         "drifter": ("other", "working"),
     }
     assert rows["coder"]["wake_pending"] is True
-    assert rows["coder"]["owner"] == "avery"
+    assert rows["coder"]["owner"] == "dan"
 
 
 def test_an_agent_that_cant_post_says_so_and_why():

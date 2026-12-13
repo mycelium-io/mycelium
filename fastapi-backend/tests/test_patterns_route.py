@@ -47,14 +47,14 @@ def scenario(**over: Any) -> dict[str, Any]:
         "pattern": "approval-gate-agent",
         "title": "Approval gate",
         "summary": "An agent proposes, a person decides.",
-        "room": {"title": "Refund batch", "description": "Gate."},
-        "context": [{"key": "context/policy", "text": "Over 5000 needs a person."}],
+        "room": {"title": "Package bumps", "description": "Gate."},
+        "context": [{"key": "context/policy", "text": "Over 50 bumps needs a person."}],
         "members": [
             {"handle": "ops", "kind": "persona", "description": "Ops.", "notes": "You are ops."},
             {"handle": "you", "kind": "human"},
         ],
-        "task": {"title": "Refund the batch", "body": "It is over the limit."},
-        "summon": {"flow": "gated", "members": ["ops", "you"], "ask": "Refund them."},
+        "task": {"title": "Bump the batch", "body": "It is over the limit."},
+        "summon": {"flow": "gated", "members": ["ops", "you"], "ask": "Bump them."},
     }
     data.update(over)
     return data
@@ -106,7 +106,7 @@ async def test_the_pack_is_listed_and_read(client, pack):
     assert [m["handle"] for m in listed[0]["members"]] == ["ops", "you"]
 
     full = (await client.get("/api/patterns/approval-gate-agent")).json()
-    assert full["scenario"]["task"]["title"] == "Refund the batch"
+    assert full["scenario"]["task"]["title"] == "Bump the batch"
     assert full["flow_body"] is None
     # The flow comes as steps, so it can be drawn before anything runs.
     assert full["flow_spec"]["name"] == "gated"
@@ -116,7 +116,7 @@ async def test_the_pack_is_listed_and_read(client, pack):
 @pytest.mark.asyncio
 async def test_how_a_run_reads_comes_back_with_the_pattern(client, tmp_path, monkeypatch):
     story: dict[str, Any] = {
-        "before": {"headline": "5,000 in refunds, ready", "detail": "Over the limit."},
+        "before": {"headline": "50 package bumps, ready", "detail": "Over the limit."},
         "after": {"track": "Whether the batch went out, and what changed it."},
         "guide": [
             {"at": "before", "title": "Where it starts", "text": "The batch as proposed."},
@@ -170,11 +170,11 @@ async def test_loading_makes_a_room_ready_and_paused(client, pack):
     assert room == "approval-gate-agent"
     assert body["ran"] is False
     # The cast is named silently: bound to roles, asked in turn, woken by nobody.
-    assert body["summon"] == "@conductor gated @~ops @~julia: Refund them."
+    assert body["summon"] == "@conductor gated @~ops @~julia: Bump them."
     assert body["members"] == ["conductor", "ops"]
 
     info = (await client.get(f"/api/rooms/{room}")).json()
-    assert info["title"] == "Refund batch"
+    assert info["title"] == "Package bumps"
     assert info["owner"] == "julia"
     assert info["is_public"] is True
     # The room says where it came from and where its flow runs, and keeps
@@ -190,7 +190,7 @@ async def test_loading_makes_a_room_ready_and_paused(client, pack):
     assert "You are ops." in notes[1]
     policy = read_memory_file(get_room_dir(room), "context/policy")
     assert policy is not None
-    assert "Over 5000" in policy[1]
+    assert "Over 50 bumps" in policy[1]
     rows = [key for key, _m, _c in list_memory_files(get_room_dir(room), prefix="work/")]
     assert rows == [body["key"]]
     row = read_memory_file(get_room_dir(room), body["key"])
@@ -217,7 +217,7 @@ async def test_run_posts_the_summon_in_the_tasks_thread(client, pack):
         m["content"]
         for m in (await client.get(f"/api/rooms/{body['room']}/messages")).json()["messages"]
     ]
-    assert "@conductor gated @~ops @~julia: Refund them." in sent
+    assert "@conductor gated @~ops @~julia: Bump them." in sent
 
 
 @pytest.mark.asyncio

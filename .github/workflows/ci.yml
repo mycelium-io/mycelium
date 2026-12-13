@@ -91,7 +91,7 @@ jobs:
   hygiene:
     # Repo-level contracts that have no other home: actions pinned to SHAs,
     # workflows declaring their permissions, budgets that still name real jobs,
-    # no big file outside LFS and no uncompressed PNG. Python over the repo's
+    # no stock demo cast, no big file outside LFS and no uncompressed PNG. Python over the repo's
     # own files, with one wheel (oxipng's bindings) for the PNG check, so it
     # finishes long before the jobs that build something.
     name: Repo hygiene
@@ -101,6 +101,9 @@ jobs:
 
       - name: Workflow contracts
         run: python3 scripts/check_workflows.py
+
+      - name: No stock demo cast
+        run: python3 scripts/check_demo_cast.py
 
       - name: Install uv
         uses: ./.github/actions/setup-uv

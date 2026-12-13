@@ -61,7 +61,7 @@ class TestRecordedOnTheHub:
 
     def test_prohibited_fields_never_reach_the_log(self, hub):
         usage.record(
-            "mycelium.task_filed", room="atlas", handle="avery", title="Fix it", kind="action"
+            "mycelium.task_filed", room="atlas", handle="dan", title="Fix it", kind="action"
         )
         [event] = logged(hub)
         assert not set(event) & usage.PROHIBITED_FIELDS
@@ -155,14 +155,14 @@ class TestTheBoardAsUsage:
                 "subkind": "filed",
                 "key": "work/fix-login",
                 "kind": "action",
-                "by": "avery",
+                "by": "dan",
                 "for": "codex",
             },
         )
         [event] = logged(hub)
         assert event["event"] == "mycelium.task_filed"
         assert event == event | {"kind": "action", "by": "person", "assigned": True}
-        assert "avery" not in json.dumps(event)
+        assert "dan" not in json.dumps(event)
         assert "fix-login" not in json.dumps(event)
 
     def test_a_resolved_task_is_finished_work(self, hub):

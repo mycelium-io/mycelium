@@ -211,8 +211,8 @@ def memory_set(
         cat notes.md | mycelium memory set context/notes -f -
         mycelium memory set glossary/thread "A thread is a task's conversation." --expandable
         mycelium memory set decisions/db "Postgres" -m supersedes=decisions/db-v1
-        mycelium memory set payments/retries-reuse-key "Retries reuse the key" \\
-            --kind finding --derived-from payments/stripe-dedupes --task work/apple-pay
+        mycelium memory set audit/nightly-ignores-lockfile "The nightly build ignores the lockfile" \\
+            --kind finding --derived-from audit/tuesday-ci-log --task work/pin-strcase-utils
     """
     try:
         room_memory.check_key(key)

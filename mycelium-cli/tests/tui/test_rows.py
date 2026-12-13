@@ -58,10 +58,10 @@ def test_a_long_key_loses_its_start_whole_segments_first() -> None:
 
 
 def test_a_choice_keeps_its_title_and_cuts_its_key_from_the_left() -> None:
-    line = Labelled(Text("Test Apple Pay on a real iPhone"), Text("failed/test-on-real-iphone"))
-    assert drawn(line, 54) == ["Test Apple Pay on a real iPhone  …/test-on-real-iphone"]
+    line = Labelled(Text("Rotate the CI tokens for builds"), Text("failed/rotate-tokens-today"))
+    assert drawn(line, 54) == ["Rotate the CI tokens for builds  …/rotate-tokens-today"]
     # Short of room, the key keeps its least and the title gives way.
-    assert drawn(line, 40) == ["Test Apple Pay on a real …  …real-iphone"]
+    assert drawn(line, 40) == ["Rotate the CI tokens for …  …okens-today"]
 
 
 def test_ctrl_e_opens_visual_then_editor_then_nano_else_none() -> None:

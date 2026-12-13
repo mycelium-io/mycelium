@@ -29,8 +29,8 @@ import { CurrentUserProvider } from "@/components/current-user";
 import { TaskHeader } from "./task-header";
 
 const memory = (over: Partial<Memory> = {}): Memory => ({
-  key: "work/add-apple-pay",
-  value: "Add Apple Pay to checkout\n\nBehind a switch first.",
+  key: "work/pin-strcase-utils",
+  value: "Pin strcase-utils to 4.1.2\n\nHold 4.1.5 for now.",
   version: 2,
   created_by: "julia",
   updated_at: "2026-11-19T12:00:00Z",
@@ -38,8 +38,8 @@ const memory = (over: Partial<Memory> = {}): Memory => ({
 });
 
 const part = (over: Partial<BoardRead["tasks"][number]> = {}): BoardRead["tasks"][number] => ({
-  key: "work/add-apple-pay",
-  title: "Add Apple Pay to checkout",
+  key: "work/pin-strcase-utils",
+  title: "Pin strcase-utils to 4.1.2",
   state: "working",
   holder: "builder",
   waiting_on: [],
@@ -51,7 +51,7 @@ const part = (over: Partial<BoardRead["tasks"][number]> = {}): BoardRead["tasks"
 function show(m: Memory = memory()) {
   return render(
     <CurrentUserProvider>
-      <TaskHeader roomName="checkout" memory={m} />
+      <TaskHeader roomName="dependencies" memory={m} />
     </CurrentUserProvider>,
   );
 }
@@ -67,7 +67,7 @@ describe("TaskHeader", () => {
   it("leads with the title, its state and who holds it", () => {
     board = { epics: [], tasks: [part()] };
     show();
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Add Apple Pay to checkout");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Pin strcase-utils to 4.1.2");
     expect(screen.getByText("Working")).toBeInTheDocument();
     expect(screen.getByText("Held by @builder")).toBeInTheDocument();
     // Someone else holds it, so there's nothing to claim or release.
@@ -81,7 +81,7 @@ describe("TaskHeader", () => {
     expect(screen.getByText("Nobody holds it")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Claim" }));
     await waitFor(() =>
-      expect(writeAssignment).toHaveBeenCalledWith("checkout", "claim", { key: "work/add-apple-pay", handle: "julia" }),
+      expect(writeAssignment).toHaveBeenCalledWith("dependencies", "claim", { key: "work/pin-strcase-utils", handle: "julia" }),
     );
     expect(revalidate).toHaveBeenCalled();
   });
@@ -91,18 +91,18 @@ describe("TaskHeader", () => {
     show();
     expect(screen.getByText("Held by you")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Release" }));
-    expect(writeAssignment).toHaveBeenCalledWith("checkout", "release", { key: "work/add-apple-pay", handle: "julia" });
+    expect(writeAssignment).toHaveBeenCalledWith("dependencies", "release", { key: "work/pin-strcase-utils", handle: "julia" });
   });
 
   it("names the epic a part belongs to", () => {
     board = {
       epics: [
-        { ...part({ key: "work/apple-pay", title: "Apple Pay for everyone" }), done: 1, total: 3, steps: [], path: [part()] },
+        { ...part({ key: "work/strcase-utils-advisory", title: "Clean up after SC-2026-0419" }), done: 1, total: 3, steps: [], path: [part()] },
       ],
       tasks: [],
     };
     show();
-    expect(screen.getByText("Part of Apple Pay for everyone")).toBeInTheDocument();
+    expect(screen.getByText("Part of Clean up after SC-2026-0419")).toBeInTheDocument();
   });
 
   it("reads a task off the board as done, with no actions", () => {
@@ -113,7 +113,7 @@ describe("TaskHeader", () => {
 
   it("says when the hub refuses", async () => {
     board = { epics: [], tasks: [part()] };
-    writeAssignment.mockRejectedValue(new Error("work/add-apple-pay is held by @builder"));
+    writeAssignment.mockRejectedValue(new Error("work/pin-strcase-utils is held by @builder"));
     show();
     fireEvent.click(screen.getByRole("button", { name: "Resolve" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("held by @builder");

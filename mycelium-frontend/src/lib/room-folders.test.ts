@@ -18,38 +18,38 @@ import {
 const room = (name: string) => ({ name }) as Room;
 const layout: RoomFolders = {
   folders: [
-    { id: "a", name: "Payments", rooms: ["checkout", "refunds"] },
+    { id: "a", name: "Ops", rooms: ["dependencies", "backups"] },
     { id: "b", name: "Side", rooms: ["scratch"] },
   ],
 };
 
 describe("room folders", () => {
   it("splits the list into your folders and the rest, keeping the list's order", () => {
-    const list = [room("refunds"), room("alpha"), room("checkout")];
+    const list = [room("backups"), room("alpha"), room("dependencies")];
     const { groups, loose } = groupRooms(list, layout);
     expect(groups.map(g => [g.folder.name, g.rooms.map(r => r.name)])).toEqual([
-      ["Payments", ["refunds", "checkout"]],
+      ["Ops", ["backups", "dependencies"]],
       ["Side", []],
     ]);
     expect(loose.map(r => r.name)).toEqual(["alpha"]);
   });
 
   it("leaves out a filed name that no longer names a room", () => {
-    const { groups } = groupRooms([room("checkout")], layout);
-    expect(groups[0].rooms.map(r => r.name)).toEqual(["checkout"]);
+    const { groups } = groupRooms([room("dependencies")], layout);
+    expect(groups[0].rooms.map(r => r.name)).toEqual(["dependencies"]);
   });
 
   it("moves a room between folders, and out of them", () => {
-    const moved = moveRoom(layout, "checkout", "b");
-    expect(folderOf(moved, "checkout")?.id).toBe("b");
-    expect(moved.folders[0].rooms).toEqual(["refunds"]);
-    expect(folderOf(moveRoom(moved, "checkout", null), "checkout")).toBeUndefined();
+    const moved = moveRoom(layout, "dependencies", "b");
+    expect(folderOf(moved, "dependencies")?.id).toBe("b");
+    expect(moved.folders[0].rooms).toEqual(["backups"]);
+    expect(folderOf(moveRoom(moved, "dependencies", null), "dependencies")).toBeUndefined();
   });
 
   it("deletes a folder and leaves its rooms filed nowhere", () => {
     const after = deleteFolder(layout, "a");
     expect(after.folders.map(f => f.id)).toEqual(["b"]);
-    expect(folderOf(after, "checkout")).toBeUndefined();
+    expect(folderOf(after, "dependencies")).toBeUndefined();
   });
 
   it("adds, renames, folds and reorders folders", () => {

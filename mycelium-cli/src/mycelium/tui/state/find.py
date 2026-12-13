@@ -4,7 +4,7 @@
 """Find in the room or thread in front (``ctrl+x /``), as the app's find bar
 reaches past what's loaded: its History, read from message search.
 
-The query is the hub's grammar (``from:ada task:refunds charge``). In a
+The query is the hub's grammar (``from:carol task:pin-strcase-utils lockfile``). In a
 thread, every query carries ``thread:<episode>``, as the app's thread view
 scopes it, so what's found is that thread's.
 """

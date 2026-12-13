@@ -9,7 +9,7 @@
  * from these parts instead of as a block of monospace. The text is made of
  * three kinds of block:
  *
- *   mycelium wake for @builder in checkout      the header: who and which room
+ *   mycelium wake for @builder in dependencies  the header: who and which room
  *   Why:     @hay mentioned you in the room     a field: a label, its line, and
  *            and its indented lines               any indented lines under it
  *   ┌ @hay · 2m ago · in the room · 7d0a9599    a message: who, when, where and

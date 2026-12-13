@@ -164,8 +164,8 @@ mod tests {
 
     #[test]
     fn a_listing_reaches_the_page_as_the_program_printed_it() {
-        let got = listing(br#"[{"id": "s1", "folder": "/work/api", "title": "Fix the refund"}]"#);
-        assert_eq!(got.unwrap()[0]["title"], "Fix the refund");
+        let got = listing(br#"[{"id": "s1", "folder": "/work/api", "title": "Pin strcase-utils"}]"#);
+        assert_eq!(got.unwrap()[0]["title"], "Pin strcase-utils");
     }
 
     #[test]
@@ -183,7 +183,7 @@ mod tests {
             std::fs::create_dir_all(dir.join("herdr")).unwrap();
             std::fs::write(
                 dir.join("herdr").join("registry.json"),
-                r#"{"checkout/builder": {"pane": "w3:p1"}, "checkout/..": {"pane": "w3:p2"}}"#,
+                r#"{"dependencies/builder": {"pane": "w3:p1"}, "dependencies/..": {"pane": "w3:p2"}}"#,
             )
             .unwrap();
             Self(dir)
@@ -205,8 +205,8 @@ mod tests {
     #[test]
     fn a_session_the_runner_wrote_reaches_the_page_as_written() {
         let home = Home::new("written");
-        home.wrote("checkout", "builder", r#"{"version": 1, "sessionId": "s1", "entries": []}"#);
-        let got = read(&home.0, "checkout", "builder").unwrap();
+        home.wrote("dependencies", "builder", r#"{"version": 1, "sessionId": "s1", "entries": []}"#);
+        let got = read(&home.0, "dependencies", "builder").unwrap();
         assert_eq!(got["sessionId"], "s1");
     }
 
@@ -214,27 +214,27 @@ mod tests {
     fn no_session_says_which_of_the_two_reasons() {
         let home = Home::new("reasons");
         // Nothing written yet.
-        assert_eq!(read(&home.0, "checkout", "builder").unwrap_err(), NO_SESSION);
-        home.wrote("checkout", "builder", r#"{"unavailable": "no_converter"}"#);
-        assert_eq!(read(&home.0, "checkout", "builder").unwrap_err(), NO_CONVERTER);
-        home.wrote("checkout", "builder", r#"{"unavailable": "no_session"}"#);
-        assert_eq!(read(&home.0, "checkout", "builder").unwrap_err(), NO_SESSION);
+        assert_eq!(read(&home.0, "dependencies", "builder").unwrap_err(), NO_SESSION);
+        home.wrote("dependencies", "builder", r#"{"unavailable": "no_converter"}"#);
+        assert_eq!(read(&home.0, "dependencies", "builder").unwrap_err(), NO_CONVERTER);
+        home.wrote("dependencies", "builder", r#"{"unavailable": "no_session"}"#);
+        assert_eq!(read(&home.0, "dependencies", "builder").unwrap_err(), NO_SESSION);
         // Half a file, or not a session at all.
-        home.wrote("checkout", "builder", r#"{"version": 1, "sess"#);
-        assert_eq!(read(&home.0, "checkout", "builder").unwrap_err(), NO_SESSION);
-        home.wrote("checkout", "builder", "[]");
-        assert_eq!(read(&home.0, "checkout", "builder").unwrap_err(), NO_SESSION);
+        home.wrote("dependencies", "builder", r#"{"version": 1, "sess"#);
+        assert_eq!(read(&home.0, "dependencies", "builder").unwrap_err(), NO_SESSION);
+        home.wrote("dependencies", "builder", "[]");
+        assert_eq!(read(&home.0, "dependencies", "builder").unwrap_err(), NO_SESSION);
     }
 
     #[test]
     fn only_an_agent_mycelium_runs_here_has_a_session_to_read() {
         let home = Home::new("own");
-        home.wrote("storefront", "builder", r#"{"version": 1}"#);
+        home.wrote("timetable", "builder", r#"{"version": 1}"#);
         // Not in the registry for that room: refused as the screen is.
-        assert_eq!(read(&home.0, "storefront", "builder").unwrap_err(), terminal::NOT_HERE);
+        assert_eq!(read(&home.0, "timetable", "builder").unwrap_err(), terminal::NOT_HERE);
         // A name that would climb out of the folder, even one in the registry.
-        assert_eq!(read(&home.0, "checkout", "..").unwrap_err(), terminal::NOT_HERE);
-        assert_eq!(read(&home.0, "checkout/builder", "").unwrap_err(), terminal::NOT_HERE);
+        assert_eq!(read(&home.0, "dependencies", "..").unwrap_err(), terminal::NOT_HERE);
+        assert_eq!(read(&home.0, "dependencies/builder", "").unwrap_err(), terminal::NOT_HERE);
     }
 
     #[test]
@@ -242,11 +242,11 @@ mod tests {
         let home = Home::new("page-args");
         let id = "3f2a9c1e-7b44-4d0a-9e1f-2c8b5a6d7e90";
         assert_eq!(
-            page_args(&home.0, "checkout", "builder", id, 200).unwrap(),
+            page_args(&home.0, "dependencies", "builder", id, 200).unwrap(),
             [
                 "machine",
                 "session",
-                "--room=checkout",
+                "--room=dependencies",
                 &format!("--before={id}"),
                 "--limit=200",
                 "--json",
@@ -256,16 +256,16 @@ mod tests {
         );
         // A call's or a reply's own id pages back as well as a line's uuid.
         for ok in ["toolu_01AbC", "msg_01XyZ"] {
-            assert!(page_args(&home.0, "checkout", "builder", ok, 200).is_ok(), "{ok}");
+            assert!(page_args(&home.0, "dependencies", "builder", ok, 200).is_ok(), "{ok}");
         }
         // Not this machine's agent: nothing runs.
-        assert_eq!(page_args(&home.0, "storefront", "builder", id, 200).unwrap_err(), terminal::NOT_HERE);
+        assert_eq!(page_args(&home.0, "timetable", "builder", id, 200).unwrap_err(), terminal::NOT_HERE);
         // An entry id can't carry an option, a path or anything else.
         for bad in ["", "--help", "-x", "a b", "a;b", "../x", &"a".repeat(65)] {
-            assert_eq!(page_args(&home.0, "checkout", "builder", bad, 200).unwrap_err(), NO_ENTRY, "{bad}");
+            assert_eq!(page_args(&home.0, "dependencies", "builder", bad, 200).unwrap_err(), NO_ENTRY, "{bad}");
         }
-        assert!(page_args(&home.0, "checkout", "builder", id, 0).is_err());
-        assert!(page_args(&home.0, "checkout", "builder", id, PAGE_MAX + 1).is_err());
+        assert!(page_args(&home.0, "dependencies", "builder", id, 0).is_err());
+        assert!(page_args(&home.0, "dependencies", "builder", id, PAGE_MAX + 1).is_err());
     }
 
     #[test]

@@ -207,10 +207,12 @@ def test_they_stack_on_one_command(monkeypatch: pytest.MonkeyPatch) -> None:
         seen.append({"content": content, "room": room, "handle": handle, "json": ctx.obj["json"]})
 
     monkeypatch.setenv("MYCELIUM_AGENT_HANDLE", "builder")
-    result = runner.invoke(_one(cmd), ["cmd", "-r", "checkout", "--body", "two\n\nlines", "--json"])
+    result = runner.invoke(
+        _one(cmd), ["cmd", "-r", "dependencies", "--body", "two\n\nlines", "--json"]
+    )
     assert result.exit_code == 0, result.output
     assert seen == [
-        {"content": "two\n\nlines", "room": "checkout", "handle": "builder", "json": True}
+        {"content": "two\n\nlines", "room": "dependencies", "handle": "builder", "json": True}
     ]
     out = _plain(runner.invoke(_one(cmd), ["cmd", "--help"], env={"COLUMNS": "200"}).output)
     for flag in ("--room", "-r", "--as", "--handle", "-H", "--json", "--body", "--file"):

@@ -20,22 +20,22 @@ def part(key: str, title: str, state: str, **more) -> dict:
 
 
 EPIC = {
-    **part("work/apple-pay", "Apple Pay for everyone", "working", holder="builder"),
+    **part("work/advisory", "Respond to SC-2026-0419", "working", holder="builder"),
     "lead": "builder",
     "done": 1,
     "total": 4,
-    "steps": [["work/stripe"], ["work/double", "work/checkout"], ["work/iphone"]],
+    "steps": [["work/pin"], ["work/cooldown", "work/npm-ci"], ["work/tokens"]],
     "path": [
-        part("work/stripe", "Move card payments to Stripe", "done"),
+        part("work/pin", "Pin strcase-utils to 4.1.2", "done"),
         part(
-            "work/double",
-            "Fix the double charges",
+            "work/cooldown",
+            "Hold new releases for seven days",
             "working",
             holder="builder",
             latest={"sender": "reviewer", "text": "Approved #504.", "at": None},
         ),
-        part("work/checkout", "Add Apple Pay to checkout", "open"),
-        part("work/iphone", "Test it on a real iPhone", "waiting", waiting_on=["work/checkout"]),
+        part("work/npm-ci", "Switch the nightly build to npm ci", "open"),
+        part("work/tokens", "Rotate the CI tokens", "waiting", waiting_on=["work/npm-ci"]),
     ],
 }
 
@@ -58,11 +58,11 @@ def test_an_epic_draws_its_parts_in_path_order_with_side_by_side_steps():
     assert "1 of 4 parts are done. @builder leads it." in text
     # Each part is two lines: its step, mark and title, then where it stands.
     lines = [ln.strip() for ln in text.splitlines()[1:]]
-    assert lines[0] == "1 ✓ Move card payments to Stripe"
-    assert lines[1] == "Done  work/stripe"
-    assert lines[2] == "2 ● Fix the double charges"
-    assert lines[4] == "2 ○ Add Apple Pay to checkout"
-    assert lines[7] == "Waits on Add Apple Pay to checkout  work/iphone"
+    assert lines[0] == "1 ✓ Pin strcase-utils to 4.1.2"
+    assert lines[1] == "Done  work/pin"
+    assert lines[2] == "2 ● Hold new releases for seven days"
+    assert lines[4] == "2 ○ Switch the nightly build to npm ci"
+    assert lines[7] == "Waits on Switch the nightly build to npm ci  work/tokens"
     # The latest line shows only where it's asked for.
     assert "Approved #504." not in text
     assert "@reviewer: Approved #504." in plain(epics.epic_lines(EPIC, latest=True))
@@ -76,11 +76,11 @@ def test_where_a_part_stands_is_a_sentence():
 
 def test_the_list_beside_the_tree_leaves_out_what_the_tree_drew():
     assert epics.epic_parts({"epics": [EPIC], "tasks": []}) == {
-        "work/apple-pay",
-        "work/stripe",
-        "work/double",
-        "work/checkout",
-        "work/iphone",
+        "work/advisory",
+        "work/pin",
+        "work/cooldown",
+        "work/npm-ci",
+        "work/tokens",
     }
     assert epics.epic_parts(None) == set()
 
@@ -92,17 +92,17 @@ def test_a_waiting_item_says_who_asked_where_and_which_epic():
                 WaitingItem.from_dict(
                     {
                         "kind": "ask",
-                        "key": "work/double",
-                        "title": "Fix the double charges",
-                        "epic_title": "Apple Pay for everyone",
+                        "key": "work/cooldown",
+                        "title": "Hold new releases for seven days",
+                        "epic_title": "Respond to SC-2026-0419",
                         "sender": "builder",
-                        "text": "Refund automatically, or send to support first?",
+                        "text": "Take 4.1.5 now, or hold it for seven days?",
                         "count": 2,
                     }
                 )
             )
         ]
     )
-    assert '@builder asked you in "Fix the double charges" (2 messages).' in line
-    assert 'It\'s part of "Apple Pay for everyone".' in line
-    assert "Refund automatically" in line
+    assert '@builder asked you in "Hold new releases for seven days" (2 messages).' in line
+    assert 'It\'s part of "Respond to SC-2026-0419".' in line
+    assert "Take 4.1.5 now" in line

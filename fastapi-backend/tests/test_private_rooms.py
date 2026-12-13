@@ -30,7 +30,7 @@ async def test_a_private_room_is_listed_for_its_owner_and_members_only(client):
 
     assert await _names(client, "julia") == {"open-room", "diary"}
     assert await _names(client, "sam") == {"open-room", "diary"}
-    assert await _names(client, "avery") == {"open-room"}
+    assert await _names(client, "dan") == {"open-room"}
     assert await _names(client) == {"open-room"}
 
 
@@ -49,12 +49,12 @@ async def test_a_room_can_be_made_private_and_shared_again(client):
     assert private.status_code == 200
     assert private.json()["is_public"] is False
     assert private.json()["owner"] == "julia"
-    assert "planning" not in await _names(client, "avery")
+    assert "planning" not in await _names(client, "dan")
     assert "planning" in await _names(client, "julia")
 
-    shared = await client.patch("/api/rooms/planning", json={"members": ["avery"]})
-    assert shared.json()["members"] == ["avery"]
-    assert "planning" in await _names(client, "avery")
+    shared = await client.patch("/api/rooms/planning", json={"members": ["dan"]})
+    assert shared.json()["members"] == ["dan"]
+    assert "planning" in await _names(client, "dan")
 
     public = await client.patch("/api/rooms/planning", json={"is_public": True})
     assert public.json()["is_public"] is True
@@ -78,12 +78,10 @@ async def test_search_leaves_out_someone_elses_private_room_unless_it_is_named(c
     )
 
     everything = search_query.parse("plans")
-    assert search._rooms_in_scope(everything, "avery") == ["open-room"]
+    assert search._rooms_in_scope(everything, "dan") == ["open-room"]
     assert set(search._rooms_in_scope(everything, "julia")) == {"open-room", "secret-plans"}
     # Naming it is knowing it, the same as opening it by name anywhere else.
-    assert search._rooms_in_scope(search_query.parse("#secret-plans x"), "avery") == [
-        "secret-plans"
-    ]
+    assert search._rooms_in_scope(search_query.parse("#secret-plans x"), "dan") == ["secret-plans"]
 
 
 def test_visibility_rules():
@@ -92,7 +90,7 @@ def test_visibility_rules():
     assert room_access.visible_to(shared, None)
     assert room_access.visible_to(private, "julia")
     assert room_access.visible_to(private, "sam")
-    assert not room_access.visible_to(private, "avery")
+    assert not room_access.visible_to(private, "dan")
     assert not room_access.visible_to(private, None)
     # A room hidden before owners existed stays hidden from everyone.
     assert not room_access.visible_to({"is_public": False}, "julia")

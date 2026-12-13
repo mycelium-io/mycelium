@@ -41,13 +41,13 @@ describe("schedule timing", () => {
 
 describe("schedule checks and names", () => {
   it("treats every search as the one search option", () => {
-    expect(checkKey("search:refund from:operator")).toBe("search");
+    expect(checkKey("search:strcase-utils from:operator")).toBe("search");
     expect(checkKey("stale")).toBe("stale");
   });
 
   it("names a schedule from its agent and check when none is given", () => {
     expect(defaultName("builder", "assigned")).toBe("builder-assigned");
-    expect(defaultName("Code Bot", "search:refund")).toBe("code-bot-search");
+    expect(defaultName("Code Bot", "search:strcase-utils")).toBe("code-bot-search");
     expect(defaultName("", "")).toBe("schedule");
   });
 });

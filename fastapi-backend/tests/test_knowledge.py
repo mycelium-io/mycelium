@@ -19,15 +19,15 @@ from httpx import AsyncClient
 from app.services import links
 from app.services.filesystem import room_path, write_memory_file
 
-ROOM = "checkout"
-TASK = "work/apple-pay-for-everyone"
-OTHER = "work/payment-alerts"
+ROOM = "dependencies"
+TASK = "work/pin-strcase-utils"
+OTHER = "work/install-alerts"
 
 
 @pytest.fixture
 async def room(client: AsyncClient) -> AsyncClient:
     await client.post("/api/rooms", json={"name": ROOM})
-    for key, title in ((TASK, "Apple Pay for everyone"), (OTHER, "Payment alerts")):
+    for key, title in ((TASK, "Pin strcase-utils to 4.1.2"), (OTHER, "Install script alerts")):
         write_memory_file(room_path(ROOM), key, f"# {title}", created_by="operator")
     return client
 
@@ -51,74 +51,80 @@ def by_key(found: dict) -> dict[str, dict]:
 async def test_a_finding_is_a_node_with_who_wrote_it_and_what_it_came_from(room):
     assert (
         await learn(
-            room, "payments/stripe-dedupes", "Stripe dedupes a retry", kind="fact", task=TASK
+            room, "deps/lockfile-pins-412", "The lockfile pins 4.1.2", kind="fact", task=TASK
         )
     ).status_code == 201
     # A subagent writes as itself, once its parent has started it.
     started = await room.post(
-        f"/api/rooms/{ROOM}/subagents", json={"name": "retry", "parent": "builder"}
+        f"/api/rooms/{ROOM}/subagents", json={"name": "trace", "parent": "builder"}
     )
     assert started.status_code == 201, started.text
     written = await learn(
         room,
-        "payments/retries-reuse-key",
-        "Retries reuse the key",
-        by="builder:retry",
+        "deps/nightly-ignores-lockfile",
+        "The nightly ignores the lockfile",
+        by="builder:trace",
         kind="finding",
         open=True,
-        **{"derived-from": ["payments/stripe-dedupes"]},
+        **{"derived-from": ["deps/lockfile-pins-412"]},
     )
     assert written.status_code == 201, written.text
 
     found = by_key(await graph(room))
-    finding = found["payments/retries-reuse-key"]
+    finding = found["deps/nightly-ignores-lockfile"]
     assert finding["kind"] == "finding"
-    assert finding["title"] == "Retries reuse the key"
-    assert finding["by"] == "builder:retry"
+    assert finding["title"] == "The nightly ignores the lockfile"
+    assert finding["by"] == "builder:trace"
     assert finding["open"] is True
-    assert finding["derived_from"] == ["payments/stripe-dedupes"]
+    assert finding["derived_from"] == ["deps/lockfile-pins-412"]
     # It named no task, so it's in the task of what it came from.
     assert finding["task"] == TASK
-    assert (await graph(room))["tasks"] == [{"key": TASK, "title": "Apple Pay for everyone"}]
+    assert (await graph(room))["tasks"] == [{"key": TASK, "title": "Pin strcase-utils to 4.1.2"}]
 
 
 async def test_derived_from_is_a_relation_with_backlinks(room):
-    await learn(room, "payments/stripe-dedupes", "Stripe dedupes a retry", kind="fact", task=TASK)
+    await learn(room, "deps/lockfile-pins-412", "The lockfile pins 4.1.2", kind="fact", task=TASK)
     await learn(
         room,
-        "payments/retries-reuse-key",
-        "Retries reuse the key",
+        "deps/nightly-ignores-lockfile",
+        "The nightly ignores the lockfile",
         kind="finding",
-        **{"derived-from": "payments/stripe-dedupes"},
+        **{"derived-from": "deps/lockfile-pins-412"},
     )
-    back = links.backlinks(ROOM, "payments/stripe-dedupes")
+    back = links.backlinks(ROOM, "deps/lockfile-pins-412")
     assert [(b.source, b.relation) for b in back] == [
-        ("payments/retries-reuse-key", "derived-from")
+        ("deps/nightly-ignores-lockfile", "derived-from")
     ]
 
 
 async def test_a_task_is_a_lens_on_the_room(room):
-    await learn(room, "payments/stripe-dedupes", "Stripe dedupes a retry", kind="fact", task=TASK)
-    await learn(room, "payments/new-key", "A new key for every retry", kind="dead-end", task=TASK)
+    await learn(room, "deps/lockfile-pins-412", "The lockfile pins 4.1.2", kind="fact", task=TASK)
     await learn(
         room,
-        "payments/alert-on-captures",
-        "Alert on two captures in 10s",
+        "deps/clear-node-modules",
+        "Clearing node_modules fixes it",
+        kind="dead-end",
+        task=TASK,
+    )
+    await learn(
+        room,
+        "deps/alert-on-install-scripts",
+        "Alert when an install script runs",
         kind="finding",
         task=OTHER,
-        **{"derived-from": "payments/stripe-dedupes"},
+        **{"derived-from": "deps/lockfile-pins-412"},
     )
-    await learn(room, "payments/unrelated", "Webhooks arrive in order", kind="fact", task=OTHER)
+    await learn(room, "deps/unrelated", "The exporter writes UTF-8", kind="fact", task=OTHER)
 
     lens = by_key(await graph(room, TASK))
     assert set(lens) == {
-        "payments/stripe-dedupes",
-        "payments/new-key",
-        "payments/alert-on-captures",
+        "deps/lockfile-pins-412",
+        "deps/clear-node-modules",
+        "deps/alert-on-install-scripts",
     }
-    assert lens["payments/stripe-dedupes"]["in_task"] is True
+    assert lens["deps/lockfile-pins-412"]["in_task"] is True
     # What the task's memories fed into elsewhere is in the picture, marked as not its own.
-    assert lens["payments/alert-on-captures"]["in_task"] is False
+    assert lens["deps/alert-on-install-scripts"]["in_task"] is False
 
 
 async def test_only_memories_with_a_kind_are_knowledge(room):
@@ -132,7 +138,7 @@ async def test_only_memories_with_a_kind_are_knowledge(room):
     [
         ({"kind": "hunch"}, "memory.learned_kind"),
         (
-            {"kind": "finding", "derived-from": "payments/nothing-here"},
+            {"kind": "finding", "derived-from": "deps/nothing-here"},
             "memory.derived_from_missing",
         ),
         ({"kind": "fact", "task": "work/no-such-task"}, "memory.task_missing"),
@@ -140,28 +146,28 @@ async def test_only_memories_with_a_kind_are_knowledge(room):
     ],
 )
 async def test_a_bad_field_is_refused_and_saves_nothing(room, meta: dict, code: str):
-    resp = await learn(room, "payments/bad", "Something", **meta)
+    resp = await learn(room, "deps/bad", "Something", **meta)
     assert resp.status_code == 422
     assert resp.json()["detail"]["error"] == code
-    assert (await room.get(f"/api/rooms/{ROOM}/memory/payments/bad")).status_code == 404
+    assert (await room.get(f"/api/rooms/{ROOM}/memory/deps/bad")).status_code == 404
 
 
 async def test_a_task_row_keeps_its_own_kind(room):
-    resp = await learn(room, TASK, "# Apple Pay for everyone", kind="finding")
+    resp = await learn(room, TASK, "# Pin strcase-utils to 4.1.2", kind="finding")
     assert resp.status_code == 422
     assert resp.json()["detail"]["error"] == "memory.learned_on_task"
 
 
 async def test_a_memory_is_settled_once_it_holds(room):
     await learn(
-        room, "payments/timeout", "A timeout isn't refunded", kind="finding", task=TASK, open=True
+        room, "deps/ci-tokens", "The CI tokens were exposed", kind="finding", task=TASK, open=True
     )
     resp = await room.post(
-        f"/api/rooms/{ROOM}/knowledge/settle", json={"key": "payments/timeout", "handle": "builder"}
+        f"/api/rooms/{ROOM}/knowledge/settle", json={"key": "deps/ci-tokens", "handle": "builder"}
     )
     assert resp.status_code == 200, resp.text
     assert resp.json()["open"] is False
-    assert by_key(await graph(room))["payments/timeout"]["open"] is False
+    assert by_key(await graph(room))["deps/ci-tokens"]["open"] is False
 
 
 async def test_the_graph_is_kept_until_a_memory_in_the_room_changes(room, monkeypatch):
@@ -175,29 +181,29 @@ async def test_the_graph_is_kept_until_a_memory_in_the_room_changes(room, monkey
         return build(*args, **kwargs)
 
     monkeypatch.setattr(knowledge, "list_memory_files", counted)
-    await learn(room, "payments/timeout", "A timeout", kind="finding", task=TASK, open=True)
+    await learn(room, "deps/ci-tokens", "The CI tokens", kind="finding", task=TASK, open=True)
 
     await graph(room)
     await graph(room, TASK)
     assert len(builds) == 1, "a second read rebuilt a room nothing changed in"
 
     # A write, a settle and a delete each show on the next read.
-    await learn(room, "payments/refunds", "Refunds land in a day", kind="fact", task=TASK)
-    assert "payments/refunds" in by_key(await graph(room))
+    await learn(room, "deps/advisory", "The advisory names 4.1.5", kind="fact", task=TASK)
+    assert "deps/advisory" in by_key(await graph(room))
     await room.post(
-        f"/api/rooms/{ROOM}/knowledge/settle", json={"key": "payments/timeout", "handle": "builder"}
+        f"/api/rooms/{ROOM}/knowledge/settle", json={"key": "deps/ci-tokens", "handle": "builder"}
     )
-    assert by_key(await graph(room))["payments/timeout"]["open"] is False
-    assert (await room.delete(f"/api/rooms/{ROOM}/memory/payments/refunds")).status_code == 204
-    assert "payments/refunds" not in by_key(await graph(room))
+    assert by_key(await graph(room))["deps/ci-tokens"]["open"] is False
+    assert (await room.delete(f"/api/rooms/{ROOM}/memory/deps/advisory")).status_code == 204
+    assert "deps/advisory" not in by_key(await graph(room))
 
     # A file edited on disk shows once the room is reindexed, the step after one.
-    (room_path(ROOM) / "payments" / "by-hand.md").write_text(
-        f"---\nkey: payments/by-hand\nkind: fact\ntask: {TASK}\n---\nEdited on disk\n"
+    (room_path(ROOM) / "deps" / "by-hand.md").write_text(
+        f"---\nkey: deps/by-hand\nkind: fact\ntask: {TASK}\n---\nEdited on disk\n"
     )
-    assert "payments/by-hand" not in by_key(await graph(room))
+    assert "deps/by-hand" not in by_key(await graph(room))
     await room.post(f"/api/rooms/{ROOM}/reindex")
-    assert "payments/by-hand" in by_key(await graph(room))
+    assert "deps/by-hand" in by_key(await graph(room))
 
 
 async def test_only_knowledge_can_be_settled(room):

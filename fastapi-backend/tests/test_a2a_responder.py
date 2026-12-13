@@ -63,7 +63,7 @@ def _summon_envelope(sender: str, *, message_id: str = "m1"):
 def _responder(monkeypatch, *, reply: str | None = "the remote reply"):
     persister = FakePersister()
     managed = FakeManaged(room=_ROOM, persister=persister)
-    manager = FakeManager(managed, ["avery", "researcher"])
+    manager = FakeManager(managed, ["dan", "researcher"])
     responder = a2a_bridge.A2aResponder(manager)  # type: ignore[arg-type]
 
     calls: list[dict] = []
@@ -91,15 +91,13 @@ async def test_mention_calls_remote_and_posts_reply(monkeypatch):
     _register_a2a()
     responder, posted, persister, calls = _responder(monkeypatch)
 
-    responder.handle_summon(
-        _ROOM, "researcher", _summon_envelope("avery"), [], "what do you think?"
-    )
+    responder.handle_summon(_ROOM, "researcher", _summon_envelope("dan"), [], "what do you think?")
     await _drain(responder)
 
     # It called the remote with the attributed message text…
     assert len(calls) == 1
     assert calls[0]["card"] == "https://remote.example"
-    assert calls[0]["text"] == "@avery: what do you think?"
+    assert calls[0]["text"] == "@dan: what do you think?"
     # …and posted the reply back into the room as the handle.
     assert len(posted) == 1
     env, extra = posted[0]
@@ -115,11 +113,11 @@ async def test_thread_continues_across_mentions(monkeypatch):
 
     # First mention starts a thread; the second continues the same context id.
     responder.handle_summon(
-        _ROOM, "researcher", _summon_envelope("avery", message_id="m1"), [], "one"
+        _ROOM, "researcher", _summon_envelope("dan", message_id="m1"), [], "one"
     )
     await _drain(responder)
     responder.handle_summon(
-        _ROOM, "researcher", _summon_envelope("avery", message_id="m2"), [], "two"
+        _ROOM, "researcher", _summon_envelope("dan", message_id="m2"), [], "two"
     )
     await _drain(responder)
 
@@ -133,7 +131,7 @@ async def test_auth_token_resolved_from_env_not_manifest(monkeypatch):
     _register_a2a(auth_env="RESEARCHER_TOKEN")
     responder, _posted, _persister, calls = _responder(monkeypatch)
 
-    responder.handle_summon(_ROOM, "researcher", _summon_envelope("avery"), [], "hi")
+    responder.handle_summon(_ROOM, "researcher", _summon_envelope("dan"), [], "hi")
     await _drain(responder)
 
     assert calls[0]["auth_token"] == "s3cret"
@@ -144,7 +142,7 @@ async def test_no_auth_env_means_no_token(monkeypatch):
     _register_a2a()  # no a2a_auth_env
     responder, _posted, _persister, calls = _responder(monkeypatch)
 
-    responder.handle_summon(_ROOM, "researcher", _summon_envelope("avery"), [], "hi")
+    responder.handle_summon(_ROOM, "researcher", _summon_envelope("dan"), [], "hi")
     await _drain(responder)
 
     assert calls[0]["auth_token"] is None
@@ -155,7 +153,7 @@ async def test_non_a2a_handle_is_ignored(monkeypatch):
     _register_engine("aligner")  # an engine, not a2a
     responder, posted, _persister, calls = _responder(monkeypatch)
 
-    responder.handle_summon(_ROOM, "aligner", _summon_envelope("avery"), [], "mediate us")
+    responder.handle_summon(_ROOM, "aligner", _summon_envelope("dan"), [], "mediate us")
     await _drain(responder)
 
     assert calls == []
@@ -196,7 +194,7 @@ async def test_empty_prompt_is_ignored(monkeypatch):
     _register_a2a()
     responder, _posted, _persister, calls = _responder(monkeypatch)
 
-    responder.handle_summon(_ROOM, "researcher", _summon_envelope("avery"), [], "   ")
+    responder.handle_summon(_ROOM, "researcher", _summon_envelope("dan"), [], "   ")
     await _drain(responder)
     assert calls == []
 
@@ -206,7 +204,7 @@ async def test_same_mention_runs_once(monkeypatch):
     _register_a2a()
     responder, _posted, _persister, calls = _responder(monkeypatch)
 
-    env = _summon_envelope("avery", message_id="dup")
+    env = _summon_envelope("dan", message_id="dup")
     responder.handle_summon(_ROOM, "researcher", env, [], "hello")
     responder.handle_summon(_ROOM, "researcher", env, [], "hello")
     await _drain(responder)
@@ -218,7 +216,7 @@ async def test_dead_remote_posts_nothing(monkeypatch):
     _register_a2a()
     responder, posted, _persister, calls = _responder(monkeypatch, reply=None)
 
-    responder.handle_summon(_ROOM, "researcher", _summon_envelope("avery"), [], "you there?")
+    responder.handle_summon(_ROOM, "researcher", _summon_envelope("dan"), [], "you there?")
     await _drain(responder)
 
     assert calls  # it tried
@@ -232,16 +230,14 @@ async def test_call_is_recorded_for_the_network_views(monkeypatch):
     _register_a2a()
     responder, _posted, _persister, _calls = _responder(monkeypatch)
 
-    responder.handle_summon(
-        _ROOM, "researcher", _summon_envelope("avery"), [], "what do you think?"
-    )
+    responder.handle_summon(_ROOM, "researcher", _summon_envelope("dan"), [], "what do you think?")
     await _drain(responder)
 
     exchange = a2a_activity.recent(_ROOM)[-1]
     assert exchange.direction == "outbound"
     assert exchange.status == "ok"
     assert exchange.handle == "researcher"
-    assert exchange.peer == "avery"
+    assert exchange.peer == "dan"
     assert exchange.prompt == "what do you think?"
     assert exchange.reply == "the remote reply"
     assert a2a_activity.totals(_ROOM).outbound_ok == 1
@@ -254,7 +250,7 @@ async def test_failed_call_is_recorded_with_its_reason(monkeypatch):
     _register_a2a()
     responder, _posted, _persister, _calls = _responder(monkeypatch, reply=None)
 
-    responder.handle_summon(_ROOM, "researcher", _summon_envelope("avery"), [], "you there?")
+    responder.handle_summon(_ROOM, "researcher", _summon_envelope("dan"), [], "you there?")
     await _drain(responder)
 
     exchange = a2a_activity.recent(_ROOM)[-1]
@@ -268,10 +264,10 @@ async def test_failed_call_is_recorded_with_its_reason(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_allow_from_permits_listed_sender(monkeypatch):
-    _register_a2a(allow_from=["avery"])
+    _register_a2a(allow_from=["dan"])
     responder, posted, _persister, calls = _responder(monkeypatch)
 
-    responder.handle_summon(_ROOM, "researcher", _summon_envelope("avery"), [], "allowed")
+    responder.handle_summon(_ROOM, "researcher", _summon_envelope("dan"), [], "allowed")
     await _drain(responder)
 
     assert len(calls) == 1
@@ -280,11 +276,11 @@ async def test_allow_from_permits_listed_sender(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_allow_from_blocks_unlisted_sender(monkeypatch):
-    _register_a2a(allow_from=["avery"])
+    _register_a2a(allow_from=["dan"])
     responder, posted, _persister, calls = _responder(monkeypatch)
 
-    # "quinn" is not in the allow_from list — call must be suppressed.
-    responder.handle_summon(_ROOM, "researcher", _summon_envelope("quinn"), [], "blocked")
+    # "beth" is not in the allow_from list — call must be suppressed.
+    responder.handle_summon(_ROOM, "researcher", _summon_envelope("beth"), [], "blocked")
     await _drain(responder)
 
     assert calls == []
@@ -294,7 +290,7 @@ async def test_allow_from_blocks_unlisted_sender(monkeypatch):
 @pytest.mark.asyncio
 async def test_owner_bypasses_allow_from_gate(monkeypatch):
     """The agent owner must always be able to summon, even with a restrictive allow_from."""
-    _register_a2a(allow_from=["avery"], owner="selina")
+    _register_a2a(allow_from=["dan"], owner="selina")
     responder, posted, _persister, calls = _responder(monkeypatch)
 
     # "selina" is the owner but not in allow_from — must still go through.
@@ -308,12 +304,12 @@ async def test_owner_bypasses_allow_from_gate(monkeypatch):
 @pytest.mark.asyncio
 async def test_session_qualified_sender_passes_allow_from(monkeypatch):
     """A sender carrying a #session suffix must be treated as their bare handle."""
-    _register_a2a(allow_from=["avery"])
+    _register_a2a(allow_from=["dan"])
     responder, posted, _persister, calls = _responder(monkeypatch)
 
-    # "avery#abc123" is avery with a session qualifier — must pass the gate.
+    # "dan#abc123" is dan with a session qualifier — must pass the gate.
     responder.handle_summon(
-        _ROOM, "researcher", _summon_envelope("avery#abc123"), [], "session summon"
+        _ROOM, "researcher", _summon_envelope("dan#abc123"), [], "session summon"
     )
     await _drain(responder)
 
@@ -324,7 +320,7 @@ async def test_session_qualified_sender_passes_allow_from(monkeypatch):
 @pytest.mark.asyncio
 async def test_session_qualified_owner_passes_allow_from(monkeypatch):
     """The owner with a #session suffix must still bypass the allow_from gate."""
-    _register_a2a(allow_from=["avery"], owner="selina")
+    _register_a2a(allow_from=["dan"], owner="selina")
     responder, posted, _persister, calls = _responder(monkeypatch)
 
     responder.handle_summon(
@@ -367,11 +363,11 @@ async def test_message_id_is_unique_per_call(monkeypatch):
 
     with patch.object(Message, "__init__", _capture):
         responder.handle_summon(
-            _ROOM, "researcher", _summon_envelope("avery", message_id="m-uid-1"), [], "first"
+            _ROOM, "researcher", _summon_envelope("dan", message_id="m-uid-1"), [], "first"
         )
         await _drain(responder)
         responder.handle_summon(
-            _ROOM, "researcher", _summon_envelope("avery", message_id="m-uid-2"), [], "second"
+            _ROOM, "researcher", _summon_envelope("dan", message_id="m-uid-2"), [], "second"
         )
         await _drain(responder)
 
@@ -385,19 +381,19 @@ async def test_threads_are_keyed_by_summoner(monkeypatch):
     _register_a2a()
     responder, _posted, _persister, calls = _responder(monkeypatch)
 
-    # avery starts a thread (context_id is None cold)
+    # dan starts a thread (context_id is None cold)
     responder.handle_summon(
-        _ROOM, "researcher", _summon_envelope("avery", message_id="av1"), [], "avery 1"
+        _ROOM, "researcher", _summon_envelope("dan", message_id="av1"), [], "dan 1"
     )
     await _drain(responder)
-    # quinn starts her own thread (should also be None — cold for quinn)
+    # beth starts her own thread (should also be None — cold for beth)
     responder.handle_summon(
-        _ROOM, "researcher", _summon_envelope("quinn", message_id="qu1"), [], "quinn 1"
+        _ROOM, "researcher", _summon_envelope("beth", message_id="qu1"), [], "beth 1"
     )
     await _drain(responder)
 
-    assert calls[0]["context_id"] is None  # avery cold
-    assert calls[1]["context_id"] is None  # quinn cold — NOT ctx-1 from avery's thread
+    assert calls[0]["context_id"] is None  # dan cold
+    assert calls[1]["context_id"] is None  # beth cold — NOT ctx-1 from dan's thread
 
 
 @pytest.mark.asyncio
@@ -407,7 +403,7 @@ async def test_declared_but_missing_auth_env_fails_closed(monkeypatch):
     monkeypatch.delenv("MISSING_TOKEN_VAR", raising=False)
     responder, posted, _persister, calls = _responder(monkeypatch)
 
-    responder.handle_summon(_ROOM, "researcher", _summon_envelope("avery"), [], "hello")
+    responder.handle_summon(_ROOM, "researcher", _summon_envelope("dan"), [], "hello")
     await _drain(responder)
 
     assert calls == []
@@ -426,7 +422,7 @@ async def test_declared_but_empty_auth_env_fails_closed(monkeypatch):
     monkeypatch.setenv("EMPTY_TOKEN_VAR", "")
     responder, posted, _persister, calls = _responder(monkeypatch)
 
-    responder.handle_summon(_ROOM, "researcher", _summon_envelope("avery"), [], "hello")
+    responder.handle_summon(_ROOM, "researcher", _summon_envelope("dan"), [], "hello")
     await _drain(responder)
 
     assert calls == []

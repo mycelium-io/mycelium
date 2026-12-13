@@ -18,9 +18,9 @@ from app.services.search_query import ParsedQuery
 
 
 def test_parses_scope_tokens_out_of_the_free_text():
-    q = search_query.parse("#atlas @avery memory: postgres pooling")
+    q = search_query.parse("#atlas @dan memory: postgres pooling")
     assert q.rooms == ("atlas",)
-    assert q.actors == ("avery",)
+    assert q.actors == ("dan",)
     assert q.types == ("memory",)
     assert q.text == "postgres pooling"
 
@@ -67,7 +67,7 @@ def test_empty_query_is_empty():
 def test_an_exact_label_outscores_a_partial_one_which_outscores_a_body_mention():
     exact = search.lexical_score(["planner"], "planner", "")
     partial = search.lexical_score(["planner"], "planner-two", "")
-    body = search.lexical_score(["planner"], "avery", "ask the planner")
+    body = search.lexical_score(["planner"], "dan", "ask the planner")
     assert exact > partial > body > 0
 
 
@@ -104,7 +104,7 @@ async def _seed_room(client: AsyncClient, name: str) -> None:
 async def _seed_memory(client: AsyncClient, room: str, key: str, text: str) -> None:
     resp = await client.post(
         f"/api/rooms/{room}/memory",
-        json={"items": [{"key": key, "value": {"text": text}, "created_by": "avery"}]},
+        json={"items": [{"key": key, "value": {"text": text}, "created_by": "dan"}]},
     )
     assert resp.status_code == 201, resp.text
 
@@ -158,7 +158,7 @@ async def test_an_agent_is_findable_by_handle(client):
     await _seed_room(client, "atlas")
     resp = await client.post(
         "/api/rooms/atlas/engines",
-        json={"handle": "conductor", "kind": "conductor", "created_by": "avery"},
+        json={"handle": "conductor", "kind": "conductor", "created_by": "dan"},
     )
     assert resp.status_code in (200, 201), resp.text
 
@@ -174,7 +174,7 @@ async def test_a_message_is_findable_by_its_text(client):
     resp = await client.post(
         "/api/rooms/atlas/messages",
         json={
-            "sender_handle": "avery",
+            "sender_handle": "dan",
             "message_type": "broadcast",
             "content": "I think pgbouncer is the answer",
         },
@@ -184,7 +184,7 @@ async def test_a_message_is_findable_by_its_text(client):
     resp = await client.get("/api/search", params={"q": "pgbouncer"})
     hit = next(h for h in resp.json()["results"] if h["type"] == "message")
     assert "pgbouncer" in hit["snippet"]
-    assert hit["subtitle"].endswith("@avery")
+    assert hit["subtitle"].endswith("@dan")
 
 
 @pytest.mark.asyncio
@@ -206,7 +206,7 @@ async def test_a_memory_write_is_found_as_the_memory_never_as_its_record(client)
 @pytest.mark.asyncio
 async def test_actor_scope_keeps_only_that_actor(client):
     await _seed_room(client, "atlas")
-    for sender in ("avery", "jordan"):
+    for sender in ("dan", "greg"):
         resp = await client.post(
             "/api/rooms/atlas/messages",
             json={
@@ -217,9 +217,9 @@ async def test_actor_scope_keeps_only_that_actor(client):
         )
         assert resp.status_code == 201, resp.text
 
-    resp = await client.get("/api/search", params={"q": "@jordan message: pgbouncer"})
+    resp = await client.get("/api/search", params={"q": "@greg message: pgbouncer"})
     senders = {h["subtitle"] for h in resp.json()["results"]}
-    assert senders == {"atlas · @jordan"}
+    assert senders == {"atlas · @greg"}
 
 
 @pytest.mark.asyncio
@@ -237,12 +237,12 @@ async def test_a_pure_scope_query_browses_newest_first(client):
 
 @pytest.mark.asyncio
 async def test_the_scope_is_echoed_back(client):
-    resp = await client.get("/api/search", params={"q": "#atlas @avery kind:converged plan"})
+    resp = await client.get("/api/search", params={"q": "#atlas @dan kind:converged plan"})
     scope = resp.json()["scope"]
     assert scope == {
         "text": "plan",
         "rooms": ["atlas"],
-        "actors": ["avery"],
+        "actors": ["dan"],
         "types": [],
         "kinds": ["converged"],
     }

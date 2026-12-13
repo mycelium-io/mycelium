@@ -294,7 +294,7 @@ describe("useFollowLatest scrolled up, as WebKit draws it (no scroll anchoring)"
 describe("useFollowLatest remembering where the reader was", () => {
   // A pane is unmounted when the reader switches rooms, and mounted fresh,
   // with a new scroll region, when they come back.
-  const KEY = "thread\ncheckout\nurn:t1";
+  const KEY = "thread\ndependencies\nurn:t1";
 
   it("opens where the reader left it, not at the newest row", () => {
     const first = region(0);
@@ -357,7 +357,7 @@ describe("useFollowLatest remembering where the reader was", () => {
     unmount();
 
     const other = region(0);
-    follow(other.el, { rows: ids(10), remember: "thread\ncheckout\nurn:t2" });
+    follow(other.el, { rows: ids(10), remember: "thread\ndependencies\nurn:t2" });
     expect(other.el.scrollTop).toBe(600);
 
     const plain = region(0);

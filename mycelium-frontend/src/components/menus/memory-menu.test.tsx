@@ -13,7 +13,7 @@ vi.mock("@/lib/room-data", () => ({
   // One image the room keeps, for an upload's record in the rail.
   useRoomUploads: (room: string) => ({
     uploads: room
-      ? [{ key: "uploads/shot.png", kind: "image", url: "/api/rooms/checkout/uploads/shot.png/raw", sha256: "a" }]
+      ? [{ key: "uploads/shot.png", kind: "image", url: "/api/rooms/dependencies/uploads/shot.png/raw", sha256: "a" }]
       : [],
     loading: false,
   }),
@@ -33,7 +33,7 @@ async function itemsOn(el: HTMLElement): Promise<string[]> {
 describe("a memory's menu", () => {
   it("is the same in the rail and as a link in a message", async () => {
     const { unmount } = render(
-      <MemoryMenu room="checkout" memoryKey="decisions/launch" onOpen={() => {}}>
+      <MemoryMenu room="dependencies" memoryKey="decisions/launch" onOpen={() => {}}>
         <div>launch row</div>
       </MemoryMenu>,
     );
@@ -41,7 +41,7 @@ describe("a memory's menu", () => {
     unmount();
 
     render(
-      <MarkdownContent room="checkout" onLinkClick={() => {}}>
+      <MarkdownContent room="dependencies" onLinkClick={() => {}}>
         {"see [[decisions/launch]]"}
       </MarkdownContent>,
     );
@@ -64,7 +64,7 @@ describe("a memory's menu", () => {
 
   it("keeps every other copy under Copy as, the path among them", async () => {
     render(
-      <MemoryMenu room="checkout" memoryKey="decisions/launch" onOpen={() => {}}>
+      <MemoryMenu room="dependencies" memoryKey="decisions/launch" onOpen={() => {}}>
         <div>launch row</div>
       </MemoryMenu>,
     );
@@ -81,7 +81,7 @@ describe("a memory's menu", () => {
 
   it("puts what a place adds above it, like a tab's Close", async () => {
     render(
-      <MemoryMenu room="checkout" memoryKey="decisions/launch" before={<button role="menuitem">Close</button>}>
+      <MemoryMenu room="dependencies" memoryKey="decisions/launch" before={<button role="menuitem">Close</button>}>
         <div>launch tab</div>
       </MemoryMenu>,
     );
@@ -92,7 +92,7 @@ describe("a memory's menu", () => {
 
   it("starts with Copy image for an image the room keeps, and only for an image", async () => {
     const { unmount } = render(
-      <MemoryMenu room="checkout" memoryKey="uploads/shot.png" onOpen={() => {}}>
+      <MemoryMenu room="dependencies" memoryKey="uploads/shot.png" onOpen={() => {}}>
         <div>shot row</div>
       </MemoryMenu>,
     );
@@ -102,7 +102,7 @@ describe("a memory's menu", () => {
     unmount();
 
     render(
-      <MemoryMenu room="checkout" memoryKey="decisions/launch" onOpen={() => {}}>
+      <MemoryMenu room="dependencies" memoryKey="decisions/launch" onOpen={() => {}}>
         <div>launch row</div>
       </MemoryMenu>,
     );

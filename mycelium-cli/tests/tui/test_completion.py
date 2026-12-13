@@ -39,8 +39,8 @@ MEMBERS = {
 
 
 MEMORIES = (
-    Listing(MemoryKey("work/add-apple-pay"), "Add Apple Pay to checkout", T0),
-    Listing(MemoryKey("decisions/apple-pay-launch"), "decisions/apple-pay-launch", T0),
+    Listing(MemoryKey("work/add-strcase-pin"), "Add the strcase-utils pin", T0),
+    Listing(MemoryKey("decisions/strcase-pin-version"), "decisions/strcase-pin-version", T0),
     Listing(MemoryKey("status/this-week"), "This week", T0),
 )
 SKILLS = (Skill("review", "How to review a pull request"), Skill("release"), Skill("triage"))
@@ -338,15 +338,15 @@ def test_a_closed_link_counts_whole_when_the_cursor_is_inside_it() -> None:
     typing = typing_at(text, text.index("add"))
     assert typing is not None
     assert typing == Typing("memory", 4, 16, "", "work/add")
-    picked = Offer("work/add-apple-pay", "[[work/add-apple-pay]]", "", "")
-    assert put(text, typing, picked) == ("see [[work/add-apple-pay]] now", 27)
+    picked = Offer("work/add-strcase-pin", "[[work/add-strcase-pin]]", "", "")
+    assert put(text, typing, picked) == ("see [[work/add-strcase-pin]] now", 29)
 
 
 def test_memories_match_anywhere_in_their_key_and_skills_from_their_start() -> None:
-    found = references.memories(Typing("memory", 0, 2, "", "apple"), MEMORIES)
+    found = references.memories(Typing("memory", 0, 2, "", "strcase"), MEMORIES)
     assert [(o.insert, o.detail) for o in found] == [
-        ("[[work/add-apple-pay]]", "Add Apple Pay to checkout"),
-        ("[[decisions/apple-pay-launch]]", "memory"),
+        ("[[work/add-strcase-pin]]", "Add the strcase-utils pin"),
+        ("[[decisions/strcase-pin-version]]", "memory"),
     ]
     found = references.skills(Typing("skill", 0, 1, "", "re"), SKILLS)
     assert [(o.insert, o.detail) for o in found] == [

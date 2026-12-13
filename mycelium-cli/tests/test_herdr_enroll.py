@@ -29,8 +29,8 @@ if TYPE_CHECKING:
 
 runner = CliRunner()
 
-#: The line enroll ends on, for a room named "checkout".
-NEXT = "Next: run `mycelium skill print`, then `mycelium board --room checkout`."
+#: The line enroll ends on, for a room named "dependencies".
+NEXT = "Next: run `mycelium skill print`, then `mycelium board --room dependencies`."
 
 AGENT = {
     "pane_id": "w5:p3",
@@ -95,19 +95,19 @@ def _member(state: dict, handle: str) -> None:
 
 
 def _enroll(*args: str) -> Any:  # noqa: ANN401 - typer's Result, which ty can't resolve
-    return runner.invoke(app, ["herdr", "enroll", *args, "--room", "checkout"])
+    return runner.invoke(app, ["herdr", "enroll", *args, "--room", "dependencies"])
 
 
 def test_it_joins_under_the_tab_name_with_a_plain_mapping(herdr: dict) -> None:
     result = _enroll()
     assert result.exit_code == 0, result.output
-    assert "Joined checkout as @release-notes" in result.output
+    assert "Joined dependencies as @release-notes" in result.output
     # It says the next step, in the words the app's introduction uses too.
     assert NEXT in result.output
     assert [m.handle for m in herdr["written"]] == ["release-notes"]
     # Owned and written by the machine's person, not "unknown" or the agent.
     assert herdr["written"][0].owner == "julia" and herdr["by"] == ["julia"]
-    mapping = herdr["registry"].get("checkout", "release-notes")
+    mapping = herdr["registry"].get("dependencies", "release-notes")
     assert mapping is not None and mapping.pane == "w5:p3"
     # A plain mapping, so no sync pass retires it.
     assert not mapping.managed
@@ -117,7 +117,7 @@ def test_it_joins_under_the_tab_name_with_a_plain_mapping(herdr: dict) -> None:
 def test_a_handle_given_is_used(herdr: dict) -> None:
     result = _enroll("@scribe")
     assert result.exit_code == 0, result.output
-    assert herdr["registry"].get("checkout", "scribe") is not None
+    assert herdr["registry"].get("dependencies", "scribe") is not None
 
 
 def test_a_description_and_owner_given_are_written(herdr: dict) -> None:
@@ -143,7 +143,7 @@ def test_a_derived_handle_steps_around_a_member(herdr: dict) -> None:
 
 
 def test_running_it_again_changes_nothing(herdr: dict) -> None:
-    herdr["registry"].set(HerdrPaneMapping(room="checkout", handle="scribe", pane="w5:p3"))
+    herdr["registry"].set(HerdrPaneMapping(room="dependencies", handle="scribe", pane="w5:p3"))
     _member(herdr, "scribe")
     result = _enroll()
     assert result.exit_code == 0, result.output
@@ -155,7 +155,7 @@ def test_running_it_again_changes_nothing(herdr: dict) -> None:
 def test_running_it_again_leaves_a_manifest_it_cant_read_alone(herdr: dict) -> None:
     # Someone edited the manifest and left it as YAML that doesn't parse (an
     # unquoted colon in the description): it's still theirs, not a missing one.
-    herdr["registry"].set(HerdrPaneMapping(room="checkout", handle="scribe", pane="w5:p3"))
+    herdr["registry"].set(HerdrPaneMapping(room="dependencies", handle="scribe", pane="w5:p3"))
     herdr["hub"]["scribe"] = "description: Combat designer. Owns how fights play: weapons\n"
     result = _enroll()
     assert result.exit_code == 0, result.output
@@ -163,7 +163,7 @@ def test_running_it_again_leaves_a_manifest_it_cant_read_alone(herdr: dict) -> N
 
 
 def test_running_it_again_with_a_description_updates_just_that(herdr: dict) -> None:
-    herdr["registry"].set(HerdrPaneMapping(room="checkout", handle="scribe", pane="w5:p3"))
+    herdr["registry"].set(HerdrPaneMapping(room="dependencies", handle="scribe", pane="w5:p3"))
     herdr["hub"]["scribe"] = "adapter: claude_code\ndescription: old\nowner: sam\n"
     result = _enroll("--description", "Writes the release notes")
     assert result.exit_code == 0, result.output
@@ -188,7 +188,7 @@ def first_time(herdr: dict, monkeypatch: pytest.MonkeyPatch) -> list[str]:
 
     def hub(request: httpx.Request) -> httpx.Response:
         asked.append(request.url.path)
-        return httpx.Response(404, json={"detail": "No memory in room 'checkout'"})
+        return httpx.Response(404, json={"detail": "No memory in room 'dependencies'"})
 
     monkeypatch.setattr(
         "mycelium.client.typed_client",
@@ -208,9 +208,9 @@ def test_a_first_time_agent_is_enrolled_under_its_tab_name(
     result = _enroll()
     assert result.exit_code == 0, result.output
     assert "Memory not found" not in result.output
-    assert first_time == ["/api/rooms/checkout/memory/agents/release-notes"]
+    assert first_time == ["/api/rooms/dependencies/memory/agents/release-notes"]
     assert [m.handle for m in herdr["written"]] == ["release-notes"]
-    assert herdr["registry"].get("checkout", "release-notes") is not None
+    assert herdr["registry"].get("dependencies", "release-notes") is not None
 
 
 def test_a_first_time_agent_is_enrolled_under_a_handle_given(
@@ -219,7 +219,7 @@ def test_a_first_time_agent_is_enrolled_under_a_handle_given(
     result = _enroll("@scribe")
     assert result.exit_code == 0, result.output
     assert [m.handle for m in herdr["written"]] == ["scribe"]
-    assert herdr["registry"].get("checkout", "scribe") is not None
+    assert herdr["registry"].get("dependencies", "scribe") is not None
 
 
 def test_a_missing_memory_is_none_and_a_hub_error_still_raises() -> None:
@@ -240,10 +240,10 @@ def test_a_missing_memory_is_none_and_a_hub_error_still_raises() -> None:
             },
         )
 
-    assert memory_text(client(404), "checkout", "agents/scribe") is None
+    assert memory_text(client(404), "dependencies", "agents/scribe") is None
     # "Couldn't look" must never read as "not there".
     with pytest.raises(UnexpectedStatus):
-        memory_text(client(500), "checkout", "agents/scribe")
+        memory_text(client(500), "dependencies", "agents/scribe")
 
 
 def test_outside_a_herdr_pane_it_says_so(herdr: dict, monkeypatch: pytest.MonkeyPatch) -> None:

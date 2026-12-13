@@ -13,7 +13,7 @@ Three kinds live here:
 - **Asset builders.** They render the banner and social images from fonts and
   ImageMagick. Their output is committed too, so you only need the toolchain if
   you're changing the image.
-- **CI helpers.** `check_workflows.py` and `check_docs_links.py` are the
+- **CI helpers.** `check_workflows.py`, `check_demo_cast.py` and `check_docs_links.py` are the
   exception to "run by hand" — they are gates, and they run locally the same
   way they run in CI (stdlib only, no install). The docs checker reports rather
   than fails; pass `--strict` to make it exit non-zero. `ci_timing.py` reads

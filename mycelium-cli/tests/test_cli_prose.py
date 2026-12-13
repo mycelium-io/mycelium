@@ -107,14 +107,14 @@ _REAL = tree()
 @pytest.mark.parametrize(
     ("command", "problem"),
     [
-        ('mycelium room search "from:avery after:2d apple"', None),
-        ("mycelium room search refund --task checkout --stance reject", None),
+        ('mycelium room search "from:dan after:2d lockfile"', None),
+        ("mycelium room search lockfile --task pin-strcase-utils --stance reject", None),
         ('mycelium room search "<query>" --in channel|thread', None),
-        ("mycelium room search https://stripe.test/x", None),  # a URL is text
+        ("mycelium room search https://registry.test/x", None),  # a URL is text
         ("mycelium room search from:<handle> on:<day>", None),
         (
-            'mycelium room search "frm:avery"',
-            "mycelium room search query: frm:avery: no field 'frm' (fields: from, to, "
+            'mycelium room search "frm:dan"',
+            "mycelium room search query: frm:dan: no field 'frm' (fields: from, to, "
             "mentions, task, ref, in, type, kind, status, stance, step, is, has, day, thread)",
         ),
         (
@@ -122,7 +122,7 @@ _REAL = tree()
             "mycelium room search query: has:links: has is one of mention, link, ref, memory, code",
         ),
         (
-            "mycelium room search apple --stance maybe",
+            "mycelium room search lockfile --stance maybe",
             "mycelium room search query: stance:maybe: stance is one of accept, reject",
         ),
         (

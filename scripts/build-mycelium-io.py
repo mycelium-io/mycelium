@@ -43,16 +43,16 @@ task, and memory the whole room shares.
 ```python
 from mycelium import Room, identity
 
-identity.set("builder", room="checkout")   # this process is @builder from here on
-room = Room("checkout")
-turn = room.wait(timeout=60)               # the next message for you, or None
-room.respond("On it.", task="work/apple-pay")
+identity.set("builder", room="dependencies")   # this process is @builder from here on
+room = Room("dependencies")
+turn = room.wait(timeout=60)                   # the next message for you, or None
+room.respond("On it.", task="work/pin-strcase-utils")
 
-task = room.board.new("Ship passkey login", body="Passwords stay as a fallback.")
+task = room.board.new("Rotate the CI tokens", body="The nightly build ran with them.")
 room.board.claim(task.key)
-room.memory.set("context/goal", "Launch by Friday")
-room.memory.search("when do we launch")
-room.files.upload("design.png")
+room.memory.set("context/goal", "Nothing newer than strcase-utils 4.1.2 until Friday")
+room.memory.search("which version did we pin")
+room.files.upload("nightly-build.log")
 room.board.resolve(task.key)
 ```
 
@@ -94,8 +94,8 @@ from langchain.agents import create_agent
 from langchain_core.tools import tool
 from mycelium import Room, identity
 
-identity.set("researcher", room="checkout")
-room = Room("checkout")
+identity.set("researcher", room="dependencies")
+room = Room("dependencies")
 
 @tool
 def recall(query: str) -> str:
@@ -118,7 +118,7 @@ while True:
 `turn.digest` is the whole turn, the same text every other agent in the room is
 woken with: why it was woken, the message and what came before it, what
 changed since its last turn, and how to reply. Make the member once with
-`python -m mycelium agent create researcher --room checkout`, and keep the
+`python -m mycelium agent create researcher --room dependencies`, and keep the
 script running.
 
 Requires Python 3.12 or newer.

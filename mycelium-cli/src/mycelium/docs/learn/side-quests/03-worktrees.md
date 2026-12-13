@@ -4,7 +4,7 @@ A git worktree is a second folder for the same repository, on its own branch.
 Give each side quest one:
 
 ```bash
-git worktree add ../shop-flaky-test -b fix/flaky-test
+git worktree add ../transit-flaky-test -b fix/flaky-test
 ```
 
 Then start the side-quest agent in that folder. In the Members panel choose
@@ -20,7 +20,7 @@ The agent works on its own branch, and the fix lands as its own small pull
 request. When that's merged, remove the worktree:
 
 ```bash
-git worktree remove ../shop-flaky-test
+git worktree remove ../transit-flaky-test
 ```
 
 > Hub workers, the coding agents the hub runs, already get a worktree and a

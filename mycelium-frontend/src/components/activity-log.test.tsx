@@ -26,9 +26,9 @@ describe("<ActivityLog />", () => {
     render(
       <ActivityLog
         events={[
-          event("a", "builder", 1, "Add Apple Pay to checkout"),
-          event("b", "julia", 2, "Pick the launch day"),
-          event("c", "builder", 30, "Move card payments to Stripe"),
+          event("a", "builder", 1, "Pin strcase-utils to 4.1.2"),
+          event("b", "julia", 2, "Pick the cooldown"),
+          event("c", "builder", 30, "Switch the nightly build to npm ci"),
         ]}
         tz="UTC"
         onTz={vi.fn()}
@@ -41,20 +41,20 @@ describe("<ActivityLog />", () => {
     expect(screen.getAllByRole("button").filter(b => b.title.endsWith("logged"))).toHaveLength(70);
     expect(screen.getByText("@builder")).toBeInTheDocument();
     expect(screen.getByText("@julia")).toBeInTheDocument();
-    expect(screen.getByText("Add Apple Pay to checkout")).toBeInTheDocument();
+    expect(screen.getByText("Pin strcase-utils to 4.1.2")).toBeInTheDocument();
   });
 
   it("opens on the newest day anything happened, so a quiet today isn't an empty panel", () => {
     // Everything was logged three weeks ago; nothing today.
     render(
       <ActivityLog
-        events={[event("a", "builder", 24 * 21, "Move card payments to Stripe")]}
+        events={[event("a", "builder", 24 * 21, "Switch the nightly build to npm ci")]}
         tz="UTC"
         onTz={vi.fn()}
         now={NOW}
       />,
     );
-    expect(screen.getByText("Move card payments to Stripe")).toBeInTheDocument();
+    expect(screen.getByText("Switch the nightly build to npm ci")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "30 days" }).className).toContain("text-accent");
     // The header describes the range it shows, not an empty today beside it.
     expect(screen.getByText("1 active day from August 28 to September 26")).toBeInTheDocument();

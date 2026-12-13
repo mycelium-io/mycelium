@@ -18,8 +18,8 @@ from app.routes.memory import TITLE_CHARS, memory_title
 CONTRACT = json.loads(
     (Path(__file__).resolve().parents[2] / "contracts" / "memory-title.json").read_text()
 )
-ROOM = "checkout"
-LONG = "Fix the double charge " * 20
+ROOM = "dependencies"
+LONG = "Pin strcase-utils now " * 20
 
 
 async def _write(client: AsyncClient, *items: dict) -> None:
@@ -35,25 +35,33 @@ async def _write(client: AsyncClient, *items: dict) -> None:
 async def test_a_summary_names_each_memory_and_carries_none_of_its_text(client: AsyncClient):
     await _write(
         client,
-        {"key": "context/refunds", "value": "# Refund policy\n\nRefund a double charge in full."},
-        {"key": "context/tax", "value": {"title": "Tax on large orders", "rate": 0.2}},
+        {
+            "key": "context/release-cooldown",
+            "value": "# Release cooldown\n\nHold new releases for seven days.",
+        },
+        {"key": "context/ci-tokens", "value": {"title": "CI tokens to rotate", "count": 3}},
         {"key": "context/limits", "value": {"max_items": 40}},
-        {"key": "context/long", "value": LONG, "tags": ["checkout"], "meta": {"owner": "design"}},
+        {
+            "key": "context/long",
+            "value": LONG,
+            "tags": ["dependencies"],
+            "meta": {"owner": "design"},
+        },
     )
     resp = await client.get(f"/api/rooms/{ROOM}/memory/summaries", params={"limit": 50})
     assert resp.status_code == 200, resp.text
-    assert "Refund a double charge in full" not in resp.text
+    assert "Hold new releases for seven days" not in resp.text
     by_key = {s["key"]: s for s in resp.json()}
     # Named by its rendered first line, as the app names it.
     assert by_key["context/limits"]["title"] == "max_items: 40"
-    assert by_key["context/refunds"]["title"] == "Refund policy"
-    assert by_key["context/refunds"]["structured"] is False
-    assert by_key["context/tax"]["title"] == "Tax on large orders"
-    assert by_key["context/tax"]["structured"] is True
+    assert by_key["context/release-cooldown"]["title"] == "Release cooldown"
+    assert by_key["context/release-cooldown"]["structured"] is False
+    assert by_key["context/ci-tokens"]["title"] == "CI tokens to rotate"
+    assert by_key["context/ci-tokens"]["structured"] is True
     assert by_key["context/limits"]["structured"] is True
     long = by_key["context/long"]
     assert long["title"] == LONG.strip()[:120]
-    assert long["tags"] == ["checkout"]
+    assert long["tags"] == ["dependencies"]
     assert long["meta"] == {"owner": "design"}
     assert long["version"] == 1
     assert long["created_by"] == "builder"
@@ -65,8 +73,8 @@ async def test_a_summary_names_each_memory_and_carries_none_of_its_text(client: 
 async def test_summaries_page_filter_and_cache_like_the_full_list(client: AsyncClient):
     await _write(
         client,
-        {"key": "work/refund-webhook", "value": "Write tests for the refund webhook"},
-        {"key": "work/receipt-email", "value": "Fix the receipt email"},
+        {"key": "work/lockfile-tests", "value": "Write tests for the lockfile check"},
+        {"key": "work/npm-ci", "value": "Switch the nightly to npm ci"},
         {"key": "context/notes", "value": "Notes"},
     )
     full = (await client.get(f"/api/rooms/{ROOM}/memory", params={"prefix": "work/"})).json()

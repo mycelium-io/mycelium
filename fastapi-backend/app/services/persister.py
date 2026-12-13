@@ -55,7 +55,7 @@ logger = logging.getLogger(__name__)
 TRANSCRIPT_FILENAME = "log/transcript.jsonl"
 
 # An ``@``-summon token: ``@`` followed by a handle (letter/digit start, then
-# word chars, hyphens or dots, never ending on a dot, so ``@avery.quinn`` is
+# word chars, hyphens or dots, never ending on a dot, so ``@dan.hollis`` is
 # one handle and a sentence's full stop stays out). Guarded so it doesn't fire
 # mid-word (e.g. an email).
 # ``@~handle`` is a silent mention (``contracts/mentions.json``): the ``~`` keeps

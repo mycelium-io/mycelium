@@ -6,7 +6,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const createTask = vi.fn().mockResolvedValue({ key: "work/ship-it", episode: "urn:e:t9" });
-const createThread = vi.fn().mockResolvedValue({ key: "threads/stripe-payments-are-merged", episode: "urn:e:th1" });
+const createThread = vi.fn().mockResolvedValue({ key: "threads/the-strcase-utils-pin-is-merged", episode: "urn:e:th1" });
 const copyText = vi.fn().mockResolvedValue(undefined);
 
 vi.mock("@/lib/api", async (importOriginal) => ({
@@ -55,8 +55,8 @@ function Row(props: {
     <KeymapProvider>
       <InRoom />
       <div data-testid="row">
-        <p>stripe payments are merged</p>
-        <MessageActions roomName="demo" messageId="m1" content="stripe payments are merged" sender="builder" {...props} />
+        <p>the strcase-utils pin is merged</p>
+        <MessageActions roomName="demo" messageId="m1" content="the strcase-utils pin is merged" sender="builder" {...props} />
       </div>
     </KeymapProvider>
   );
@@ -113,7 +113,7 @@ describe("<MessageActions /> files", () => {
 
   it("saves a message's files as one zip from beside Copy link", async () => {
     saved.length = 0;
-    withFiles(["notes.md", "refunds.csv"]);
+    withFiles(["notes.md", "lockfile.csv"]);
     const names = screen.getAllByRole("button").map((b) => b.getAttribute("aria-label"));
     expect(names.indexOf("Download all 2 files")).toBe(names.indexOf("Copy link") + 1);
     fireEvent.click(screen.getByRole("button", { name: "Download all 2 files" }));
@@ -124,9 +124,9 @@ describe("<MessageActions /> files", () => {
 
 describe("<MessageActions /> threads", () => {
   const started: MessageThread = {
-    key: "threads/stripe-payments-are-merged",
+    key: "threads/the-strcase-utils-pin-is-merged",
     episode: "urn:e:th1",
-    title: "stripe payments are merged",
+    title: "the strcase-utils pin is merged",
     from: "m1",
     replies: { replies: 2, repliers: ["reviewer"] },
     task: null,
@@ -206,7 +206,7 @@ describe("<MessageActions />", () => {
       {
         room: "demo",
         episode: null,
-        text: "> @~builder: stripe payments are merged\n\n",
+        text: "> @~builder: the strcase-utils pin is merged\n\n",
         from: expect.any(HTMLElement),
       },
     ]);
@@ -220,7 +220,7 @@ describe("<MessageActions />", () => {
     expect(copyText).not.toHaveBeenCalled();
     fireEvent.mouseEnter(screen.getByTestId("row"));
     await userEvent.keyboard("c");
-    expect(copyText).toHaveBeenCalledWith("stripe payments are merged");
+    expect(copyText).toHaveBeenCalledWith("the strcase-utils pin is merged");
     await userEvent.keyboard("r");
     expect(seen.at(-1)).toMatchObject({ room: "demo", episode: null, text: "@builder " });
   });
@@ -232,8 +232,8 @@ describe("<MessageActions />", () => {
     await userEvent.click(screen.getByRole("button", { name: "Make a task" }));
     await waitFor(() => expect(onOpenThread).toHaveBeenCalledWith("urn:e:t9"));
     expect(createTask).toHaveBeenCalledWith("demo", {
-      title: "stripe payments are merged",
-      content: expect.stringContaining("> stripe payments are merged\n\nFrom [a message](") as unknown as string,
+      title: "the strcase-utils pin is merged",
+      content: expect.stringContaining("> the strcase-utils pin is merged\n\nFrom [a message](") as unknown as string,
       handle: "julia",
     });
   });

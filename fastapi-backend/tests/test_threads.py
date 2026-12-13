@@ -17,9 +17,9 @@ from app.services import message_format, persister, threads, wake_digest
 from app.services.message_format import serialize_content
 from app.services.message_models import Kind
 
-ROOM = "checkout"
+ROOM = "dependencies"
 START = datetime(2026, 11, 4, 9, 0, tzinfo=UTC)
-ALERT = "Adding an alert for when payments start failing.\nSo we hear before customers do."
+ALERT = "Adding an alert for when an install script runs.\nSo we hear before the advisory does."
 
 
 def _say(n: int, sender: str, text: str, episode: str | None = None):
@@ -67,8 +67,8 @@ async def test_a_thread_is_named_after_its_message_and_started_once(client, room
     resp = await _start(client, alert)
     assert resp.status_code == 201, resp.text
     thread = resp.json()
-    assert thread["key"] == "threads/adding-an-alert-for-when-payments-start-failing"
-    assert thread["value"] == {"text": "Adding an alert for when payments start failing."}
+    assert thread["key"] == "threads/adding-an-alert-for-when-an-install-script-runs"
+    assert thread["value"] == {"text": "Adding an alert for when an install script runs."}
     assert thread["meta"]["from"] == alert
     assert thread["created_by"] == "reviewer"
     assert thread["episode"]
@@ -112,7 +112,7 @@ async def test_starts_at_once_land_in_one_thread_and_never_take_another_s(
 
 async def test_a_task_from_a_thread_leaves_a_task_of_the_same_name_alone(client, room):
     key = (await _start(client, _say(1, "operator", ALERT))).json()["key"]
-    title = "Adding an alert for when payments start failing."
+    title = "Adding an alert for when an install script runs."
     board = await client.post(
         f"/api/rooms/{ROOM}/tasks", json={"title": title, "handle": "builder"}
     )
@@ -135,7 +135,7 @@ async def test_a_thread_needs_a_message_in_the_room_s_own_channel(client, room):
 
 
 async def test_a_long_first_line_is_cut_on_a_word():
-    title = threads.title_of("Ship the wallet screen " * 6)
+    title = threads.title_of("Ship the timetable export " * 6)
     assert len(title) <= threads.TITLE_CHARS + 1
     assert title.endswith("…")
     assert not title[:-1].endswith(" ")
@@ -153,8 +153,8 @@ async def test_the_list_says_what_has_been_said_in_it_worked_out_on_read(client,
     }
     version = quiet["version"]
 
-    _say(2, "reviewer", "What counts as failing?\nOne declined card is normal.", episode)
-    _say(3, "builder", "More than 5% over ten minutes.", episode)
+    _say(2, "reviewer", "What counts as a script?\nOur own postinstall is normal.", episode)
+    _say(3, "builder", "Any script from a package published this week.", episode)
     _say(4, "reviewer", "Good, send it to the room.", episode)
     # The hub's own post in a thread is a report on it, not a reply.
     _say(5, message_format.SYSTEM_ACTOR_ID, "thread opened", episode)
@@ -177,7 +177,7 @@ async def test_a_reply_moves_the_list_s_cache_stamp(client, room):
         f"/api/rooms/{ROOM}/memory/summaries", headers={"If-None-Match": etag}
     )
     assert cached.status_code == 304
-    _say(2, "reviewer", "What counts as failing?", started["episode"])
+    _say(2, "reviewer", "What counts as a script?", started["episode"])
     moved = await client.get(f"/api/rooms/{ROOM}/memory/summaries", headers={"If-None-Match": etag})
     assert moved.status_code == 200
 
@@ -185,12 +185,13 @@ async def test_a_reply_moves_the_list_s_cache_stamp(client, room):
 async def test_only_a_thread_carries_what_was_said(client, room):
     await _start(client, _say(1, "operator", ALERT))
     await client.post(
-        f"/api/rooms/{ROOM}/tasks", json={"title": "Fix the receipt email", "handle": "builder"}
+        f"/api/rooms/{ROOM}/tasks",
+        json={"title": "Switch the nightly to npm ci", "handle": "builder"},
     )
     listed = (await client.get(f"/api/rooms/{ROOM}/memory/summaries")).json()
     assert {s["key"]: s["thread"] is not None for s in listed if "/" in s["key"]} == {
-        "threads/adding-an-alert-for-when-payments-start-failing": True,
-        "work/fix-the-receipt-email": False,
+        "threads/adding-an-alert-for-when-an-install-script-runs": True,
+        "work/switch-the-nightly-to-npm-ci": False,
     }
 
 
@@ -216,7 +217,9 @@ async def test_a_task_made_from_a_thread_points_back_at_it_once(client, room):
 
 
 async def test_a_wake_calls_it_a_thread(client, room):
-    key = "threads/adding-an-alert-for-when-payments-start-failing"
+    key = "threads/adding-an-alert-for-when-an-install-script-runs"
     assert wake_digest._place(ROOM, (key, "Adding an alert")) == f'thread "Adding an alert" ({key})'
-    task = ("work/fix-the-receipt-email", "Fix the receipt email")
-    assert wake_digest._place(ROOM, task) == '"Fix the receipt email" (work/fix-the-receipt-email)'
+    task = ("work/switch-the-nightly-to-npm-ci", "Switch the nightly to npm ci")
+    assert wake_digest._place(ROOM, task) == (
+        '"Switch the nightly to npm ci" (work/switch-the-nightly-to-npm-ci)'
+    )

@@ -51,7 +51,7 @@ describe("appendToDraft", () => {
 describe("taskTitle", () => {
   it("takes the first line of words, without markdown or sigils", () => {
     expect(taskTitle("\n## **Ship** the [[context/goals]] fix\nmore")).toBe("Ship the context/goals fix");
-    expect(taskTitle("> @builder can you look at `checkout`?")).toBe("builder can you look at checkout?");
+    expect(taskTitle("> @builder can you look at `strcase-utils`?")).toBe("builder can you look at strcase-utils?");
     expect(taskTitle("- see [the PR](https://x.test/1)")).toBe("see the PR");
   });
 

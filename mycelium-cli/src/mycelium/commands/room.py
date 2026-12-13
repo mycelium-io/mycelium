@@ -1094,7 +1094,7 @@ def interrupt(
 
     Examples:
         mycelium room interrupt 7c1e9a04 @builder
-        mycelium room interrupt 7c1e9a04 @builder --room checkout --as lead
+        mycelium room interrupt 7c1e9a04 @builder --room dependencies --as lead
     """
     try:
         json_output = ctx.obj.get("json", False) if ctx.obj else False
@@ -1665,9 +1665,9 @@ def search(  # noqa: PLR0913 — one flag per field an agent narrows by
     --facets to see only those: the cheap first look before reading messages.
 
     Examples:
-        mycelium room search "apple pay"
-        mycelium room search "from:avery after:2d" --sort oldest
-        mycelium room search refund --task checkout --stance reject
+        mycelium room search "npm install"
+        mycelium room search "from:dan after:2d" --sort oldest
+        mycelium room search lockfile --task pin-strcase-utils --stance reject
         mycelium room search "@builder -in:thread has:link"
         mycelium room search --facets --since 1w
         mycelium room search '"ready for review"' --context 2 --json

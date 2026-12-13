@@ -6,20 +6,20 @@ import { memoryCommand, roomCommand, taskCommand } from "./agent-command";
 
 describe("commands for an agent", () => {
   it("reads a memory", () => {
-    expect(memoryCommand("checkout", "context/api")).toBe("mycelium memory get context/api --room checkout");
+    expect(memoryCommand("dependencies", "context/api")).toBe("mycelium memory get context/api --room dependencies");
   });
 
   it("reads a task and its thread, one command a line", () => {
-    expect(taskCommand("checkout", "work/apple-pay").split("\n")).toEqual([
-      "mycelium memory get work/apple-pay --room checkout",
-      "mycelium board messages work/apple-pay --room checkout",
+    expect(taskCommand("dependencies", "work/pin-strcase-utils").split("\n")).toEqual([
+      "mycelium memory get work/pin-strcase-utils --room dependencies",
+      "mycelium board messages work/pin-strcase-utils --room dependencies",
     ]);
   });
 
   it("catches up on a room", () => {
-    expect(roomCommand("checkout").split("\n")).toEqual([
-      "mycelium board --room checkout",
-      "mycelium room messages --room checkout",
+    expect(roomCommand("dependencies").split("\n")).toEqual([
+      "mycelium board --room dependencies",
+      "mycelium room messages --room dependencies",
     ]);
   });
 

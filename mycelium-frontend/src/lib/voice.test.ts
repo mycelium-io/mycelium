@@ -40,7 +40,7 @@ describe("toPcm16", () => {
 
 describe("appendHeard", () => {
   it("starts an empty draft with what was said", () => {
-    expect(appendHeard("", " Add Apple Pay. ")).toBe("Add Apple Pay.");
+    expect(appendHeard("", " Pin strcase-utils. ")).toBe("Pin strcase-utils.");
     expect(appendHeard("  ", "hi")).toBe("hi");
   });
 

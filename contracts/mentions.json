@@ -25,7 +25,7 @@
     "mention, interrupt or silent (interrupt beats mention beats silent). Who a",
     "group reaches is the hub's (fastapi-backend/app/services/groups.py).",
     "",
-    "A handle may hold dots (avery.quinn) but never ends on one, so a",
+    "A handle may hold dots (dan.hollis) but never ends on one, so a",
     "sentence's full stop stays out. It may end in :name, a subagent's",
     "(builder:review), spelled the same way; a colon with no name after it",
     "(\"@bob: hi\") ends the handle.",
@@ -76,8 +76,8 @@
     { "text": "`@all` is code but @bob isn't", "mentions": ["bob"], "silent": [], "interrupt": [], "groups": {} },
     { "text": "@builder:review check the retry path, thanks @builder:tests.", "mentions": ["builder:review", "builder:tests"], "silent": [], "interrupt": [], "groups": {} },
     { "text": "@bob: hi, and @!sam:v1.2 stop, cc @~sam:lint", "mentions": ["bob", "sam:v1.2"], "silent": ["sam:lint"], "interrupt": ["sam:v1.2"], "groups": {} },
-    { "text": "@avery.quinn can you look", "mentions": ["avery.quinn"], "silent": [], "interrupt": [], "groups": {} },
-    { "text": "thanks @avery.quinn.", "mentions": ["avery.quinn"], "silent": [], "interrupt": [], "groups": {} },
-    { "text": "@avery.quinn:review check it, cc @~avery.quinn...", "mentions": ["avery.quinn:review"], "silent": ["avery.quinn"], "interrupt": [], "groups": {} }
+    { "text": "@dan.hollis can you look", "mentions": ["dan.hollis"], "silent": [], "interrupt": [], "groups": {} },
+    { "text": "thanks @dan.hollis.", "mentions": ["dan.hollis"], "silent": [], "interrupt": [], "groups": {} },
+    { "text": "@dan.hollis:review check it, cc @~dan.hollis...", "mentions": ["dan.hollis:review"], "silent": ["dan.hollis"], "interrupt": [], "groups": {} }
   ]
 }
