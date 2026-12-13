@@ -32,6 +32,57 @@ mycelium memory set views/release-flow --file page.md -m view=html -m uses=merma
 `memory get`, search, links and versions work as they do for any memory. To
 change a page, start from `mycelium memory get views/release-flow --body`.
 
+## Blocks: real output, checks and follow-ups
+
+Any memory, a review most of all, can hold blocks the app and the TUI draw.
+A `mycelium-render` block runs once when you save, here in your checkout, and
+what it made is kept beside your text with where it ran (branch, HEAD,
+uncommitted changes, exit code). Nobody re-runs it later. Give its `type` and
+the type's arguments:
+
+````markdown
+```mycelium-render
+type: git-tree
+range: main..HEAD
+```
+
+```mycelium-render
+type: test-run
+run: uv run pytest tests -q
+```
+````
+
+| type | arguments | what it keeps |
+|---|---|---|
+| `git-tree` | `range` | the changed files as a tree, tests under their source, lockfiles folded |
+| `git-diff` | `range`, optional `paths` | the diff, file by file, with counts |
+| `git-show` | `at`, `path`, optional `lines` (`40-80`) | the lines, with their numbers |
+| `git-log` | `range` | each commit's SHA, subject and who made it |
+| `test-run` | `run` | the summary line and the exit code |
+
+Each type runs its own fixed command, with no shell. The save prints what
+each block made: read it, and check your text says the same. `--dry-run`
+shows each block's size and saves nothing; a block over the limit stops the
+save and says which, so narrow it. A failing test run is kept with its exit
+code, and the save goes through.
+
+Two types are for the reader, and nothing runs. A `check` is something a named
+person should confirm; a `follow-up` is a task they can file with one click:
+
+````markdown
+```mycelium-render
+type: check
+for: julia
+text: Refunds show as negative on the receipt.
+```
+
+```mycelium-render
+type: follow-up
+for: design
+title: Draw the refund state in the checkout
+```
+````
+
 ## What a page can't do
 
 The page runs in a sandboxed frame with no network: no `fetch`, no images or

@@ -129,6 +129,15 @@ function folderPaths(nodes: TreeNode[], into: Set<string> = new Set()): Set<stri
 // Filename for a memory leaf, with its extension. Keys usually omit it (they're
 // stored as markdown); a structured value with no `text` field is really JSON.
 // A key that already carries an extension is shown as-is.
+/** A memory row's title, when it says more than its file name. An upload's
+ *  title is only its file name, so it shows its name as before. */
+function titleOf(node: TreeNode): string | null {
+  const m = node.memory;
+  if (!m?.title) return null;
+  const title = m.title.trim();
+  return title && title !== m.key && title !== node.name && title !== fileName(node) ? title : null;
+}
+
 function fileName(node: TreeNode): string {
   if (node.name.includes(".")) return node.name;
   return `${node.name}.${node.memory?.structured ? "json" : "md"}`;
@@ -210,7 +219,7 @@ function TreeRows({
               // hundreds of memories open costs only the rows in view. The
               // placeholder is ROW_H, the row's fixed height, so the scrollbar
               // doesn't move as rows come into view.
-              className={`flex w-full items-center gap-1.5 pr-3 transition-[color,background,opacity]
+              className={`group/row flex w-full items-center gap-1.5 pr-3 transition-[color,background,opacity]
                 [content-visibility:auto] [contain-intrinsic-block-size:auto_22px]
                 ${dimmed ? "opacity-35" : ""}
                 ${isSelected ? "bg-accent/15 text-text" : "hover:bg-muted text-muted-foreground hover:text-text"}`}
@@ -243,9 +252,21 @@ function TreeRows({
                   }
                 </span>
 
-                <span className="font-mono text-micro leading-none truncate min-w-0">
-                  {isFolder ? node.name : fileName(node)}
-                </span>
+                {isFolder ? (
+                  <span className="font-mono text-micro leading-none truncate min-w-0">{node.name}</span>
+                ) : titleOf(node) ? (
+                  // What it's called, and on hover or focus where it is: the
+                  // key `[[` inserts, in the same spot so the row never grows,
+                  // as Recent shows it.
+                  <span className="min-w-0 truncate leading-none">
+                    <span className="text-label group-hover/row:hidden group-focus-within/row:hidden">{titleOf(node)}</span>
+                    <span className="hidden font-mono text-micro group-hover/row:inline group-focus-within/row:inline">
+                      {node.memory!.key}
+                    </span>
+                  </span>
+                ) : (
+                  <span className="font-mono text-micro leading-none truncate min-w-0">{fileName(node)}</span>
+                )}
 
                   {isFolder && node.memory && (
                   <span className="flex-shrink-0 w-1 h-1 rounded-full bg-accent opacity-60" />
@@ -565,6 +586,27 @@ export function MemoryPanel({
         )}
       </div>
 
+      {/* The folders, by when each changed, or what the team learned. Above
+          the list rather than in it, so scrolling the list keeps it in reach,
+          with the filter above it. */}
+      {!searchResults && (
+        <div className="flex h-7 flex-shrink-0 items-center gap-1 px-2 text-micro">
+          {views.map(v => (
+            <button
+              key={v}
+              type="button"
+              aria-pressed={shownView === v}
+              onClick={() => setView(v)}
+              className={`flex h-5 items-center rounded px-1.5 transition-colors hover:bg-hairline ${
+                shownView === v ? "bg-hairline text-text" : "text-muted-foreground"
+              }`}
+            >
+              {VIEW_NAMES[v]}
+            </button>
+          ))}
+        </div>
+      )}
+
       <FadeScroll className="flex-1 border-t border-border" onScroll={endPeek}>
 
         {/* Search results — flat list with similarity scores */}
@@ -604,25 +646,6 @@ export function MemoryPanel({
           </div>
         )}
 
-        {/* The folders, or what the team learned newest first, unless the
-            reader is filtering by name, which is the folders' job. */}
-        {!searchResults && (
-          <div className="flex h-7 items-center gap-1 px-2 text-micro">
-            {views.map(v => (
-              <button
-                key={v}
-                type="button"
-                aria-pressed={shownView === v}
-                onClick={() => setView(v)}
-                className={`flex h-5 items-center rounded px-1.5 transition-colors hover:bg-hairline ${
-                  shownView === v ? "bg-hairline text-text" : "text-muted-foreground"
-                }`}
-              >
-                {VIEW_NAMES[v]}
-              </button>
-            ))}
-          </div>
-        )}
         {!searchResults && !trimmedFilter && shownView === "findings" && (
           <div className="px-1 py-1">
             <KnowledgeRows memories={learned} onOpen={openMemoryByKey} compact />
