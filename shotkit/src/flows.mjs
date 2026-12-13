@@ -14,8 +14,8 @@
  *   {
  *     "description": "A task open in the Memory panel drawer",
  *     "uses": ["signed-in"],
- *     "route": "/room/checkout",
- *     "do": ["click:Memory", "click:add-apple-pay", "wait-text:Reply in this thread"]
+ *     "route": "/room/dependencies",
+ *     "do": ["click:Memory", "click:pin-strcase-utils", "wait-text:Reply in this thread"]
  *   }
  *
  * A flow is a saved `--do` line plus what a shot starts from: storage, route,
