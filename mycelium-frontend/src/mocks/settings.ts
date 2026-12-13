@@ -205,7 +205,13 @@ function describe(room: string, spec: Spec): RoomSetting {
   return {
     id: spec.id,
     kind: spec.kind,
-    value: own ? own.value : hub,
+    // A room's chat-events stores only the kinds it set; the rest are defaults.
+    value:
+      own && spec.kind === "events"
+        ? { ...(hub as Record<string, string>), ...(own.value as Record<string, string>) }
+        : own
+          ? own.value
+          : hub,
     source: own ? "room" : spec.inherits ? "hub" : "default",
     hub_value: hub,
     options: spec.options,
@@ -245,7 +251,7 @@ export function setRoomSettingMock(
   if (spec.kind === "events") {
     const refused = eventsRefusal(value);
     if (refused) return { status: 422, message: refused };
-    stored = { ...chatEventDefaults(), ...(value as Record<string, string>) };
+    stored = { ...(value as Record<string, string>) };
   }
   if (stored === null) {
     const allowed =

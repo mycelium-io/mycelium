@@ -88,9 +88,9 @@ describe("every kind of event", () => {
 });
 
 describe("what never gets a chat line", () => {
-  it("a board row's save, a member's manifest and a run's record, whatever is on", () => {
+  it("a board row's save, a member's manifest, a run's record and a message's thread, whatever is on", () => {
     const all = Object.fromEntries(CHAT_EVENT_KINDS.map((k) => [k.id, k.values[0]]));
-    for (const key of ["work/apple-pay", "decisions/db", "agents/design", "log/episodes/a1"]) {
+    for (const key of ["work/apple-pay", "decisions/db", "agents/design", "log/episodes/a1", "threads/menu-art"]) {
       expect(chatEventKindOf(saved(key, true))).toBeNull();
       expect(shownInChat(saved(key, true), all)).toBe(false);
     }

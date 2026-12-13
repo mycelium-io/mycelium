@@ -93,9 +93,11 @@ Everything that happens in a room stays on the activity rail and in the Stream.
 | Members | **`member-joined`**, `member-left` |
 | Runs | **`run-started`** (a flow starting), **`run-finished`** (a run's outcome) |
 
-A board row's saves, a member's manifest and a run's record never get a memory
-line: the board's notices, the members list and the run's own lines say them.
-Set only the kinds you want to change; the rest stay at their defaults:
+A board row's saves, a member's manifest, a run's record and a thread started
+from a message never get a memory line: the board's notices, the members list,
+the run's own lines and the line under that message say them. Set only the
+kinds you want to change; the rest follow their defaults, even if a default
+changes later:
 
 ```bash
 mycelium memory set settings/chat-events "Quieter while we ship." \

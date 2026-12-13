@@ -201,6 +201,9 @@ def value(room: str, setting_id: str) -> Any:
         if spec.at_most_hub and isinstance(stored, int) and not isinstance(stored, bool):
             return max(spec.min or 0, min(stored, hub))
         return hub
+    if spec.kind == "events":
+        # Only what the room set is stored; every other kind is its default.
+        return chat_events.over_defaults(own)
     return own
 
 

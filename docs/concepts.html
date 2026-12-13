@@ -348,7 +348,7 @@
           </tbody>
         </table>
       </div>
-      <p>A board row&#x27;s saves, a member&#x27;s manifest and a run&#x27;s record never get a memory line: the board&#x27;s notices, the members list and the run&#x27;s own lines say them. Set only the kinds you want to change; the rest stay at their defaults:</p>
+      <p>A board row&#x27;s saves, a member&#x27;s manifest, a run&#x27;s record and a thread started from a message never get a memory line: the board&#x27;s notices, the members list, the run&#x27;s own lines and the line under that message say them. Set only the kinds you want to change; the rest follow their defaults, even if a default changes later:</p>
       <pre><code><span class="bin">mycelium</span> <span class="cmd">memory</span> <span class="cmd">set</span> settings/chat-events <span class="str">&quot;Quieter while we ship.&quot;</span> \
   <span class="flag">--meta</span> &#x27;setting={<span class="str">&quot;member-joined&quot;</span>: <span class="str">&quot;off&quot;</span>, <span class="str">&quot;thread-message&quot;</span>: <span class="str">&quot;latest&quot;</span>}&#x27;</code></pre>
       <p><code>mycelium room watch</code> follows <code>thread-message</code> too.</p>

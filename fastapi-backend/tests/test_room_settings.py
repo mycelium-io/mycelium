@@ -106,9 +106,31 @@ async def test_a_room_turns_any_kind_on_or_off(client):
         "off",
         "latest",
     )
-    # Everything it didn't name is its default, and stored in the table's order.
+    # Everything it didn't name reads as its default, in the table's order.
     assert value["filed"] == "on"
     assert list(value) == [k.id for k in chat_events.KINDS]
+    # Only what it set is stored, so a kind it never touched follows the default.
+    mem = await client.get("/api/rooms/demo/memory/settings/chat-events")
+    assert mem.json()["meta"]["setting"] == {
+        "thread-message": "latest",
+        "memory-updated": "on",
+        "member-joined": "off",
+    }
+
+
+def test_a_kind_the_room_never_set_follows_a_changed_default(monkeypatch, tmp_path):
+    room_dir = get_room_dir("demo") / "settings"
+    room_dir.mkdir(parents=True, exist_ok=True)
+    (room_dir / "chat-events.md").write_text(
+        '---\nsetting: {"member-joined": "off"}\nversion: 1\n---\nQuiet joins.\n'
+    )
+    changed = tuple(
+        chat_events.Kind(k.id, k.group, k.values, "on") if k.id == "quiet" else k
+        for k in chat_events.KINDS
+    )
+    monkeypatch.setattr(chat_events, "KINDS", changed)
+    value = room_settings.value("demo", "chat-events")
+    assert (value["member-joined"], value["quiet"]) == ("off", "on")
 
 
 @pytest.mark.asyncio

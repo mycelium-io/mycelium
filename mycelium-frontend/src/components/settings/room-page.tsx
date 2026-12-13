@@ -64,7 +64,11 @@ function ChatEventsRows({
   const write = async (changes: Record<string, string>) => {
     setError(null);
     try {
-      await setRoomSetting(room, copy.id, { ...shows, ...changes }, principal, setting?.version ?? null);
+      // Only the kinds that differ from their default are the room's choice;
+      // the rest follow the default, even if it changes later.
+      const next = { ...shows, ...changes };
+      const chosen = Object.fromEntries(Object.entries(next).filter(([id, v]) => v !== defaults[id]));
+      await setRoomSetting(room, copy.id, chosen, principal, setting?.version ?? null);
       onSaved();
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));

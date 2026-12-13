@@ -146,8 +146,9 @@ const PR_KIND: Readonly<Record<string, string>> = {
 const BOARD_KINDS = new Set(CHAT_EVENT_GROUPS[0].kinds.map((k) => k.id));
 
 /** Memory saves under these get no line of their own: a board row's notices,
- *  the members list and a run's own lines already say them. */
-export const MEMORY_NOT_IN_CHAT = ["work/", "decisions/", "status/", "failed/", "agents/", "log/"] as const;
+ *  the members list, a run's own lines and the line under a message that
+ *  started a thread already say them. */
+export const MEMORY_NOT_IN_CHAT = ["work/", "decisions/", "status/", "failed/", "agents/", "log/", "threads/"] as const;
 
 /** The kind of event `event` is, when it is one a room chooses to show; null
  *  for what was said (always shown) and for what never gets a chat line. */

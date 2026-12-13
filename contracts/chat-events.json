@@ -92,7 +92,8 @@
       "status/": "a board row; its own notices say it was filed and moved",
       "failed/": "a board row; its own notices say it was filed and moved",
       "agents/": "a member's manifest; the members list says who joined",
-      "log/": "a run's record, written at every step; the run's own lines say it"
+      "log/": "a run's record, written at every step; the run's own lines say it",
+      "threads/": "a thread started from a message; the line under that message says it"
     },
     "notice": {
       "check": "the verifier's flag, drawn under the message it is about"

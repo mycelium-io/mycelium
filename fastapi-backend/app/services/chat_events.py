@@ -107,8 +107,10 @@ def defaults() -> dict[str, str]:
 
 
 def normalize(value: Any) -> dict[str, str]:
-    """``value`` over the defaults, in the table's order, or
-    :class:`ChatEventsError` naming what isn't allowed."""
+    """The kinds ``value`` sets, in the table's order, as the room stores
+    them; or :class:`ChatEventsError` naming what isn't allowed. Only what the
+    room set is stored, so a kind it never set follows its default, even if
+    that default changes later (:func:`over_defaults` fills them in)."""
     if not isinstance(value, dict):
         msg = f"settings/{SETTING} takes a map from each kind of event to its value, not {value!r}"
         raise ChatEventsError(msg)
@@ -124,7 +126,12 @@ def normalize(value: Any) -> dict[str, str]:
         if chosen not in kind.values:
             msg = f"settings/{SETTING}: {kind_id} takes {' or '.join(kind.values)}, not {chosen!r}"
             raise ChatEventsError(msg)
-    return {k.id: str(value.get(k.id, k.default)) for k in KINDS}
+    return {k.id: str(value[k.id]) for k in KINDS if k.id in value}
+
+
+def over_defaults(chosen: dict[str, str]) -> dict[str, str]:
+    """Every kind: the room's choice where it made one, else the default."""
+    return {k.id: chosen.get(k.id, k.default) for k in KINDS}
 
 
 def from_retired(stored: dict[str, Any]) -> dict[str, str] | None:
