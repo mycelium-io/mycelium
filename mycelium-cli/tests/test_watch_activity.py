@@ -167,3 +167,20 @@ def test_activity_in_the_room_itself_names_no_task(watch, monkeypatch: pytest.Mo
     lines = [json.loads(line) for line in out.splitlines()]
     assert [line["task"] for line in lines] == [None, None]
     assert asked == []
+
+
+def test_stopping_with_ctrl_c_leaves_the_json_stream_clean(monkeypatch: pytest.MonkeyPatch) -> None:
+    from typer.testing import CliRunner
+
+    def interrupted(*_a, **_k):
+        print(json.dumps({"message_type": "envelope_exchange"}))  # noqa: T201
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(room_cmd, "_watch_room", interrupted)
+    monkeypatch.setattr(room_cmd.MyceliumConfig, "load", staticmethod(_config))
+    result = CliRunner().invoke(room_cmd.app, ["watch", ROOM, "--json"])
+    assert result.exit_code == 0
+    assert [json.loads(line) for line in result.stdout.splitlines() if line.strip()] == [
+        {"message_type": "envelope_exchange"}
+    ]
+    assert "[Stopped]" in result.stderr
