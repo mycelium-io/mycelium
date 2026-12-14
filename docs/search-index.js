@@ -2636,6 +2636,14 @@ window.MYCELIUM_SEARCH_INDEX = [
   },
   {
     "u": "reference.html#cli-config",
+    "t": "mycelium config ui",
+    "s": "CLI Reference",
+    "x": "List this machine's UI settings, shared by the app and the TUI, with their values.",
+    "k": "cmd",
+    "p": "Reference"
+  },
+  {
+    "u": "reference.html#cli-config",
     "t": "mycelium config get <key>",
     "s": "CLI Reference",
     "x": "Read a configuration value.",
