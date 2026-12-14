@@ -14,19 +14,14 @@ POST /users            — create/upsert a user record
 GET  /users/{handle}   — one user + the agents they own
 GET  /users/{handle}/room-folders — how they organize their rooms list
 PUT  /users/{handle}/room-folders — replace it
-GET  /users/{handle}/settings — their settings that follow them across UIs
-PATCH /users/{handle}/settings — change some of them
 GET  /teams            — teams rolled up from manifests + user memberships
 """
 
 import logging
-from typing import Annotated, Any
 
-from fastapi import APIRouter, Body, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Request
 
 from app.schemas import (
-    PersonalSetting,
-    PersonalSettingsRead,
     RoomFolders,
     TeamListResponse,
     TeamRead,
@@ -35,7 +30,7 @@ from app.schemas import (
     UserRead,
     refusals,
 )
-from app.services import actor, personal_settings, principals, room_folders
+from app.services import actor, principals, room_folders
 
 logger = logging.getLogger(__name__)
 
@@ -88,35 +83,6 @@ async def put_room_folders(handle: str, payload: RoomFolders, request: Request) 
     try:
         return room_folders.save(_own_handle(request, handle), payload)
     except ValueError as err:
-        raise HTTPException(status_code=422, detail=str(err)) from err
-
-
-def _settings_read(values: dict[str, Any]) -> PersonalSettingsRead:
-    return PersonalSettingsRead(
-        values=values,
-        settings=[PersonalSetting(**s) for s in personal_settings.described(values)],
-    )
-
-
-@router.get(
-    "/users/{handle}/settings", response_model=PersonalSettingsRead, responses=refusals(403)
-)
-async def get_personal_settings(handle: str, request: Request) -> PersonalSettingsRead:
-    """This person's settings that follow them, each one's default filled in."""
-    return _settings_read(personal_settings.read(_own_handle(request, handle)))
-
-
-@router.patch(
-    "/users/{handle}/settings", response_model=PersonalSettingsRead, responses=refusals(403, 422)
-)
-async def patch_personal_settings(
-    handle: str, request: Request, changes: Annotated[dict[str, Any], Body()]
-) -> PersonalSettingsRead:
-    """Change some of this person's settings: a map of setting ids to values, a
-    null putting one back to its default. Checked whole before anything is saved."""
-    try:
-        return _settings_read(personal_settings.change(_own_handle(request, handle), changes))
-    except personal_settings.SettingRefused as err:
         raise HTTPException(status_code=422, detail=str(err)) from err
 
 

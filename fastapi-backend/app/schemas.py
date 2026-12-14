@@ -1223,32 +1223,6 @@ class RoomFolders(BaseModel):
     folders: list[RoomFolder] = Field(default_factory=list, max_length=100)
 
 
-class PersonalSetting(BaseModel):
-    """One personal setting's entry (``contracts/personal-settings.json``) and
-    its value for this person."""
-
-    id: str
-    label: str
-    description: str
-    type: Literal["bool", "choice", "text", "number", "json"]
-    choices: list[str] | None = None
-    shape: Literal["list-of-objects", "map-of-string-lists"] | None = None
-    min: int | None = None
-    max: int | None = None
-    default: Any
-    where: Literal["all", "app", "tui"]
-    group: str
-    value: Any
-
-
-class PersonalSettingsRead(BaseModel):
-    """A person's settings that follow them, each one's default filled in.
-    Device settings stay on each machine and aren't listed."""
-
-    values: dict[str, Any]
-    settings: list[PersonalSetting]
-
-
 class UserListResponse(BaseModel):
     users: list[UserRead]
     total: int

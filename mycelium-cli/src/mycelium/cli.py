@@ -38,7 +38,6 @@ from mycelium.commands import (
     room,
     runner,
     schedule,
-    settings,
     skill,
     subagent,
     subscribe,
@@ -162,7 +161,6 @@ app.add_typer(metrics.app, name="metrics")
 app.add_typer(ui.app, name="ui")
 app.add_typer(agent.app, name="agent")
 app.add_typer(user.app, name="user")
-app.add_typer(settings.app, name="settings")
 app.add_typer(engine.app, name="engine")
 app.add_typer(pattern.app, name="pattern")
 app.add_typer(experience.app, name="experience")

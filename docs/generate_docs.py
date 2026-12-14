@@ -622,7 +622,6 @@ def _generate_cli_reference() -> tuple[str, list[tuple[str, str]]]:
     import mycelium.commands.participate  # noqa: F401
     import mycelium.commands.pattern  # noqa: F401
     import mycelium.commands.room  # noqa: F401
-    import mycelium.commands.settings  # noqa: F401
     import mycelium.commands.skill  # noqa: F401
     import mycelium.commands.subagent  # noqa: F401
     import mycelium.commands.tui  # noqa: F401

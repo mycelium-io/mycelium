@@ -538,6 +538,26 @@ class UiConfig(BaseModel):
             "so a page that points its own name at this machine can't reach it."
         ),
     )
+    # This machine's UI settings, shared by the app and the TUI: one table per
+    # group of ids in contracts/personal-settings.json (`composer.auto-pair` is
+    # `auto-pair` under [ui.composer]). Read and written through
+    # `mycelium.ui_settings`, which checks each value; only what differs from a
+    # default is written.
+    general: dict[str, Any] | None = Field(
+        default=None, description="UI settings: send key, long pastes, avatars, time zone."
+    )
+    composer: dict[str, Any] | None = Field(
+        default=None, description="UI settings: closing brackets and quotes as you type."
+    )
+    code: dict[str, Any] | None = Field(
+        default=None, description="UI settings: whether code blocks wrap long lines."
+    )
+    keys: dict[str, Any] | None = Field(
+        default=None, description="UI settings: the app's keyboard shortcuts you changed."
+    )
+    notifications: dict[str, Any] | None = Field(
+        default=None, description="UI settings: which notifications you get, and how."
+    )
 
 
 class VoiceConfig(BaseModel):
