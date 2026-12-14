@@ -11,8 +11,8 @@ import { useHubFileActions } from "@/lib/hub-files";
 import { revealPath } from "@/lib/local-paths";
 
 /**
- * A file path in a message, as written, marked with a dotted underline that a
- * click opens into a menu: the path, then Show in Finder (the file manager,
+ * A file path in a message, as written, on a soft accent wash that a click
+ * opens into a menu: the path, then Show in Finder (the file manager,
  * `lib/local-paths.ts`) and Copy path. The words stay the sender's; the mark
  * under them is the app's. It's never a link that opens anything, since
  * anyone in the room can write a path.
@@ -44,7 +44,8 @@ export function LocalPathLink({
           nativeButton={false}
           render={<span />}
           aria-label={path}
-          className="cursor-pointer rounded-sm underline decoration-accent/50 decoration-dotted decoration-[1.5px] underline-offset-[3px] hover:decoration-solid focus-visible:outline-2 focus-visible:outline-accent/40 data-[popup-open]:decoration-solid"
+          // Its wash is the Markdown body's (`.path-mark`, globals.css).
+          className="path-mark focus-visible:outline-2 focus-visible:outline-accent/40"
         >
           {code ? <code>{children}</code> : children}
         </DropdownMenuTrigger>
