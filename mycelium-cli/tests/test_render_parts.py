@@ -198,4 +198,55 @@ def test_the_facts_say_where_it_ran(tmp_path: Path) -> None:
 
 def test_the_facts_outside_a_checkout_say_nothing_false(tmp_path: Path) -> None:
     out = facts.run_facts(tmp_path, "builder")
-    assert (out["branch"], out["head"], out["dirty"]) == (None, None, None)
+    assert (out["branch"], out["head"], out["dirty"], out["repo"]) == (None, None, None, None)
+
+
+@pytest.mark.parametrize(
+    ("remote", "repo"),
+    [
+        ("https://github.com/mycelium-io/mycelium.git", "mycelium-io/mycelium"),
+        ("https://github.com/mycelium-io/mycelium", "mycelium-io/mycelium"),
+        ("https://github.com/mycelium-io/mycelium/", "mycelium-io/mycelium"),
+        ("git@github.com:mycelium-io/mycelium.git", "mycelium-io/mycelium"),
+        ("ssh://git@github.com/mycelium-io/mycelium.git", "mycelium-io/mycelium"),
+        ("ssh://git@github.com:22/acme/shop.js", "acme/shop.js"),
+        # Credentials in the URL are read past and never kept.
+        ("https://x-access-token:ghs_secret123@github.com/acme/shop.git", "acme/shop"),
+        ("https://agent@github.com/acme/shop", "acme/shop"),
+        # Not GitHub, or not a repository on it.
+        ("https://gitlab.com/acme/shop.git", None),
+        ("git@bitbucket.org:acme/shop.git", None),
+        ("https://github.com.evil.example/acme/shop.git", None),
+        ("https://github.com/acme", None),
+        ("/srv/git/shop.git", None),
+        ("", None),
+        (None, None),
+    ],
+)
+def test_the_repo_is_a_github_remote_s_owner_and_name(remote: str | None, repo: str | None) -> None:
+    assert facts.github_repo(remote) == repo
+
+
+def test_the_facts_name_the_checkout_s_github_repo_and_never_its_url(tmp_path: Path) -> None:
+    repo = _repo(tmp_path)
+    assert facts.run_facts(repo, "builder")["repo"] is None, "no remote"
+    subprocess.run(
+        [
+            "git",
+            "remote",
+            "add",
+            "origin",
+            "https://x-access-token:ghs_secret123@github.com/acme/shop.git",
+        ],
+        cwd=repo,
+        check=True,
+    )
+    got = facts.run_facts(repo, "builder")
+    assert got["repo"] == "acme/shop"
+    assert "ghs_secret123" not in repr(got)
+    subprocess.run(
+        ["git", "remote", "set-url", "origin", "https://gitlab.com/acme/shop.git"],
+        cwd=repo,
+        check=True,
+    )
+    assert facts.run_facts(repo, "builder")["repo"] is None

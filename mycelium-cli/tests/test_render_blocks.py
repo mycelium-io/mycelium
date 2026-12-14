@@ -11,6 +11,7 @@ is frozen is what git and a test command really say.
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -66,6 +67,15 @@ def _render(markdown: str, cwd: Path) -> list[run.Rendered]:
 
 
 # ── the contract ───────────────────────────────────────────────────────────────
+
+
+def test_every_link_a_reader_builds_is_a_github_url_from_the_repo() -> None:
+    known = {"repo", "head", "branch", "sha", "path", "line", "base", "tip"}
+    links = {k: v for k, v in CONTRACT["links"].items() if not k.startswith("_")}
+    assert set(links) == {"commit", "file", "file_line", "range", "branch"}
+    for template in links.values():
+        assert template.startswith("https://github.com/{repo}/")
+        assert set(re.findall(r"{(\w+)}", template)) <= known
 
 
 def test_the_names_are_the_contracts() -> None:

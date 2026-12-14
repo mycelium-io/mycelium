@@ -301,6 +301,7 @@ def render(
                 "exit_code": got.exit_code,
                 "at": shared["at"],
                 "handle": shared["handle"],
+                "repo": shared["repo"],
             },
             "text": plain(got.text),
             "data": got.data,
