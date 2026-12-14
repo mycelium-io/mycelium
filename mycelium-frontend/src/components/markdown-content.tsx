@@ -15,6 +15,8 @@ import { RENDER_LANG } from "@/lib/rendered-blocks";
 import { Tooltip } from "@/components/ui/tooltip";
 import { MarkdownTable } from "@/components/markdown-table";
 import { useHighlighter, type Highlight } from "@/components/ui/highlight-text";
+import { EmbeddedPage, InlinePage, MessagePageContext } from "@/components/message-pages";
+import { PAGE_LANG } from "@/lib/page-blocks";
 import { HANDLE_PATTERN, INTERRUPT_MENTION_SIGIL, SILENT_MENTION_SIGIL } from "@/lib/mentions";
 import { typeset } from "@/lib/typeset";
 import { loadsHere } from "@/lib/room-image";
@@ -278,6 +280,8 @@ function BlockPre({ children }: { children?: React.ReactNode }) {
   if (fence?.lang === "mermaid") return <MermaidFrame source={fence.source} />;
   // A command's output, frozen when the memory was saved (`lib/rendered-blocks`).
   if (fence?.lang === RENDER_LANG) return <RenderFence source={fence.source} />;
+  // A page written in the message, drawn in its sandboxed frame (`lib/page-blocks`).
+  if (fence?.lang === PAGE_LANG) return <InlinePage source={fence.source} />;
   return <pre>{children}</pre>;
 }
 
@@ -497,8 +501,9 @@ export function MarkdownContent({
     [processNode, onLinkClick, brokenLinks, linkStatus, room],
   );
 
+  const pageContext = React.useMemo(() => ({ room, onOpen: onLinkClick }), [room, onLinkClick]);
   const Wrapper = inline ? "span" : "div";
-  return (
+  const body = (
     <Wrapper className={`markdown-body ${inline ? "markdown-inline" : ""} ${className ?? ""}`}>
       <ReactMarkdown
         allowedElements={inline ? INLINE_ELEMENTS : undefined}
@@ -514,7 +519,19 @@ export function MarkdownContent({
         urlTransform={url => (url.startsWith("myc://") ? url : defaultUrlTransform(url))}
         components={{
           a: renderAnchor,
-          p: ({ children }) => (inline ? <>{processNode(children)}</> : <p>{processNode(children)}</p>),
+          p: ({ children }) => {
+            if (inline) return <>{processNode(children)}</>;
+            const paragraph = <p>{processNode(children)}</p>;
+            // `![[key]]` alone on its line embeds a page memory in place; for
+            // any other memory the line stays as it was.
+            const line = nodeText(children).trim();
+            const embed = room && /^!\[\[[^\]\n]+\]\]$/.test(line) ? parseLink(line) : null;
+            return embed ? (
+              <EmbeddedPage memoryKey={embed.target}>{paragraph}</EmbeddedPage>
+            ) : (
+              paragraph
+            );
+          },
           li: ({ children }) => <li>{processNode(children)}</li>,
           strong: ({ children }) => <strong>{processNode(children)}</strong>,
           em: ({ children }) => <em>{processNode(children)}</em>,
@@ -557,4 +574,6 @@ export function MarkdownContent({
       </ReactMarkdown>
     </Wrapper>
   );
+  // A page in the text needs the room and how to open a memory.
+  return <MessagePageContext.Provider value={pageContext}>{body}</MessagePageContext.Provider>;
 }

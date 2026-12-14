@@ -730,7 +730,8 @@ export function RoomChatBox({
         id: memoryKey(m),
         insert: `[[${memoryKey(m)}]]`,
         primary: `[[${memoryKey(m)}]]`,
-        secondary: "memory",
+        // A page draws in the message when it's written `![[key]]`.
+        secondary: String(m.meta?.view ?? "").toLowerCase() === "html" ? "page" : "memory",
         tertiary: `v${m.version} · ${m.created_by}`,
       }));
     }

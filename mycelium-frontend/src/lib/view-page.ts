@@ -82,10 +82,17 @@ export function viewOf(meta: Record<string, unknown> | null | undefined, body: s
   if (!meta || String(meta.view ?? "").trim().toLowerCase() !== "html") return null;
   const match = FENCE.exec(body);
   if (!match) return null;
+  const description = (body.slice(0, match.index) + body.slice(match.index + match[0].length)).trim();
+  return { html: match[3], description, ...usesOf(meta.uses) };
+}
+
+/** The libraries a `uses:` names (a list, or text split on commas and
+ *  spaces): those the app has, each once in the order named, and the rest. */
+export function usesOf(raw: unknown): Pick<ViewSpec, "uses" | "unknown"> {
   const uses: ViewLibrary[] = [];
   const unknown: string[] = [];
-  for (const raw of namesOf(meta.uses)) {
-    const name = raw.trim().toLowerCase();
+  for (const item of namesOf(raw)) {
+    const name = item.trim().toLowerCase();
     if (!name) continue;
     if (name in VIEW_LIBRARIES) {
       if (!uses.includes(name as ViewLibrary)) uses.push(name as ViewLibrary);
@@ -93,8 +100,7 @@ export function viewOf(meta: Record<string, unknown> | null | undefined, body: s
       unknown.push(name);
     }
   }
-  const description = (body.slice(0, match.index) + body.slice(match.index + match[0].length)).trim();
-  return { html: match[3], description, uses, unknown };
+  return { uses, unknown };
 }
 
 /** The assets a page's libraries need, each once, in load order. */

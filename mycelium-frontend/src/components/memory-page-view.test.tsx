@@ -4,7 +4,7 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryDetail, type MemoryLike } from "@/components/memory-detail";
-import { READY_WITHIN_MS } from "@/components/memory-page-view";
+import { READY_WITHIN_MS } from "@/components/page-frame";
 
 vi.mock("@/lib/api", () => ({
   fetchMemoryLinks: vi.fn(),
@@ -97,6 +97,9 @@ describe("a view: html memory", () => {
       const frame = await frameOf();
       vi.useFakeTimers();
       try {
+        // jsdom loads the frame once by itself, running none of the page's
+        // script, so nothing says ready for that load: say it here.
+        post(frame, { type: "mycelium:ready" });
         // The page says it's ready as it parses, before or after the load.
         post(frame, { type: "mycelium:ready" });
         act(() => void frame.dispatchEvent(new Event("load")));
