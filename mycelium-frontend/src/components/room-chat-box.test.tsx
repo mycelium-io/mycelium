@@ -552,6 +552,9 @@ describe("<RoomChatBox /> composer triggers", () => {
       await screen.findByRole("button", { name: /@synthesizer/ });
       expect(ghost(container)).toBe("thesizer");
       expect(box.value).toBe("@syn");
+      // It can wrap apart from what's typed, so a full line never carries the
+      // typed `@syn` down away from the caret.
+      expect(container.querySelector("[data-ghost]")?.previousSibling?.nodeName).toBe("WBR");
     });
 
     it("closes a memory link, and finishes a / command", async () => {
