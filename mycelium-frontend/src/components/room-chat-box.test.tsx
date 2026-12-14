@@ -541,6 +541,69 @@ describe("<RoomChatBox /> composer triggers", () => {
     expect((box as HTMLTextAreaElement).value).toContain("/summarize-room ");
   });
 
+  describe("ghost text", () => {
+    const ghost = (container: HTMLElement) => container.querySelector("[data-ghost]")?.textContent ?? null;
+
+    it("shows the rest of the highlighted @ mention after the cursor, never in the text", async () => {
+      const { container } = renderWithSWR(<RoomChatBox roomName="demo" />);
+      const box = (await textarea()) as HTMLTextAreaElement;
+      await userEvent.click(box);
+      await userEvent.type(box, "@syn");
+      await screen.findByRole("button", { name: /@synthesizer/ });
+      expect(ghost(container)).toBe("thesizer");
+      expect(box.value).toBe("@syn");
+    });
+
+    it("closes a memory link, and finishes a / command", async () => {
+      const { container } = renderWithSWR(<RoomChatBox roomName="demo" />);
+      const box = (await textarea()) as HTMLTextAreaElement;
+      await userEvent.click(box);
+      await userEvent.type(box, "see [[[[dec");
+      await screen.findByRole("button", { name: /\[\[decisions\/db\]\]/ });
+      expect(ghost(container)).toBe("isions/db]]");
+      await userEvent.clear(box);
+      await userEvent.type(box, "/sum");
+      await screen.findByRole("button", { name: /\/summarize-room/ });
+      expect(ghost(container)).toBe("marize-room");
+    });
+
+    it("follows the highlight as the arrows move it", async () => {
+      const { container } = renderWithSWR(<RoomChatBox roomName="demo" />);
+      const box = (await textarea()) as HTMLTextAreaElement;
+      await userEvent.click(box);
+      await userEvent.type(box, "[[[[");
+      await screen.findByRole("button", { name: /\[\[decisions\/db\]\]/ });
+      const first = ghost(container);
+      await userEvent.keyboard("{ArrowDown}");
+      const second = ghost(container);
+      expect(new Set([first, second])).toEqual(new Set(["decisions/db]]", "context/goals]]"]));
+    });
+
+    it("goes when the list closes, and is never sent", async () => {
+      sendRoomMessage.mockClear();
+      const { container } = renderWithSWR(<RoomChatBox roomName="demo" />);
+      const box = (await textarea()) as HTMLTextAreaElement;
+      await userEvent.click(box);
+      await userEvent.type(box, "ping @syn");
+      await screen.findByRole("button", { name: /@synthesizer/ });
+      await userEvent.keyboard("{Escape}");
+      expect(ghost(container)).toBeNull();
+      await userEvent.keyboard("{Enter}");
+      await waitFor(() => expect(sendRoomMessage).toHaveBeenCalled());
+      expect(sendRoomMessage.mock.calls[0][1]).toMatchObject({ content: "ping @syn" });
+    });
+
+    it("goes once what's typed stops matching", async () => {
+      const { container } = renderWithSWR(<RoomChatBox roomName="demo" />);
+      const box = (await textarea()) as HTMLTextAreaElement;
+      await userEvent.click(box);
+      await userEvent.type(box, "@syn");
+      await screen.findByRole("button", { name: /@synthesizer/ });
+      await userEvent.type(box, "x");
+      expect(ghost(container)).toBeNull();
+    });
+  });
+
   it("still autocompletes an @agent mention", async () => {
     renderWithSWR(<RoomChatBox roomName="demo" />);
     const box = await textarea();
