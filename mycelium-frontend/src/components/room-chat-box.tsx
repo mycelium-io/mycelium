@@ -44,6 +44,7 @@ import { expandPath, handleValid, normHandle, tildePath } from "@/components/lau
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   INTERRUPT_MENTION_SIGIL,
+  heldSigil,
   pickedSigil,
   withSigil,
   MENTION_GROUPS,
@@ -363,6 +364,8 @@ export function RoomChatBox({
   const bigSend = asked && asked.text === content ? asked : null;
   const [trigger, setTrigger] = useState<Trigger | null>(null);
   const [highlight, setHighlight] = useState(0);
+  // The sigil a held modifier would make Enter write in the `@` list.
+  const [held, setHeld] = useState<string | null>(null);
   // A schedule being made, as `/schedule` or the + filled it in, while its dialog is open.
   const [scheduling, setScheduling] = useState<ScheduleDraft | null>(null);
   const [starting, setStarting] = useState(false);
@@ -1109,6 +1112,7 @@ export function RoomChatBox({
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    setHeld(heldSigil(e, isMacPlatform()));
     if (bigSend) {
       if (e.key === "Enter" && !e.shiftKey) {
         e.preventDefault();
@@ -1216,7 +1220,8 @@ export function RoomChatBox({
 
   const showCandidates = trigger !== null && candidates.length > 0;
   // `@!` and `@~` say what they'll do, over the list and to a screen reader.
-  const mode = trigger?.kind === "agent" ? mentionMode(trigger.sigil) : null;
+  // A held Shift or Mod says what Enter will write instead, before it's pressed.
+  const mode = trigger?.kind === "agent" ? mentionMode(held ?? trigger.sigil) : null;
   // Who a group reaches: the lit row's, while the `@` list is open, or the
   // one the cursor is on, in what's already written.
   const lit = showCandidates ? candidates[highlight] : undefined;
@@ -1373,7 +1378,6 @@ export function RoomChatBox({
                 onHover={setHighlight}
                 dense={trigger?.kind === "emoji"}
                 mode={mode}
-                pickKeys={trigger?.kind === "agent"}
               />
             </div>
           </div>
@@ -1450,6 +1454,8 @@ export function RoomChatBox({
                 if (mentionLayer.current) mentionLayer.current.scrollTop = e.currentTarget.scrollTop;
               }}
               onKeyDown={handleKeyDown}
+              onKeyUp={(e) => setHeld(heldSigil(e, isMacPlatform()))}
+              onBlur={() => setHeld(null)}
               onPaste={(e) => {
                 // A pasted screenshot or copied file attaches, and so does a
                 // very long text; shorter text stays text.

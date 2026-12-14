@@ -11,7 +11,7 @@
  * person who has learned one has learned both.
  */
 
-import { Kbd, KbdChord } from "@/components/ui/kbd";
+import { Kbd } from "@/components/ui/kbd";
 import type { MentionMode } from "@/lib/mentions";
 import { cn } from "@/lib/utils";
 
@@ -51,7 +51,6 @@ export function CandidateList({
   label,
   dense = false,
   mode = null,
-  pickKeys = false,
 }: {
   candidates: Candidate[];
   highlight: number;
@@ -62,8 +61,6 @@ export function CandidateList({
   dense?: boolean;
   /** What the mention being typed does, when it isn't a plain `@`. */
   mode?: MentionMode | null;
-  /** The `@` list: a footer names the keys that pick a mention's form. */
-  pickKeys?: boolean;
 }) {
   const mixedKinds = new Set(candidates.map((c) => c.secondary)).size > 1;
   return (
@@ -140,30 +137,9 @@ export function CandidateList({
           </span>
         </button>
       ))}
-      {pickKeys && (
-        <div
-          data-testid="mention-keys"
-          className="col-span-full mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border px-2.5 pt-1.5 pb-0.5 text-micro text-muted-foreground"
-        >
-          {PICK_KEYS.map(([chord, says]) => (
-            <span key={chord} className="flex items-center gap-1">
-              <KbdChord size="xs" tone="muted" chord={chord} />
-              {says}
-            </span>
-          ))}
-        </div>
-      )}
     </div>
   );
 }
-
-/** The keys that accept an `@` row, and the form each writes it in
- *  (contracts/mentions.json `pick_keys`). */
-const PICK_KEYS: [chord: string, says: string][] = [
-  ["Enter", "Mention"],
-  ["shift+Enter", "Interrupt"],
-  ["mod+Enter", "Silent"],
-];
 
 /** The members panel's working dot, beside a name. */
 export function WorkingDot() {

@@ -576,12 +576,27 @@ describe("<RoomChatBox /> composer triggers", () => {
       expect((await typeThen("@syn", "{Tab}")).value).toBe("@synthesizer ");
     });
 
-    it("names the three keys under the list", async () => {
+    it("shows nothing about the keys until a modifier is held", async () => {
       await typeThen("@syn", "");
-      const keys = screen.getByTestId("mention-keys");
-      expect(keys).toHaveTextContent("Mention");
-      expect(keys).toHaveTextContent("Interrupt");
-      expect(keys).toHaveTextContent("Silent");
+      expect(screen.queryByTestId("mention-mode")).toBeNull();
+    });
+
+    it("says Interrupt while Shift is held, and Silent while Ctrl is", async () => {
+      // One session, so a key pressed in one call is the key let go in the next.
+      const user = userEvent.setup();
+      renderWithSWR(<RoomChatBox roomName="demo" />);
+      const box = await textarea();
+      await user.click(box);
+      await user.type(box, "@syn");
+      await screen.findByRole("button", { name: /@synthesizer/ });
+      await user.keyboard("{Shift>}");
+      expect(screen.getByTestId("mention-mode")).toHaveTextContent("Interrupt");
+      await user.keyboard("{/Shift}");
+      expect(screen.queryByTestId("mention-mode")).toBeNull();
+      await user.keyboard("{Control>}");
+      expect(screen.getByTestId("mention-mode")).toHaveTextContent("Silent");
+      await user.keyboard("{/Control}");
+      expect(screen.queryByTestId("mention-mode")).toBeNull();
     });
 
     it("leaves the [[ and / lists' Enter as it was", async () => {

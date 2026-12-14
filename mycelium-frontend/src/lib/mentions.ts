@@ -191,7 +191,16 @@ export function pickedSigil(
   e: { key: string; shiftKey: boolean; metaKey: boolean; ctrlKey: boolean; altKey?: boolean },
   mac: boolean,
 ): string | null {
-  if (e.key !== "Enter" || e.altKey) return null;
+  return e.key === "Enter" ? heldSigil(e, mac) : null;
+}
+
+/** The sigil the modifiers held now would make Enter write, for the `@`
+ *  list to say before the key is pressed. Null with none held, or a mix. */
+export function heldSigil(
+  e: { shiftKey: boolean; metaKey: boolean; ctrlKey: boolean; altKey?: boolean },
+  mac: boolean,
+): string | null {
+  if (e.altKey) return null;
   const mod = mac ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey;
   if (e.shiftKey && !e.metaKey && !e.ctrlKey) return INTERRUPT_MENTION_SIGIL;
   if (mod && !e.shiftKey) return SILENT_MENTION_SIGIL;
