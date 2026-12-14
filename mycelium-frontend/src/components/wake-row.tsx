@@ -14,6 +14,7 @@ import { useState } from "react";
 import { Bell, ChevronRight } from "lucide-react";
 import { parseWake, wakeField, type Wake, type WakeMessage } from "@/lib/wake-digest";
 import { MarkdownContent } from "@/components/markdown-content";
+import { CodeBlock } from "@/components/ui/code-block";
 import { Monogram } from "@/components/ui/monogram";
 import { cn } from "@/lib/utils";
 
@@ -95,7 +96,7 @@ export function WakeRow({ text }: { text: string }) {
             >
               {raw ? "Hide the wake as sent" : "Show the wake as sent"}
             </button>
-            {raw && <pre className="text-micro whitespace-pre-wrap text-muted-foreground">{text}</pre>}
+            {raw && <CodeBlock text={text} className="text-micro text-muted-foreground" />}
           </div>
         )}
       </div>

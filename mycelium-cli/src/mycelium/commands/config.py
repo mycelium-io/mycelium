@@ -9,8 +9,9 @@ import sys
 from pathlib import Path
 
 import typer
+from rich.table import Table
 
-from mycelium import terminal
+from mycelium import terminal, ui_settings
 from mycelium.cli_options import emits_json
 from mycelium.config import MyceliumConfig
 from mycelium.doc_ref import doc_ref
@@ -26,6 +27,29 @@ ENVIRONMENTS = {
         "api_url": "http://localhost:8000",
     },
 }
+
+
+def _ui_id(key: str) -> bool:
+    """Whether ``key`` names a UI setting (``ui.<group>.<name>``) rather than a
+    plain ``[ui]`` field like ``ui.public_host``."""
+    return key.startswith("ui.") and key.count(".") >= 2  # noqa: PLR2004
+
+
+def _set_ui(key: str, value: str | None, *, reset: bool) -> None:
+    """``config set ui.<id>``: checked against the UI settings' table."""
+    setting = key.removeprefix("ui.")
+    if (value is None) == (not reset):
+        terminal.secho(
+            "Error: Give a value, or --reset to put the setting back to its default.",
+            fg=typer.colors.RED,
+        )
+        raise typer.Exit(2)
+    config = MyceliumConfig.load()
+    new = None if reset else ui_settings.parse(setting, value or "")
+    ui_settings.write(config, setting, new)
+    config.save()
+    now = ui_settings.read(config)[setting]
+    terminal.secho(f"Set {key} = {ui_settings.shown(setting, now)}", fg=typer.colors.GREEN)
 
 
 @doc_ref(
@@ -83,15 +107,26 @@ def set_config(
         None, help="Config value, or - to read it from stdin (empty clears it)"
     ),
     env: str = typer.Option(None, "--env", "-e", help="Apply environment preset (local)"),
+    reset: bool = typer.Option(
+        False, "--reset", help="Put a UI setting (ui.<id>) back to its default."
+    ),
 ) -> None:
     """
     Set a configuration value or switch environment.
 
     Examples:
         mycelium config set server.api_url http://myhost:8000
+        mycelium config set ui.composer.auto-pair off
+        mycelium config set ui.code.wrap --reset
         mycelium config set --env local
     """
     try:
+        if key and _ui_id(key):
+            _set_ui(key, value, reset=reset)
+            return
+        if reset:
+            terminal.secho("Error: --reset is for UI settings (ui.<id>)", fg=typer.colors.RED)
+            raise typer.Exit(1)
         if env:
             if env not in ENVIRONMENTS:
                 terminal.secho(
@@ -150,6 +185,45 @@ def set_config(
 
 
 @doc_ref(
+    usage="mycelium config ui",
+    desc="List this machine's UI settings, shared by the app and the TUI, with their values.",
+    group="config",
+)
+@app.command("ui")
+@emits_json()
+def ui_config(ctx: typer.Context) -> None:
+    """List the UI settings the app and the TUI share, with each one's value.
+
+    Change one with `mycelium config set ui.<setting> <value>`.
+    """
+    try:
+        values = ui_settings.read(MyceliumConfig.load())
+    except Exception as e:  # noqa: BLE001
+        print_error(e, verbose=bool(ctx.obj and ctx.obj.get("verbose")))
+        raise typer.Exit(1) from None
+    if ctx.obj and ctx.obj.get("json", False):
+        entries = [{**s, "value": values[s["id"]]} for s in ui_settings.SETTINGS]
+        terminal.echo(json_module.dumps(entries, indent=2))
+        return
+    table = Table(show_lines=False, box=None, pad_edge=False)
+    table.add_column("Setting", style="cyan", no_wrap=True)
+    table.add_column("Value")
+    table.add_column("Applies to", style="dim")
+    table.add_column("", style="dim")
+    where = {"all": "the app and the TUI", "app": "the app", "tui": "the TUI"}
+    for spec in ui_settings.SETTINGS:
+        sid, value = spec["id"], values[spec["id"]]
+        changed = value != spec["default"]
+        table.add_row(
+            f"ui.{sid}",
+            ui_settings.shown(sid, value),
+            where[spec["where"]],
+            f"default {ui_settings.shown(sid, spec['default'])}" if changed else "",
+        )
+    terminal.Console().print(table)
+
+
+@doc_ref(
     usage="mycelium config get <key>",
     desc="Read a configuration value.",
     group="config",
@@ -163,6 +237,16 @@ def get_config(
     """Get a configuration value."""
     try:
         config = MyceliumConfig.load()
+        if _ui_id(key):
+            setting = key.removeprefix("ui.")
+            if setting not in ui_settings.BY_ID:
+                raise ui_settings.SettingRefused(ui_settings.refusal(setting, None) or "")
+            ui_value = ui_settings.read(config)[setting]
+            if ctx.obj and ctx.obj.get("json", False):
+                terminal.echo(json_module.dumps({"key": key, "value": ui_value}, indent=2))
+            else:
+                terminal.echo(ui_settings.shown(setting, ui_value))
+            return
         parts = key.split(".")
         value = config
         for part in parts:

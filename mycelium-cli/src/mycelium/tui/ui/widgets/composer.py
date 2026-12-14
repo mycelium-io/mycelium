@@ -18,6 +18,11 @@ A command being typed (:mod:`...state.commands`) has its signature drawn over
 the draft, the argument at the cursor lit, and that argument's values listed
 as it's typed.
 
+While the list is open, the rest of its lit row shows faint after the cursor,
+as a ghost (:mod:`...state.completion.ghost`): ``@`` with ``@lead`` lit shows
+``lead``. It follows the arrows, and it's never part of the draft: tab or
+enter puts the offer in, as without it.
+
 Each ``@mention`` of a member is marked in the draft as the chat will draw it
 once it's sent (:mod:`...state.mentioned`), so a name that's no one here, or
 one inside code, shows as plain text before it goes.
@@ -31,7 +36,7 @@ from typing import TYPE_CHECKING, ClassVar
 from textual import events, on
 from textual.actions import SkipAction
 from textual.containers import Horizontal, Vertical
-from textual.widgets import Static, TextArea
+from textual.widgets import OptionList, Static, TextArea
 from textual.widgets.text_area import TextAreaTheme
 
 from mycelium.mentions import MODES
@@ -42,11 +47,13 @@ from mycelium.tui.state import draft
 from mycelium.tui.state.commands import signatures
 from mycelium.tui.state.completion import mentions as mention_offers
 from mycelium.tui.state.completion import offering
+from mycelium.tui.state.completion.ghost import rest
 from mycelium.tui.state.completion.typing import put, typing_at
 from mycelium.tui.state.memory import Listing, Skill
 from mycelium.tui.state.mentioned import marks
 from mycelium.tui.ui import editing, intents
 from mycelium.tui.ui.widgets.completions import CompletionList
+from mycelium.tui.ui.widgets.ghosted import GhostedTextArea
 
 if TYPE_CHECKING:
     from collections.abc import Collection, Mapping
@@ -61,7 +68,7 @@ if TYPE_CHECKING:
     from mycelium.tui.state.model import Episode, Handle, Member, RoomName
 
 
-class Draft(TextArea):
+class Draft(GhostedTextArea):
     """What's being written."""
 
     BINDINGS: ClassVar[list[BindingType]] = keymap.bindings(keymap.Where.DRAFT)
@@ -119,6 +126,15 @@ class Draft(TextArea):
     def completions(self) -> CompletionList:
         return self.query_ancestor(Composer).completions
 
+    def cursor_changed(self) -> None:
+        # Right after an edit or a move, before anything's drawn: what's being
+        # typed now, its list, and its ghost.
+        composer = next((a for a in self.ancestors if isinstance(a, Composer)), None)
+        if composer is not None and composer.is_mounted:
+            composer.offer()
+        else:
+            super().cursor_changed()
+
     def action_send(self) -> None:
         if self.completions.picked() is not None:
             self.action_complete()
@@ -140,9 +156,10 @@ class Draft(TextArea):
         unchanged = len(self.text) - typing.end
         inserted = text[typing.start : len(text) - unchanged]
         old = partial(_location, self.text)
+        # The list follows: what's typed after the pick is offered afresh, like
+        # a command's next argument, and nothing closes it.
         self.replace(inserted, old(typing.start), old(typing.end))
         self.move_cursor(_location(text, cursor))
-        listed.close()
 
     def action_offer(self, step: int) -> None:
         """Move through the list, open; closed, the arrows move the cursor,
@@ -160,12 +177,14 @@ class Draft(TextArea):
 
     def on_blur(self) -> None:
         # Writing elsewhere, the list is in the way; back here, typing opens it.
+        # (The ghost goes too: GhostedTextArea.)
         self.completions.close()
 
     def action_dismiss(self) -> None:
         if not self.completions.open:
             raise SkipAction
         self.completions.dismiss()
+        self.show_ghost("")
 
     def action_newline(self) -> None:
         self.insert("\n")
@@ -296,8 +315,13 @@ class Composer(Vertical):
     @on(TextArea.SelectionChanged)
     def changed(self) -> None:
         # The draft scrolls to its cursor on the next refresh; count then.
+        # What's typed is offered for as it changes (Draft.cursor_changed).
         self.call_after_refresh(self.update_rules)
-        self.offer()
+
+    @on(OptionList.OptionHighlighted)
+    def lit(self) -> None:
+        # A row lit by the arrows or the mouse: the ghost follows it.
+        self.follow_lit()
 
     def offer(self) -> None:
         """List what's being typed at the cursor could be, if anything is,
@@ -312,6 +336,7 @@ class Composer(Vertical):
         if typing is None:
             self.asked = None
             self.completions.offer(None, [], palette)
+            self.follow_lit()
             return
         reach = self.reach[1] if self.reach and self.reach[0] == self.episode else None
         known = offering.Known(
@@ -329,6 +354,18 @@ class Composer(Vertical):
             self.asked = here
             self.post_message(self._ask(offered.ask))
         self.completions.offer(typing, offered.found, palette, lit=offered.lit)
+        self.follow_lit()
+
+    def follow_lit(self) -> None:
+        """Show the rest of the list's lit row after the cursor, faint; with
+        the list closed or nothing lit, nothing."""
+        listed, text = self.completions, self.draft
+        typing = listed.typing
+        if typing is None:
+            text.show_ghost("")
+            return
+        cursor = _index(text.text, text.cursor_location)
+        text.show_ghost(rest(text.text, cursor, typing, listed.picked()))
 
     def _ask(self, ask: offering.Ask) -> Message:
         match ask:
