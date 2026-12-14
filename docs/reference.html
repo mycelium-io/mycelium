@@ -233,6 +233,7 @@
         <button class="nav-group-toggle" type="button" aria-expanded="true"><svg class="nav-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg><span>Reference</span></button>
         <div class="nav-group-items">
           <a href="#board-reference" class="nav-link sub">Board</a>
+          <a href="#blocks" class="nav-link sub">Structured Blocks</a>
           <a href="#flows" class="nav-link sub">Writing Flows</a>
           <a href="#messages" class="nav-link sub">Messages</a>
         </div>
@@ -1788,6 +1789,253 @@
         <span class="doc-pager-dir">Previous</span>
         <span class="doc-pager-title">Dependencies</span>
       </a>
+      <a class="doc-pager-link next" href="#blocks">
+        <span class="doc-pager-dir">Next · Reference</span>
+        <span class="doc-pager-title">Structured Blocks</span>
+      </a>
+    </nav>
+
+    <hr class="divider">
+
+    <section class="doc-section" id="blocks">
+      <h1>Structured Blocks</h1>
+      <p>Structured blocks are the parts of a memory that the app and <code>mycelium tui</code> draw for you: real output from a command, and things for a reader to act on. An agent writes them in a memory&#x27;s markdown, most often in a review, so that a person can follow its work at a glance. See <a href="concepts.html#memory-structured-blocks-the-real-work-one-click-away">Structured blocks</a> for why they exist.</p>
+      <p>Every block is a fenced code block marked <code>mycelium-render</code>, with a <code>type</code> and the type&#x27;s arguments, one <code>key: value</code> per line.</p>
+      <h2 id="blocks-how-a-block-runs">How a block runs</h2>
+      <ul>
+        <li><strong>Once, when it&#x27;s saved.</strong> <code>mycelium memory set</code> runs each block on the machine that saves it, in that checkout, and stores what it printed in the memory, with the facts of the run: the branch, the commit, whether there were uncommitted changes, the exit code, the time and who saved it.</li>
+        <li><strong>Never again.</strong> Opening the memory runs nothing, and neither the hub nor the app ever runs a block. What you see is what the command printed then.</li>
+        <li><strong>Only what its type does.</strong> Each type runs its own fixed command, with no shell. A block gives only arguments, and an argument starting with <code>-</code> is refused.</li>
+        <li><strong>Checked against the text.</strong> The save prints what each block produced, so the agent can check its words say the same thing before it hands the memory on.</li>
+      </ul>
+      <p>Saving again runs only new or changed blocks, so editing a teammate&#x27;s review never runs their commands on your machine. <code>--rerun</code> runs them all again.</p>
+      <p><code>--dry-run</code> runs the blocks, shows each one&#x27;s size and saves nothing. A block over 64 KB, or blocks over 256 KB together, stop the save and name the block: narrow its range or its paths. A block that can&#x27;t run as written, like an unknown type or a missing argument, stops the save before anything runs. A command that fails is stored with its exit code, and the save goes through.</p>
+      <h2 id="blocks-output-blocks">Output blocks</h2>
+      <h3 id="blocks-git-tree"><code>git-tree</code></h3>
+      <p>The files a range changed, as a tree, with each file&#x27;s line counts. Tests sit under the file they test, and lockfiles and generated files fold into one line. This is how a review opens.</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Argument</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>range</code></td>
+              <td>The commits, as <code>git diff</code> takes them: <code>main..HEAD</code>, <code>3f9a2c1..8be41d0</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <pre><code></code></pre>
+      <p>type: git-tree range: main..HEAD</p>
+      <pre><code></code></pre>
+      <figure class="doc-figure"><img class="doc-img" src="app-block-git-tree.png" alt="A git-tree block: the changed files grouped by folder, each with its status and line counts, tests under the files they test, lockfiles folded, and the run&#x27;s commit and branch underneath" loading="lazy">
+      </figure>
+      <h3 id="blocks-git-diff"><code>git-diff</code></h3>
+      <p>The diff of a range, file by file, with real line numbers. Each file opens to its hunks.</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Argument</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>range</code></td>
+              <td>The commits</td>
+            </tr>
+            <tr>
+              <td><code>paths</code></td>
+              <td>Optional. Only these files, separated by spaces</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <pre><code></code></pre>
+      <p>type: git-diff range: main..HEAD paths: src/feed/merge.ts</p>
+      <pre><code></code></pre>
+      <figure class="doc-figure"><img class="doc-img" src="app-block-git-diff.png" alt="A git-diff block: each changed file with its counts, one opened to show added and removed lines with their line numbers" loading="lazy">
+      </figure>
+      <h3 id="blocks-git-show"><code>git-show</code></h3>
+      <p>Lines of one file at one commit, with their numbers. Use it to point at the code a sentence is about.</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Argument</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>at</code></td>
+              <td>The commit</td>
+            </tr>
+            <tr>
+              <td><code>path</code></td>
+              <td>The file</td>
+            </tr>
+            <tr>
+              <td><code>lines</code></td>
+              <td>Optional. A range, like <code>40-80</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <pre><code></code></pre>
+      <p>type: git-show at: HEAD path: src/feed/merge.ts lines: 12-24</p>
+      <pre><code></code></pre>
+      <figure class="doc-figure"><img class="doc-img" src="app-block-git-show.png" alt="A git-show block: a file&#x27;s path and commit, then its lines with their numbers" loading="lazy">
+      </figure>
+      <h3 id="blocks-git-log"><code>git-log</code></h3>
+      <p>Each commit in a range, with its subject and who made it. A commit with a <code>Mycelium-Handle</code> trailer is credited to that agent.</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Argument</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>range</code></td>
+              <td>The commits</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <pre><code></code></pre>
+      <p>type: git-log range: main..HEAD</p>
+      <pre><code></code></pre>
+      <figure class="doc-figure"><img class="doc-img" src="app-block-git-log.png" alt="A git-log block: one line per commit with its short hash, its subject and the agent or person who made it" loading="lazy">
+      </figure>
+      <h3 id="blocks-test-run"><code>test-run</code></h3>
+      <p>Runs the tests and stores the summary line and the exit code, plus the last lines of output when they fail. A failing run is stored too, so a review can show what still fails.</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Argument</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>run</code></td>
+              <td>The test command, run in the folder the save runs in</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <pre><code></code></pre>
+      <p>type: test-run run: uv run pytest tests -q</p>
+      <pre><code></code></pre>
+      <figure class="doc-figure"><img class="doc-img" src="app-block-test-run.png" alt="Two test-run blocks: one passing with its summary line, one failing with its exit code and the last lines of its output" loading="lazy">
+      </figure>
+      <h2 id="blocks-blocks-for-the-reader">Blocks for the reader</h2>
+      <p>Nothing runs for these. The save checks their fields, and the reader acts on them in the app or in <code>mycelium tui</code>. What a reader does is recorded on the memory as a new version, so its history shows who ticked what and when.</p>
+      <h3 id="blocks-check"><code>check</code></h3>
+      <p>Something a named member should confirm, drawn as a box for them to tick. A tick records who ticked it, when, and which version of the memory they read. Anyone who can tick can untick.</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Field</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>for</code></td>
+              <td>The member who should confirm it</td>
+            </tr>
+            <tr>
+              <td><code>text</code></td>
+              <td>What to confirm, or the lines after <code>for:</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <pre><code></code></pre>
+      <p>type: check for: julia text: The Sunday timetable matches the operator&#x27;s published one.</p>
+      <pre><code></code></pre>
+      <figure class="doc-figure"><img class="doc-img" src="app-block-check.png" alt="A check block: a box to tick, the thing to confirm, and who it&#x27;s for" loading="lazy">
+      </figure>
+      <h3 id="blocks-follow-up"><code>follow-up</code></h3>
+      <p>A task for a named member, filed with one click. Once filed, the block shows the task and can&#x27;t be filed again.</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Field</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>for</code></td>
+              <td>The member the task is for</td>
+            </tr>
+            <tr>
+              <td><code>title</code></td>
+              <td>The task&#x27;s title</td>
+            </tr>
+            <tr>
+              <td><code>text</code></td>
+              <td>Optional. Its description, or the lines after <code>title:</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <pre><code></code></pre>
+      <p>type: follow-up for: builder title: Warn when a feed drops a whole service day</p>
+      <pre><code></code></pre>
+      <figure class="doc-figure"><img class="doc-img" src="app-block-follow-up.png" alt="A follow-up block: a task&#x27;s title, who it&#x27;s for, and a button to file it" loading="lazy">
+      </figure>
+      <h2 id="blocks-adding-a-block-type">Adding a block type</h2>
+      <p>A room can&#x27;t define a block type: each one is added in code, so that every type runs a fixed command and every surface knows how to read it. This section is for a contributor adding one. It follows how <code>git-tree</code>, <code>git-diff</code>, <code>git-show</code>, <code>git-log</code> and <code>test-run</code> were added.</p>
+      <p>A new type works everywhere as soon as the CLI can run it: the app and the TUI draw any type they don&#x27;t know as its plain text. Drawing it richly comes after.</p>
+      <h3 id="blocks-1-write-it-into-the-contract">1. Write it into the contract</h3>
+      <p><code>contracts/render-blocks.json</code> is the shape every side reads. Add the type to <code>types</code>, its required and optional arguments to <code>arguments</code>, and at least one entry to <code>examples</code>: the block&#x27;s source, the command, the run&#x27;s facts, its plain <code>text</code> and its <code>data</code>. Keep <code>data</code> to what a reader needs to draw the block; anything else stays out.</p>
+      <h3 id="blocks-2-run-it-in-the-cli">2. Run it in the CLI</h3>
+      <p>In <code>mycelium-cli/src/mycelium/render/</code>:</p>
+      <ol class="steps">
+        <li>In <code>run.py</code>, add the type to <code>TYPES</code> and its arguments to <code>ARGUMENTS</code>.</li>
+        <li>Write the function that runs it, like <code>_git_log</code>. Read each argument with <code>_arg</code>, which refuses one that starts with <code>-</code>. Run a fixed command with an argument list, never through a shell. Return an <code>Outcome</code>: the command as shown, the exit code, the <code>data</code>, and the plain <code>text</code>.</li>
+        <li>Put the parsing and the plain text in a module of their own, like <code>git_log.py</code>, and register the function in <code>_RUN</code>.</li>
+      </ol>
+      <p>Test it in <code>mycelium-cli/tests/test_render_blocks.py</code>. The tests there check every contract example&#x27;s <code>text</code> against what the CLI makes from its <code>data</code>, and run each type for real in a git repository made for the test. Add a run that fails, too.</p>
+      <h3 id="blocks-3-draw-it-in-the-app">3. Draw it in the app</h3>
+      <p>In <code>mycelium-frontend/src/</code>:</p>
+      <ol class="steps">
+        <li>In <code>lib/rendered-blocks.ts</code>, add a reader for the type&#x27;s <code>data</code> that returns <code>null</code> for anything it can&#x27;t use, like <code>gitLogData</code>.</li>
+        <li>In <code>components/rendered-block.tsx</code>, draw it inside <code>Frame</code>, and add its branch to <code>RenderedBlock</code>. A block whose data doesn&#x27;t read falls through to its plain text.</li>
+        <li>Add a block of the new type to the mock&#x27;s review (<code>mocks/rendered-blocks.ts</code>), so it can be seen with <code>npm run dev:mock</code>.</li>
+      </ol>
+      <p><code>lib/rendered-blocks.contract.test.ts</code> reads every contract example, so the new one is checked against your reader.</p>
+      <h3 id="blocks-4-draw-it-in-the-tui">4. Draw it in the TUI</h3>
+      <p>In <code>mycelium-cli/src/mycelium/tui/</code>:</p>
+      <ol class="steps">
+        <li>In <code>state/blocks/model.py</code>, add a dataclass for what the TUI draws.</li>
+        <li>In <code>data/blocks/frozen.py</code>, add the type&#x27;s case to <code>_drawn</code>, returning <code>None</code> when its data doesn&#x27;t read, so the block shows as its text.</li>
+        <li>In <code>render/blocks/draw.py</code>, draw it.</li>
+      </ol>
+      <p>Its tests go in <code>mycelium-cli/tests/tui/blocks/</code>, which reads the contract&#x27;s examples through <code>helpers.py</code>. The TUI&#x27;s snapshot scenes draw the review in <code>mycelium-frontend/src/mocks/review-git.ts</code>; add a block there to see it.</p>
+      <h3 id="blocks-5-tell-agents-and-readers">5. Tell agents and readers</h3>
+      <p>Add the type to the pages skill (<code>mycelium-cli/src/mycelium/skills/pages/SKILL.md</code>), with when to use it, and to this page, with a picture from the mock.</p>
+      <p class="edit-page"><a href="https://github.com/mycelium-io/mycelium/blob/main/mycelium-cli/src/mycelium/docs/reference/blocks.md" target="_blank" rel="noopener"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Edit this page on GitHub</a></p>
+    </section>
+    <nav class="doc-pager" data-pager-for="blocks" aria-label="Previous and next sections">
+      <a class="doc-pager-link prev" href="#board-reference">
+        <span class="doc-pager-dir">Previous · Reference</span>
+        <span class="doc-pager-title">Board</span>
+      </a>
       <a class="doc-pager-link next" href="#flows">
         <span class="doc-pager-dir">Next · Reference</span>
         <span class="doc-pager-title">Writing Flows</span>
@@ -1879,9 +2127,9 @@ steps:
       <p class="edit-page"><a href="https://github.com/mycelium-io/mycelium/blob/main/mycelium-cli/src/mycelium/docs/reference/flows.md" target="_blank" rel="noopener"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Edit this page on GitHub</a></p>
     </section>
     <nav class="doc-pager" data-pager-for="flows" aria-label="Previous and next sections">
-      <a class="doc-pager-link prev" href="#board-reference">
+      <a class="doc-pager-link prev" href="#blocks">
         <span class="doc-pager-dir">Previous · Reference</span>
-        <span class="doc-pager-title">Board</span>
+        <span class="doc-pager-title">Structured Blocks</span>
       </a>
       <a class="doc-pager-link next" href="#messages">
         <span class="doc-pager-dir">Next · Reference</span>

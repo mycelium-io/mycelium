@@ -308,6 +308,13 @@ window.MYCELIUM_SEARCH_INDEX = [
     "p": "Concepts"
   },
   {
+    "u": "concepts.html#memory-structured-blocks-the-real-work-one-click-away",
+    "t": "Structured blocks: the real work, one click away",
+    "s": "Memory",
+    "x": "When work spans several agents, you shouldn't have to read every message to know where it stands. Structured blocks let an agent hand you a memory you can follow at a glance, most often a review: Real output, not a summary of it. The file tree, the diff, the commits and the test results are what the commands printed on the agent's machine, with the branch, commit and time they ran at. What it needs from you, at the t",
+    "p": "Concepts"
+  },
+  {
     "u": "concepts.html#memory-pages",
     "t": "Pages",
     "s": "Memory",
@@ -2770,6 +2777,124 @@ window.MYCELIUM_SEARCH_INDEX = [
     "t": "Giving the hub a token",
     "s": "Board",
     "x": "The hub needs a GitHub token to read pull requests. Read-only access is enough, plus repo scope for private repositories. Set it on the machine the hub runs on: mycelium board credential set GITHUB_TOKEN # type it at a hidden prompt mycelium board credential set GITHUB_TOKEN --stdin < token.txt mycelium board credential ls # names and whether they're set, never values It's saved in ~/.mycelium/status-credentials.json",
+    "p": "Reference"
+  },
+  {
+    "u": "reference.html#blocks",
+    "t": "Structured Blocks",
+    "x": "Structured blocks are the parts of a memory that the app and mycelium tui draw for you: real output from a command, and things for a reader to act on. An agent writes them in a memory's markdown, most often in a review, so that a person can follow its work at a glance. See Structured blocks for why they exist. Every block is a fenced code block marked mycelium-render, with a type and the type's arguments, one key: va",
+    "p": "Reference"
+  },
+  {
+    "u": "reference.html#blocks-how-a-block-runs",
+    "t": "How a block runs",
+    "s": "Structured Blocks",
+    "x": "Once, when it's saved. mycelium memory set runs each block on the machine that saves it, in that checkout, and stores what it printed in the memory, with the facts of the run: the branch, the commit, whether there were uncommitted changes, the exit code, the time and who saved it. Never again. Opening the memory runs nothing, and neither the hub nor the app ever runs a block. What you see is what the command printed ",
+    "p": "Reference"
+  },
+  {
+    "u": "reference.html#blocks-output-blocks",
+    "t": "Output blocks",
+    "s": "Structured Blocks",
+    "x": "",
+    "p": "Reference"
+  },
+  {
+    "u": "reference.html#blocks-git-tree",
+    "t": "git-tree",
+    "s": "Structured Blocks",
+    "x": "The files a range changed, as a tree, with each file's line counts. Tests sit under the file they test, and lockfiles and generated files fold into one line. This is how a review opens. Argument range The commits, as git diff takes them: main..HEAD, 3f9a2c1..8be41d0 type: git-tree range: main..HEAD",
+    "p": "Reference"
+  },
+  {
+    "u": "reference.html#blocks-git-diff",
+    "t": "git-diff",
+    "s": "Structured Blocks",
+    "x": "The diff of a range, file by file, with real line numbers. Each file opens to its hunks. Argument range The commits paths Optional. Only these files, separated by spaces type: git-diff range: main..HEAD paths: src/feed/merge.ts",
+    "p": "Reference"
+  },
+  {
+    "u": "reference.html#blocks-git-show",
+    "t": "git-show",
+    "s": "Structured Blocks",
+    "x": "Lines of one file at one commit, with their numbers. Use it to point at the code a sentence is about. Argument at The commit path The file lines Optional. A range, like 40-80 type: git-show at: HEAD path: src/feed/merge.ts lines: 12-24",
+    "p": "Reference"
+  },
+  {
+    "u": "reference.html#blocks-git-log",
+    "t": "git-log",
+    "s": "Structured Blocks",
+    "x": "Each commit in a range, with its subject and who made it. A commit with a Mycelium-Handle trailer is credited to that agent. Argument range The commits type: git-log range: main..HEAD",
+    "p": "Reference"
+  },
+  {
+    "u": "reference.html#blocks-test-run",
+    "t": "test-run",
+    "s": "Structured Blocks",
+    "x": "Runs the tests and stores the summary line and the exit code, plus the last lines of output when they fail. A failing run is stored too, so a review can show what still fails. Argument run The test command, run in the folder the save runs in type: test-run run: uv run pytest tests -q",
+    "p": "Reference"
+  },
+  {
+    "u": "reference.html#blocks-blocks-for-the-reader",
+    "t": "Blocks for the reader",
+    "s": "Structured Blocks",
+    "x": "Nothing runs for these. The save checks their fields, and the reader acts on them in the app or in mycelium tui. What a reader does is recorded on the memory as a new version, so its history shows who ticked what and when.",
+    "p": "Reference"
+  },
+  {
+    "u": "reference.html#blocks-check",
+    "t": "check",
+    "s": "Structured Blocks",
+    "x": "Something a named member should confirm, drawn as a box for them to tick. A tick records who ticked it, when, and which version of the memory they read. Anyone who can tick can untick. Field for The member who should confirm it text What to confirm, or the lines after for: type: check for: julia text: The Sunday timetable matches the operator's published one.",
+    "p": "Reference"
+  },
+  {
+    "u": "reference.html#blocks-follow-up",
+    "t": "follow-up",
+    "s": "Structured Blocks",
+    "x": "A task for a named member, filed with one click. Once filed, the block shows the task and can't be filed again. Field for The member the task is for title The task's title text Optional. Its description, or the lines after title: type: follow-up for: builder title: Warn when a feed drops a whole service day",
+    "p": "Reference"
+  },
+  {
+    "u": "reference.html#blocks-adding-a-block-type",
+    "t": "Adding a block type",
+    "s": "Structured Blocks",
+    "x": "A room can't define a block type: each one is added in code, so that every type runs a fixed command and every surface knows how to read it. This section is for a contributor adding one. It follows how git-tree, git-diff, git-show, git-log and test-run were added. A new type works everywhere as soon as the CLI can run it: the app and the TUI draw any type they don't know as its plain text. Drawing it richly comes aft",
+    "p": "Reference"
+  },
+  {
+    "u": "reference.html#blocks-1-write-it-into-the-contract",
+    "t": "1. Write it into the contract",
+    "s": "Structured Blocks",
+    "x": "contracts/render-blocks.json is the shape every side reads. Add the type to types, its required and optional arguments to arguments, and at least one entry to examples: the block's source, the command, the run's facts, its plain text and its data. Keep data to what a reader needs to draw the block; anything else stays out.",
+    "p": "Reference"
+  },
+  {
+    "u": "reference.html#blocks-2-run-it-in-the-cli",
+    "t": "2. Run it in the CLI",
+    "s": "Structured Blocks",
+    "x": "In mycelium-cli/src/mycelium/render/: In run.py, add the type to TYPES and its arguments to ARGUMENTS. Write the function that runs it, like _git_log. Read each argument with _arg, which refuses one that starts with -. Run a fixed command with an argument list, never through a shell. Return an Outcome: the command as shown, the exit code, the data, and the plain text. Put the parsing and the plain text in a module of",
+    "p": "Reference"
+  },
+  {
+    "u": "reference.html#blocks-3-draw-it-in-the-app",
+    "t": "3. Draw it in the app",
+    "s": "Structured Blocks",
+    "x": "In mycelium-frontend/src/: In lib/rendered-blocks.ts, add a reader for the type's data that returns null for anything it can't use, like gitLogData. In components/rendered-block.tsx, draw it inside Frame, and add its branch to RenderedBlock. A block whose data doesn't read falls through to its plain text. Add a block of the new type to the mock's review (mocks/rendered-blocks.ts), so it can be seen with npm run dev:m",
+    "p": "Reference"
+  },
+  {
+    "u": "reference.html#blocks-4-draw-it-in-the-tui",
+    "t": "4. Draw it in the TUI",
+    "s": "Structured Blocks",
+    "x": "In mycelium-cli/src/mycelium/tui/: In state/blocks/model.py, add a dataclass for what the TUI draws. In data/blocks/frozen.py, add the type's case to _drawn, returning None when its data doesn't read, so the block shows as its text. In render/blocks/draw.py, draw it. Its tests go in mycelium-cli/tests/tui/blocks/, which reads the contract's examples through helpers.py. The TUI's snapshot scenes draw the review in myc",
+    "p": "Reference"
+  },
+  {
+    "u": "reference.html#blocks-5-tell-agents-and-readers",
+    "t": "5. Tell agents and readers",
+    "s": "Structured Blocks",
+    "x": "Add the type to the pages skill (mycelium-cli/src/mycelium/skills/pages/SKILL.md), with when to use it, and to this page, with a picture from the mock.",
     "p": "Reference"
   },
   {

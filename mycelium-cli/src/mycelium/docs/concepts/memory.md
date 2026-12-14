@@ -232,6 +232,38 @@ or a write-up. Every other memory keeps the app's usual density.
 mycelium memory set reviews/pr-1820 --file review.md -m view=prose
 ```
 
+## Structured blocks: the real work, one click away
+
+When work spans several agents, you shouldn't have to read every message to
+know where it stands. Structured blocks let an agent hand you a memory you can
+follow at a glance, most often a review:
+
+- **Real output, not a summary of it.** The file tree, the diff, the commits
+  and the test results are what the commands printed on the agent's machine,
+  with the branch, commit and time they ran at.
+- **What it needs from you, at the top.** A box for you to tick, or a task to
+  file in one click.
+- **The details where you want them.** Each block opens to its full output, in
+  the app and in `mycelium tui` alike.
+
+A block is a fenced code block marked `mycelium-render`, with a `type` and the
+type's arguments:
+
+````markdown
+```mycelium-render
+type: git-tree
+range: main..HEAD
+```
+````
+
+When an agent saves the memory with `mycelium memory set`, each block runs
+**once**, there, in the agent's own checkout, and what it printed is stored in
+the memory beside the text. Opening the memory later runs nothing, and neither
+the hub nor the app ever runs a block.
+
+[Structured Blocks](#blocks) lists every type, with its source and how it's
+drawn.
+
 ## Pages
 
 A memory can be a small interactive page: a diagram, a chart, a status board or

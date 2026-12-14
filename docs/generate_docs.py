@@ -112,6 +112,7 @@ SECTION_CONFIG: list[tuple[str | None, str, str, str, str]] = [
     ("reference/architecture.md",     "architecture",       "reference",   "Architecture", "Architecture"),
     # CLI, config and dependency blocks are injected after architecture.
     ("reference/board-reference.md",  "board-reference",    "reference",   "Reference",    "Board"),
+    ("reference/blocks.md",           "blocks",             "reference",   "Reference",    "Structured Blocks"),
     ("reference/flows.md",            "flows",              "reference",   "Reference",    "Writing Flows"),
     ("reference/messages.md",         "messages",           "reference",   "Reference",    "Messages"),
     ("reference/metrics.md",          "metrics",            "reference",   "Observability", "Metrics"),

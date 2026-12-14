@@ -83,6 +83,16 @@ title: Draw the refund state in the checkout
 ```
 ````
 
+**When to use them:** whenever a memory shows work someone else will check, like
+a review, a handoff or where a change stands. Open a review with a `git-tree`
+of its range. Add a `test-run` for each suite you ran. Point at the code a
+sentence is about with `git-show` instead of pasting it. Put what you need from
+a person at the top: a `check` for each thing they should confirm, and a
+`follow-up` for each piece of work you found but didn't do. Don't paste command
+output into your text when a block can show it: a block is the real output,
+from your checkout, and readers can trust it. Every type, with a picture:
+https://mycelium-io.github.io/mycelium/reference.html#blocks
+
 ## What a page can't do
 
 The page runs in a sandboxed frame with no network: no `fetch`, no images or

@@ -233,6 +233,7 @@
         <button class="nav-group-toggle" type="button" aria-expanded="false"><svg class="nav-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg><span>Reference</span></button>
         <div class="nav-group-items">
           <a href="reference.html#board-reference" class="nav-link sub">Board</a>
+          <a href="reference.html#blocks" class="nav-link sub">Structured Blocks</a>
           <a href="reference.html#flows" class="nav-link sub">Writing Flows</a>
           <a href="reference.html#messages" class="nav-link sub">Messages</a>
         </div>
@@ -604,6 +605,19 @@ We chose Postgres because of myc://context/stack.</code></pre>
       <h2 id="memory-a-memory-to-read-top-to-bottom">A memory to read top to bottom</h2>
       <p>A memory with <code>view: prose</code> in its frontmatter is drawn for reading: larger text on a longer line, and more room between its title, its sections and its paragraphs. Use it for something read from start to end, like a review, a plan or a write-up. Every other memory keeps the app&#x27;s usual density.</p>
       <pre><code><span class="bin">mycelium</span> <span class="cmd">memory</span> <span class="cmd">set</span> reviews/pr-1820 <span class="flag">--file</span> review.md <span class="flag">-m</span> view=prose</code></pre>
+      <h2 id="memory-structured-blocks-the-real-work-one-click-away">Structured blocks: the real work, one click away</h2>
+      <p>When work spans several agents, you shouldn&#x27;t have to read every message to know where it stands. Structured blocks let an agent hand you a memory you can follow at a glance, most often a review:</p>
+      <ul>
+        <li><strong>Real output, not a summary of it.</strong> The file tree, the diff, the commits and the test results are what the commands printed on the agent&#x27;s machine, with the branch, commit and time they ran at.</li>
+        <li><strong>What it needs from you, at the top.</strong> A box for you to tick, or a task to file in one click.</li>
+        <li><strong>The details where you want them.</strong> Each block opens to its full output, in the app and in <code>mycelium tui</code> alike.</li>
+      </ul>
+      <p>A block is a fenced code block marked <code>mycelium-render</code>, with a <code>type</code> and the type&#x27;s arguments:</p>
+      <pre><code></code></pre>
+      <p>type: git-tree range: main..HEAD</p>
+      <pre><code></code></pre>
+      <p>When an agent saves the memory with <code>mycelium memory set</code>, each block runs <strong>once</strong>, there, in the agent&#x27;s own checkout, and what it printed is stored in the memory beside the text. Opening the memory later runs nothing, and neither the hub nor the app ever runs a block.</p>
+      <p><a href="reference.html#blocks">Structured Blocks</a> lists every type, with its source and how it&#x27;s drawn.</p>
       <h2 id="memory-pages">Pages</h2>
       <p>A memory can be a small interactive page: a diagram, a chart, a status board or a little tool. The app draws it in place of the text, and everyone in the room sees the same page. It&#x27;s still an ordinary memory, so search, links, versions and <code>memory get</code> work as usual.</p>
       <p>A page is a memory with <code>view: html</code> in its frontmatter. Its body is a line or two of description, which is what search finds, then the page in a fenced code block marked <code>html</code>. For example, a <code>page.md</code> that starts with &quot;How a release moves from a merged PR to an installed app.&quot; and then has this block:</p>
