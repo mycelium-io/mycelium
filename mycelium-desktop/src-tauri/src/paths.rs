@@ -462,6 +462,49 @@ fn copy_dir(from: &Path, to: &Path) -> std::io::Result<()> {
     Ok(())
 }
 
+/// What an AppImage's launcher set for the app itself, as changes to make for
+/// a program of this computer's own: each variable that names a place inside
+/// the AppImage (`appdir`), dropped, or for a list of places, without those
+/// entries; and the theme it forced. With them the system's opener loads the
+/// app's bundled libraries and modules and fails without a word.
+#[cfg(any(target_os = "linux", test))]
+fn host_env_changes(
+    appdir: &Path,
+    vars: impl IntoIterator<Item = (std::ffi::OsString, std::ffi::OsString)>,
+) -> Vec<(std::ffi::OsString, Option<std::ffi::OsString>)> {
+    let mut changes = Vec::new();
+    for (key, value) in vars {
+        if key == "GTK_THEME" {
+            changes.push((key, None));
+            continue;
+        }
+        let parts: Vec<PathBuf> = std::env::split_paths(&value).collect();
+        if !parts.iter().any(|p| p.starts_with(appdir)) {
+            continue;
+        }
+        let kept: Vec<&PathBuf> = parts.iter().filter(|p| !p.as_os_str().is_empty() && !p.starts_with(appdir)).collect();
+        let joined = std::env::join_paths(kept).ok().filter(|j| !j.is_empty());
+        changes.push((key, joined));
+    }
+    changes
+}
+
+/// Run `cmd` in this computer's own environment rather than the AppImage's,
+/// when the app is one (`$APPDIR`); otherwise leave it be.
+pub fn host_env(cmd: &mut Command) {
+    #[cfg(target_os = "linux")]
+    if let Some(appdir) = std::env::var_os("APPDIR") {
+        for (key, value) in host_env_changes(Path::new(&appdir), std::env::vars_os()) {
+            match value {
+                Some(value) => cmd.env(key, value),
+                None => cmd.env_remove(key),
+            };
+        }
+    }
+    #[cfg(not(target_os = "linux"))]
+    let _ = cmd;
+}
+
 /// Open a web or mail link, or a file, with what this machine opens it with.
 pub fn open(target: &OsStr) -> std::io::Result<()> {
     #[cfg(target_os = "macos")]
@@ -475,5 +518,44 @@ pub fn open(target: &OsStr) -> std::io::Result<()> {
         c.arg("url.dll,FileProtocolHandler");
         c
     };
+    host_env(&mut cmd);
     cmd.arg(target).spawn().map(|_| ())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::ffi::OsString;
+
+    fn vars(list: &[(&str, &str)]) -> Vec<(OsString, OsString)> {
+        list.iter().map(|(k, v)| (OsString::from(k), OsString::from(v))).collect()
+    }
+
+    #[test]
+    fn a_program_of_this_computer_runs_without_the_appimages_own_places() {
+        let changes = host_env_changes(
+            Path::new("/tmp/.mount_Myc"),
+            vars(&[
+                ("LD_LIBRARY_PATH", "/tmp/.mount_Myc/usr/lib/:/tmp/.mount_Myc/usr/lib32/"),
+                ("GTK_PATH", "/tmp/.mount_Myc//usr/lib/gtk-3.0"),
+                ("XDG_DATA_DIRS", "/tmp/.mount_Myc/usr/share/:/usr/local/share:/usr/share"),
+                ("GTK_THEME", "Adwaita:dark"),
+                ("HOME", "/home/me"),
+                ("PATH", "/usr/bin:/bin"),
+            ]),
+        );
+        let want: Vec<(OsString, Option<OsString>)> = vec![
+            ("LD_LIBRARY_PATH".into(), None),
+            ("GTK_PATH".into(), None),
+            ("XDG_DATA_DIRS".into(), Some("/usr/local/share:/usr/share".into())),
+            ("GTK_THEME".into(), None),
+        ];
+        assert_eq!(changes, want);
+    }
+
+    #[test]
+    fn nothing_changes_outside_an_appimage_place() {
+        let changes = host_env_changes(Path::new("/tmp/.mount_Myc"), vars(&[("XDG_DATA_DIRS", "/usr/share"), ("LANG", "en_US.UTF-8")]));
+        assert!(changes.is_empty());
+    }
 }
