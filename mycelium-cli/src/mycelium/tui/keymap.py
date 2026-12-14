@@ -48,8 +48,10 @@ class Key:
 
 KEYS: tuple[Key, ...] = (
     Key("enter", "enter", "send", "send", Where.DRAFT),
-    Key("ctrl+j,shift+enter", "ctrl+j", "newline", "new line (or shift+enter)", Where.DRAFT),
+    Key("ctrl+j", "ctrl+j", "newline", "new line (or shift+enter)", Where.DRAFT),
     Key("tab", "tab", "complete", "pick from the @, [[ or / list (enter too)", Where.DRAFT),
+    Key("shift+enter", "shift+enter", "complete_as('interrupt')", "@!name, interrupting (or type @!)", Where.DRAFT),
+    Key("ctrl+enter,super+enter", "ctrl+enter", "complete_as('silent')", "@~name, waking no one (or type @~)", Where.DRAFT),
     Key("up", "↑ ↓", "offer(-1)", "move in the list, or ↑ into the chat", Where.DRAFT),
     Key("down", "", "offer(1)", "", Where.DRAFT),
     Key("escape", "esc", "dismiss", "close the list", Where.DRAFT),

@@ -106,7 +106,7 @@ SweepScreen { background: $background; }
 SweepScreen #art { width: auto; height: auto; }
 KeysScreen { align: center middle; background: $background 60%; }
 KeysScreen > Static {
-    width: 96;
+    width: 104;
     max-width: 100%;
     height: auto;
     padding: 1 2;
