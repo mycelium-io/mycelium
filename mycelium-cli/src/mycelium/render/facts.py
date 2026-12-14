@@ -64,7 +64,10 @@ def github_repo(remote: str | None) -> str | None:
     the name is kept: a remote's URL can carry a token, and the name is all a
     reader needs to link to GitHub."""
     m = _GITHUB_REMOTE.match((remote or "").strip())
-    return f"{m.group('owner')}/{m.group('name')}" if m else None
+    # A name of only dots is a path step, not a repository.
+    if m is None or not m.group("name").strip("."):
+        return None
+    return f"{m.group('owner')}/{m.group('name')}"
 
 
 def run_facts(cwd: Path, handle: str) -> dict[str, Any]:
