@@ -15,6 +15,7 @@ import { RENDER_LANG } from "@/lib/rendered-blocks";
 import { Tooltip } from "@/components/ui/tooltip";
 import { MarkdownTable } from "@/components/markdown-table";
 import { useHighlighter, type Highlight } from "@/components/ui/highlight-text";
+import { CodeBlock } from "@/components/ui/code-block";
 import { HANDLE_PATTERN, INTERRUPT_MENTION_SIGIL, SILENT_MENTION_SIGIL } from "@/lib/mentions";
 import { typeset } from "@/lib/typeset";
 import { loadsHere } from "@/lib/room-image";
@@ -286,7 +287,7 @@ function BlockPre({ children }: { children?: React.ReactNode }) {
   if (fence?.lang === "mermaid") return <MermaidFrame source={fence.source} />;
   // A command's output, frozen when the memory was saved (`lib/rendered-blocks`).
   if (fence?.lang === RENDER_LANG) return <RenderFence source={fence.source} />;
-  return <pre>{children}</pre>;
+  return <CodeBlock text={nodeText(children).replace(/\n$/, "")}>{children}</CodeBlock>;
 }
 
 function PlainPre({ children }: { children?: React.ReactNode }) {

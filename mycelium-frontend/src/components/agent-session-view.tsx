@@ -59,6 +59,7 @@ import {
   type Unavailable,
 } from "@/lib/agent-session";
 import { MarkdownContent } from "@/components/markdown-content";
+import { CodeBlock, CodeTools, useCodeWrap } from "@/components/ui/code-block";
 import { WakeRow } from "@/components/wake-row";
 import { cn } from "@/lib/utils";
 
@@ -513,24 +514,13 @@ function ToolRow({ call }: { call: ToolCall }) {
             </div>
           ) : null}
           {diffs.map((d) => (
-            <pre key={d.path} className="max-h-56 overflow-auto rounded bg-bg px-2 py-1.5 font-mono text-micro leading-snug">
-              {d.lines.map((line, i) => (
-                <div
-                  key={i}
-                  className={cn(
-                    "whitespace-pre",
-                    line.startsWith("+") ? "bg-green/10 text-green" : line.startsWith("-") ? "bg-red/10 text-red" : "text-faint",
-                  )}
-                >
-                  {line}
-                </div>
-              ))}
-            </pre>
+            <EditDiff key={d.path} lines={d.lines} />
           ))}
           {result && (
-            <pre className="max-h-56 overflow-auto rounded bg-bg px-2 py-1.5 font-mono text-micro leading-snug whitespace-pre-wrap text-muted-foreground">
-              {result}
-            </pre>
+            <CodeBlock
+              text={result}
+              className="max-h-56 overflow-y-auto rounded bg-bg px-2 py-1.5 font-mono text-micro leading-snug text-muted-foreground"
+            />
           )}
           {(call.rawInput !== undefined || call.rawOutput !== undefined) && (
             <button
@@ -550,6 +540,30 @@ function ToolRow({ call }: { call: ToolCall }) {
           )}
         </div>
       )}
+    </div>
+  );
+}
+
+/** An edit's lines, green for added and red for removed. They wrap or scroll
+ *  as the reader's code blocks do, with the same buttons. */
+function EditDiff({ lines }: { lines: string[] }) {
+  const [wrap, flip] = useCodeWrap();
+  return (
+    <div className="group/code relative">
+      <pre className={cn("max-h-56 overflow-y-auto rounded bg-bg px-2 py-1.5 font-mono text-micro leading-snug", !wrap && "overflow-x-auto")}>
+        {lines.map((line, i) => (
+          <div
+            key={i}
+            className={cn(
+              wrap ? "whitespace-pre-wrap break-words" : "whitespace-pre",
+              line.startsWith("+") ? "bg-green/10 text-green" : line.startsWith("-") ? "bg-red/10 text-red" : "text-faint",
+            )}
+          >
+            {line}
+          </div>
+        ))}
+      </pre>
+      <CodeTools text={lines.join("\n")} wrap={wrap} onWrap={flip} />
     </div>
   );
 }
