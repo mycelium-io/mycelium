@@ -736,7 +736,55 @@ code[class*="language-"], pre[class*="language-"] { font-family: var(--font-mono
 .token.function, .token.class-name { color: var(--color-text); font-weight: 600; }
 .token.operator, .token.punctuation { color: var(--color-muted-foreground); }
 .token.deleted, .token.regex { color: var(--color-red); }
-.token.tag, .token.property, .token.selector { color: var(--color-accent); }`;
+.token.tag, .token.property, .token.selector { color: var(--color-accent); }
+.mycelium-code { position: relative; }
+.mycelium-code > pre[data-wrap], .mycelium-code > pre[data-wrap] code { white-space: pre-wrap; overflow-wrap: anywhere; }
+.mycelium-wrap { position: absolute; top: 4px; right: 4px; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; padding: 0; border: 1px solid var(--color-border); border-radius: 6px; background: var(--color-surface); color: var(--color-muted-foreground); cursor: pointer; opacity: 0; transition: opacity .12s ease; }
+.mycelium-code:hover .mycelium-wrap, .mycelium-wrap:focus-visible { opacity: 1; }
+.mycelium-wrap:hover, .mycelium-wrap[aria-pressed="true"] { color: var(--color-text); }`;
+
+/**
+ * A wrap button on each code block of a page that uses Prism, as every code
+ * block in the app has. It starts from the reader's `code.wrap` and flips
+ * that block alone. Each `<pre>` is put in a frame for the button to sit in,
+ * including any the page adds later, so an agent's page gets it without
+ * writing one.
+ */
+export function prismSetup(wrap: boolean): string {
+  // Lucide's wrap-text, drawn the way the app's button draws it.
+  const icon =
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 16-2 2 2 2"/><path d="M3 12h15a3 3 0 1 1 0 6h-4"/><path d="M3 18h7"/><path d="M3 6h18"/></svg>';
+  return `(() => {
+  const WRAP = ${JSON.stringify(wrap)};
+  const ICON = ${JSON.stringify(icon)};
+  function decorate(pre) {
+    if (!pre.parentNode || pre.closest(".mycelium-code")) return;
+    const box = document.createElement("div");
+    box.className = "mycelium-code";
+    pre.parentNode.insertBefore(box, pre);
+    box.appendChild(pre);
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "mycelium-wrap";
+    button.title = "Wrap long lines";
+    button.setAttribute("aria-label", "Wrap long lines");
+    button.innerHTML = ICON;
+    const set = (on) => { pre.toggleAttribute("data-wrap", on); button.setAttribute("aria-pressed", String(on)); };
+    set(WRAP);
+    button.addEventListener("click", () => set(!pre.hasAttribute("data-wrap")));
+    box.appendChild(button);
+  }
+  const scan = (root) => { if (root.nodeName === "PRE") decorate(root); else if (root.querySelectorAll) root.querySelectorAll("pre").forEach(decorate); };
+  const start = () => {
+    scan(document.body);
+    // One watcher a document, should this ever run twice.
+    window.__myceliumCode?.disconnect();
+    window.__myceliumCode = new MutationObserver((changes) => changes.forEach((c) => c.addedNodes.forEach(scan)));
+    window.__myceliumCode.observe(document.body, { childList: true, subtree: true });
+  };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
+})();`;
+}
 
 /**
  * Vega's expression interpreter ships only as an ES module that imports three
@@ -769,6 +817,8 @@ export function buildViewDocument(
   spec: Pick<ViewSpec, "html" | "uses">,
   theme: ViewTheme,
   assets: Partial<Record<ViewAsset, string>>,
+  /** `codeWrap` is the reader's `code.wrap`, for a page's code blocks. */
+  { codeWrap = true }: { codeWrap?: boolean } = {},
 ): string {
   const scripts = assetsFor(spec.uses)
     .map((name) => {
@@ -787,6 +837,7 @@ export function buildViewDocument(
   if (spec.uses.includes("vega-lite")) setup.push(vegaSetup(theme));
   if (spec.uses.includes("katex")) setup.push(KATEX_SETUP);
   if (spec.uses.includes("lucide")) setup.push(LUCIDE_SETUP);
+  if (spec.uses.includes("prism")) setup.push(prismSetup(codeWrap));
   return `<!doctype html>
 <html class="${theme.mode}" style="color-scheme: ${theme.mode}">
 <head>

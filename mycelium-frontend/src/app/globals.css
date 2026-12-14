@@ -813,6 +813,11 @@ html[data-window-hidden] *::after {
   font-size: var(--text-micro);
   line-height: 1.5;
 }
+/* A code block (`ui/code-block.tsx`) keeps the spacing outside its frame, so
+ * its wrap and copy buttons sit in the `<pre>`'s own corner. Wrapping comes
+ * from the block, not from here. */
+.markdown-body .code-block { margin: 0.5em 0; }
+.markdown-body .code-block > pre { margin: 0; }
 .markdown-body pre code {
   background: none;
   border: none;

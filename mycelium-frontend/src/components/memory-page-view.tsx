@@ -16,6 +16,7 @@ import {
   type ViewSpec,
 } from "@/lib/view-page";
 import { useViewTheme } from "@/lib/view-theme";
+import { useClientSetting } from "@/lib/client-settings";
 
 /** How many linked memories a page is given. */
 const MAX_LINKED = 25;
@@ -115,9 +116,10 @@ export function MemoryPageView({
   const [height, setHeight] = useState(160);
   const ready = useRef(false);
 
+  const [codeWrap] = useClientSetting("code.wrap");
   const doc = useMemo(
-    () => (theme && assets ? buildViewDocument(spec, theme, assets) : null),
-    [spec, theme, assets],
+    () => (theme && assets ? buildViewDocument(spec, theme, assets, { codeWrap }) : null),
+    [spec, theme, assets, codeWrap],
   );
 
   // A new document is a new page: it says it's ready again.

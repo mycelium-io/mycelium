@@ -10,6 +10,7 @@ import { highlightJson } from "@/lib/json-highlight";
 import { MarkdownContent } from "@/components/markdown-content";
 import { MemoryPageView } from "@/components/memory-page-view";
 import { viewOf } from "@/lib/view-page";
+import { CodeBlock } from "@/components/ui/code-block";
 import { Expandable } from "@/components/ui/expandable";
 import { fetchMemoryLinks, type MemoryLink } from "@/lib/api";
 import { isJsonRawText, prettyPrintJsonRawText } from "@/lib/json-text";
@@ -495,9 +496,12 @@ export function MemoryDetail({
       <div className={`${pad} py-4`} hidden={isUpload && !raw}>
         <MaybeExpandable collapseAt={collapseBodyAt} fade={bodyFade}>
           {raw ? (
-            <pre className="overflow-x-auto rounded-lg border border-border bg-surface p-3 font-mono text-micro leading-relaxed text-text whitespace-pre-wrap break-words">
+            <CodeBlock
+              text={rawDisplay}
+              className="rounded-lg border border-border bg-surface p-3 font-mono text-micro leading-relaxed text-text"
+            >
               {effectiveJsonView ? highlightJson(rawDisplay) : rawDisplay}
-            </pre>
+            </CodeBlock>
           ) : page ? (
             <>
               {page.description && (

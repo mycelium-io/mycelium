@@ -15,6 +15,7 @@ import {
   type ReactNode,
 } from "react";
 import { Maximize2, RotateCcw, X } from "lucide-react";
+import { CodeBlock } from "@/components/ui/code-block";
 import { IconButton } from "@/components/ui/icon-button";
 import { ModalDialog, MODAL_BACKDROP } from "@/components/ui/modal-dialog";
 import { renderMermaid } from "@/lib/mermaid-renderer";
@@ -42,9 +43,9 @@ function command(frame: HTMLIFrameElement | null, type: FrameCommand) {
 function DiagramSource({ source }: { source: string }) {
   return (
     <div>
-      <pre>
+      <CodeBlock text={source}>
         <code>{source}</code>
-      </pre>
+      </CodeBlock>
       <p className="mt-1 text-micro text-faint">Couldn&apos;t draw this diagram.</p>
     </div>
   );
