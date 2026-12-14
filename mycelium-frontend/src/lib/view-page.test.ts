@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Mycelium Contributors
 
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  FRAME_MAX,
+  helperSource,
   prismSetup,
   VIEW_CSP,
   VIEW_SANDBOX,
@@ -262,6 +264,36 @@ describe("a diagram frame", () => {
     expect(readDiagramMessage({ type: "mycelium:close" })).toEqual({ type: "mycelium:close" });
     expect(readDiagramMessage({ type: "mycelium:open", key: "work/x" })).toBeNull();
     expect(readDiagramMessage({ type: "mycelium:size", height: "20" })).toBeNull();
+  });
+});
+
+describe("a page's own scrollbar", () => {
+  it("is hidden while the page fits its frame, and shown once the page is past the frame's cap", () => {
+    // The helper runs in the page; here it runs against jsdom's document.
+    const g = globalThis as { ResizeObserver?: unknown };
+    const had = g.ResizeObserver;
+    g.ResizeObserver ??= class {
+      observe() {}
+      disconnect() {}
+    };
+    const rect = vi.spyOn(document.documentElement, "getBoundingClientRect").mockReturnValue({ height: 600 } as DOMRect);
+    try {
+      new Function(helperSource(THEME))();
+      const size = () => (window as unknown as { mycelium: { size: () => void } }).mycelium.size();
+      // Hidden from the start, before anything is measured.
+      expect(document.documentElement.style.overflowY).toBe("hidden");
+      // A page that fits never shows a scrollbar, even in the moment its
+      // frame is still shorter, so nothing narrows and rewraps.
+      size();
+      expect(document.documentElement.style.overflowY).toBe("hidden");
+      rect.mockReturnValue({ height: FRAME_MAX + 400 } as DOMRect);
+      size();
+      expect(document.documentElement.style.overflowY).toBe("auto");
+    } finally {
+      rect.mockRestore();
+      document.documentElement.style.overflowY = "";
+      g.ResizeObserver = had;
+    }
   });
 });
 

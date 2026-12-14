@@ -165,8 +165,11 @@ function webrtcLockdown(): string {
 }`;
 }
 
+/** The tallest a page's frame grows; a page taller than this scrolls inside it. */
+export const FRAME_MAX = 2400;
+
 /** The `mycelium` helper every page gets, before its libraries and its own code. */
-function helperSource(theme: ViewTheme): string {
+export function helperSource(theme: ViewTheme): string {
   return `(() => {
   ${webrtcLockdown()}
   const host = window.parent;
@@ -176,6 +179,11 @@ function helperSource(theme: ViewTheme): string {
   let last = 0;
   const size = () => {
     const h = Math.ceil(document.documentElement.getBoundingClientRect().height);
+    // The frame grows to the page, so the page scrolls itself only past the
+    // frame's cap. Below it, no scrollbar: one shown in the moment the frame
+    // is shorter than the page would narrow it, rewrap a line and change its
+    // height again, and the page would shake until it settled.
+    document.documentElement.style.overflowY = h > ${FRAME_MAX} ? "auto" : "hidden";
     if (h !== last) { last = h; host.postMessage({ type: "mycelium:size", height: h }, "*"); }
   };
   window.addEventListener("message", (e) => {
@@ -188,6 +196,8 @@ function helperSource(theme: ViewTheme): string {
     size,
     open: (key) => host.postMessage({ type: "mycelium:open", key: String(key) }, "*"),
   });
+  // Hidden from the start, until the first measure says the page is past the cap.
+  document.documentElement.style.overflowY = "hidden";
   new ResizeObserver(size).observe(document.documentElement);
   window.addEventListener("load", size);
   host.postMessage({ type: "mycelium:ready" }, "*");
@@ -891,5 +901,5 @@ export function readViewMessage(data: unknown): ViewMessage | null {
 
 /** The frame's height for what the page asked: never collapsed, never runaway. */
 export function frameHeight(asked: number): number {
-  return Math.min(Math.max(Math.round(asked), 48), 2400);
+  return Math.min(Math.max(Math.round(asked), 48), FRAME_MAX);
 }
