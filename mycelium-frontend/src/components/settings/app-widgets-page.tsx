@@ -4,6 +4,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import { CodeBlock } from "@/components/ui/code-block";
 import { RunDetail, WIDGET_COLOR, WidgetValue } from "@/components/widgets-card";
 import { WidgetIcon } from "@/components/widget-icon";
 import { desktopMachine } from "@/lib/desktop";
@@ -50,7 +51,9 @@ export function AppWidgetsPage() {
               <p>No widgets yet, so there&apos;s no card. Add one to your config file under{" "}
                 <code className="font-mono text-text">[statusline]</code>:
               </p>
-              <pre className="mt-2 rounded-md bg-bg p-2 font-mono text-micro text-text">{EXAMPLE}</pre>
+              <div className="mt-2">
+                <CodeBlock text={EXAMPLE} className="rounded-md bg-bg p-2 font-mono text-micro text-text" />
+              </div>
             </div>
           )}
         </Section>

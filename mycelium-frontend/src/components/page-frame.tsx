@@ -31,6 +31,7 @@ import {
   type ViewSpec,
 } from "@/lib/view-page";
 import { useViewTheme } from "@/lib/view-theme";
+import { useClientSetting } from "@/lib/client-settings";
 import { PAGE_CAP } from "@/lib/page-blocks";
 
 /** How long after a load the page has to say `mycelium:ready` before the
@@ -123,9 +124,11 @@ export function PageFrame({
   const [asked, setAsked] = useState<string | null>(null);
   const ready = useRef(false);
 
+  // A page's code blocks start wrapped or not as the reader's code blocks do.
+  const [codeWrap] = useClientSetting("code.wrap");
   const doc = useMemo(
-    () => (theme && assets ? buildViewDocument(spec, theme, assets) : null),
-    [spec, theme, assets],
+    () => (theme && assets ? buildViewDocument(spec, theme, assets, { codeWrap }) : null),
+    [spec, theme, assets, codeWrap],
   );
 
   // A new document is a new page: it says it's ready again.

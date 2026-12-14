@@ -55,6 +55,7 @@ export function GeneralPage() {
   const [longPaste, setLongPaste] = useClientSetting("general.long-paste");
   const [agentAvatars, setAgentAvatars] = useClientSetting("general.agent-avatars");
   const [zone, setZone] = useClientSetting("general.time-zone");
+  const [codeWrap, setCodeWrap] = useClientSetting("code.wrap");
   const fileRef = useRef<HTMLInputElement>(null);
   const [imported, setImported] = useState<string | null>(null);
   const here = mounted ? localZone() : "";
@@ -207,6 +208,31 @@ export function GeneralPage() {
               </option>
             ))}
           </Select>
+        </Row>
+      </Section>
+
+      <Section title="Code">
+        <Row
+          id="code.wrap"
+          label="Long lines in code"
+          help={
+            codeWrap
+              ? "A long line wraps to fit. Each code block has a button to keep its lines whole."
+              : "Each line stays whole and the block scrolls sideways. Each code block has a button to wrap it."
+          }
+          changed={!codeWrap}
+          onReset={() => resetClientSetting("code.wrap")}
+          defaultLabel="Wrap"
+        >
+          <Segmented<"wrap" | "scroll">
+            label="Long lines in code"
+            value={codeWrap ? "wrap" : "scroll"}
+            options={[
+              { value: "wrap", label: "Wrap" },
+              { value: "scroll", label: "Scroll" },
+            ]}
+            onChange={(v) => setCodeWrap(v === "wrap")}
+          />
         </Row>
       </Section>
 

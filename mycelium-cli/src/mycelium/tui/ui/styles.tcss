@@ -97,6 +97,8 @@ Draft {
 }
 Draft:focus { border: none; }
 Draft > .text-area--cursor-line { background: $background; }
+/* The rest of the completion lit in the list, after the cursor (Draft). */
+Draft > .text-area--suggestion { color: $faint; }
 
 /* ── Overlays ────────────────────────────────────────────────────────── */
 /* The opening: the "m" alone, on the window's own background. */

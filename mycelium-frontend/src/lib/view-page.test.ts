@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Mycelium Contributors
 
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   FRAME_MAX,
   PAGE_NARROW,
   PAGE_WIDE,
   helperSource,
+  prismSetup,
   VIEW_CSP,
   VIEW_SANDBOX,
   assetsFor,
@@ -63,6 +64,43 @@ describe("viewOf", () => {
 describe("assetsFor", () => {
   it("loads Plot after D3, and D3 once", () => {
     expect(assetsFor(["plot", "d3", "mermaid"])).toEqual(["d3", "plot", "mermaid"]);
+  });
+});
+
+describe("a page's code blocks", () => {
+  // The setup runs in the page; here it runs against jsdom's document.
+  const run = (wrap: boolean) => new Function(prismSetup(wrap))();
+  afterEach(() => {
+    document.body.innerHTML = "";
+  });
+
+  it("gives a page that uses Prism a wrap button on each code block, starting from the reader's setting", () => {
+    expect(buildViewDocument({ html: "<pre><code>x</code></pre>", uses: ["prism"] }, THEME, {}, { codeWrap: false })).toContain(
+      "const WRAP = false",
+    );
+    expect(buildViewDocument({ html: "<p>hi</p>", uses: [] }, THEME, {})).not.toContain("mycelium-wrap");
+    document.body.innerHTML = '<pre class="language-js"><code>const a = 1;</code></pre>';
+    run(false);
+    const pre = document.querySelector("pre")!;
+    const button = document.querySelector<HTMLButtonElement>(".mycelium-code > .mycelium-wrap")!;
+    expect(pre.parentElement).toHaveClass("mycelium-code");
+    expect(pre.hasAttribute("data-wrap")).toBe(false);
+    expect(button.getAttribute("aria-pressed")).toBe("false");
+    button.click();
+    expect(pre.hasAttribute("data-wrap")).toBe(true);
+    expect(button.getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("wraps by default, and gives code the page adds later its button too", async () => {
+    run(true);
+    const later = document.createElement("div");
+    later.innerHTML = "<pre><code>added later</code></pre>";
+    document.body.appendChild(later);
+    await new Promise((r) => setTimeout(r, 0));
+    const pre = document.querySelector("pre")!;
+    expect(pre.parentElement).toHaveClass("mycelium-code");
+    expect(pre.hasAttribute("data-wrap")).toBe(true);
+    expect(document.querySelectorAll(".mycelium-wrap")).toHaveLength(1);
   });
 });
 

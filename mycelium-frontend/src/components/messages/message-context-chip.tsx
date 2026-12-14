@@ -19,6 +19,7 @@
 import { useState } from "react";
 import { useSWRConfig } from "swr";
 import { ArrowUpRight, Braces, Check, ChevronRight, Copy } from "lucide-react";
+import { CodeBlock } from "@/components/ui/code-block";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Tooltip } from "@/components/ui/tooltip";
 import { linkHref, useLinks } from "@/lib/autolinks";
@@ -55,9 +56,12 @@ function RawBlock({ block }: { block: string }) {
           {copied ? "Copied" : "Copy"}
         </button>
       </div>
-      <pre className="m-0 max-h-72 overflow-auto bg-transparent px-3 py-2 font-mono text-micro leading-relaxed whitespace-pre-wrap break-all text-muted-foreground">
-        {block}
-      </pre>
+      {/* Copy is in the header above. */}
+      <CodeBlock
+        text={block}
+        copy={false}
+        className="m-0 max-h-72 overflow-y-auto bg-transparent px-3 py-2 font-mono text-micro leading-relaxed text-muted-foreground"
+      />
     </div>
   );
 }

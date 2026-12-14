@@ -5,6 +5,7 @@
 
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { CopyAction } from "@/components/ui/copy-field";
+import { CodeBlock } from "@/components/ui/code-block";
 import { highlightJson } from "@/lib/json-highlight";
 
 /** One message exactly as the hub sent it: every field, including the
@@ -25,9 +26,12 @@ export function RawMessageDialog({
         <DialogHeader>
           <DialogTitle>Raw message</DialogTitle>
         </DialogHeader>
-        <pre className="max-h-[60vh] overflow-auto whitespace-pre-wrap break-words rounded-lg border border-border bg-bg p-3 font-mono text-micro leading-relaxed text-text">
+        <CodeBlock
+          text={text}
+          className="max-h-[60vh] overflow-y-auto rounded-lg border border-border bg-bg p-3 font-mono text-micro leading-relaxed text-text"
+        >
           {highlightJson(text)}
-        </pre>
+        </CodeBlock>
         <div className="flex justify-end">
           <CopyAction value={text} label="Copy JSON" />
         </div>
