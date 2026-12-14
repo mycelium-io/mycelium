@@ -40,6 +40,7 @@ const COMMANDS: &[&str] = &[
     "hub_files",
     "hub_file_path",
     "reveal_hub_file",
+    "reveal_path",
     "start",
     "update_progress",
     "update_retry",

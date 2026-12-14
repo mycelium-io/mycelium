@@ -74,6 +74,27 @@ pub fn resolve(files_dir: Option<&Path>, file: &HubFile) -> Result<PathBuf, Stri
     Ok(path)
 }
 
+/// Why a path a message names can't be shown.
+pub const NOT_HERE: &str = "There's no such file on this computer.";
+
+/// A file or folder a message names, for Show in folder: absolute, or under
+/// `~/`, and there once every link is followed. Unlike a hub file it can be
+/// anywhere, since it's only ever shown in the file manager, never opened: the
+/// text that names it may come from anyone in the room.
+pub fn local(path: &str, home: &Path) -> Result<PathBuf, String> {
+    if path.contains('\0') {
+        return Err(NOT_HERE.into());
+    }
+    let full = match path.strip_prefix("~/") {
+        Some(rest) => home.join(rest),
+        None => PathBuf::from(path),
+    };
+    if !full.is_absolute() {
+        return Err(NOT_HERE.into());
+    }
+    full.canonicalize().map_err(|_| NOT_HERE.into())
+}
+
 /// What the file manager is called here, for the action's name.
 pub fn file_manager() -> &'static str {
     if cfg!(target_os = "macos") {
@@ -99,8 +120,11 @@ pub fn reveal(path: &Path) -> std::io::Result<()> {
     }
     #[cfg(not(any(target_os = "macos", windows)))]
     {
-        // Most Linux file managers can't be told to select a file; open its folder.
-        crate::paths::open(path.parent().unwrap_or(path).as_os_str())
+        // Most Linux file managers can't be told to select a file; open its
+        // folder. A folder is opened itself. Either way what opens is a folder,
+        // so the file manager answers, never whatever runs the file.
+        let folder = if path.is_dir() { path } else { path.parent().unwrap_or(path) };
+        crate::paths::open(folder.as_os_str())
     }
 }
 
@@ -181,5 +205,25 @@ mod tests {
         fs::write(outside.join("elsewhere.md"), "x").unwrap();
         std::os::unix::fs::symlink(outside.join("elsewhere.md"), root.join("rooms/checkout/link.md")).unwrap();
         assert!(resolve(Some(&root), &memory("checkout", "link")).is_err());
+    }
+
+    #[test]
+    fn a_path_a_message_names_is_found_when_it_is_there() {
+        let root = tempdir("local");
+        fs::create_dir_all(root.join("build")).unwrap();
+        fs::write(root.join("build/gallery.html"), "x").unwrap();
+        let real = root.canonicalize().unwrap();
+        let file = root.join("build/gallery.html");
+        assert_eq!(local(file.to_str().unwrap(), Path::new("/")).unwrap(), real.join("build/gallery.html"));
+        assert_eq!(local("~/build/gallery.html", &root).unwrap(), real.join("build/gallery.html"));
+        assert_eq!(local("~/build", &root).unwrap(), real.join("build"));
+    }
+
+    #[test]
+    fn a_relative_missing_or_odd_path_is_refused() {
+        let root = tempdir("local-refused");
+        for path in ["build/gallery.html", "~/nothing-here", "/no/such/file", "", "~", "/tmp\0/x"] {
+            assert_eq!(local(path, &root), Err(NOT_HERE.to_string()), "{path:?}");
+        }
     }
 }

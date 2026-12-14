@@ -69,6 +69,8 @@ OWN_UI |= {
     "hub_files",
     "hub_file_path",
     "reveal_hub_file",
+    # Show in folder for a file path a message names: shown, never opened.
+    "reveal_path",
     "get_model",
     "save_model",
     "get_experiences",

@@ -49,7 +49,7 @@ export function ThreadOrigin({
             </span>
           )}
         </div>
-        <MessageBody content={sent.prose} roomName={roomName} onOpenMemory={onOpenMemory} />
+        <MessageBody content={sent.prose} roomName={roomName} onOpenMemory={onOpenMemory} sender={message.sender_handle ?? undefined} />
         {sent.block && sent.context && <MessageContextChip block={sent.block} context={sent.context} />}
       </div>
     </div>
