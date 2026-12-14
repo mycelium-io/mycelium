@@ -94,23 +94,34 @@ SETTINGS: list[dict[str, Any]] = [
         "group": "Composer",
     },
     {
-        "id": "keys.overrides",
-        "label": "Keyboard shortcuts",
+        "id": "code.wrap",
+        "label": "Wrap code",
         "description": (
-            "Shortcuts changed from their defaults. Kept on each machine, since keyboards differ."
+            "Code blocks wrap long lines instead of scrolling sideways. "
+            "Each block also has a button to flip it."
         ),
-        "type": "json",
-        "default": {},
-        "where": "device",
-        "group": "Keyboard",
+        "type": "bool",
+        "default": True,
+        "where": "all",
+        "group": "Appearance",
+    },
+    {
+        "id": "appearance.theme",
+        "label": "Theme",
+        "description": "system, light, dark, or an installed theme's id.",
+        "type": "text",
+        "default": "system",
+        "where": "app",
+        "group": "Appearance",
     },
     {
         "id": "appearance.custom-themes",
         "label": "Imported themes",
-        "description": "Themes imported as JSON. Kept on each machine.",
+        "description": "Themes imported as JSON.",
         "type": "json",
+        "shape": "list-of-objects",
         "default": [],
-        "where": "device",
+        "where": "app",
         "group": "Appearance",
     },
     {
@@ -119,10 +130,58 @@ SETTINGS: list[dict[str, Any]] = [
         "description": "Which imported theme is shown. Empty when none is.",
         "type": "text",
         "default": "",
-        "where": "device",
+        "where": "app",
         "group": "Appearance",
     },
+    {
+        "id": "keys.overrides",
+        "label": "Keyboard shortcuts",
+        "description": (
+            "The app's shortcuts changed from their defaults, by action id. "
+            "The TUI's keys are its own."
+        ),
+        "type": "json",
+        "shape": "map-of-string-lists",
+        "default": {},
+        "where": "app",
+        "group": "Keyboard",
+    },
+    {
+        "id": "notifications.scope",
+        "label": "Notify me about",
+        "description": "Only what needs you, or everything in your rooms.",
+        "type": "choice",
+        "choices": ["needs-me", "everything"],
+        "default": "needs-me",
+        "where": "app",
+        "group": "Notifications",
+    },
+    {
+        "id": "notifications.sound",
+        "label": "Play a sound",
+        "description": (
+            "Ring when a notification arrives. Set on each machine, since speakers differ."
+        ),
+        "type": "bool",
+        "default": True,
+        "where": "device",
+        "group": "Notifications",
+    },
+    {
+        "id": "notifications.desktop",
+        "label": "Desktop notifications",
+        "description": (
+            "Show notifications from the operating system. "
+            "Set on each machine, since it needs that machine's permission."
+        ),
+        "type": "bool",
+        "default": False,
+        "where": "device",
+        "group": "Notifications",
+    },
 ]
+
+JSON_MAX = 65536
 
 #: The settings the hub stores, by id.
 STORED: dict[str, dict[str, Any]] = {s["id"]: s for s in SETTINGS if s["where"] != "device"}
@@ -143,12 +202,28 @@ def _path(key: str) -> Path:
     return contained(get_data_dir() / "preferences", key) / FILENAME
 
 
+def _fits_shape(shape: str, value: Any) -> tuple[bool, str]:
+    """Whether a ``json`` value has its setting's shape and fits ``JSON_MAX``,
+    and what the setting takes, for the refusal."""
+    if shape == "list-of-objects":
+        takes = "a list of objects"
+        ok = isinstance(value, list) and all(isinstance(v, dict) for v in value)
+    else:
+        takes = "an object mapping each name to a list of strings"
+        ok = isinstance(value, dict) and all(
+            isinstance(v, list) and all(isinstance(s, str) for s in v) for v in value.values()
+        )
+    if ok and len(json.dumps(value)) > JSON_MAX:
+        return False, f"{takes} of at most {JSON_MAX} bytes as JSON"
+    return ok, takes
+
+
 def refusal(setting_id: str, value: Any) -> str | None:
     """Why ``value`` can't be stored for ``setting_id``, or None when it can."""
     spec = STORED.get(setting_id)
     if spec is None:
         if any(s["id"] == setting_id for s in SETTINGS):
-            return f"{setting_id} is kept on each machine, not on the hub"
+            return f"{setting_id} is set on each machine, not on the hub"
         return f"{setting_id} is not a personal setting"
     kind = spec["type"]
     if kind == "bool":
@@ -176,9 +251,14 @@ def refusal(setting_id: str, value: Any) -> str | None:
             takes = f"a whole number of at most {high}"
         else:
             takes = "a whole number"
+    elif kind == "json":
+        ok, takes = _fits_shape(spec["shape"], value)
     else:
         ok, takes = False, "a value the hub doesn't store"
-    return None if ok else f"{setting_id} takes {takes}, not {json.dumps(value)}"
+    if ok:
+        return None
+    shown = json.dumps(value)
+    return f"{setting_id} takes {takes}, not {shown if len(shown) <= 80 else shown[:77] + '...'}"
 
 
 def _stored(key: str) -> dict[str, Any]:

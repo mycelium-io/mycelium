@@ -23195,7 +23195,8 @@
                   "bool",
                   "choice",
                   "text",
-                  "number"
+                  "number",
+                  "json"
                 ],
                 "title": "Type"
               },
@@ -23218,6 +23219,24 @@
               }
             ],
             "title": "Choices"
+          },
+          "shape": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "list-of-objects",
+                  "map-of-string-lists"
+                ]
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shape"
           },
           "min": {
             "anyOf": [

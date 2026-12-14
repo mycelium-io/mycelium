@@ -33,6 +33,7 @@ def _file(handle: str) -> Path:
 def test_the_table_is_the_contracts() -> None:
     assert CONTRACT["settings"] == personal_settings.SETTINGS
     assert CONTRACT["text_max"] == personal_settings.TEXT_MAX
+    assert CONTRACT["json_max"] == personal_settings.JSON_MAX
 
 
 def test_every_entry_is_well_formed() -> None:
@@ -47,8 +48,7 @@ def test_every_entry_is_well_formed() -> None:
         if s["type"] == "choice":
             assert s["default"] in s["choices"]
         if s["type"] == "json":
-            # Too structured to check on the hub, so it never goes there.
-            assert s["where"] == "device"
+            assert s["shape"] in CONTRACT["shapes"]
         if s["where"] != "device":
             assert personal_settings.refusal(s["id"], s["default"]) is None
 
@@ -67,7 +67,7 @@ async def test_nothing_set_reads_every_default(client: AsyncClient) -> None:
     assert got["values"] == {s["id"]: s["default"] for s in stored}
     assert [s["id"] for s in got["settings"]] == [s["id"] for s in stored]
     assert all(s["value"] == s["default"] for s in got["settings"])
-    assert "keys.overrides" not in got["values"]
+    assert "notifications.sound" not in got["values"]
 
 
 @pytest.mark.asyncio
@@ -92,6 +92,19 @@ async def test_a_null_puts_a_setting_back(client: AsyncClient) -> None:
 
 
 @pytest.mark.asyncio
+async def test_shortcuts_and_imported_themes_follow_you(client: AsyncClient) -> None:
+    themes = [{"id": "dusk", "name": "Dusk", "colors": {"bg": "#101820"}}]
+    resp = await client.patch(
+        _url("avery"),
+        json={"keys.overrides": {"palette": ["mod+k"]}, "appearance.custom-themes": themes},
+    )
+    assert resp.status_code == 200, resp.text
+    got = (await client.get(_url("avery"))).json()["values"]
+    assert got["keys.overrides"] == {"palette": ["mod+k"]}
+    assert got["appearance.custom-themes"] == themes
+
+
+@pytest.mark.asyncio
 async def test_each_person_has_their_own(client: AsyncClient) -> None:
     await client.patch(_url("avery"), json={"general.send": "mod-enter"})
     assert (await client.get(_url("blake"))).json()["values"]["general.send"] == "enter"
@@ -101,7 +114,11 @@ async def test_each_person_has_their_own(client: AsyncClient) -> None:
     ("change", "says"),
     [
         ({"general.nope": True}, "is not a personal setting"),
-        ({"keys.overrides": {}}, "kept on each machine"),
+        ({"notifications.sound": False}, "set on each machine"),
+        ({"keys.overrides": {"palette": "mod+k"}}, "an object mapping each name"),
+        ({"keys.overrides": ["mod+k"]}, "an object mapping each name"),
+        ({"appearance.custom-themes": [{"id": "a"}, "b"]}, "a list of objects"),
+        ({"appearance.custom-themes": [{"css": "x" * 70000}]}, "at most 65536 bytes"),
         ({"composer.auto-pair": "yes"}, "true or false"),
         ({"general.send": "shift-enter"}, "one of enter, mod-enter"),
         ({"general.long-paste": -1}, "at least 0"),

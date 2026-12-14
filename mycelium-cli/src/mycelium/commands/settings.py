@@ -6,8 +6,9 @@ the CLI (``contracts/personal-settings.json``).
 
 They live on the hub under your handle, so these commands are clients of
 ``/api/users/{handle}/settings``: the hub holds the table, fills in defaults
-and refuses a value a setting doesn't take. Settings kept on each machine
-(keyboard shortcuts, imported themes) never reach the hub and aren't listed.
+and refuses a value a setting doesn't take. Settings set on each machine
+(a notification sound, desktop notifications) never reach the hub and aren't
+listed.
 """
 
 from __future__ import annotations
@@ -92,6 +93,11 @@ def parse_value(entry: dict[str, Any], raw: str) -> Any:
             return int(raw)
         except ValueError:
             return raw
+    if kind == "json":
+        try:
+            return json_module.loads(raw)
+        except ValueError:
+            return raw
     return raw
 
 
@@ -99,6 +105,10 @@ def shown(entry: dict[str, Any], value: Any) -> str:
     """A value as the terminal shows it: on/off for a bool, (empty) for no text."""
     if entry["type"] == "bool":
         return "on" if value else "off"
+    if entry["type"] == "json":
+        if not value:
+            return "(none)"
+        return f"{len(value)} changed" if isinstance(value, dict) else f"{len(value)} imported"
     if value == "":
         return "(empty)"
     return str(value)
@@ -172,6 +182,11 @@ def settings_get(
         "choice": ", ".join(entry.get("choices") or []),
         "text": "text",
         "number": "a whole number",
+        "json": "JSON: "
+        + {
+            "list-of-objects": "a list of objects",
+            "map-of-string-lists": "an object mapping each name to a list of strings",
+        }.get(entry.get("shape") or "", "a value"),
     }[entry["type"]]
     console.print(f"  [dim]Takes {takes}; default {shown(entry, entry['default'])}.[/dim]")
 

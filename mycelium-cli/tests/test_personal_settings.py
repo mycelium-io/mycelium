@@ -78,7 +78,7 @@ def test_ls_lists_every_setting_the_hub_stores(hub: dict[str, Any]) -> None:
     assert result.exit_code == 0, result.output
     for s in STORED:
         assert s["id"] in result.output
-    assert "keys.overrides" not in result.output
+    assert "notifications.sound" not in result.output
     assert "default on" in result.output
     assert hub["handles"] == ["avery"]
 
@@ -112,6 +112,8 @@ def test_get_an_unknown_setting_names_the_ones_there_are(hub: dict[str, Any]) ->
         ("general.long-paste", "500", 500),
         ("general.send", "mod-enter", "mod-enter"),
         ("general.time-zone", "Europe/Paris", "Europe/Paris"),
+        ("code.wrap", "off", False),
+        ("keys.overrides", '{"palette": ["mod+k"]}', {"palette": ["mod+k"]}),
     ],
 )
 def test_set_sends_the_value_as_its_type(

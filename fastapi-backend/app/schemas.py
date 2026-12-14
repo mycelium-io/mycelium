@@ -1230,8 +1230,9 @@ class PersonalSetting(BaseModel):
     id: str
     label: str
     description: str
-    type: Literal["bool", "choice", "text", "number"]
+    type: Literal["bool", "choice", "text", "number", "json"]
     choices: list[str] | None = None
+    shape: Literal["list-of-objects", "map-of-string-lists"] | None = None
     min: int | None = None
     max: int | None = None
     default: Any

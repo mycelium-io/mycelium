@@ -3,10 +3,13 @@
     "A person's own settings, the ones that follow them across the app, the",
     "desktop app, the TUI and the CLI. One entry per setting: its `id`, `label`",
     "and `description`; its `type` (`bool`, `choice` with its `choices`, `text`,",
-    "`number`, a whole number within `min`/`max` where given, or `json` for a device-only value too structured",
-    "for the others); its `default`; the `group` it's listed under; and `where`",
+    "`number`, a whole number within `min`/`max` where given, or `json` for a",
+    "value too structured for the others, with its `shape`: `list-of-objects`",
+    "or `map-of-string-lists`, at most `json_max` bytes as JSON); its",
+    "`default`; the `group` it's listed under; and `where`",
     "it applies: `all` (every UI), `app` (the app and the desktop app), `tui`, or",
-    "`device` (kept on each machine and never sent to the hub). The hub stores",
+    "`device` (set on each machine and never sent to the hub, listed so every",
+    "UI names it the same way). The hub stores",
     "everything but `device` settings under the person's handle",
     "(preferences/<handle>/settings.json): GET /api/users/{handle}/settings",
     "returns `values` (every non-device setting's value, its default filled in)",
@@ -28,7 +31,9 @@
   "types": ["bool", "choice", "text", "number", "json"],
   "text_max": 200,
   "where": ["all", "app", "tui", "device"],
-  "groups": ["General", "Composer", "Keyboard", "Appearance"],
+  "groups": ["General", "Composer", "Appearance", "Keyboard", "Notifications"],
+  "json_max": 65536,
+  "shapes": ["list-of-objects", "map-of-string-lists"],
   "settings": [
     {
       "id": "general.send",
@@ -79,21 +84,31 @@
       "group": "Composer"
     },
     {
-      "id": "keys.overrides",
-      "label": "Keyboard shortcuts",
-      "description": "Shortcuts changed from their defaults. Kept on each machine, since keyboards differ.",
-      "type": "json",
-      "default": {},
-      "where": "device",
-      "group": "Keyboard"
+      "id": "code.wrap",
+      "label": "Wrap code",
+      "description": "Code blocks wrap long lines instead of scrolling sideways. Each block also has a button to flip it.",
+      "type": "bool",
+      "default": true,
+      "where": "all",
+      "group": "Appearance"
+    },
+    {
+      "id": "appearance.theme",
+      "label": "Theme",
+      "description": "system, light, dark, or an installed theme's id.",
+      "type": "text",
+      "default": "system",
+      "where": "app",
+      "group": "Appearance"
     },
     {
       "id": "appearance.custom-themes",
       "label": "Imported themes",
-      "description": "Themes imported as JSON. Kept on each machine.",
+      "description": "Themes imported as JSON.",
       "type": "json",
+      "shape": "list-of-objects",
       "default": [],
-      "where": "device",
+      "where": "app",
       "group": "Appearance"
     },
     {
@@ -102,8 +117,46 @@
       "description": "Which imported theme is shown. Empty when none is.",
       "type": "text",
       "default": "",
-      "where": "device",
+      "where": "app",
       "group": "Appearance"
+    },
+    {
+      "id": "keys.overrides",
+      "label": "Keyboard shortcuts",
+      "description": "The app's shortcuts changed from their defaults, by action id. The TUI's keys are its own.",
+      "type": "json",
+      "shape": "map-of-string-lists",
+      "default": {},
+      "where": "app",
+      "group": "Keyboard"
+    },
+    {
+      "id": "notifications.scope",
+      "label": "Notify me about",
+      "description": "Only what needs you, or everything in your rooms.",
+      "type": "choice",
+      "choices": ["needs-me", "everything"],
+      "default": "needs-me",
+      "where": "app",
+      "group": "Notifications"
+    },
+    {
+      "id": "notifications.sound",
+      "label": "Play a sound",
+      "description": "Ring when a notification arrives. Set on each machine, since speakers differ.",
+      "type": "bool",
+      "default": true,
+      "where": "device",
+      "group": "Notifications"
+    },
+    {
+      "id": "notifications.desktop",
+      "label": "Desktop notifications",
+      "description": "Show notifications from the operating system. Set on each machine, since it needs that machine's permission.",
+      "type": "bool",
+      "default": false,
+      "where": "device",
+      "group": "Notifications"
     }
   ],
   "pairs": {
