@@ -24,6 +24,7 @@ import {
 import { MarkdownContent } from "@/components/markdown-content";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { CodeBlock } from "@/components/ui/code-block";
 import { IconButton } from "@/components/ui/icon-button";
 import { ZoomableImage, type ZoomKeys } from "@/components/uploads/zoomable-image";
 import { ModelPreview } from "@/components/uploads/model-preview";
@@ -144,9 +145,10 @@ function TextPreview({ upload, onOpenMemory }: { upload: Upload; onOpenMemory?: 
   }
   return (
     <>
-      <pre className="overflow-auto rounded-lg border border-border bg-surface p-3 font-mono text-micro leading-relaxed text-text whitespace-pre">
-        {text}
-      </pre>
+      <CodeBlock
+        text={text}
+        className="overflow-y-auto rounded-lg border border-border bg-surface p-3 font-mono text-micro leading-relaxed text-text"
+      />
       {cut}
     </>
   );

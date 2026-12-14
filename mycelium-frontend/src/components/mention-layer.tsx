@@ -26,9 +26,18 @@ function tone(m: ComposerMention): string {
  */
 export const MentionLayer = forwardRef<
   HTMLDivElement,
-  { text: string; mentions: ComposerMention[]; className: string; scrolls: boolean }
+  {
+    text: string;
+    mentions: ComposerMention[];
+    className: string;
+    scrolls: boolean;
+    /** The rest of the highlighted completion, faint after the text
+     *  (`lib/composer-ghost.ts`). It's only ever at the end, so nothing the
+     *  textarea draws moves to make room for it. */
+    ghost?: string;
+  }
 >(
-  function MentionLayer({ text, mentions, className, scrolls }, ref) {
+  function MentionLayer({ text, mentions, className, scrolls, ghost = "" }, ref) {
     const parts: ReactNode[] = [];
     let at = 0;
     for (const m of mentions) {
@@ -52,6 +61,17 @@ export const MentionLayer = forwardRef<
         )}
       >
         {parts}
+        {ghost && (
+          <>
+            {/* A place to break before the ghost: without it, `@` and its ghost
+                are one word, and near the end of a line the layer would carry
+                the `@` down with it while the textarea's `@` and caret stay. */}
+            <wbr />
+            <span className="text-faint" data-ghost>
+              {ghost}
+            </span>
+          </>
+        )}
         {/* A trailing newline only takes up its line when something follows it. */}
         {"​"}
       </div>

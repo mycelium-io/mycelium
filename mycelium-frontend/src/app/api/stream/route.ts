@@ -31,6 +31,7 @@ import {
   type StreamChannel,
 } from "@/lib/sse";
 import { themeFileEvents, themesFolder } from "@/lib/theme-files";
+import { configFile, uiSettingsEvents } from "@/lib/ui-settings-file";
 import { isMockMode, mockNotificationStream, mockStream } from "@/mocks";
 
 export const dynamic = "force-dynamic";
@@ -91,11 +92,21 @@ function sources(rooms: string[], headers: Record<string, string>, viewer: strin
       quietMs: mock ? undefined : HUB_QUIET_MS,
     }));
   }
-  // Not the hub's: this machine's theme files, watched by this server.
+  // Not the hub's: this machine's theme files and config.toml, watched by this server.
   const themes = themesFolder();
+  const settings = configFile();
   return [
     ...(themes
       ? [{ channel: "themes" as const, room: null, open: async (signal: AbortSignal) => themeFileEvents(themes, signal) }]
+      : []),
+    ...(settings
+      ? [
+          {
+            channel: "ui-settings" as const,
+            room: null,
+            open: async (signal: AbortSignal) => uiSettingsEvents(settings, signal),
+          },
+        ]
       : []),
     {
       channel: "app",

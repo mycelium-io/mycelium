@@ -1147,6 +1147,13 @@
 
       <div class="cmd-ref">
         <div class="cmd-ref-header">
+          <code><span class="bin">mycelium</span> <span class="cmd">config</span> <span class="cmd">ui</span></code>
+        </div>
+        <div class="cmd-ref-body">List this machine's UI settings, shared by the app and the TUI, with their values.</div>
+      </div>
+
+      <div class="cmd-ref">
+        <div class="cmd-ref-header">
           <code><span class="bin">mycelium</span> <span class="cmd">config</span> <span class="cmd">get</span> <span class="arg">&lt;key&gt;</span></code>
         </div>
         <div class="cmd-ref-body">Read a configuration value.</div>
@@ -1309,6 +1316,21 @@
 
 <span class="comment"># The name the app is reached by besides this machine and its IP addresses, such as mycelium.example.com behind a proxy. The app refuses any other name, so a page that points its own name at this machine can&#x27;t reach it.</span>
 <span class="arg">public_host</span> = <span class="str">&quot;&quot;</span>
+
+<span class="comment"># UI settings: send key, long pastes, avatars, time zone.</span>
+<span class="arg">general</span> = <span class="str">&quot;&quot;</span>
+
+<span class="comment"># UI settings: closing brackets and quotes as you type.</span>
+<span class="arg">composer</span> = <span class="str">&quot;&quot;</span>
+
+<span class="comment"># UI settings: whether code blocks wrap long lines.</span>
+<span class="arg">code</span> = <span class="str">&quot;&quot;</span>
+
+<span class="comment"># UI settings: the app&#x27;s keyboard shortcuts you changed.</span>
+<span class="arg">keys</span> = <span class="str">&quot;&quot;</span>
+
+<span class="comment"># UI settings: which notifications you get, and how.</span>
+<span class="arg">notifications</span> = <span class="str">&quot;&quot;</span>
 
 <span class="comment"># The message box&#x27;s mic, transcribed on the hub, and notifications read aloud.</span>
 <span class="cmd" id="config-voice">[voice]</span>
