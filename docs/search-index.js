@@ -2651,6 +2651,30 @@ window.MYCELIUM_SEARCH_INDEX = [
     "p": "Reference"
   },
   {
+    "u": "reference.html#cli-config",
+    "t": "mycelium settings ls",
+    "s": "CLI Reference",
+    "x": "List your settings that follow you across the app, the TUI and the CLI.",
+    "k": "cmd",
+    "p": "Reference"
+  },
+  {
+    "u": "reference.html#cli-config",
+    "t": "mycelium settings get <setting>",
+    "s": "CLI Reference",
+    "x": "Print one of your settings: its value, what it does and what it takes.",
+    "k": "cmd",
+    "p": "Reference"
+  },
+  {
+    "u": "reference.html#cli-config",
+    "t": "mycelium settings set <setting> <value> | --reset",
+    "s": "CLI Reference",
+    "x": "Change one of your settings, or put it back to its default with --reset.",
+    "k": "cmd",
+    "p": "Reference"
+  },
+  {
     "u": "reference.html#cli-other",
     "t": "watch",
     "s": "CLI Reference",
