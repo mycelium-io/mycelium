@@ -499,7 +499,7 @@ describe("<MarkdownContent /> mermaid", () => {
 describe("<MarkdownContent /> file paths", () => {
   const here = (path: string) => (path.startsWith("/") ? path : `/home/me/claude/${path}`);
 
-  it("draws a path as written, then a button that shows it in its folder", async () => {
+  it("marks a path as written, and its menu shows it in its folder", async () => {
     const invoke = vi.fn<(command: string, args?: unknown) => Promise<null>>(() => Promise.resolve(null));
     (globalThis as Record<string, unknown>).__TAURI_INTERNALS__ = { invoke };
     try {
@@ -507,17 +507,30 @@ describe("<MarkdownContent /> file paths", () => {
       expect(screen.getByText(/build\/gallery\/room_identity\.html/)).toBeInTheDocument();
       // The app's own links answer first and the text is drawn again.
       await waitFor(() => expect(invoke).toHaveBeenCalledWith("links", undefined));
-      await userEvent.click(await screen.findByRole("button", { name: /Show in folder/ }));
+      // The path itself opens the menu: no icon beside it.
+      const path = await screen.findByRole("button", { name: "/home/me/claude/build/gallery/room_identity.html" });
+      expect(path).toHaveTextContent("build/gallery/room_identity.html");
+      await userEvent.click(path);
+      await userEvent.click(await screen.findByRole("menuitem", { name: /^Show in / }));
       expect(invoke).toHaveBeenCalledWith("reveal_path", { path: "/home/me/claude/build/gallery/room_identity.html" });
     } finally {
       delete (globalThis as Record<string, unknown>).__TAURI_INTERNALS__;
     }
   });
 
-  it("links a path written as code, keeping its code look", () => {
+  it("copies the whole path from its menu", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    render(<MarkdownContent localPaths={here}>{"It's at build/gallery/room_identity.html."}</MarkdownContent>);
+    await userEvent.click(screen.getByRole("button", { name: "/home/me/claude/build/gallery/room_identity.html" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Copy path" }));
+    expect(writeText).toHaveBeenCalledWith("/home/me/claude/build/gallery/room_identity.html");
+  });
+
+  it("marks a path written as code, keeping its code look", () => {
     const { container } = render(<MarkdownContent localPaths={here}>{"See `src/app.ts` for it."}</MarkdownContent>);
     expect(container.querySelector("code")?.textContent).toBe("src/app.ts");
-    expect(screen.getByRole("button", { name: "Show in folder: /home/me/claude/src/app.ts" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "/home/me/claude/src/app.ts" })).toContainElement(container.querySelector("code"));
   });
 
   it("shows the file a file:// URL names, written bare or as a link", () => {
@@ -528,8 +541,8 @@ describe("<MarkdownContent /> file paths", () => {
     );
     expect(container.textContent).toContain("file:///home/chris/gallery/room_identity.html and the gallery.");
     expect(container.querySelector("a")).toBeNull();
-    expect(screen.getByRole("button", { name: "Show in folder: /home/chris/gallery/room_identity.html" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Show in folder: /home/chris/g a/index.html" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "/home/chris/gallery/room_identity.html" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "/home/chris/g a/index.html" })).toBeInTheDocument();
   });
 
   it("leaves paths as text where they can't be shown", () => {
