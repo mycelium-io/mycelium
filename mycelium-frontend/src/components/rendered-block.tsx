@@ -62,6 +62,7 @@ import { relativeTime, useNow } from "@/lib/relative-time";
 import { useRoomRevalidate } from "@/lib/room-data";
 import { cn } from "@/lib/utils";
 import { Tooltip } from "@/components/ui/tooltip";
+import { AgentTag } from "@/components/agent-opener";
 
 /** The memory a check is ticked in or a follow-up filed from. */
 export interface BlocksMemory {
@@ -409,7 +410,7 @@ function GitLog({ data, block }: { data: GitLogData; block: FrozenBlock }) {
                 {c.subject}
               </span>
               <span className="text-right text-muted-foreground" title={c.handle ? c.author : undefined}>
-                {c.handle ? `@${c.handle}` : c.author}
+                {c.handle ? <AgentTag handle={c.handle} /> : c.author}
               </span>
             </div>
           ))}
@@ -542,7 +543,17 @@ function Check({ block, source }: { block: InteractiveBlock; source: string }) {
         <span className="min-w-0 flex-1">
           <span className={cn("text-label", checked ? "text-muted-foreground line-through" : "text-text")}>{block.text}</span>
           <span className="block font-mono text-micro text-faint">
-            {checked ? `Checked by @${checked.by} on ${when(checked.at)}` : block.for ? `For @${block.for}` : "For anyone"}
+            {checked ? (
+              <>
+                Checked by <AgentTag handle={checked.by} /> on {when(checked.at)}
+              </>
+            ) : block.for ? (
+              <>
+                For <AgentTag handle={block.for} />
+              </>
+            ) : (
+              "For anyone"
+            )}
           </span>
           {error && <span className="block text-micro text-red">{error}</span>}
         </span>
@@ -594,14 +605,16 @@ function FollowUp({ block, source }: { block: InteractiveBlock; source: string }
           <span className="block font-mono text-micro text-faint">
             {filed ? (
               <>
-                Filed as {taskLink(filed.key)} by @{filed.by} on {when(filed.at)}
+                Filed as {taskLink(filed.key)} by <AgentTag handle={filed.by} /> on {when(filed.at)}
               </>
             ) : made ? (
               // The task exists but the block doesn't say so yet: say where it
               // is, so nobody files it again.
               <>Filed as {taskLink(made)}. It isn&apos;t marked on this block yet.</>
             ) : block.for ? (
-              `For @${block.for}`
+              <>
+                For <AgentTag handle={block.for} />
+              </>
             ) : (
               "For anyone"
             )}

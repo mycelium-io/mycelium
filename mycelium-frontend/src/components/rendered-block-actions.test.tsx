@@ -16,8 +16,17 @@ vi.mock("@/components/current-user", () => ({ usePrincipal: () => "julia" }));
 vi.mock("@/lib/room-data", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   useRoomRevalidate: () => refetch,
+  // @builder runs in a terminal, so its @ tag opens it; nobody else's does.
+  useRoomRoster: () => ({ agents: [{ handle: "builder", adapter: "claude_code", runner: "studio-mini" }] }),
+}));
+vi.mock("@/components/agent-screen-window", () => ({
+  AgentScreenWindow: ({ handle }: { handle: string }) => <div data-testid="window">{handle}</div>,
+}));
+vi.mock("@/components/agent-card", () => ({
+  AgentCardHover: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }));
 
+import { AgentOpenerProvider } from "@/components/agent-opener";
 import { MarkdownContent } from "@/components/markdown-content";
 import { FrozenBlocks, type BlocksMemory } from "@/components/rendered-block";
 import { ApiError } from "@/lib/api";
@@ -29,9 +38,11 @@ const facts = { head: "b2c3d4e5f6", branch: "fix/x", dirty: false, exit_code: nu
 function page(body: string, { entries = [] as unknown[], meta = {} as Record<string, unknown>, onOpen = vi.fn() } = {}) {
   const memory: BlocksMemory = { key: "context/review", value: body, version: 7, meta: { ...meta, [RENDER_KEY]: entries } };
   render(
-    <FrozenBlocks blocks={frozenBlocksOf(memory.meta)} room="checkout" memory={memory} onOpen={onOpen}>
-      <MarkdownContent links={null}>{body}</MarkdownContent>
-    </FrozenBlocks>,
+    <AgentOpenerProvider roomName="checkout">
+      <FrozenBlocks blocks={frozenBlocksOf(memory.meta)} room="checkout" memory={memory} onOpen={onOpen}>
+        <MarkdownContent links={null}>{body}</MarkdownContent>
+      </FrozenBlocks>
+    </AgentOpenerProvider>,
   );
   return onOpen;
 }
@@ -89,7 +100,7 @@ describe("git-diff, git-show and git-log", () => {
     expect(screen.queryByText(/git log/)).toBeNull();
   });
 
-  it("lists commits by short SHA, with the handle from the trailer when there is one", () => {
+  it("lists commits by short SHA, with the handle from the trailer when there is one", async () => {
     const source = "type: git-log\nrange: a..b";
     page(fence(source), {
       entries: [
@@ -109,8 +120,11 @@ describe("git-diff, git-show and git-log", () => {
     });
     // A SHA goes nowhere, so it's plain, not the accent links are drawn in.
     expect(screen.getByText("8be41d0")).not.toHaveClass("text-accent");
-    expect(screen.getByText("@builder")).toBeInTheDocument();
-    expect(screen.getByText("Ada Lindqvist")).toBeInTheDocument();
+    // A commit's agent opens, as an @ tag does anywhere in the room; an author
+    // with no handle is plain text.
+    await userEvent.click(screen.getByRole("button", { name: "Open @builder" }));
+    expect(screen.getByTestId("window")).toHaveTextContent("builder");
+    expect(screen.getByText("Ada Lindqvist").tagName).not.toBe("BUTTON");
   });
 });
 
@@ -139,10 +153,18 @@ describe("check", () => {
     expect(screen.getByText("The receipt reads right on an iPhone.")).toBeInTheDocument();
   });
 
-  it("can't be ticked by anyone else", () => {
+  it("can't be ticked by anyone else, and its agent's @ tag opens the agent", async () => {
     page(fence("type: check\nfor: builder\ntext: Looks right"));
     expect(screen.getByRole("checkbox")).toBeDisabled();
-    expect(screen.getByText("For @builder")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Open @builder" }));
+    expect(screen.getByTestId("window")).toHaveTextContent("builder");
+  });
+
+  it("leaves an @ tag plain when there's nothing to open", () => {
+    // @operator isn't an agent with a terminal in this room.
+    page(fence("type: check\nfor: operator\ntext: Looks right"));
+    expect(screen.queryByRole("button", { name: "Open @operator" })).toBeNull();
+    expect(screen.getByText("For @operator")).toBeInTheDocument();
   });
 
   it("shows who ticked it, and unticking takes the tick away", async () => {
