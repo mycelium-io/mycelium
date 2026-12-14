@@ -541,6 +541,89 @@ describe("<RoomChatBox /> composer triggers", () => {
     expect((box as HTMLTextAreaElement).value).toContain("/summarize-room ");
   });
 
+  describe("the key that picks a mention's form", () => {
+    // jsdom isn't a Mac, so Mod is Ctrl here.
+    const typeThen = async (text: string, keys: string) => {
+      renderWithSWR(<RoomChatBox roomName="demo" />);
+      const box = (await textarea()) as HTMLTextAreaElement;
+      await userEvent.click(box);
+      await userEvent.type(box, text);
+      await screen.findByRole("button", { name: /@synthesizer/ });
+      if (keys) await userEvent.keyboard(keys);
+      return box;
+    };
+
+    it("writes an interrupt on Shift+Enter", async () => {
+      const box = await typeThen("@syn", "{Shift>}{Enter}{/Shift}");
+      expect(box.value).toBe("@!synthesizer ");
+    });
+
+    it("writes a silent mention on Ctrl+Enter", async () => {
+      const box = await typeThen("@syn", "{Control>}{Enter}{/Control}");
+      expect(box.value).toBe("@~synthesizer ");
+    });
+
+    it("overrides the sigil that was typed", async () => {
+      const box = await typeThen("@~syn", "{Shift>}{Enter}{/Shift}");
+      expect(box.value).toBe("@!synthesizer ");
+    });
+
+    it("keeps the typed sigil on Enter", async () => {
+      expect((await typeThen("@~syn", "{Enter}")).value).toBe("@~synthesizer ");
+    });
+
+    it("keeps the typed sigil on Tab", async () => {
+      expect((await typeThen("@syn", "{Tab}")).value).toBe("@synthesizer ");
+    });
+
+    it("shows nothing about the keys until a modifier is held", async () => {
+      await typeThen("@syn", "");
+      expect(screen.queryByTestId("mention-mode")).toBeNull();
+    });
+
+    it("says Interrupt while Shift is held, and Silent while Ctrl is", async () => {
+      // One session, so a key pressed in one call is the key let go in the next.
+      const user = userEvent.setup();
+      renderWithSWR(<RoomChatBox roomName="demo" />);
+      const box = await textarea();
+      await user.click(box);
+      await user.type(box, "@syn");
+      await screen.findByRole("button", { name: /@synthesizer/ });
+      await user.keyboard("{Shift>}");
+      expect(screen.getByTestId("mention-mode")).toHaveTextContent("Interrupt");
+      await user.keyboard("{/Shift}");
+      expect(screen.queryByTestId("mention-mode")).toBeNull();
+      await user.keyboard("{Control>}");
+      expect(screen.getByTestId("mention-mode")).toHaveTextContent("Silent");
+      await user.keyboard("{/Control}");
+      expect(screen.queryByTestId("mention-mode")).toBeNull();
+    });
+
+    it("leaves the [[ and / lists' Enter as it was", async () => {
+      renderWithSWR(<RoomChatBox roomName="demo" />);
+      const box = (await textarea()) as HTMLTextAreaElement;
+      await userEvent.click(box);
+      await userEvent.type(box, "/sum");
+      await screen.findByRole("button", { name: /\/summarize-room/ });
+      await userEvent.keyboard("{Shift>}{Enter}{/Shift}");
+      expect(box.value).toBe("/summarize-room ");
+    });
+
+    it("leaves Shift+Enter a new line and Enter a send with the list closed", async () => {
+      sendRoomMessage.mockClear();
+      renderWithSWR(<RoomChatBox roomName="demo" />);
+      const box = (await textarea()) as HTMLTextAreaElement;
+      await userEvent.click(box);
+      await userEvent.type(box, "hi @syn");
+      await screen.findByRole("button", { name: /@synthesizer/ });
+      await userEvent.keyboard("{Escape}{Shift>}{Enter}{/Shift}");
+      expect(box.value).toBe("hi @syn\n");
+      await userEvent.type(box, "more{Enter}");
+      await waitFor(() => expect(sendRoomMessage).toHaveBeenCalled());
+      expect(sendRoomMessage.mock.calls[0][1]).toMatchObject({ content: "hi @syn\nmore" });
+    });
+  });
+
   describe("ghost text", () => {
     const ghost = (container: HTMLElement) => container.querySelector("[data-ghost]")?.textContent ?? null;
 
