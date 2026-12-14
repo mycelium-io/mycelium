@@ -63,13 +63,29 @@ function useAssets(spec: Pick<ViewSpec, "uses">): { assets: Partial<Record<ViewA
   return state.names === names ? state : { assets: null, failed: null };
 }
 
-/** Whether `el` is near the viewport: always true outside a message. */
+/** The nearest ancestor that scrolls, or null for the page itself. */
+function scrollParent(el: HTMLElement): HTMLElement | null {
+  for (let p = el.parentElement; p; p = p.parentElement) {
+    const { overflowY } = getComputedStyle(p);
+    if (overflowY === "auto" || overflowY === "scroll") return p;
+  }
+  return null;
+}
+
+/** Whether `el` is near the part of its list that's in view: always true
+ *  outside a message. Measured against the list that scrolls it (a channel's
+ *  own scroller), not the window, since the window's margin can't reach past
+ *  a scroller's edge, and a page clipped there would unload and load again as
+ *  the channel shifts. */
 function useNear(el: React.RefObject<HTMLElement | null>, watch: boolean): boolean {
   // With nothing to watch with, a page is always near.
   const [near, setNear] = useState(() => !watch || typeof IntersectionObserver === "undefined");
   useEffect(() => {
     if (!watch || !el.current || typeof IntersectionObserver === "undefined") return;
-    const observer = new IntersectionObserver((entries) => setNear(entries.some((e) => e.isIntersecting)), { rootMargin: NEAR });
+    const observer = new IntersectionObserver((entries) => setNear(entries.some((e) => e.isIntersecting)), {
+      root: scrollParent(el.current),
+      rootMargin: NEAR,
+    });
     observer.observe(el.current);
     return () => observer.disconnect();
   }, [el, watch]);

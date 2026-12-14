@@ -289,6 +289,27 @@ function PlainPre({ children }: { children?: React.ReactNode }) {
   return <pre>{children}</pre>;
 }
 
+/** What a paragraph needs from the body it's in: its text's links and
+ *  mentions drawn (`process`), whether the body is one inline line, and its room. */
+const ParagraphContext = React.createContext<{ process: (node: React.ReactNode) => React.ReactNode; inline: boolean; room?: string }>({
+  process: (node) => node,
+  inline: false,
+});
+
+// A paragraph, as a component of its own for the same reason as `BlockPre`:
+// one made inside the render is a new component each time, so the page a
+// paragraph can hold would be torn down and loaded again on every re-render.
+function Paragraph({ children }: { children?: React.ReactNode }) {
+  const { process, inline, room } = React.useContext(ParagraphContext);
+  if (inline) return <>{process(children)}</>;
+  const paragraph = <p>{process(children)}</p>;
+  // `![[key]]` alone on its line embeds a page memory in place; for any other
+  // memory the line stays as it was.
+  const line = nodeText(children).trim();
+  const embed = room && /^!\[\[[^\]\n]+\]\]$/.test(line) ? parseLink(line) : null;
+  return embed ? <EmbeddedPage memoryKey={embed.target}>{paragraph}</EmbeddedPage> : paragraph;
+}
+
 /** A thread id that names a task: the id exactly as written, then a small
  *  thread icon that is the link, showing the task on hover and opening its
  *  thread on a click. The app's mark, not words in the agent's mouth. */
@@ -519,19 +540,7 @@ export function MarkdownContent({
         urlTransform={url => (url.startsWith("myc://") ? url : defaultUrlTransform(url))}
         components={{
           a: renderAnchor,
-          p: ({ children }) => {
-            if (inline) return <>{processNode(children)}</>;
-            const paragraph = <p>{processNode(children)}</p>;
-            // `![[key]]` alone on its line embeds a page memory in place; for
-            // any other memory the line stays as it was.
-            const line = nodeText(children).trim();
-            const embed = room && /^!\[\[[^\]\n]+\]\]$/.test(line) ? parseLink(line) : null;
-            return embed ? (
-              <EmbeddedPage memoryKey={embed.target}>{paragraph}</EmbeddedPage>
-            ) : (
-              paragraph
-            );
-          },
+          p: Paragraph,
           li: ({ children }) => <li>{processNode(children)}</li>,
           strong: ({ children }) => <strong>{processNode(children)}</strong>,
           em: ({ children }) => <em>{processNode(children)}</em>,
@@ -575,5 +584,9 @@ export function MarkdownContent({
     </Wrapper>
   );
   // A page in the text needs the room and how to open a memory.
-  return <MessagePageContext.Provider value={pageContext}>{body}</MessagePageContext.Provider>;
+  return (
+    <MessagePageContext.Provider value={pageContext}>
+      <ParagraphContext.Provider value={{ process: processNode, inline, room }}>{body}</ParagraphContext.Provider>
+    </MessagePageContext.Provider>
+  );
 }
