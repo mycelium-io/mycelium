@@ -1,0 +1,162 @@
+{
+  "_comment": [
+    "A person's own settings, the ones that follow them across the app, the",
+    "desktop app, the TUI and the CLI. One entry per setting: its `id`, `label`",
+    "and `description`; its `type` (`bool`, `choice` with its `choices`, `text`,",
+    "`number` with `min`/`max`, or `json` for a device-only value too structured",
+    "for the others); its `default`; the `group` it's listed under; and `where`",
+    "it applies: `all` (every UI), `app` (the app and the desktop app), `tui`, or",
+    "`device` (kept on each machine and never sent to the hub). The hub stores",
+    "everything but `device` settings under the person's handle",
+    "(preferences/<handle>/settings.json): GET /api/users/{handle}/settings",
+    "returns every non-device setting with its default filled in, and PATCH",
+    "takes a map of ids to values, checks each against this table (422 for an",
+    "unknown id, a device setting or a value its type refuses), and stores only",
+    "what differs from the default, so a setting you never changed follows its",
+    "default. A null in a PATCH puts that setting back to its default. On a",
+    "gated hub only your own handle's are readable or writable. The terminal is",
+    "`mycelium settings ls|get|set`. `pairs` is the composer's auto-pairing, the",
+    "one list the app and the TUI both follow, with worked `examples` both test",
+    "against. Asserted by fastapi-backend/tests/test_personal_settings.py and",
+    "mycelium-cli/tests/test_personal_settings.py."
+  ],
+  "version": 1,
+  "file": "preferences/{handle}/settings.json",
+  "types": ["bool", "choice", "text", "number", "json"],
+  "where": ["all", "app", "tui", "device"],
+  "groups": ["General", "Composer", "Keyboard", "Appearance"],
+  "settings": [
+    {
+      "id": "general.send",
+      "label": "Send with",
+      "description": "Which key sends a message; the other one starts a new line.",
+      "type": "choice",
+      "choices": ["enter", "mod-enter"],
+      "default": "enter",
+      "where": "all",
+      "group": "General"
+    },
+    {
+      "id": "general.long-paste",
+      "label": "Attach long pastes",
+      "description": "A paste longer than this many characters is attached as a text file instead. 0 never does.",
+      "type": "number",
+      "min": 0,
+      "default": 10000,
+      "where": "all",
+      "group": "General"
+    },
+    {
+      "id": "general.agent-avatars",
+      "label": "Agent avatars",
+      "description": "Show agents as their creature or their initials. People always show their initials.",
+      "type": "choice",
+      "choices": ["creatures", "initials"],
+      "default": "creatures",
+      "where": "app",
+      "group": "General"
+    },
+    {
+      "id": "general.time-zone",
+      "label": "Time zone",
+      "description": "The zone days and times are shown in. Empty means this computer's.",
+      "type": "text",
+      "default": "",
+      "where": "all",
+      "group": "General"
+    },
+    {
+      "id": "composer.auto-pair",
+      "label": "Close brackets and quotes",
+      "description": "Typing an opening bracket, quote or tag adds its closing one, with the cursor in between.",
+      "type": "bool",
+      "default": true,
+      "where": "all",
+      "group": "Composer"
+    },
+    {
+      "id": "keys.overrides",
+      "label": "Keyboard shortcuts",
+      "description": "Shortcuts changed from their defaults. Kept on each machine, since keyboards differ.",
+      "type": "json",
+      "default": {},
+      "where": "device",
+      "group": "Keyboard"
+    },
+    {
+      "id": "appearance.custom-themes",
+      "label": "Imported themes",
+      "description": "Themes imported as JSON. Kept on each machine.",
+      "type": "json",
+      "default": [],
+      "where": "device",
+      "group": "Appearance"
+    },
+    {
+      "id": "appearance.custom-theme",
+      "label": "Imported theme in use",
+      "description": "Which imported theme is shown. Empty when none is.",
+      "type": "text",
+      "default": "",
+      "where": "device",
+      "group": "Appearance"
+    }
+  ],
+  "pairs": {
+    "_comment": [
+      "What the composer closes for you while `composer.auto-pair` is on.",
+      "`pairs`: typing the opener inserts the closer after the cursor, or puts",
+      "the pair around a selection (the no-pair rules don't apply then). `fence`:",
+      "typing three backticks at the start of a line opens a fenced block, the",
+      "cursor on the line between the fences. `tags`: typing `>` that ends an",
+      "opening tag (`<name` and its attributes, a name matching `tag_name`)",
+      "inserts `</name>` after the cursor, unless the name is in `void` or the",
+      "tag ends `/>`. `wrap_only`: these surround a selection and are otherwise",
+      "typed as they are. Rules: typing a closer when the next character is",
+      "that closer (and the composer inserted it) steps over it; Backspace",
+      "between an empty pair deletes both; `never` are never paired; nothing",
+      "pairs when the next character is a letter or a digit (`no_pair_before`).",
+      "An opener that is also its own closer (a quote, a backtick) doesn't pair",
+      "right after a letter or digit either, so a closing quote typed after a",
+      "word stays one character. `<` followed by `>` with no tag name between",
+      "is typed as it is. In `examples`, `|` is the cursor and `«...»` a",
+      "selection (the cursor at its end)."
+    ],
+    "pairs": [["(", ")"], ["[", "]"], ["{", "}"], ["\"", "\""], ["“", "”"], ["`", "`"], ["[[", "]]"]],
+    "fence": {"open": "```", "close": "```"},
+    "tags": {
+      "close_on": ">",
+      "tag_name": "^[A-Za-z][A-Za-z0-9-]*$",
+      "void": ["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"]
+    },
+    "wrap_only": ["*", "_", "~"],
+    "never": ["'"],
+    "rules": ["step_over_closer", "backspace_deletes_empty_pair", "no_pair_before_letter_or_digit"],
+    "examples": [
+      {"before": "|", "type": "(", "after": "(|)"},
+      {"before": "|", "type": "[", "after": "[|]"},
+      {"before": "[|]", "type": "[", "after": "[[|]]"},
+      {"before": "|", "type": "{", "after": "{|}"},
+      {"before": "|", "type": "\"", "after": "\"|\""},
+      {"before": "|", "type": "“", "after": "“|”"},
+      {"before": "|", "type": "`", "after": "`|`"},
+      {"before": "(|)", "type": ")", "after": "()|"},
+      {"before": "(|)", "type": "Backspace", "after": "|"},
+      {"before": "|word", "type": "(", "after": "(|word"},
+      {"before": "|9", "type": "[", "after": "[|9"},
+      {"before": "don|", "type": "'", "after": "don'|"},
+      {"before": "say|", "type": "\"", "after": "say\"|"},
+      {"before": "|", "type": "'", "after": "'|"},
+      {"before": "«bold»", "type": "*", "after": "*bold*|"},
+      {"before": "«x»", "type": "(", "after": "(x)|"},
+      {"before": "|", "type": "*", "after": "*|"},
+      {"before": "<div|", "type": ">", "after": "<div>|</div>"},
+      {"before": "<a href=\"x\"|", "type": ">", "after": "<a href=\"x\">|</a>"},
+      {"before": "<br|", "type": ">", "after": "<br>|"},
+      {"before": "<img src=\"x\" /|", "type": ">", "after": "<img src=\"x\" />|"},
+      {"before": "a <|", "type": ">", "after": "a <>|"},
+      {"before": "2 <|", "type": ">", "after": "2 <>|"},
+      {"before": "``|", "type": "`", "after": "```\n|\n```"}
+    ]
+  }
+}
