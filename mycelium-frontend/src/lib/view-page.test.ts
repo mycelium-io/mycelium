@@ -4,6 +4,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   FRAME_MAX,
+  PAGE_NARROW,
+  PAGE_WIDE,
   helperSource,
   prismSetup,
   VIEW_CSP,
@@ -292,6 +294,39 @@ describe("a page's own scrollbar", () => {
     } finally {
       rect.mockRestore();
       document.documentElement.style.overflowY = "";
+      g.ResizeObserver = had;
+    }
+  });
+});
+
+describe("a page's width class", () => {
+  it("names how wide the frame is on <html>, and follows it as the frame resizes", () => {
+    const g = globalThis as { ResizeObserver?: unknown };
+    const had = g.ResizeObserver;
+    g.ResizeObserver ??= class {
+      observe() {}
+      disconnect() {}
+    };
+    const html = document.documentElement;
+    html.classList.add("dark");
+    let width = PAGE_NARROW + 100;
+    const clientWidth = vi.spyOn(html, "clientWidth", "get").mockImplementation(() => width);
+    try {
+      new Function(helperSource(THEME))();
+      expect(html.classList.contains("medium")).toBe(true);
+      width = PAGE_WIDE + 200;
+      window.dispatchEvent(new Event("resize"));
+      expect(html.classList.contains("wide")).toBe(true);
+      expect(html.classList.contains("medium")).toBe(false);
+      width = PAGE_NARROW - 100;
+      window.dispatchEvent(new Event("resize"));
+      expect(html.classList.contains("narrow")).toBe(true);
+      // The theme's own class on <html> stays.
+      expect(html.classList.contains("dark")).toBe(true);
+    } finally {
+      clientWidth.mockRestore();
+      html.classList.remove("narrow", "medium", "wide", "dark");
+      html.style.overflowY = "";
       g.ResizeObserver = had;
     }
   });

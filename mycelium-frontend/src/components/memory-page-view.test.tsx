@@ -4,7 +4,7 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryDetail, type MemoryLike } from "@/components/memory-detail";
-import { READY_WITHIN_MS } from "@/components/memory-page-view";
+import { READY_WITHIN_MS } from "@/components/page-frame";
 
 vi.mock("@/lib/api", () => ({
   fetchMemoryLinks: vi.fn(),

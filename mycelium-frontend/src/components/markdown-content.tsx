@@ -15,6 +15,8 @@ import { RENDER_LANG } from "@/lib/rendered-blocks";
 import { Tooltip } from "@/components/ui/tooltip";
 import { MarkdownTable } from "@/components/markdown-table";
 import { useHighlighter, type Highlight } from "@/components/ui/highlight-text";
+import { EmbeddedPage, InlinePage, MessagePageContext } from "@/components/message-pages";
+import { PAGE_LANG } from "@/lib/page-blocks";
 import { CodeBlock } from "@/components/ui/code-block";
 import { HANDLE_PATTERN, INTERRUPT_MENTION_SIGIL, SILENT_MENTION_SIGIL } from "@/lib/mentions";
 import { typeset } from "@/lib/typeset";
@@ -287,11 +289,34 @@ function BlockPre({ children }: { children?: React.ReactNode }) {
   if (fence?.lang === "mermaid") return <MermaidFrame source={fence.source} />;
   // A command's output, frozen when the memory was saved (`lib/rendered-blocks`).
   if (fence?.lang === RENDER_LANG) return <RenderFence source={fence.source} />;
+  // A page written in the message, drawn in its sandboxed frame (`lib/page-blocks`).
+  if (fence?.lang === PAGE_LANG) return <InlinePage source={fence.source} />;
   return <CodeBlock text={nodeText(children).replace(/\n$/, "")}>{children}</CodeBlock>;
 }
 
 function PlainPre({ children }: { children?: React.ReactNode }) {
   return <pre>{children}</pre>;
+}
+
+/** What a paragraph needs from the body it's in: its text's links and
+ *  mentions drawn (`process`), whether the body is one inline line, and its room. */
+const ParagraphContext = React.createContext<{ process: (node: React.ReactNode) => React.ReactNode; inline: boolean; room?: string }>({
+  process: (node) => node,
+  inline: false,
+});
+
+// A paragraph, as a component of its own for the same reason as `BlockPre`:
+// one made inside the render is a new component each time, so the page a
+// paragraph can hold would be torn down and loaded again on every re-render.
+function Paragraph({ children }: { children?: React.ReactNode }) {
+  const { process, inline, room } = React.useContext(ParagraphContext);
+  if (inline) return <>{process(children)}</>;
+  const paragraph = <p>{process(children)}</p>;
+  // `![[key]]` alone on its line embeds a page memory in place; for any other
+  // memory the line stays as it was.
+  const line = nodeText(children).trim();
+  const embed = room && /^!\[\[[^\]\n]+\]\]$/.test(line) ? parseLink(line) : null;
+  return embed ? <EmbeddedPage memoryKey={embed.target}>{paragraph}</EmbeddedPage> : paragraph;
 }
 
 /** A thread id that names a task: the id exactly as written, then a small
@@ -531,8 +556,9 @@ export function MarkdownContent({
     [processNode, onLinkClick, brokenLinks, linkStatus, room, localPaths],
   );
 
+  const pageContext = React.useMemo(() => ({ room, onOpen: onLinkClick }), [room, onLinkClick]);
   const Wrapper = inline ? "span" : "div";
-  return (
+  const body = (
     <Wrapper className={`markdown-body ${inline ? "markdown-inline" : ""} ${className ?? ""}`}>
       <ReactMarkdown
         allowedElements={inline ? INLINE_ELEMENTS : undefined}
@@ -548,7 +574,7 @@ export function MarkdownContent({
         urlTransform={url => (url.startsWith("myc://") || url.startsWith("file://") ? url : defaultUrlTransform(url))}
         components={{
           a: renderAnchor,
-          p: ({ children }) => (inline ? <>{processNode(children)}</> : <p>{processNode(children)}</p>),
+          p: Paragraph,
           li: ({ children }) => <li>{processNode(children)}</li>,
           strong: ({ children }) => <strong>{processNode(children)}</strong>,
           em: ({ children }) => <em>{processNode(children)}</em>,
@@ -590,5 +616,11 @@ export function MarkdownContent({
         {children}
       </ReactMarkdown>
     </Wrapper>
+  );
+  // A page in the text needs the room and how to open a memory.
+  return (
+    <MessagePageContext.Provider value={pageContext}>
+      <ParagraphContext.Provider value={{ process: processNode, inline, room }}>{body}</ParagraphContext.Provider>
+    </MessagePageContext.Provider>
   );
 }

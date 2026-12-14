@@ -82,10 +82,17 @@ export function viewOf(meta: Record<string, unknown> | null | undefined, body: s
   if (!meta || String(meta.view ?? "").trim().toLowerCase() !== "html") return null;
   const match = FENCE.exec(body);
   if (!match) return null;
+  const description = (body.slice(0, match.index) + body.slice(match.index + match[0].length)).trim();
+  return { html: match[3], description, ...usesOf(meta.uses) };
+}
+
+/** The libraries a `uses:` names (a list, or text split on commas and
+ *  spaces): those the app has, each once in the order named, and the rest. */
+export function usesOf(raw: unknown): Pick<ViewSpec, "uses" | "unknown"> {
   const uses: ViewLibrary[] = [];
   const unknown: string[] = [];
-  for (const raw of namesOf(meta.uses)) {
-    const name = raw.trim().toLowerCase();
+  for (const item of namesOf(raw)) {
+    const name = item.trim().toLowerCase();
     if (!name) continue;
     if (name in VIEW_LIBRARIES) {
       if (!uses.includes(name as ViewLibrary)) uses.push(name as ViewLibrary);
@@ -93,8 +100,7 @@ export function viewOf(meta: Record<string, unknown> | null | undefined, body: s
       unknown.push(name);
     }
   }
-  const description = (body.slice(0, match.index) + body.slice(match.index + match[0].length)).trim();
-  return { html: match[3], description, uses, unknown };
+  return { uses, unknown };
 }
 
 /** The assets a page's libraries need, each once, in load order. */
@@ -168,6 +174,22 @@ function webrtcLockdown(): string {
 /** The tallest a page's frame grows; a page taller than this scrolls inside it. */
 export const FRAME_MAX = 2400;
 
+/** Below this width a page's frame is `narrow`, as in a chat column; below
+ *  `PAGE_WIDE` it's `medium`, and `wide` above. In px of the frame, not the window. */
+export const PAGE_NARROW = 480;
+export const PAGE_WIDE = 768;
+
+/** Ready-made layout every page has, for the frame's width: a grid that fits
+ *  as many columns as there's room for, a row that wraps, a table that scrolls
+ *  sideways rather than squash, and a way to drop something when narrow. */
+const LAYOUT_STYLE = `
+.m-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr)); }
+.m-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 16px; }
+.m-table { display: block; max-width: 100%; overflow-x: auto; }
+.m-table > table { min-width: 100%; }
+.narrow .m-hide-narrow { display: none !important; }
+.narrow .m-grid { grid-template-columns: 1fr; }`;
+
 /** The `mycelium` helper every page gets, before its libraries and its own code. */
 export function helperSource(theme: ViewTheme): string {
   return `(() => {
@@ -177,6 +199,16 @@ export function helperSource(theme: ViewTheme): string {
   let resolve;
   const data = new Promise((r) => { resolve = r; });
   let last = 0;
+  // How wide the frame is, as a class on <html>: narrow (a chat column),
+  // medium or wide. A page styles by it with no breakpoints of its own.
+  const width = () => {
+    const w = document.documentElement.clientWidth;
+    const now = w < ${PAGE_NARROW} ? "narrow" : w < ${PAGE_WIDE} ? "medium" : "wide";
+    const html = document.documentElement.classList;
+    for (const c of ["narrow", "medium", "wide"]) html.toggle(c, c === now);
+  };
+  width();
+  window.addEventListener("resize", width);
   const size = () => {
     const h = Math.ceil(document.documentElement.getBoundingClientRect().height);
     // The frame grows to the page, so the page scrolls itself only past the
@@ -859,6 +891,7 @@ export function buildViewDocument(
 :root { ${cssVars(theme)} }
 html, body { margin: 0; background: transparent; color: var(--color-text); font-family: var(--font-sans); font-size: 14px; line-height: 1.5; }
 body { padding: 1px 0; }
+${LAYOUT_STYLE}
 </style>
 ${spec.uses.includes("tailwind") ? `<style type="text/tailwindcss">${tailwindTheme(theme)}</style>` : ""}
 ${spec.uses.includes("prism") ? `<style>${PRISM_STYLE}</style>` : ""}
