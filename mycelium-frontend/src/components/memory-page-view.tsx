@@ -92,6 +92,11 @@ function useAssets(spec: ViewSpec): { assets: Partial<Record<ViewAsset, string>>
   return state.names === names ? state : { assets: null, failed: null };
 }
 
+/** How long after a load the page has to say `mycelium:ready` before the
+ *  frame is taken to have left it. Its helper says so as the document parses,
+ *  so this is slack for a slow machine, not a wait anyone sees. */
+export const READY_WITHIN_MS = 1500;
+
 /**
  * A `view: html` memory's page, in its sandboxed frame. The frame has scripts
  * and nothing else: an opaque origin, no network, no way to move the app. It
@@ -123,19 +128,38 @@ export function MemoryPageView({
   );
 
   // A new document is a new page: it says it's ready again.
-  const loads = useRef(0);
   const [leftDoc, setLeftDoc] = useState<string | null>(null);
   const left = doc !== null && leftDoc === doc;
+  // Every load of the page's own document says `mycelium:ready` once (its
+  // helper does, while the document is still parsing, so the message can come
+  // before or after the frame's `load`). A load with no `ready` to match it is
+  // the page having navigated itself, which the app's CSP refuses, leaving an
+  // error page: say so instead. Counting loads alone would flag the same
+  // document loading again, which a frame does whenever it's remounted or
+  // moved in the page.
+  const loads = useRef(0);
+  const readies = useRef(0);
+  const awaitingReady = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
     ready.current = false;
     loads.current = 0;
+    readies.current = 0;
   }, [doc]);
-  // The frame loads its document once. A second load is the page navigating
-  // itself, which the app's CSP refuses, leaving an error page: say so instead.
   const onLoad = () => {
     loads.current += 1;
-    if (loads.current > 1) setLeftDoc(doc);
+    const loadedDoc = doc;
+    if (awaitingReady.current) clearTimeout(awaitingReady.current);
+    awaitingReady.current = setTimeout(() => {
+      awaitingReady.current = null;
+      if (readies.current < loads.current) setLeftDoc(loadedDoc);
+    }, READY_WITHIN_MS);
   };
+  useEffect(
+    () => () => {
+      if (awaitingReady.current) clearTimeout(awaitingReady.current);
+    },
+    [],
+  );
 
   const latest = useRef({ data, onNavigate });
   const send = () => {
@@ -157,6 +181,7 @@ export function MemoryPageView({
       if (!msg) return;
       if (msg.type === "mycelium:ready") {
         ready.current = true;
+        readies.current += 1;
         send();
       } else if (msg.type === "mycelium:size") {
         setHeight(frameHeight(msg.height));
