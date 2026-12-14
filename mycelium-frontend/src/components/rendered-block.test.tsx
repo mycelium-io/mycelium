@@ -55,8 +55,10 @@ describe("a frozen mycelium-render block", () => {
     }
     // The source the agent wrote isn't shown once there's output for it.
     expect(screen.queryByText(/range: a1\.\.b2/)).toBeNull();
-    // The age opens the rest.
-    await userEvent.hover(within(block).getByRole("button", { name: /ago|yesterday/ }));
+    // The age opens the rest. It goes nowhere, so nothing about it says "link".
+    const age = within(block).getByRole("button", { name: /ago|yesterday/ });
+    expect(age.className).not.toMatch(/hover:|underline|text-accent|cursor-pointer/);
+    await userEvent.hover(age);
     const details = await screen.findByRole("tooltip");
     for (const row of ["git diff --numstat a1 b2", "git-tree", "b2", "fix/x", "Clean", "@builder"]) {
       expect(within(details).getByText(row)).toBeInTheDocument();

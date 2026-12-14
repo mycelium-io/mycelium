@@ -107,7 +107,8 @@ describe("git-diff, git-show and git-log", () => {
         },
       ],
     });
-    expect(screen.getByText("8be41d0")).toBeInTheDocument();
+    // A SHA goes nowhere, so it's plain, not the accent links are drawn in.
+    expect(screen.getByText("8be41d0")).not.toHaveClass("text-accent");
     expect(screen.getByText("@builder")).toBeInTheDocument();
     expect(screen.getByText("Ada Lindqvist")).toBeInTheDocument();
   });

@@ -181,7 +181,9 @@ function Details({ block }: { block: FrozenBlock }) {
         </dl>
       }
     >
-      <button type="button" className="rounded-sm text-faint transition-colors hover:text-muted-foreground focus-visible:text-muted-foreground">
+      {/* It shows the details and goes nowhere, so it doesn't change on hover or
+          take a pointer; it's a button only so the keyboard can reach it. */}
+      <button type="button" className="cursor-default rounded-sm text-faint">
         {ms ? relativeTime(ms, now) : "Details"}
       </button>
     </Tooltip>
@@ -399,7 +401,8 @@ function GitLog({ data, block }: { data: GitLogData; block: FrozenBlock }) {
         <div className="grid items-baseline gap-x-3 whitespace-nowrap px-3 font-mono text-micro leading-5" style={{ gridTemplateColumns: "auto minmax(0, 1fr) auto" }}>
           {shown.map((c) => (
             <div key={c.sha} className="contents">
-              <span className="text-accent" title={c.sha}>
+              {/* Plain, not the accent: nothing on a block looks like a link unless it is one. */}
+              <span className="text-muted-foreground" title={c.sha}>
                 {c.sha.slice(0, 7)}
               </span>
               <span className="truncate text-text" title={c.subject}>
