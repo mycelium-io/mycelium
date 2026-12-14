@@ -51,8 +51,9 @@
       "member or group picks the form it's written in. Enter and Tab keep the",
       "sigil that was typed (`typed`); Shift+Enter writes it as an interrupt",
       "and Mod+Enter as a silent mention, whatever was typed. `mod` is Cmd on a",
-      "Mac and Ctrl elsewhere. With the list closed these keys do what they",
-      "always do (a new line, or send)."
+      "Mac and Ctrl elsewhere; a terminal, which seldom sees Cmd, takes Ctrl",
+      "on every platform (and Cmd too when it's reported). With the list closed",
+      "these keys do what they always do (a new line, or send)."
     ],
     "enter": "typed",
     "tab": "typed",
