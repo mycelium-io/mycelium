@@ -3,8 +3,8 @@
 
 """From the ``@`` list, the key that picks a member picks the mention's form:
 enter or tab ``@name``, shift+enter ``@!name``, ctrl+enter (or cmd+enter)
-``@~name``. Anywhere else those keys do what they did. The list's foot names
-them, and says what to type where the terminal sends them as enter."""
+``@~name``. Anywhere else those keys do what they did. The list names no keys;
+the keys screen does, with what to type where a terminal sends them as enter."""
 
 from __future__ import annotations
 
@@ -12,13 +12,11 @@ import json
 from pathlib import Path
 
 import pytest
-from rich.text import Text
 
 from mycelium.tui import keymap
 from mycelium.tui.app import MyceliumApp
 from mycelium.tui.state.completion.mentions import FORM_MARKS, in_form
-from mycelium.tui.state.completion.typing import Offer, Typing
-from mycelium.tui.ui.widgets.completions import MOST_ROWS
+from mycelium.tui.state.completion.typing import Offer
 from tests.tui.conftest import ROOM, T0
 from tests.tui.test_completion import Members
 
@@ -136,55 +134,17 @@ async def test_with_no_at_list_the_keys_do_what_they_did() -> None:
         assert session.sent == []
 
 
-def _foot(app: MyceliumApp) -> list[str]:
-    listed = app.window.composer.completions
-    return [
-        str(listed.get_option_at_index(i).prompt)
-        for i in range(listed.option_count)
-        if listed.get_option_at_index(i).disabled
-    ]
-
-
-async def test_the_foot_names_the_keys_and_the_fallback_until_one_arrives() -> None:
+async def test_the_at_list_names_no_keys() -> None:
     app = MyceliumApp(Members(), ROOM, clock=lambda: T0)  # ty: ignore[invalid-argument-type]
     async with app.run_test() as pilot:
         await pilot.pause()
-        composer = app.window.composer
-        await pilot.press(*"hi @b")
-        assert _foot(app) == [
-            "enter @name  shift+enter @!name  ctrl+enter @~name",
-            "sent as enter here? type @! or @~",
-        ]
-        # The arrows go round the members, never onto the foot.
-        found = len(composer.completions.found)
-        for _ in range(found):
-            await pilot.press("down")
-            assert composer.completions.picked() is not None
-        # A shift+enter arriving as itself: this terminal tells them apart.
-        await pilot.press("shift+enter", *"and @b")
-        assert _foot(app) == ["enter @name  shift+enter @!name  ctrl+enter @~name"]
-        # No other list has a foot.
-        await pilot.press("escape", *" /")
-        await app.workers.wait_for_complete()
-        await pilot.pause()
-        assert composer.completions.open
-        assert _foot(app) == []
-
-
-async def test_the_foot_shows_under_a_full_list_and_follows_what_its_given() -> None:
-    app = MyceliumApp(Members(), ROOM, clock=lambda: T0)  # ty: ignore[invalid-argument-type]
-    async with app.run_test(size=(100, 40)) as pilot:
-        await pilot.pause()
         listed = app.window.composer.completions
-        typing = Typing("mention", 0, 1, "", "")
-        many = [Offer(f"a{i}", f"@a{i}", f"@a{i}", "") for i in range(MOST_ROWS)]
-        foot = [Text("keys"), Text("fallback")]
-        listed.offer(typing, many, app.palette, foot=foot)
-        await pilot.pause()
-        # Every offer the list shows, and the whole foot under them.
-        assert listed.size.height == MOST_ROWS + len(foot)
-        # The same offers with another foot: the foot is drawn again.
-        listed.offer(typing, many, app.palette, foot=[Text("keys")])
-        await pilot.pause()
-        assert _foot(app) == ["keys"]
-        assert listed.size.height == MOST_ROWS + 1
+        await pilot.press(*"hi @b")
+        assert listed.open
+        assert listed.option_count == len(listed.found)
+
+
+def test_the_keys_screen_says_what_to_type_where_the_keys_arrive_as_enter() -> None:
+    says = {k.shown: k.says for k in keymap.KEYS if k.action.startswith("complete_as(")}
+    assert "type @!" in says["shift+enter"]
+    assert "type @~" in says["ctrl+enter"]

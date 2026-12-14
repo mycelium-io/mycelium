@@ -26,8 +26,9 @@ enter puts the offer in, as without it.
 From the ``@`` list, the key that picks a member picks the mention's form
 too: shift+enter ``@!name``, which interrupts, and ctrl+enter (or cmd+enter,
 where the terminal reports it) ``@~name``, which wakes no one. A terminal
-tells those keys from enter only with the kitty keyboard protocol, so until
-one has arrived the list's foot says to type ``@!`` or ``@~`` instead.
+tells those keys from enter only with the kitty keyboard protocol; where it
+can't, typing ``@!`` or ``@~`` and picking with enter does the same. The keys
+screen says so; the list itself names no keys.
 
 Each ``@mention`` of a member is marked in the draft as the chat will draw it
 once it's sent (:mod:`...state.mentioned`), so a name that's no one here, or
@@ -59,7 +60,7 @@ from mycelium.tui.state.completion.typing import put, typing_at
 from mycelium.tui.state.memory import Listing, Skill
 from mycelium.tui.state.mentioned import marks
 from mycelium.tui.ui import editing, intents
-from mycelium.tui.ui.widgets.completions import CompletionList, mention_keys
+from mycelium.tui.ui.widgets.completions import CompletionList
 from mycelium.tui.ui.widgets.ghosted import GhostedTextArea
 
 if TYPE_CHECKING:
@@ -176,9 +177,6 @@ class Draft(GhostedTextArea):
         """Shift+enter or ctrl+enter: from the ``@`` list, the lit one as a
         mention of ``form``. Anywhere else, shift+enter is a new line, as it
         always was, and ctrl+enter is nothing."""
-        # Only the kitty keyboard protocol tells these from enter: this
-        # terminal does, so the list needn't say what to do if it couldn't.
-        self.query_ancestor(Composer).told_apart = True
         listed = self.completions
         if listed.open and listed.typing is not None and listed.typing.kind == "mention":
             self.action_complete(form)
@@ -259,9 +257,6 @@ class Composer(Vertical):
         #: What the list last opened on and asked the hub for: asked once
         #: each time the list opens, not on every key.
         self.asked: tuple[Kind, Episode | None, int] | None = None
-        #: Whether this terminal has sent shift+enter or ctrl+enter as such,
-        #: rather than as enter: the ``@`` list then names only the keys.
-        self.told_apart = False
 
     def compose(self) -> ComposeResult:
         yield CompletionList()
@@ -382,8 +377,7 @@ class Composer(Vertical):
         if offered.ask is not None and self.asked != here:
             self.asked = here
             self.post_message(self._ask(offered.ask))
-        foot = mention_keys(palette, told_apart=self.told_apart) if typing.kind == "mention" else []
-        self.completions.offer(typing, offered.found, palette, lit=offered.lit, foot=foot)
+        self.completions.offer(typing, offered.found, palette, lit=offered.lit)
         self.follow_lit()
 
     def follow_lit(self) -> None:
