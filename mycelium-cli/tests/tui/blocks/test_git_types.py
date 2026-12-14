@@ -125,6 +125,13 @@ def test_a_log_is_a_commit_to_a_row_by_its_handle_or_its_author() -> None:
     assert "more commit" not in "\n".join(lines)
 
 
+def test_a_logs_sha_is_drawn_plain_since_it_goes_nowhere() -> None:
+    # The accent color says "link"; a SHA isn't one.
+    drawing = styled(fence(LOG["source"]), [LOG])
+    assert color_of(drawing, "d9bc967  Draw a page") == DARK.dim
+    assert color_of(drawing, "904c6c1  ") == DARK.dim
+
+
 def test_a_log_says_how_many_commits_it_left_out_and_cuts_the_subject_first() -> None:
     entry = copy.deepcopy(LOG)
     entry["data"]["total"] = 5

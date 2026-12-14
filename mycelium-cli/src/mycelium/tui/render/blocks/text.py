@@ -87,7 +87,7 @@ class _CommitRow:
         room = options.max_width - SHORT_HEAD - 2 - (self.who_width + 2 if self.who else 0)
         subject = Text(self.commit.subject, Style(color=p.fg))
         subject.truncate(max(1, room), overflow="ellipsis")
-        out = Text(self.commit.sha[:SHORT_HEAD], Style(color=p.accent))
+        out = Text(self.commit.sha[:SHORT_HEAD], Style(color=p.dim))
         out.append("  ")
         out.append_text(subject)
         if self.who:
