@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Mycelium Contributors
 
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
@@ -493,5 +493,60 @@ describe("<MarkdownContent /> mermaid", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(screen.queryByText("Couldn't draw this diagram.")).not.toBeInTheDocument();
     expect(frame).toBeInTheDocument();
+  });
+});
+
+describe("<MarkdownContent /> file paths", () => {
+  const here = (path: string) => (path.startsWith("/") ? path : `/home/me/claude/${path}`);
+
+  it("draws a path as written, then a button that shows it in its folder", async () => {
+    const invoke = vi.fn<(command: string, args?: unknown) => Promise<null>>(() => Promise.resolve(null));
+    (globalThis as Record<string, unknown>).__TAURI_INTERNALS__ = { invoke };
+    try {
+      render(<MarkdownContent localPaths={here}>{"It's at build/gallery/room_identity.html, with pictures."}</MarkdownContent>);
+      expect(screen.getByText(/build\/gallery\/room_identity\.html/)).toBeInTheDocument();
+      // The app's own links answer first and the text is drawn again.
+      await waitFor(() => expect(invoke).toHaveBeenCalledWith("links", undefined));
+      await userEvent.click(await screen.findByRole("button", { name: /Show in folder/ }));
+      expect(invoke).toHaveBeenCalledWith("reveal_path", { path: "/home/me/claude/build/gallery/room_identity.html" });
+    } finally {
+      delete (globalThis as Record<string, unknown>).__TAURI_INTERNALS__;
+    }
+  });
+
+  it("links a path written as code, keeping its code look", () => {
+    const { container } = render(<MarkdownContent localPaths={here}>{"See `src/app.ts` for it."}</MarkdownContent>);
+    expect(container.querySelector("code")?.textContent).toBe("src/app.ts");
+    expect(screen.getByRole("button", { name: "Show in folder: /home/me/claude/src/app.ts" })).toBeInTheDocument();
+  });
+
+  it("shows the file a file:// URL names, written bare or as a link", () => {
+    const { container } = render(
+      <MarkdownContent localPaths={here}>
+        {"@chris file:///home/chris/gallery/room_identity.html and [the gallery](file:///home/chris/g%20a/index.html)."}
+      </MarkdownContent>,
+    );
+    expect(container.textContent).toContain("file:///home/chris/gallery/room_identity.html and the gallery.");
+    expect(container.querySelector("a")).toBeNull();
+    expect(screen.getByRole("button", { name: "Show in folder: /home/chris/gallery/room_identity.html" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Show in folder: /home/chris/g a/index.html" })).toBeInTheDocument();
+  });
+
+  it("leaves paths as text where they can't be shown", () => {
+    render(<MarkdownContent localPaths={() => null}>{"It's at build/gallery/room_identity.html."}</MarkdownContent>);
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    render(<MarkdownContent>{"Also /etc/hosts and and/or."}</MarkdownContent>);
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it("reads an absolute path whole rather than as a skill", () => {
+    render(<MarkdownContent onLinkClick={() => {}}>{"Edit /etc/hosts first."}</MarkdownContent>);
+    expect(screen.queryByText("/etc")).not.toBeInTheDocument();
+    expect(screen.getByText(/Edit \/etc\/hosts first/)).toBeInTheDocument();
+  });
+
+  it("still makes a lone /skill a skill", () => {
+    render(<MarkdownContent onLinkClick={() => {}}>{"Run /deploy now."}</MarkdownContent>);
+    expect(screen.getByText("/deploy")).toBeInTheDocument();
   });
 });
