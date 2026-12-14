@@ -181,6 +181,28 @@ export function mentionMode(sigil: string | undefined): MentionMode | null {
   return null;
 }
 
+/**
+ * The sigil the key accepting an `@` row writes it with, per `pick_keys` in
+ * contracts/mentions.json: Shift+Enter an interrupt, Mod+Enter (Cmd on a Mac,
+ * Ctrl elsewhere) a silent mention. Null for any other key, which keeps the
+ * sigil that was typed.
+ */
+export function pickedSigil(
+  e: { key: string; shiftKey: boolean; metaKey: boolean; ctrlKey: boolean; altKey?: boolean },
+  mac: boolean,
+): string | null {
+  if (e.key !== "Enter" || e.altKey) return null;
+  const mod = mac ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey;
+  if (e.shiftKey && !e.metaKey && !e.ctrlKey) return INTERRUPT_MENTION_SIGIL;
+  if (mod && !e.shiftKey) return SILENT_MENTION_SIGIL;
+  return null;
+}
+
+/** A mention token written with another sigil: `@~bob` as `@!bob`. */
+export function withSigil(token: string, sigil: string): string {
+  return sigil + token.replace(/^@[~!]?/, "");
+}
+
 /** What an interrupt says about an engine: it only acts when it's mentioned,
  *  so `@!` reaches it as a plain mention. */
 export const NOT_INTERRUPTIBLE = "mentioned as usual, not interrupted";

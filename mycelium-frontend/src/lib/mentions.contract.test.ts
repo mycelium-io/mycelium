@@ -18,6 +18,7 @@ import {
   parseInterruptMentions,
   parseMentions,
   parseSilentMentions,
+  pickedSigil,
 } from "@/lib/mentions";
 
 const CONTRACT_PATH = path.resolve(__dirname, "../../../contracts/mentions.json");
@@ -25,6 +26,7 @@ const CONTRACT_PATH = path.resolve(__dirname, "../../../contracts/mentions.json"
 const contract = JSON.parse(readFileSync(CONTRACT_PATH, "utf-8")) as {
   sigils: { mention: string; silent: string; interrupt: string };
   group_names: string[];
+  pick_keys: Record<string, string | string[]>;
   cases: {
     text: string;
     mentions: string[];
@@ -52,5 +54,23 @@ describe("mentions contract", () => {
     expect(parseSilentMentions(text)).toEqual(silent);
     expect(parseInterruptMentions(text)).toEqual(interrupt);
     expect(parseGroupMentions(text)).toEqual(groups ?? {});
+  });
+
+  // The key accepting an `@` row picks its form, the same in the app and the TUI.
+  it.each([true, false])("picks each key's form as pick_keys says (mac: %s)", (mac) => {
+    const sigilOf = { mention: MENTION_SIGIL, silent: SILENT_MENTION_SIGIL, interrupt: INTERRUPT_MENTION_SIGIL };
+    const keys = Object.entries(contract.pick_keys).filter(([k]) => !k.startsWith("_"));
+    expect(keys.map(([k]) => k).sort()).toEqual(["enter", "mod+enter", "shift+enter", "tab"]);
+    for (const [chord, form] of keys) {
+      const parts = chord.split("+");
+      const key = parts.at(-1) === "tab" ? "Tab" : "Enter";
+      const mod = parts.includes("mod");
+      const picked = pickedSigil(
+        { key, shiftKey: parts.includes("shift"), metaKey: mod && mac, ctrlKey: mod && !mac },
+        mac,
+      );
+      // `typed` keeps whatever sigil was typed: no sigil of the key's own.
+      expect(picked).toBe(form === "typed" ? null : sigilOf[form as keyof typeof sigilOf]);
+    }
   });
 });

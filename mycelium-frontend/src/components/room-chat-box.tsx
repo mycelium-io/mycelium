@@ -44,6 +44,8 @@ import { expandPath, handleValid, normHandle, tildePath } from "@/components/lau
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   INTERRUPT_MENTION_SIGIL,
+  pickedSigil,
+  withSigil,
   MENTION_GROUPS,
   MENTION_SIGIL,
   NOT_INTERRUPTIBLE,
@@ -1132,9 +1134,13 @@ export function RoomChatBox({
       }
       // Enter picks the lit row; with none lit (an optional argument offering
       // itself) it sends. Tab always completes, to the first row if none is lit.
+      // In the `@` list, the key picks the mention's form too: Shift+Enter an
+      // interrupt, Mod+Enter a silent one (contracts/mentions.json `pick_keys`).
       if (e.key === "Tab" || (e.key === "Enter" && highlight >= 0)) {
         e.preventDefault();
-        accept(candidates[Math.max(0, highlight)]);
+        const row = candidates[Math.max(0, highlight)];
+        const sigil = trigger.kind === "agent" ? pickedSigil(e, isMacPlatform()) : null;
+        accept(sigil ? { ...row, insert: withSigil(row.insert, sigil) } : row);
         return;
       }
       if (e.key === "Escape") {
@@ -1367,6 +1373,7 @@ export function RoomChatBox({
                 onHover={setHighlight}
                 dense={trigger?.kind === "emoji"}
                 mode={mode}
+                pickKeys={trigger?.kind === "agent"}
               />
             </div>
           </div>
