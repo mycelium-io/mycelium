@@ -295,7 +295,8 @@ function BlockPre({ children }: { children?: React.ReactNode }) {
   if (fence?.lang === RENDER_LANG) return <RenderFence source={fence.source} />;
   // A page written in the message, drawn in its sandboxed frame (`lib/page-blocks`).
   if (fence?.lang === PAGE_LANG) return <InlinePage source={fence.source} />;
-  return <CodeBlock text={nodeText(children).replace(/\n$/, "")}>{children}</CodeBlock>;
+  // Code in its language's colors, with a picker beside wrap (`ui/code-block`).
+  return <CodeBlock code fence={fence?.lang ?? null} text={nodeText(children).replace(/\n$/, "")} />;
 }
 
 function PlainPre({ children }: { children?: React.ReactNode }) {

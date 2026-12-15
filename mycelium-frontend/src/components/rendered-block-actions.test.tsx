@@ -72,11 +72,13 @@ describe("git-diff, git-show and git-log", () => {
         },
       ],
     });
-    expect(screen.queryByText("const version = pinned(lock);")).toBeNull();
+    // A line's text, whole: once colored, it's split into its language's spans.
+    const line = (text: string) => (_: string, el: Element | null) => el?.tagName === "SPAN" && el.textContent === text;
+    expect(screen.queryByText(line("const version = pinned(lock);"))).toBeNull();
     expect(screen.getByText("binary")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: /export\.ts/ }));
-    expect(screen.getByText("const version = pinned(lock);").parentElement).toHaveClass("text-green");
-    expect(screen.getByText("const version = latest();").parentElement).toHaveClass("text-red");
+    expect(screen.getByText(line("const version = pinned(lock);")).parentElement).toHaveClass("text-green");
+    expect(screen.getByText(line("const version = latest();")).parentElement).toHaveClass("text-red");
   });
 
   it("shows an excerpt with its real line numbers", () => {

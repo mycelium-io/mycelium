@@ -341,8 +341,9 @@ describe("<MarkdownContent /> thread ids", () => {
     draw(
       "`board resolve 251c83d6` and\n```\n251c83d6\n```\n251c83d6ab12, refs/251c83d6, urn:mycelium:episode:dependencies:251c83d6",
     );
-    // The code block's own Wrap and Copy are the only buttons: no id is a link.
-    const links = screen.queryAllByRole("button").filter((b) => !["Wrap long lines", "Copy"].includes(b.getAttribute("aria-label") ?? ""));
+    // The code block's own language, Wrap and Copy are the only buttons: no id is a link.
+    const tools = (label: string) => ["Wrap long lines", "Copy"].includes(label) || label.startsWith("Language: ");
+    const links = screen.queryAllByRole("button").filter((b) => !tools(b.getAttribute("aria-label") ?? ""));
     expect(links).toEqual([]);
   });
 
