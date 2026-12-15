@@ -63,6 +63,17 @@ def test_only_the_sender_can_edit_their_message() -> None:
     assert (edited.text, edited.edited) == ("fixed", True)
 
 
+def test_a_message_read_from_history_takes_its_edit() -> None:
+    """History knows a message only by its read id; the edit names the wire id
+    it was sent with, and the read id beside it, so it still lands."""
+    state = loaded(said("read-a", 1, sender="ana"))
+    assert reduce(state, ev.Amended("wire-a", Handle("ana"), "fixed")) is state
+    state = reduce(state, ev.Amended("wire-a", Handle("ana"), "fixed", "read-a"))
+    edited = the(state, "read-a")
+    assert (edited.text, edited.edited) == ("fixed", True)
+    assert len([e for e in state.entries if getattr(e, "text", None) is not None]) == 1
+
+
 def test_a_reply_moves_its_message_thread_on() -> None:
     thread = MessageThread("threads/x", Episode("ep"), "X", MessageId("a"), Replies(1))
     state = loaded(said("a", 1), threads=[thread])

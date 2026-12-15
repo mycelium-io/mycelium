@@ -44,6 +44,9 @@ export interface Event {
   /** The id of the message this one revises, when it is an amendment. The feed
    *  folds it into that message rather than showing it as a row of its own. */
   amends: string | null;
+  /** The same message's id as the history read gives it (`amends_read_id`):
+   *  a row read from history knows only that id, not the wire id in `amends`. */
+  amendsRead?: string | null;
   /** True once an amendment has revised this message's text. */
   edited: boolean;
   /** The emoji on this message and who put each on, as the hub folded them. */
@@ -353,6 +356,7 @@ export function parseEvent(msg: Record<string, unknown>): Event {
     at: created,
     episode,
     amends,
+    amendsRead: amends !== null && typeof msg.amends_read_id === "string" ? msg.amends_read_id : null,
     edited: typeof msg.edited_at === "string",
     reactions: reactionsOf(msg.reactions),
     reacts: reactsOf(envelopeHeader, parents, { ...msg, ...raw }),
