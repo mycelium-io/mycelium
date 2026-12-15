@@ -72,11 +72,13 @@ describe("git-diff, git-show and git-log", () => {
         },
       ],
     });
-    expect(screen.queryByText("const key = keyOf(order);")).toBeNull();
+    // A line's text, whole: once colored, it's split into its language's spans.
+    const line = (text: string) => (_: string, el: Element | null) => el?.tagName === "SPAN" && el.textContent === text;
+    expect(screen.queryByText(line("const key = keyOf(order);"))).toBeNull();
     expect(screen.getByText("binary")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: /charge\.ts/ }));
-    expect(screen.getByText("const key = keyOf(order);").parentElement).toHaveClass("text-green");
-    expect(screen.getByText("const key = uuid();").parentElement).toHaveClass("text-red");
+    expect(screen.getByText(line("const key = keyOf(order);")).parentElement).toHaveClass("text-green");
+    expect(screen.getByText(line("const key = uuid();")).parentElement).toHaveClass("text-red");
   });
 
   it("shows an excerpt with its real line numbers", () => {
