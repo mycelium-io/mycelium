@@ -34,15 +34,13 @@ import {
 import { useViewTheme } from "@/lib/view-theme";
 import { useClientSetting } from "@/lib/client-settings";
 import { PAGE_CAP } from "@/lib/page-blocks";
+// A message's page starts near the viewport and unloads past it.
+import { useNear } from "@/lib/use-near";
 
 /** How long after a load the page has to say `mycelium:ready` before the
  *  frame is taken to have left it. Its helper says so as the document parses,
  *  so this is slack for a slow machine, not a wait anyone sees. */
 export const READY_WITHIN_MS = 1500;
-
-/** How far outside the viewport a message's page starts, and past which it
- *  unloads. */
-const NEAR = "1200px 0px";
 
 /** The libraries a page uses, read; `null` while they load. */
 function useAssets(spec: Pick<ViewSpec, "uses">): { assets: Partial<Record<ViewAsset, string>> | null; failed: string | null } {
@@ -65,34 +63,6 @@ function useAssets(spec: Pick<ViewSpec, "uses">): { assets: Partial<Record<ViewA
   return state.names === names ? state : { assets: null, failed: null };
 }
 
-/** The nearest ancestor that scrolls, or null for the page itself. */
-function scrollParent(el: HTMLElement): HTMLElement | null {
-  for (let p = el.parentElement; p; p = p.parentElement) {
-    const { overflowY } = getComputedStyle(p);
-    if (overflowY === "auto" || overflowY === "scroll") return p;
-  }
-  return null;
-}
-
-/** Whether `el` is near the part of its list that's in view: always true
- *  outside a message. Measured against the list that scrolls it (a channel's
- *  own scroller), not the window, since the window's margin can't reach past
- *  a scroller's edge, and a page clipped there would unload and load again as
- *  the channel shifts. */
-function useNear(el: React.RefObject<HTMLElement | null>, watch: boolean): boolean {
-  // With nothing to watch with, a page is always near.
-  const [near, setNear] = useState(() => !watch || typeof IntersectionObserver === "undefined");
-  useEffect(() => {
-    if (!watch || !el.current || typeof IntersectionObserver === "undefined") return;
-    const observer = new IntersectionObserver((entries) => setNear(entries.some((e) => e.isIntersecting)), {
-      root: scrollParent(el.current),
-      rootMargin: NEAR,
-    });
-    observer.observe(el.current);
-    return () => observer.disconnect();
-  }, [el, watch]);
-  return near;
-}
 
 export function PageFrame({
   title,

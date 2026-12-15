@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Mycelium Contributors
 
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { MarkdownContent } from "@/components/markdown-content";
@@ -94,5 +94,16 @@ describe("a frozen mycelium-render block", () => {
     const block = screen.getByRole("figure", { name: "A block not rendered yet" });
     expect(within(block).getByText(/command: pnpm test/)).toBeInTheDocument();
     expect(within(block).getByText("Not rendered yet")).toBeInTheDocument();
+  });
+
+  it("colors an excerpt as its file's language, with the language beside wrap", async () => {
+    const SHOW = "type: git-show\npath: src/pay.py";
+    const lines = [
+      { n: 18, text: "def retry(order):" },
+      { n: 19, text: "    return None" },
+    ];
+    page([{ source: SHOW, type: "git-show", command: "git show", facts: facts(), data: { path: "src/pay.py", at: "b2", lines } }], fence(SHOW));
+    expect(screen.getByRole("button", { name: "Language: Python" })).toBeInTheDocument();
+    await waitFor(() => expect(document.querySelector("figure .token.keyword")).toHaveTextContent("def"));
   });
 });
