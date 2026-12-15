@@ -1,0 +1,129 @@
+{
+ "body": {
+  "facets": {
+   "day": [
+    {
+     "count": 2,
+     "label": "2026-08-28",
+     "value": "2026-08-28"
+    }
+   ],
+   "from": [
+    {
+     "count": 1,
+     "label": "reviewer",
+     "value": "reviewer"
+    },
+    {
+     "count": 1,
+     "label": "updater",
+     "value": "updater"
+    }
+   ],
+   "in": [
+    {
+     "count": 2,
+     "label": "thread",
+     "value": "thread"
+    }
+   ],
+   "task": [
+    {
+     "count": 2,
+     "label": "Rotate the CI tokens the nightly build had",
+     "value": "work/rotate-ci-tokens"
+    }
+   ],
+   "type": [
+    {
+     "count": 2,
+     "label": "broadcast",
+     "value": "broadcast"
+    }
+   ]
+  },
+  "fields": [
+   "from",
+   "to",
+   "mentions",
+   "task",
+   "in",
+   "type",
+   "kind",
+   "status",
+   "stance",
+   "step",
+   "is",
+   "has",
+   "day",
+   "thread"
+  ],
+  "hits": [
+   {
+    "context_after": [],
+    "context_before": [],
+    "mentions": [],
+    "message": {
+     "content": "reviewer approved #502, so i'm putting it on the build server for the dry run.",
+     "created_at": "2026-08-28T17:11:00.000Z",
+     "episode": "urn:mycelium:episode:dependencies:f1a5c7",
+     "id": "03ddb7da-202a-52e2-862b-deeb625b4935",
+     "message_type": "broadcast",
+     "metadata": null,
+     "recipient_handle": null,
+     "room_name": "dependencies",
+     "sender_handle": "updater"
+    },
+    "recipients": [],
+    "score": 2,
+    "snippet": "reviewer approved #502, so i'm putting it on the build server for the dry run.",
+    "stance": null,
+    "task_key": "work/rotate-ci-tokens",
+    "task_title": "Rotate the CI tokens the nightly build had",
+    "thread": "urn:mycelium:episode:dependencies:f1a5c7"
+   },
+   {
+    "context_after": [],
+    "context_before": [],
+    "mentions": [],
+    "message": {
+     "content": "don't rotate until the dry run shows npm ci fetching only what the lockfile names. i'll post the results here.",
+     "created_at": "2026-08-28T17:09:00.000Z",
+     "episode": "urn:mycelium:episode:dependencies:f1a5c7",
+     "id": "01c44830-7a7b-53dd-9635-d6097c26399d",
+     "message_type": "broadcast",
+     "metadata": null,
+     "recipient_handle": null,
+     "room_name": "dependencies",
+     "sender_handle": "reviewer"
+    },
+    "recipients": [],
+    "score": 2,
+    "snippet": "don't rotate until the dry run shows npm ci fetching only what the lockfile names. i'll post the results here.",
+    "stance": null,
+    "task_key": "work/rotate-ci-tokens",
+    "task_title": "Rotate the CI tokens the nightly build had",
+    "thread": "urn:mycelium:episode:dependencies:f1a5c7"
+   }
+  ],
+  "next_cursor": null,
+  "query": "thread:urn:mycelium:episode:dependencies:f1a5c7 dry run",
+  "scanned": 50,
+  "scope": {
+   "after": null,
+   "before": null,
+   "clauses": [
+    {
+     "field": "thread",
+     "negate": false,
+     "value": "urn:mycelium:episode:dependencies:f1a5c7"
+    }
+   ],
+   "problems": [],
+   "sort": "newest",
+   "text": "dry run"
+  },
+  "total": 2
+ },
+ "status": 200
+}

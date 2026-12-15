@@ -1,4 +1,4 @@
 {
- "GET /api/rooms/checkout/links?key=reviews%2Frefund-retry": "dd02bd24e889b138",
- "GET /api/rooms/checkout/memory/reviews/refund-retry": "89b01c54845ff3d6"
+ "GET /api/rooms/dependencies/links?key=reviews%2Flockfile-pin": "a48d8a6860450c2a",
+ "GET /api/rooms/dependencies/memory/reviews/lockfile-pin": "de7917a44a87ee82"
 }

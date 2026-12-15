@@ -1,0 +1,1888 @@
+{
+ "body": [
+  {
+   "agents": [
+    {
+     "cwd": "/Users/beth/code/transit",
+     "detail": null,
+     "framework": "claude",
+     "handle": "updater",
+     "pane": "w3:p1",
+     "room": "dependencies",
+     "started_at": "2026-12-15T18:30:19.049Z",
+     "status": "working"
+    },
+    {
+     "cwd": "/Users/beth/code/transit",
+     "detail": null,
+     "framework": "claude",
+     "handle": "reviewer",
+     "pane": "w3:p2",
+     "room": "dependencies",
+     "started_at": "2026-12-15T18:32:19.049Z",
+     "status": "idle"
+    }
+   ],
+   "connected": true,
+   "frameworks": [
+    {
+     "command": "claude",
+     "id": "claude",
+     "installed": true,
+     "launchable": true,
+     "name": "Claude Code",
+     "note": null,
+     "path": "/Users/beth/.local/bin/claude",
+     "sessions": [
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/transit",
+       "id": "s00000000",
+       "last_used": "2026-12-15T18:52:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "feat/route-9",
+       "folder": "/Users/beth/code/route-maps",
+       "id": "s9e3779b1",
+       "last_used": "2026-12-15T18:27:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/ops",
+       "id": "s3c6ef362",
+       "last_used": "2026-12-15T17:09:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/departures",
+       "id": "sdaa66d13",
+       "last_used": "2026-12-15T14:58:19.049Z",
+       "member": null
+      },
+      {
+       "branch": null,
+       "folder": "/Users/beth/code/notes",
+       "id": "s78dde6c4",
+       "last_used": "2026-12-15T11:54:19.049Z",
+       "member": {
+        "handle": "scout",
+        "room": "dependencies"
+       }
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/backups",
+       "id": "s17156075",
+       "last_used": "2026-12-15T07:57:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/exporter",
+       "id": "sb54cda26",
+       "last_used": "2026-12-15T03:07:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "fix/sunday-service",
+       "folder": "/Users/beth/code/transit",
+       "id": "s538453d7",
+       "last_used": "2026-12-14T21:24:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/route-maps",
+       "id": "sf1bbcd88",
+       "last_used": "2026-12-14T14:48:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "feat/validate-calendar",
+       "folder": "/Users/beth/code/gtfs-tools",
+       "id": "s8ff34739",
+       "last_used": "2026-12-14T13:59:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "feat/stop-times-local",
+       "folder": "/Users/beth/code/departures",
+       "id": "s2e2ac0ea",
+       "last_used": "2026-12-14T12:17:19.049Z",
+       "member": null
+      },
+      {
+       "branch": null,
+       "folder": "/Users/beth/code/notes",
+       "id": "scc623a9b",
+       "last_used": "2026-12-14T09:42:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/rider-app",
+       "id": "s6a99b44c",
+       "last_used": "2026-12-14T06:14:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "feat/detours",
+       "folder": "/Users/beth/code/exporter",
+       "id": "s08d12dfd",
+       "last_used": "2026-12-14T01:53:19.049Z",
+       "member": {
+        "handle": "npm-ci",
+        "room": "dependencies"
+       }
+      },
+      {
+       "branch": "ci/npm-ci",
+       "folder": "/Users/beth/code/transit",
+       "id": "sa708a7ae",
+       "last_used": "2026-12-13T20:39:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/design-system",
+       "id": "s4540215f",
+       "last_used": "2026-12-13T14:32:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/gtfs-tools",
+       "id": "se3779b10",
+       "last_used": "2026-12-13T07:32:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "fix/safari-17",
+       "folder": "/Users/beth/code/departures",
+       "id": "s81af14c1",
+       "last_used": "2026-12-13T06:19:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/ops",
+       "id": "s1fe68e72",
+       "last_used": "2026-12-13T04:13:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "feat/old-stop-names",
+       "folder": "/Users/beth/code/rider-app",
+       "id": "sbe1e0823",
+       "last_used": "2026-12-13T01:14:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "fix/feed-timezone",
+       "folder": "/Users/beth/code/exporter",
+       "id": "s5c5581d4",
+       "last_used": "2026-12-12T21:22:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/backups",
+       "id": "sfa8cfb85",
+       "last_used": "2026-12-12T16:37:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/design-system",
+       "id": "s98c47536",
+       "last_used": "2026-12-12T10:59:19.049Z",
+       "member": {
+        "handle": "copywriter",
+        "room": "timetable"
+       }
+      },
+      {
+       "branch": "feat/validate-calendar",
+       "folder": "/Users/beth/code/gtfs-tools",
+       "id": "s36fbeee7",
+       "last_used": "2026-12-12T04:28:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/route-maps",
+       "id": "sd5336898",
+       "last_used": "2026-12-12T03:44:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "chore/node-24",
+       "folder": "/Users/beth/code/ops",
+       "id": "s736ae249",
+       "last_used": "2026-12-12T02:07:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/rider-app",
+       "id": "s11a25bfa",
+       "last_used": "2026-12-11T23:37:19.049Z",
+       "member": null
+      },
+      {
+       "branch": null,
+       "folder": "/Users/beth/code/notes",
+       "id": "safd9d5ab",
+       "last_used": "2026-12-11T20:14:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/backups",
+       "id": "s4e114f5c",
+       "last_used": "2026-12-11T15:58:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/design-system",
+       "id": "sec48c90d",
+       "last_used": "2026-12-11T10:49:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "ci/npm-ci",
+       "folder": "/Users/beth/code/transit",
+       "id": "s8a8042be",
+       "last_used": "2026-12-11T04:47:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "feat/route-9",
+       "folder": "/Users/beth/code/route-maps",
+       "id": "s28b7bc6f",
+       "last_used": "2026-12-10T21:52:19.049Z",
+       "member": {
+        "handle": "scout",
+        "room": "dependencies"
+       }
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/ops",
+       "id": "sc6ef3620",
+       "last_used": "2026-12-10T20:44:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/departures",
+       "id": "s6526afd1",
+       "last_used": "2026-12-10T18:43:19.049Z",
+       "member": null
+      },
+      {
+       "branch": null,
+       "folder": "/Users/beth/code/notes",
+       "id": "s035e2982",
+       "last_used": "2026-12-10T15:49:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/backups",
+       "id": "sa195a333",
+       "last_used": "2026-12-10T12:02:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/exporter",
+       "id": "s3fcd1ce4",
+       "last_used": "2026-12-10T07:22:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "fix/ignore-scripts",
+       "folder": "/Users/beth/code/transit",
+       "id": "sde049695",
+       "last_used": "2026-12-10T01:49:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/route-maps",
+       "id": "s7c3c1046",
+       "last_used": "2026-12-09T19:23:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "feat/validate-calendar",
+       "folder": "/Users/beth/code/gtfs-tools",
+       "id": "s1a7389f7",
+       "last_used": "2026-12-09T18:44:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "feat/stop-times-local",
+       "folder": "/Users/beth/code/departures",
+       "id": "sb8ab03a8",
+       "last_used": "2026-12-09T17:12:19.049Z",
+       "member": {
+        "handle": "npm-ci",
+        "room": "dependencies"
+       }
+      },
+      {
+       "branch": null,
+       "folder": "/Users/beth/code/notes",
+       "id": "s56e27d59",
+       "last_used": "2026-12-09T14:47:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/rider-app",
+       "id": "sf519f70a",
+       "last_used": "2026-12-09T11:29:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "feat/detours",
+       "folder": "/Users/beth/code/exporter",
+       "id": "s935170bb",
+       "last_used": "2026-12-09T07:18:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/transit",
+       "id": "s3188ea6c",
+       "last_used": "2026-12-09T02:14:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/design-system",
+       "id": "scfc0641d",
+       "last_used": "2026-12-08T20:17:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/gtfs-tools",
+       "id": "s6df7ddce",
+       "last_used": "2026-12-08T13:27:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "fix/safari-17",
+       "folder": "/Users/beth/code/departures",
+       "id": "s0c2f577f",
+       "last_used": "2026-12-08T12:24:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/ops",
+       "id": "saa66d130",
+       "last_used": "2026-12-08T10:28:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "feat/old-stop-names",
+       "folder": "/Users/beth/code/rider-app",
+       "id": "s489e4ae1",
+       "last_used": "2026-12-08T07:39:19.049Z",
+       "member": {
+        "handle": "copywriter",
+        "room": "timetable"
+       }
+      },
+      {
+       "branch": "fix/feed-timezone",
+       "folder": "/Users/beth/code/exporter",
+       "id": "se6d5c492",
+       "last_used": "2026-12-08T03:57:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/backups",
+       "id": "s850d3e43",
+       "last_used": "2026-12-07T23:22:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/design-system",
+       "id": "s2344b7f4",
+       "last_used": "2026-12-07T17:54:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "feat/validate-calendar",
+       "folder": "/Users/beth/code/gtfs-tools",
+       "id": "sc17c31a5",
+       "last_used": "2026-12-07T11:33:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/route-maps",
+       "id": "s5fb3ab56",
+       "last_used": "2026-12-07T10:59:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "chore/node-24",
+       "folder": "/Users/beth/code/ops",
+       "id": "sfdeb2507",
+       "last_used": "2026-12-07T09:32:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/rider-app",
+       "id": "s9c229eb8",
+       "last_used": "2026-12-07T07:12:19.049Z",
+       "member": null
+      },
+      {
+       "branch": null,
+       "folder": "/Users/beth/code/notes",
+       "id": "s3a5a1869",
+       "last_used": "2026-12-07T03:59:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/backups",
+       "id": "sd891921a",
+       "last_used": "2026-12-06T23:53:19.049Z",
+       "member": {
+        "handle": "scout",
+        "room": "dependencies"
+       }
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/design-system",
+       "id": "s76c90bcb",
+       "last_used": "2026-12-06T18:54:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/transit",
+       "id": "s1500857c",
+       "last_used": "2026-12-06T13:02:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "feat/route-9",
+       "folder": "/Users/beth/code/route-maps",
+       "id": "sb337ff2d",
+       "last_used": "2026-12-06T06:17:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/ops",
+       "id": "s516f78de",
+       "last_used": "2026-12-06T05:19:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/departures",
+       "id": "sefa6f28f",
+       "last_used": "2026-12-06T03:28:19.049Z",
+       "member": null
+      },
+      {
+       "branch": null,
+       "folder": "/Users/beth/code/notes",
+       "id": "s8dde6c40",
+       "last_used": "2026-12-06T00:44:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/backups",
+       "id": "s2c15e5f1",
+       "last_used": "2026-12-05T21:07:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/exporter",
+       "id": "sca4d5fa2",
+       "last_used": "2026-12-05T16:37:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "fix/sunday-service",
+       "folder": "/Users/beth/code/transit",
+       "id": "s6884d953",
+       "last_used": "2026-12-05T11:14:19.049Z",
+       "member": {
+        "handle": "npm-ci",
+        "room": "dependencies"
+       }
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/route-maps",
+       "id": "s06bc5304",
+       "last_used": "2026-12-05T04:58:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "feat/validate-calendar",
+       "folder": "/Users/beth/code/gtfs-tools",
+       "id": "sa4f3ccb5",
+       "last_used": "2026-12-05T04:29:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "feat/stop-times-local",
+       "folder": "/Users/beth/code/departures",
+       "id": "s432b4666",
+       "last_used": "2026-12-05T03:07:19.049Z",
+       "member": null
+      },
+      {
+       "branch": null,
+       "folder": "/Users/beth/code/notes",
+       "id": "se162c017",
+       "last_used": "2026-12-05T00:52:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/rider-app",
+       "id": "s7f9a39c8",
+       "last_used": "2026-12-04T21:44:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "feat/detours",
+       "folder": "/Users/beth/code/exporter",
+       "id": "s1dd1b379",
+       "last_used": "2026-12-04T17:43:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "ci/npm-ci",
+       "folder": "/Users/beth/code/transit",
+       "id": "sbc092d2a",
+       "last_used": "2026-12-04T12:49:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/design-system",
+       "id": "s5a40a6db",
+       "last_used": "2026-12-04T07:02:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/gtfs-tools",
+       "id": "sf878208c",
+       "last_used": "2026-12-04T00:22:19.049Z",
+       "member": {
+        "handle": "copywriter",
+        "room": "timetable"
+       }
+      },
+      {
+       "branch": "fix/safari-17",
+       "folder": "/Users/beth/code/departures",
+       "id": "s96af9a3d",
+       "last_used": "2026-12-03T23:29:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/ops",
+       "id": "s34e713ee",
+       "last_used": "2026-12-03T21:43:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "feat/old-stop-names",
+       "folder": "/Users/beth/code/rider-app",
+       "id": "sd31e8d9f",
+       "last_used": "2026-12-03T19:04:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "fix/feed-timezone",
+       "folder": "/Users/beth/code/exporter",
+       "id": "s71560750",
+       "last_used": "2026-12-03T15:32:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/backups",
+       "id": "s0f8d8101",
+       "last_used": "2026-12-03T11:07:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/design-system",
+       "id": "sadc4fab2",
+       "last_used": "2026-12-03T05:49:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "feat/validate-calendar",
+       "folder": "/Users/beth/code/gtfs-tools",
+       "id": "s4bfc7463",
+       "last_used": "2026-12-02T23:38:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/route-maps",
+       "id": "sea33ee14",
+       "last_used": "2026-12-02T16:34:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "chore/node-24",
+       "folder": "/Users/beth/code/ops",
+       "id": "s886b67c5",
+       "last_used": "2026-12-02T15:17:19.049Z",
+       "member": {
+        "handle": "scout",
+        "room": "dependencies"
+       }
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/rider-app",
+       "id": "s26a2e176",
+       "last_used": "2026-12-02T13:07:19.049Z",
+       "member": null
+      },
+      {
+       "branch": null,
+       "folder": "/Users/beth/code/notes",
+       "id": "sc4da5b27",
+       "last_used": "2026-12-02T10:04:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/backups",
+       "id": "s6311d4d8",
+       "last_used": "2026-12-02T06:08:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/design-system",
+       "id": "s01494e89",
+       "last_used": "2026-12-02T01:19:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "ci/npm-ci",
+       "folder": "/Users/beth/code/transit",
+       "id": "s9f80c83a",
+       "last_used": "2026-12-01T19:37:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "feat/route-9",
+       "folder": "/Users/beth/code/route-maps",
+       "id": "s3db841eb",
+       "last_used": "2026-12-01T13:02:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/ops",
+       "id": "sdbefbb9c",
+       "last_used": "2026-12-01T12:14:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/departures",
+       "id": "s7a27354d",
+       "last_used": "2026-12-01T10:33:19.049Z",
+       "member": null
+      },
+      {
+       "branch": null,
+       "folder": "/Users/beth/code/notes",
+       "id": "s185eaefe",
+       "last_used": "2026-12-01T07:59:19.049Z",
+       "member": {
+        "handle": "npm-ci",
+        "room": "dependencies"
+       }
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/backups",
+       "id": "sb69628af",
+       "last_used": "2026-12-01T04:32:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/exporter",
+       "id": "s54cda260",
+       "last_used": "2026-12-01T00:12:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "fix/ignore-scripts",
+       "folder": "/Users/beth/code/transit",
+       "id": "sf3051c11",
+       "last_used": "2026-11-30T18:59:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/route-maps",
+       "id": "s913c95c2",
+       "last_used": "2026-11-30T12:53:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "feat/validate-calendar",
+       "folder": "/Users/beth/code/gtfs-tools",
+       "id": "s2f740f73",
+       "last_used": "2026-11-30T05:54:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "feat/stop-times-local",
+       "folder": "/Users/beth/code/departures",
+       "id": "scdab8924",
+       "last_used": "2026-11-30T04:42:19.049Z",
+       "member": null
+      },
+      {
+       "branch": null,
+       "folder": "/Users/beth/code/notes",
+       "id": "s6be302d5",
+       "last_used": "2026-11-30T02:37:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/rider-app",
+       "id": "s0a1a7c86",
+       "last_used": "2026-11-29T23:39:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "feat/detours",
+       "folder": "/Users/beth/code/exporter",
+       "id": "sa851f637",
+       "last_used": "2026-11-29T19:48:19.049Z",
+       "member": {
+        "handle": "copywriter",
+        "room": "timetable"
+       }
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/transit",
+       "id": "s46896fe8",
+       "last_used": "2026-11-29T15:04:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/design-system",
+       "id": "se4c0e999",
+       "last_used": "2026-11-29T09:27:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/gtfs-tools",
+       "id": "s82f8634a",
+       "last_used": "2026-11-29T02:57:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "fix/safari-17",
+       "folder": "/Users/beth/code/departures",
+       "id": "s212fdcfb",
+       "last_used": "2026-11-29T02:14:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/ops",
+       "id": "sbf6756ac",
+       "last_used": "2026-11-29T00:38:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "feat/old-stop-names",
+       "folder": "/Users/beth/code/rider-app",
+       "id": "s5d9ed05d",
+       "last_used": "2026-11-28T22:09:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "fix/feed-timezone",
+       "folder": "/Users/beth/code/exporter",
+       "id": "sfbd64a0e",
+       "last_used": "2026-11-28T18:47:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/backups",
+       "id": "s9a0dc3bf",
+       "last_used": "2026-11-28T14:32:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/design-system",
+       "id": "s38453d70",
+       "last_used": "2026-11-28T09:24:19.049Z",
+       "member": {
+        "handle": "scout",
+        "room": "dependencies"
+       }
+      },
+      {
+       "branch": "feat/validate-calendar",
+       "folder": "/Users/beth/code/gtfs-tools",
+       "id": "sd67cb721",
+       "last_used": "2026-11-28T03:23:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/route-maps",
+       "id": "s74b430d2",
+       "last_used": "2026-11-27T20:29:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "chore/node-24",
+       "folder": "/Users/beth/code/ops",
+       "id": "s12ebaa83",
+       "last_used": "2026-11-27T19:22:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/rider-app",
+       "id": "sb1232434",
+       "last_used": "2026-11-27T17:22:19.049Z",
+       "member": null
+      },
+      {
+       "branch": null,
+       "folder": "/Users/beth/code/notes",
+       "id": "s4f5a9de5",
+       "last_used": "2026-11-27T14:29:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/backups",
+       "id": "sed921796",
+       "last_used": "2026-11-27T10:43:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/design-system",
+       "id": "s8bc99147",
+       "last_used": "2026-11-27T06:04:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/transit",
+       "id": "s2a010af8",
+       "last_used": "2026-11-27T00:32:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "feat/route-9",
+       "folder": "/Users/beth/code/route-maps",
+       "id": "sc83884a9",
+       "last_used": "2026-11-26T18:07:19.049Z",
+       "member": {
+        "handle": "npm-ci",
+        "room": "dependencies"
+       }
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/ops",
+       "id": "s666ffe5a",
+       "last_used": "2026-11-26T17:29:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/departures",
+       "id": "s04a7780b",
+       "last_used": "2026-11-26T15:58:19.049Z",
+       "member": null
+      },
+      {
+       "branch": null,
+       "folder": "/Users/beth/code/notes",
+       "id": "sa2def1bc",
+       "last_used": "2026-11-26T13:34:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/backups",
+       "id": "s41166b6d",
+       "last_used": "2026-11-26T10:17:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/exporter",
+       "id": "sdf4de51e",
+       "last_used": "2026-11-26T06:07:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "fix/sunday-service",
+       "folder": "/Users/beth/code/transit",
+       "id": "s7d855ecf",
+       "last_used": "2026-11-26T01:04:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/route-maps",
+       "id": "s1bbcd880",
+       "last_used": "2026-11-25T19:08:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "feat/validate-calendar",
+       "folder": "/Users/beth/code/gtfs-tools",
+       "id": "sb9f45231",
+       "last_used": "2026-11-25T12:19:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "feat/stop-times-local",
+       "folder": "/Users/beth/code/departures",
+       "id": "s582bcbe2",
+       "last_used": "2026-11-25T11:17:19.049Z",
+       "member": {
+        "handle": "copywriter",
+        "room": "timetable"
+       }
+      },
+      {
+       "branch": null,
+       "folder": "/Users/beth/code/notes",
+       "id": "sf6634593",
+       "last_used": "2026-11-25T09:22:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/rider-app",
+       "id": "s949abf44",
+       "last_used": "2026-11-25T06:34:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "feat/detours",
+       "folder": "/Users/beth/code/exporter",
+       "id": "s32d238f5",
+       "last_used": "2026-11-25T02:53:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "ci/npm-ci",
+       "folder": "/Users/beth/code/transit",
+       "id": "sd109b2a6",
+       "last_used": "2026-11-24T22:19:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/design-system",
+       "id": "s6f412c57",
+       "last_used": "2026-11-24T16:52:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/gtfs-tools",
+       "id": "s0d78a608",
+       "last_used": "2026-11-24T10:32:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "fix/safari-17",
+       "folder": "/Users/beth/code/departures",
+       "id": "sabb01fb9",
+       "last_used": "2026-11-24T09:59:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/ops",
+       "id": "s49e7996a",
+       "last_used": "2026-11-24T08:33:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "feat/old-stop-names",
+       "folder": "/Users/beth/code/rider-app",
+       "id": "se81f131b",
+       "last_used": "2026-11-24T06:14:19.049Z",
+       "member": {
+        "handle": "scout",
+        "room": "dependencies"
+       }
+      },
+      {
+       "branch": "fix/feed-timezone",
+       "folder": "/Users/beth/code/exporter",
+       "id": "s86568ccc",
+       "last_used": "2026-11-24T03:02:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/backups",
+       "id": "s248e067d",
+       "last_used": "2026-11-23T22:57:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/design-system",
+       "id": "sc2c5802e",
+       "last_used": "2026-11-23T17:59:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "feat/validate-calendar",
+       "folder": "/Users/beth/code/gtfs-tools",
+       "id": "s60fcf9df",
+       "last_used": "2026-11-23T12:08:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/route-maps",
+       "id": "sff347390",
+       "last_used": "2026-11-23T05:24:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "chore/node-24",
+       "folder": "/Users/beth/code/ops",
+       "id": "s9d6bed41",
+       "last_used": "2026-11-23T04:27:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/rider-app",
+       "id": "s3ba366f2",
+       "last_used": "2026-11-23T02:37:19.049Z",
+       "member": null
+      },
+      {
+       "branch": null,
+       "folder": "/Users/beth/code/notes",
+       "id": "sd9dae0a3",
+       "last_used": "2026-11-22T23:54:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/backups",
+       "id": "s78125a54",
+       "last_used": "2026-11-22T20:18:19.049Z",
+       "member": {
+        "handle": "npm-ci",
+        "room": "dependencies"
+       }
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/design-system",
+       "id": "s1649d405",
+       "last_used": "2026-11-22T15:49:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "ci/npm-ci",
+       "folder": "/Users/beth/code/transit",
+       "id": "sb4814db6",
+       "last_used": "2026-11-22T10:27:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "feat/route-9",
+       "folder": "/Users/beth/code/route-maps",
+       "id": "s52b8c767",
+       "last_used": "2026-11-22T04:12:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/ops",
+       "id": "sf0f04118",
+       "last_used": "2026-11-22T03:44:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/departures",
+       "id": "s8f27bac9",
+       "last_used": "2026-11-22T02:23:19.049Z",
+       "member": null
+      },
+      {
+       "branch": null,
+       "folder": "/Users/beth/code/notes",
+       "id": "s2d5f347a",
+       "last_used": "2026-11-22T00:09:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/backups",
+       "id": "scb96ae2b",
+       "last_used": "2026-11-21T21:02:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/exporter",
+       "id": "s69ce27dc",
+       "last_used": "2026-11-21T17:02:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "fix/ignore-scripts",
+       "folder": "/Users/beth/code/transit",
+       "id": "s0805a18d",
+       "last_used": "2026-11-21T12:09:19.049Z",
+       "member": {
+        "handle": "copywriter",
+        "room": "timetable"
+       }
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/route-maps",
+       "id": "sa63d1b3e",
+       "last_used": "2026-11-21T06:23:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "feat/validate-calendar",
+       "folder": "/Users/beth/code/gtfs-tools",
+       "id": "s447494ef",
+       "last_used": "2026-11-20T23:44:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "feat/stop-times-local",
+       "folder": "/Users/beth/code/departures",
+       "id": "se2ac0ea0",
+       "last_used": "2026-11-20T22:52:19.049Z",
+       "member": null
+      },
+      {
+       "branch": null,
+       "folder": "/Users/beth/code/notes",
+       "id": "s80e38851",
+       "last_used": "2026-11-20T21:07:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/rider-app",
+       "id": "s1f1b0202",
+       "last_used": "2026-11-20T18:29:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "feat/detours",
+       "folder": "/Users/beth/code/exporter",
+       "id": "sbd527bb3",
+       "last_used": "2026-11-20T14:58:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/transit",
+       "id": "s5b89f564",
+       "last_used": "2026-11-20T10:34:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/design-system",
+       "id": "sf9c16f15",
+       "last_used": "2026-11-20T05:17:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/gtfs-tools",
+       "id": "s97f8e8c6",
+       "last_used": "2026-11-19T23:07:19.049Z",
+       "member": {
+        "handle": "scout",
+        "room": "dependencies"
+       }
+      },
+      {
+       "branch": "fix/safari-17",
+       "folder": "/Users/beth/code/departures",
+       "id": "s36306277",
+       "last_used": "2026-11-19T16:04:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/ops",
+       "id": "sd467dc28",
+       "last_used": "2026-11-19T14:48:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "feat/old-stop-names",
+       "folder": "/Users/beth/code/rider-app",
+       "id": "s729f55d9",
+       "last_used": "2026-11-19T12:39:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "fix/feed-timezone",
+       "folder": "/Users/beth/code/exporter",
+       "id": "s10d6cf8a",
+       "last_used": "2026-11-19T09:37:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/backups",
+       "id": "saf0e493b",
+       "last_used": "2026-11-19T05:42:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/design-system",
+       "id": "s4d45c2ec",
+       "last_used": "2026-11-19T00:54:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "feat/validate-calendar",
+       "folder": "/Users/beth/code/gtfs-tools",
+       "id": "seb7d3c9d",
+       "last_used": "2026-11-18T19:13:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/route-maps",
+       "id": "s89b4b64e",
+       "last_used": "2026-11-18T12:39:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "chore/node-24",
+       "folder": "/Users/beth/code/ops",
+       "id": "s27ec2fff",
+       "last_used": "2026-11-18T11:52:19.049Z",
+       "member": {
+        "handle": "npm-ci",
+        "room": "dependencies"
+       }
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/rider-app",
+       "id": "sc623a9b0",
+       "last_used": "2026-11-18T10:12:19.049Z",
+       "member": null
+      },
+      {
+       "branch": null,
+       "folder": "/Users/beth/code/notes",
+       "id": "s645b2361",
+       "last_used": "2026-11-18T07:39:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/backups",
+       "id": "s02929d12",
+       "last_used": "2026-11-18T04:13:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/design-system",
+       "id": "sa0ca16c3",
+       "last_used": "2026-11-17T23:54:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/transit",
+       "id": "s3f019074",
+       "last_used": "2026-11-17T18:42:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "feat/route-9",
+       "folder": "/Users/beth/code/route-maps",
+       "id": "sdd390a25",
+       "last_used": "2026-11-17T12:37:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/ops",
+       "id": "s7b7083d6",
+       "last_used": "2026-11-17T05:39:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/departures",
+       "id": "s19a7fd87",
+       "last_used": "2026-11-17T04:28:19.049Z",
+       "member": null
+      },
+      {
+       "branch": null,
+       "folder": "/Users/beth/code/notes",
+       "id": "sb7df7738",
+       "last_used": "2026-11-17T02:24:19.049Z",
+       "member": {
+        "handle": "copywriter",
+        "room": "timetable"
+       }
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/backups",
+       "id": "s5616f0e9",
+       "last_used": "2026-11-16T23:27:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/exporter",
+       "id": "sf44e6a9a",
+       "last_used": "2026-11-16T19:37:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "fix/sunday-service",
+       "folder": "/Users/beth/code/transit",
+       "id": "s9285e44b",
+       "last_used": "2026-11-16T14:54:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/route-maps",
+       "id": "s30bd5dfc",
+       "last_used": "2026-11-16T09:18:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "feat/validate-calendar",
+       "folder": "/Users/beth/code/gtfs-tools",
+       "id": "scef4d7ad",
+       "last_used": "2026-11-16T02:49:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "feat/stop-times-local",
+       "folder": "/Users/beth/code/departures",
+       "id": "s6d2c515e",
+       "last_used": "2026-11-16T02:07:19.049Z",
+       "member": null
+      },
+      {
+       "branch": null,
+       "folder": "/Users/beth/code/notes",
+       "id": "s0b63cb0f",
+       "last_used": "2026-11-16T00:32:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/rider-app",
+       "id": "sa99b44c0",
+       "last_used": "2026-11-15T22:04:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "feat/detours",
+       "folder": "/Users/beth/code/exporter",
+       "id": "s47d2be71",
+       "last_used": "2026-11-15T18:43:19.049Z",
+       "member": {
+        "handle": "scout",
+        "room": "dependencies"
+       }
+      },
+      {
+       "branch": "ci/npm-ci",
+       "folder": "/Users/beth/code/transit",
+       "id": "se60a3822",
+       "last_used": "2026-11-15T14:29:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/design-system",
+       "id": "s8441b1d3",
+       "last_used": "2026-11-15T09:22:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/gtfs-tools",
+       "id": "s22792b84",
+       "last_used": "2026-11-15T03:22:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "fix/safari-17",
+       "folder": "/Users/beth/code/departures",
+       "id": "sc0b0a535",
+       "last_used": "2026-11-14T20:29:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/ops",
+       "id": "s5ee81ee6",
+       "last_used": "2026-11-14T19:23:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "feat/old-stop-names",
+       "folder": "/Users/beth/code/rider-app",
+       "id": "sfd1f9897",
+       "last_used": "2026-11-14T17:24:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "fix/feed-timezone",
+       "folder": "/Users/beth/code/exporter",
+       "id": "s9b571248",
+       "last_used": "2026-11-14T14:32:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/backups",
+       "id": "s398e8bf9",
+       "last_used": "2026-11-14T10:47:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/design-system",
+       "id": "sd7c605aa",
+       "last_used": "2026-11-14T06:09:19.049Z",
+       "member": {
+        "handle": "npm-ci",
+        "room": "dependencies"
+       }
+      },
+      {
+       "branch": "feat/validate-calendar",
+       "folder": "/Users/beth/code/gtfs-tools",
+       "id": "s75fd7f5b",
+       "last_used": "2026-11-14T00:38:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/route-maps",
+       "id": "s1434f90c",
+       "last_used": "2026-11-13T18:14:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "chore/node-24",
+       "folder": "/Users/beth/code/ops",
+       "id": "sb26c72bd",
+       "last_used": "2026-11-13T17:37:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/rider-app",
+       "id": "s50a3ec6e",
+       "last_used": "2026-11-13T16:07:19.049Z",
+       "member": null
+      },
+      {
+       "branch": null,
+       "folder": "/Users/beth/code/notes",
+       "id": "seedb661f",
+       "last_used": "2026-11-13T13:44:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/backups",
+       "id": "s8d12dfd0",
+       "last_used": "2026-11-13T10:28:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/design-system",
+       "id": "s2b4a5981",
+       "last_used": "2026-11-13T06:19:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "ci/npm-ci",
+       "folder": "/Users/beth/code/transit",
+       "id": "sc981d332",
+       "last_used": "2026-11-13T01:17:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "feat/route-9",
+       "folder": "/Users/beth/code/route-maps",
+       "id": "s67b94ce3",
+       "last_used": "2026-11-12T19:22:19.049Z",
+       "member": {
+        "handle": "copywriter",
+        "room": "timetable"
+       }
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/ops",
+       "id": "s05f0c694",
+       "last_used": "2026-11-12T12:34:19.049Z",
+       "member": null
+      },
+      {
+       "branch": "main",
+       "folder": "/Users/beth/code/departures",
+       "id": "sa4284045",
+       "last_used": "2026-11-12T11:33:19.049Z",
+       "member": null
+      }
+     ],
+     "version": "2.4.1"
+    },
+    {
+     "command": "opencode",
+     "id": "opencode",
+     "installed": true,
+     "launchable": true,
+     "name": "opencode",
+     "note": null,
+     "path": "/opt/homebrew/bin/opencode",
+     "version": "0.9.3"
+    },
+    {
+     "command": "codex",
+     "id": "codex",
+     "installed": false,
+     "launchable": true,
+     "name": "Codex CLI",
+     "note": null,
+     "path": null,
+     "version": null
+    },
+    {
+     "command": "gemini",
+     "id": "gemini",
+     "installed": false,
+     "launchable": true,
+     "name": "Gemini CLI",
+     "note": null,
+     "path": null,
+     "version": null
+    },
+    {
+     "command": "cursor-agent",
+     "id": "cursor",
+     "installed": false,
+     "launchable": true,
+     "name": "Cursor CLI",
+     "note": null,
+     "path": null,
+     "version": null
+    }
+   ],
+   "herdr": true,
+   "id": "beths-mbp",
+   "label": "beths-mbp",
+   "last_seen": "2026-12-15T19:13:13.686Z",
+   "machine": {
+    "herdr": true,
+    "herdr_client": "0.9.3",
+    "herdr_minimum": "0.9.3",
+    "herdr_server": "0.8.0",
+    "machine": "beths-mbp",
+    "missing_integrations": [
+     "claude",
+     "opencode"
+    ],
+    "problems": [
+     {
+      "fix": "mycelium machine restart --all",
+      "handles": [
+       "reviewer",
+       "scribe"
+      ],
+      "kind": "stopped",
+      "text": "@reviewer and @scribe stopped. Restarting starts each again in its folder, as itself, to catch up from the room."
+     },
+     {
+      "fix": "mycelium machine unbind --gone",
+      "handles": [
+       "poc-review"
+      ],
+      "kind": "lost",
+      "text": "@poc-review has no pane any more and nothing to restart it from. Unbinding forgets the pane. It stays in the room."
+     },
+     {
+      "fix": "mycelium machine integrations --install",
+      "handles": [
+       "updater",
+       "reviewer",
+       "scribe"
+      ],
+      "kind": "no_restore",
+      "text": "If herdr restarts, @updater and @reviewer and @scribe won't come back on their own: herdr's integration for claude, opencode isn't installed (or is out of date). Installing it adds a hook to that agent CLI's own settings."
+     },
+     {
+      "fix": "herdr server stop",
+      "handles": [],
+      "kind": "herdr_update",
+      "text": "herdr's server is 0.8.0, out of date: Mycelium needs 0.9.3 or newer. This machine has 0.9.3, which starts when the old server stops. Restarting herdr's server stops the agents in it; those with herdr's integration come back on their own, and the rest can be restarted from here."
+     }
+    ],
+    "runner": true,
+    "unenrolled": [
+     {
+      "folder": "/Users/beth/code/transit",
+      "kind": "claude",
+      "pane": "w6:p1",
+      "state": "idle",
+      "suggested_handle": "lockfile",
+      "tab_label": "Lockfile",
+      "workspace": "w6",
+      "workspace_label": "scratch"
+     },
+     {
+      "folder": "/Users/beth/code/departures",
+      "kind": "codex",
+      "pane": "w6:p2",
+      "state": "working",
+      "suggested_handle": "codex",
+      "tab_label": "2",
+      "workspace": "w6",
+      "workspace_label": "scratch"
+     }
+    ],
+    "workspaces": [
+     {
+      "agents": [
+       {
+        "folder": "/Users/beth/code/transit",
+        "handle": "updater",
+        "kind": "claude",
+        "pane": "w3:p1",
+        "restartable": false,
+        "restores": false,
+        "resumes": false,
+        "room": "dependencies",
+        "state": "working",
+        "workspace": "w3"
+       },
+       {
+        "folder": "/Users/beth/code/transit",
+        "handle": "reviewer",
+        "kind": "claude",
+        "pane": "w3:p2",
+        "restartable": true,
+        "restores": false,
+        "resumes": true,
+        "room": "dependencies",
+        "state": "stopped",
+        "workspace": "w3"
+       }
+      ],
+      "id": "w3",
+      "label": "dependencies",
+      "room": "dependencies"
+     },
+     {
+      "agents": [
+       {
+        "folder": "/Users/beth/code/departures",
+        "handle": "scribe",
+        "kind": "opencode",
+        "pane": "w5:p1",
+        "restartable": true,
+        "restores": false,
+        "resumes": false,
+        "room": "timetable",
+        "state": "stopped",
+        "workspace": "w5"
+       }
+      ],
+      "id": "w5",
+      "label": "timetable",
+      "room": "timetable"
+     },
+     {
+      "agents": [
+       {
+        "folder": null,
+        "handle": "poc-review",
+        "kind": "claude",
+        "pane": "w2:pV",
+        "restartable": false,
+        "restores": null,
+        "resumes": false,
+        "room": "dependencies",
+        "state": "gone",
+        "workspace": null
+       }
+      ],
+      "id": "gone",
+      "label": "Panes that are gone",
+      "room": null
+     }
+    ]
+   },
+   "owner": "operator",
+   "platform": "darwin-arm64",
+   "roots": [
+    "/Users/beth/code/transit",
+    "/Users/beth/code/departures"
+   ],
+   "started_at": "2026-12-15T17:42:19.049Z",
+   "version": "0.14.0"
+  },
+  {
+   "agents": [],
+   "connected": true,
+   "frameworks": [
+    {
+     "command": "claude",
+     "id": "claude",
+     "installed": true,
+     "launchable": true,
+     "name": "Claude Code",
+     "note": null,
+     "path": "/Users/beth/.local/bin/claude",
+     "sessions": [],
+     "version": "2.4.1"
+    },
+    {
+     "command": "opencode",
+     "id": "opencode",
+     "installed": true,
+     "launchable": true,
+     "name": "opencode",
+     "note": null,
+     "path": "/opt/homebrew/bin/opencode",
+     "version": "0.9.3"
+    },
+    {
+     "command": "codex",
+     "id": "codex",
+     "installed": false,
+     "launchable": true,
+     "name": "Codex CLI",
+     "note": null,
+     "path": null,
+     "version": null
+    },
+    {
+     "command": "gemini",
+     "id": "gemini",
+     "installed": false,
+     "launchable": true,
+     "name": "Gemini CLI",
+     "note": null,
+     "path": null,
+     "version": null
+    },
+    {
+     "command": "cursor-agent",
+     "id": "cursor",
+     "installed": false,
+     "launchable": true,
+     "name": "Cursor CLI",
+     "note": null,
+     "path": null,
+     "version": null
+    }
+   ],
+   "herdr": true,
+   "id": "studio-mini",
+   "label": "studio-mini",
+   "last_seen": "2026-12-15T19:13:13.686Z",
+   "owner": "operator",
+   "pairings": [
+    {
+     "clis": [
+      "opencode"
+     ],
+     "expires_at": "2027-03-12T19:12:19.050Z",
+     "folders": [
+      "/Users/beth/models"
+     ],
+     "key": "59802479f5b1936d",
+     "name": "work laptop",
+     "paired_at": "2026-12-12T19:12:19.049Z"
+    }
+   ],
+   "platform": "darwin-arm64",
+   "roots": [
+    "/Users/beth/models"
+   ],
+   "started_at": "2026-12-15T09:12:19.050Z",
+   "version": "0.14.0"
+  }
+ ],
+ "status": 200
+}

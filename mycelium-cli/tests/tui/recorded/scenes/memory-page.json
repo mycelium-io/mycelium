@@ -1,4 +1,4 @@
 {
- "GET /api/rooms/checkout/links?key=decisions%2Fapple-pay-launch": "70ed4f04b106710c",
- "GET /api/rooms/checkout/memory/decisions/apple-pay-launch": "4706ab089fd9edaa"
+ "GET /api/rooms/dependencies/links?key=decisions%2Frelease-cooldown": "3e97dab144ec9664",
+ "GET /api/rooms/dependencies/memory/decisions/release-cooldown": "0b414cdd6d8f4dca"
 }

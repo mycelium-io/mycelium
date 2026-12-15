@@ -1,0 +1,47 @@
+{
+ "body": [
+  {
+   "created_at": "2026-08-27T15:30:00.000Z",
+   "id": 1,
+   "is_persistent": true,
+   "is_public": true,
+   "mas_id": "mas_7c1e9a2b",
+   "name": "dependencies"
+  },
+  {
+   "created_at": "2026-08-28T14:30:00.000Z",
+   "id": 2,
+   "is_persistent": true,
+   "is_public": true,
+   "mas_id": "mas_31ab77c0",
+   "name": "backups"
+  },
+  {
+   "created_at": "2026-08-24T17:30:00.000Z",
+   "id": 4,
+   "is_persistent": true,
+   "is_public": true,
+   "mas_id": "mas_9f3c02de",
+   "name": "timetable"
+  },
+  {
+   "created_at": "2026-08-28T17:26:00.000Z",
+   "id": 3,
+   "is_persistent": true,
+   "is_public": false,
+   "mas_id": null,
+   "members": [],
+   "name": "scratch",
+   "owner": "operator"
+  },
+  {
+   "created_at": "2026-12-12T19:12:19.042Z",
+   "id": 52,
+   "is_persistent": true,
+   "is_public": true,
+   "name": "release-week",
+   "owner": "operator"
+  }
+ ],
+ "status": 200
+}

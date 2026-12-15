@@ -1,0 +1,210 @@
+{
+ "body": {
+  "content_text": "The exporter now pins strcase-utils to 4.1.2, so no install can resolve 4.1.3 again.\n\n```mycelium-render\ntype: git-log\nrange: main..e41a9c2\n```\n\n```mycelium-render\ntype: git-diff\nrange: main..e41a9c2\npaths: package.json\n```\n\nWhere the pin is kept:\n\n```mycelium-render\ntype: git-show\nat: e41a9c2\npath: package.json\nlines: 18-22\n```",
+  "created_at": "2026-12-14T22:13:49.983Z",
+  "created_by": "updater",
+  "id": "3f7ddc50-1924-d6fe-5902-3699e305c244",
+  "key": "reviews/lockfile-pin",
+  "meta": {
+   "mycelium-render": [
+    {
+     "command": "git log main..e41a9c2",
+     "data": {
+      "commits": [
+       {
+        "at": "2026-08-27T19:30:00.000Z",
+        "author": "Carol Dunn",
+        "handle": "updater",
+        "sha": "e41a9c2d7b3f5a19c0e8d6b4a2f1c3e5d7b9a0c2",
+        "short": "e41a9c2",
+        "subject": "Pin strcase-utils to 4.1.2"
+       },
+       {
+        "at": "2026-08-27T18:30:00.000Z",
+        "author": "Carol Dunn",
+        "handle": "updater",
+        "sha": "7d20b18c5a3e9f1b2d4c6e8a0b1d3f5e7a9c2b4d",
+        "short": "7d20b18",
+        "subject": "Override strcase-utils under fastcsv-lite"
+       },
+       {
+        "at": "2026-08-27T17:30:00.000Z",
+        "author": "Greg Tillman",
+        "handle": null,
+        "sha": "c93f0e4a1b5d7c9e2f4a6b8d0c1e3f5a7b9d2c4e",
+        "short": "c93f0e4",
+        "subject": "Test that the lockfile holds 4.1.2"
+       }
+      ],
+      "total": 3
+     },
+     "facts": {
+      "at": "2026-08-27T19:30:00.000Z",
+      "branch": "fix/pin-strcase-utils",
+      "dirty": false,
+      "exit_code": null,
+      "handle": "updater",
+      "head": "e41a9c2d7b3f5a19c0e8d6b4a2f1c3e5d7b9a0c2"
+     },
+     "source": "type: git-log\nrange: main..e41a9c2",
+     "text": "e41a9c2  Pin strcase-utils to 4.1.2  @updater\n7d20b18  Override strcase-utils under fastcsv-lite  @updater\nc93f0e4  Test that the lockfile holds 4.1.2  Greg Tillman",
+     "type": "git-log"
+    },
+    {
+     "command": "git diff -M main..e41a9c2 -- package.json",
+     "data": {
+      "files": [
+       {
+        "added": 3,
+        "deleted": 1,
+        "hunks": [
+         {
+          "header": "@@ -18,5 +18,7 @@",
+          "lines": [
+           {
+            "kind": "ctx",
+            "new": 18,
+            "old": 18,
+            "text": "  \"dependencies\": {"
+           },
+           {
+            "kind": "del",
+            "new": null,
+            "old": 19,
+            "text": "    \"transitkit-export\": \"^2.6.0\""
+           },
+           {
+            "kind": "add",
+            "new": 19,
+            "old": null,
+            "text": "    \"transitkit-export\": \"2.6.1\""
+           },
+           {
+            "kind": "add",
+            "new": 20,
+            "old": null,
+            "text": "  },"
+           },
+           {
+            "kind": "add",
+            "new": 21,
+            "old": null,
+            "text": "  \"overrides\": { \"strcase-utils\": \"4.1.2\" }"
+           },
+           {
+            "kind": "ctx",
+            "new": 22,
+            "old": 20,
+            "text": "}"
+           }
+          ]
+         }
+        ],
+        "path": "package.json",
+        "status": "modified",
+        "test_of": null
+       },
+       {
+        "added": 12,
+        "deleted": 0,
+        "hunks": [
+         {
+          "header": "@@ -0,0 +1,12 @@",
+          "lines": [
+           {
+            "kind": "add",
+            "new": 1,
+            "old": null,
+            "text": "test(\"the lockfile holds strcase-utils 4.1.2\", () => {"
+           },
+           {
+            "kind": "add",
+            "new": 2,
+            "old": null,
+            "text": "  const lock = readLock();"
+           },
+           {
+            "kind": "add",
+            "new": 3,
+            "old": null,
+            "text": "  expect(versionOf(lock, \"strcase-utils\")).toBe(\"4.1.2\");"
+           }
+          ]
+         }
+        ],
+        "path": "ci/lockfile.test.mjs",
+        "status": "added",
+        "test_of": "package.json"
+       }
+      ],
+      "folded": [],
+      "totals": {
+       "added": 15,
+       "deleted": 1,
+       "files": 2
+      }
+     },
+     "facts": {
+      "at": "2026-08-27T19:30:00.000Z",
+      "branch": "fix/pin-strcase-utils",
+      "dirty": false,
+      "exit_code": null,
+      "handle": "updater",
+      "head": "e41a9c2d7b3f5a19c0e8d6b4a2f1c3e5d7b9a0c2"
+     },
+     "source": "type: git-diff\nrange: main..e41a9c2\npaths: package.json",
+     "text": "package.json  +3 -1\nci/lockfile.test.mjs  +12  new\n2 files changed, +15 -1",
+     "type": "git-diff"
+    },
+    {
+     "command": "git show e41a9c2:package.json (lines 18-22)",
+     "data": {
+      "at": "e41a9c2d7b3f5a19c0e8d6b4a2f1c3e5d7b9a0c2",
+      "end": 22,
+      "file_lines": 64,
+      "lines": [
+       {
+        "n": 18,
+        "text": "  \"dependencies\": {"
+       },
+       {
+        "n": 19,
+        "text": "    \"transitkit-export\": \"2.6.1\""
+       },
+       {
+        "n": 20,
+        "text": "  },"
+       },
+       {
+        "n": 21,
+        "text": "  \"overrides\": { \"strcase-utils\": \"4.1.2\" }"
+       },
+       {
+        "n": 22,
+        "text": "}"
+       }
+      ],
+      "path": "package.json",
+      "start": 18
+     },
+     "facts": {
+      "at": "2026-08-27T19:30:00.000Z",
+      "branch": "fix/pin-strcase-utils",
+      "dirty": false,
+      "exit_code": null,
+      "handle": "updater",
+      "head": "e41a9c2d7b3f5a19c0e8d6b4a2f1c3e5d7b9a0c2"
+     },
+     "source": "type: git-show\nat: e41a9c2\npath: package.json\nlines: 18-22",
+     "text": "18    \"dependencies\": {\n19      \"transitkit-export\": \"2.6.1\"\n20    },\n21    \"overrides\": { \"strcase-utils\": \"4.1.2\" }\n22  }",
+     "type": "git-show"
+    }
+   ]
+  },
+  "room_name": "dependencies",
+  "updated_at": "2026-12-14T22:13:49.983Z",
+  "value": "The exporter now pins strcase-utils to 4.1.2, so no install can resolve 4.1.3 again.\n\n```mycelium-render\ntype: git-log\nrange: main..e41a9c2\n```\n\n```mycelium-render\ntype: git-diff\nrange: main..e41a9c2\npaths: package.json\n```\n\nWhere the pin is kept:\n\n```mycelium-render\ntype: git-show\nat: e41a9c2\npath: package.json\nlines: 18-22\n```",
+  "version": 1
+ },
+ "status": 200
+}

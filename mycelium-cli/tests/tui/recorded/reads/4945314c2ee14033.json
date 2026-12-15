@@ -1,0 +1,206 @@
+{
+ "body": {
+  "counts": {
+   "memory": 11,
+   "message": 6
+  },
+  "query": "strcase",
+  "results": [
+   {
+    "id": "decisions/strcase-utils-version",
+    "kind": "decisions",
+    "room": "dependencies",
+    "score": 0.6666666666666666,
+    "snippet": "Updater wants 4.1.5, the release the advisory names as the fix. Auditor wants to stay pinned to 4.1.2 and take nothing newer for seven days. Nobody's called it ",
+    "subtitle": "dependencies \u00b7 decisions",
+    "timestamp": "2026-08-28T17:24:00.000Z",
+    "title": "decisions/strcase-utils-version",
+    "type": "memory"
+   },
+   {
+    "id": "work/drop-strcase-pin",
+    "kind": "work",
+    "room": "dependencies",
+    "score": 0.6666666666666666,
+    "snippet": "Drop the 4.1.2 pin once a clean release has been out for seven days.",
+    "subtitle": "dependencies \u00b7 work",
+    "timestamp": "2026-08-28T16:50:00.000Z",
+    "title": "work/drop-strcase-pin",
+    "type": "memory"
+   },
+   {
+    "id": "work/pin-strcase-utils",
+    "kind": "work",
+    "room": "dependencies",
+    "score": 0.6666666666666666,
+    "snippet": "strcase-utils is pinned to 4.1.2 in the exporter's overrides (PR #499).",
+    "subtitle": "dependencies \u00b7 work",
+    "timestamp": "2026-08-28T16:28:00.000Z",
+    "title": "work/pin-strcase-utils",
+    "type": "memory"
+   },
+   {
+    "id": "work/strcase-utils-cleanup",
+    "kind": "work",
+    "room": "dependencies",
+    "score": 0.6666666666666666,
+    "snippet": "Get strcase-utils 4.1.3 out of every build and close what it exposed.",
+    "subtitle": "dependencies \u00b7 work",
+    "timestamp": "2026-08-27T16:30:00.000Z",
+    "title": "work/strcase-utils-cleanup",
+    "type": "memory"
+   },
+   {
+    "id": "ec9f5cc4-11c9-5e0e-bfdc-63fba1a53f09",
+    "kind": "broadcast",
+    "room": "release-week",
+    "score": 0.3333333333333333,
+    "snippet": "```mycelium-html\nalt: Release checklist with 4 of 6 done. The status page entry and the rider notice are left.\n<style>\n.meter { height: 6px; border-radius: 3px;",
+    "subtitle": "release-week \u00b7 @updater",
+    "timestamp": "2026-12-15T19:04:19.042Z",
+    "title": "```mycelium-html\nalt: Release checklist with 4 of 6 done. The status page entry and the rider notice are left.\n<style>\n.meter { height: 6px; border-radius: 3px;",
+    "type": "message"
+   },
+   {
+    "id": "69b921ac-5c7f-596c-af2b-e48d6c3d4dcd",
+    "kind": "broadcast",
+    "room": "release-week",
+    "score": 0.3333333333333333,
+    "snippet": "Open incidents, oldest last.\n\n```mycelium-html\nalt: Three open incidents: one paging, two watched.\n<style>\n.chip { display: inline-block; padding: 0 6px; border",
+    "subtitle": "release-week \u00b7 @ops",
+    "timestamp": "2026-12-15T18:08:19.042Z",
+    "title": "Open incidents, oldest last.\n\n```mycelium-html\nalt: Three open incidents: one paging, two watched.\n<style>\n.chip { display: inline-block; padding: 0 6px; border",
+    "type": "message"
+   },
+   {
+    "id": "4a6d52f3-c217-57f1-aa61-f19ada3d6f50",
+    "kind": "broadcast",
+    "room": "dependencies",
+    "score": 0.3333333333333333,
+    "snippet": "one open question. updater wants strcase-utils 4.1.5, and i want to stay on 4.1.2 for seven days. filing it.",
+    "subtitle": "dependencies \u00b7 @auditor",
+    "timestamp": "2026-08-28T17:24:00.000Z",
+    "title": "one open question. updater wants strcase-utils 4.1.5, and i want to stay on 4.1.2 for seven days. filing it.",
+    "type": "message"
+   },
+   {
+    "id": "595346a1-d512-5ed9-bc4b-42f5d0b5baca",
+    "kind": "broadcast",
+    "room": "dependencies",
+    "score": 0.3333333333333333,
+    "snippet": "Here's how strcase-utils 4.1.3 got into the nightly build, so it's written down somewhere.\n\n**What happened.** The lockfile pins strcase-utils at 4.1.2. The nig",
+    "subtitle": "dependencies \u00b7 @auditor",
+    "timestamp": "2026-08-28T17:17:00.000Z",
+    "title": "Here's how strcase-utils 4.1.3 got into the nightly build, so it's written down somewhere.\n\n**What happened.** The lockfile pins strcase-utils at 4.1.2. The nig",
+    "type": "message"
+   },
+   {
+    "id": "context/briefing",
+    "kind": "context",
+    "room": "dependencies",
+    "score": 0.3333333333333333,
+    "snippet": "Dependencies briefing. strcase-utils is pinned to 4.1.2. The tokens get rotated tonight. The install-script block is in review.\n\nThe goal this all serves, embed",
+    "subtitle": "dependencies \u00b7 context",
+    "timestamp": "2026-08-28T16:52:00.000Z",
+    "title": "context/briefing",
+    "type": "memory"
+   },
+   {
+    "id": "decisions/release-cooldown",
+    "kind": "decisions",
+    "room": "dependencies",
+    "score": 0.3333333333333333,
+    "snippet": "Hold new releases for seven days unless an advisory names the fix. Pin strcase-utils to 4.1.2 until then, and rotate the CI tokens tonight at 22:00.",
+    "subtitle": "dependencies \u00b7 decisions",
+    "timestamp": "2026-08-28T16:49:00.000Z",
+    "title": "decisions/release-cooldown",
+    "type": "memory"
+   },
+   {
+    "id": "uploads/nightly-installs.csv",
+    "kind": "uploads",
+    "room": "dependencies",
+    "score": 0.3333333333333333,
+    "snippet": "build,date,command,strcase-utils\n2291,2026-08-24,npm install,4.1.2\n2292,2026-08-25,npm install,4.1.3\n2293,2026-08-26,npm install,4.1.3\n2294,2026-08-27,npm insta",
+    "subtitle": "dependencies \u00b7 uploads",
+    "timestamp": "2026-08-28T16:26:00.000Z",
+    "title": "uploads/nightly-installs.csv",
+    "type": "memory"
+   },
+   {
+    "id": "uploads/sc-2026-0419.json",
+    "kind": "uploads",
+    "room": "dependencies",
+    "score": 0.3333333333333333,
+    "snippet": "{\n  \"id\": \"SC-2026-0419\",\n  \"package\": \"strcase-utils\",\n  \"affected\": [\"4.1.3\", \"4.1.4\"],\n  \"fixed\": \"4.1.5\",\n  \"summary\": \"An install script sends the environm",
+    "subtitle": "dependencies \u00b7 uploads",
+    "timestamp": "2026-08-28T15:55:00.000Z",
+    "title": "uploads/sc-2026-0419.json",
+    "type": "memory"
+   },
+   {
+    "id": "status/this-week",
+    "kind": "status",
+    "room": "dependencies",
+    "score": 0.3333333333333333,
+    "snippet": "strcase-utils is pinned to 4.1.2. The npm ci switch is built and waiting on a dry run. The tokens get rotated tonight at 22:00.",
+    "subtitle": "dependencies \u00b7 status",
+    "timestamp": "2026-08-28T15:30:00.000Z",
+    "title": "status/this-week",
+    "type": "memory"
+   },
+   {
+    "id": "reviews/lockfile-pin",
+    "kind": "reviews",
+    "room": "dependencies",
+    "score": 0.3333333333333333,
+    "snippet": "The exporter now pins strcase-utils to 4.1.2, so no install can resolve 4.1.3 again.\n\n```mycelium-render\ntype: git-log\nrange: main..e41a9c2\n```\n\n```mycelium-ren",
+    "subtitle": "dependencies \u00b7 reviews",
+    "timestamp": "2026-08-27T20:30:00.000Z",
+    "title": "reviews/lockfile-pin",
+    "type": "memory"
+   },
+   {
+    "id": "cfa0cf95-ea63-59f1-954e-529e9ff25451",
+    "kind": "broadcast",
+    "room": "dependencies",
+    "score": 0.3333333333333333,
+    "snippet": "on it. pinning strcase-utils to 4.1.2 first, so nothing resolves 4.1.3 while we work.",
+    "subtitle": "dependencies \u00b7 @updater",
+    "timestamp": "2026-08-27T17:30:00.000Z",
+    "title": "on it. pinning strcase-utils to 4.1.2 first, so nothing resolves 4.1.3 while we work.",
+    "type": "message"
+   },
+   {
+    "id": "context/goal",
+    "kind": "context",
+    "room": "dependencies",
+    "score": 0.3333333333333333,
+    "snippet": "Get strcase-utils 4.1.3 out of every build and rotate every token it could have read.",
+    "subtitle": "dependencies \u00b7 context",
+    "timestamp": "2026-08-27T16:30:00.000Z",
+    "title": "context/goal",
+    "type": "memory"
+   },
+   {
+    "id": "368a7d4f-4a07-5a24-8b86-627603011178",
+    "kind": "broadcast",
+    "room": "dependencies",
+    "score": 0.3333333333333333,
+    "snippet": "SC-2026-0419 says strcase-utils 4.1.3 and 4.1.4 send the build's environment to an outside server. the exporter pulls it in through fastcsv-lite. @updater @audi",
+    "subtitle": "dependencies \u00b7 @operator",
+    "timestamp": "2026-08-27T16:30:00.000Z",
+    "title": "SC-2026-0419 says strcase-utils 4.1.3 and 4.1.4 send the build's environment to an outside server. the exporter pulls it in through fastcsv-lite. @updater @audi",
+    "type": "message"
+   }
+  ],
+  "scope": {
+   "actors": [],
+   "kinds": [],
+   "rooms": [],
+   "text": "strcase",
+   "types": []
+  }
+ },
+ "status": 200
+}
