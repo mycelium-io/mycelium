@@ -10,6 +10,10 @@
  * which holds the right-click menu's remaining items. It sits on the message's
  * top edge so it never moves the text, and draws nothing until its row is
  * hovered or has focus, so a long channel carries no open bars.
+ *
+ * Text selected inside the message swaps it for the selection's own bar, just
+ * above the selection: Quote, Ask someone about it, Make a task, Find in the
+ * room and Copy, each acting on the selected part only.
  */
 
 import { useEffect, useMemo, useRef, useState } from "react";

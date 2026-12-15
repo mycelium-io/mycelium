@@ -2,7 +2,7 @@
 // Copyright 2026 Mycelium Contributors
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { screen, waitFor } from "@testing-library/react";
+import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithSWR } from "@/test/swr";
 
@@ -17,7 +17,7 @@ vi.mock("@/lib/room-data", async (importOriginal) => ({
   useMessageSearch: (room: string, query: string) => messageSearch(room, query),
 }));
 
-import { Findable } from "./findable";
+import { Findable, findText } from "./findable";
 
 beforeEach(() => {
   searchMemories.mockReset().mockResolvedValue([]);
@@ -33,6 +33,18 @@ const VIEW = (
 );
 
 describe("<Findable />", () => {
+  it("opens with a selection's text when a message in it asks to find it", async () => {
+    renderWithSWR(
+      <>
+        <Findable request={0} label="Find in this memory">{VIEW}</Findable>
+        <Findable request={0} label="Find in the files"><p data-testid="elsewhere">files</p></Findable>
+      </>,
+    );
+    act(() => findText({ text: "one more\n review", from: screen.getByText(/one more review/) }));
+    expect(await screen.findByLabelText("Find in this memory")).toHaveValue("one more review");
+    expect(screen.queryByLabelText("Find in the files")).not.toBeInTheDocument();
+  });
+
   it("stays out of the way until ⌘F asks for it", () => {
     renderWithSWR(<Findable request={0} label="Find in this memory">{VIEW}</Findable>);
     expect(screen.queryByLabelText("Find in this memory")).not.toBeInTheDocument();

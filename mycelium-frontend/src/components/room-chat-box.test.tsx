@@ -1467,6 +1467,14 @@ describe("<RoomChatBox /> reply and quote", () => {
     expect(box.selectionStart).toBe(box.value.length);
   });
 
+  it("opens the member list for an insert that ends in @, as a selection's Ask is", async () => {
+    renderWithSWR(<RoomChatBox roomName="demo" receivesInserts />);
+    const box = (await textarea()) as HTMLTextAreaElement;
+    act(() => insertIntoComposer({ room: "demo", text: `${quoteText("the refund retries", "sam")}@` }));
+    await waitFor(() => expect(box).toHaveValue("> @~sam: the refund retries\n\n@"));
+    expect(await screen.findByRole("button", { name: /@synthesizer/ })).toBeInTheDocument();
+  });
+
   it("leaves another room's composer, and one that doesn't take them, alone", async () => {
     renderWithSWR(
       <>

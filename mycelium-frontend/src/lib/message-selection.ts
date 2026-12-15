@@ -40,7 +40,10 @@ function read(): MessageSelection | null {
   const to = elementOf(s.focusNode)?.closest(`[${MESSAGE_TEXT_ATTR}]`);
   // Across two messages, or out of one, there's no one message to act on.
   if (!from || from !== to) return null;
-  return { body: from, text, rect: s.getRangeAt(0).getBoundingClientRect() };
+  const range = s.getRangeAt(0);
+  // A page with no layout (a test's) has no box for the range; the bar then sits at the row's top.
+  const rect = typeof range.getBoundingClientRect === "function" ? range.getBoundingClientRect() : new DOMRect();
+  return { body: from, text, rect };
 }
 
 function publish() {
