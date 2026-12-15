@@ -366,7 +366,9 @@ SCENES: tuple[Scene, ...] = (
     # Who's working, over the composer: one in the chat, one in a task's thread.
     Scene(
         "working",
-        steps=(working(("updater", None), ("reviewer", "Rotate the CI tokens the nightly build had")),),
+        steps=(
+            working(("updater", None), ("reviewer", "Rotate the CI tokens the nightly build had")),
+        ),
     ),
     # The opening, the band halfway across the "m", and the logo settled.
     Scene("opening", opening=6),
