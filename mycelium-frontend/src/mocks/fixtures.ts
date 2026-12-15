@@ -41,7 +41,10 @@ import type { RoomStatus } from "@/lib/board/upstream";
 import { demoCheckout, isDemoScenario } from "./demo";
 import { mockId } from "./ids";
 import { LEARN_ROOM, learnRoom } from "./learn";
+import { PAGES_ROOM, pagesRoom } from "./pages";
 import { PATTERN_ROOMS } from "./patterns";
+import { reviewMemory } from "./rendered-blocks";
+import { reviewMemories } from "./review-blocks";
 
 // A fixed "now" so relative timestamps render deterministically. Callers
 // offset from this; nothing here calls Date.now(), so snapshots stay stable.
@@ -891,7 +894,10 @@ const checkout: RoomFixture = {
       updated_at: iso(38),
       episode: checkoutEpisode("b9d1f3"),
     },
+    // A review with frozen `mycelium-render` blocks (`rendered-blocks.ts`).
+    reviewMemory(iso(12)),
     ...checkoutBoardRows,
+    ...reviewMemories(iso),
     // Files put in the room (uploads.ts stores each from its text). The hub
     // writes a `.md` file under a `.markdown` key.
     {
@@ -2230,6 +2236,9 @@ export const ROOM_FIXTURES: Record<string, RoomFixture> = (store.__myceliumMockR
 // A Learn take (see learn.ts) adds the room its course is filmed in.
 const learn = learnRoom();
 if (learn && !ROOM_FIXTURES[LEARN_ROOM]) ROOM_FIXTURES[LEARN_ROOM] = learn;
+
+// A room of pages in messages, for the pages vignette (see pages.ts).
+if (!ROOM_FIXTURES[PAGES_ROOM]) ROOM_FIXTURES[PAGES_ROOM] = pagesRoom();
 
 export const ROOMS: MockRoom[] = Object.values(ROOM_FIXTURES).map((f) => f.room);
 

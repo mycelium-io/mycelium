@@ -673,6 +673,23 @@ html[data-window-hidden] *::after {
   animation-play-state: paused !important;
 }
 
+/* The desktop app marks <html> `data-reduce-motion` when WebKit draws its
+ * window on the CPU (Linux; `lib/reduce-motion.ts`). There an animation that
+ * never ends repaints in software on every frame, a core's worth while agents
+ * work, so these hold still as they do when motion is reduced. A spinner keeps
+ * turning. */
+html[data-reduce-motion] .square-dot.pulse,
+html[data-reduce-motion] .avatar-halo.pulse::after,
+html[data-reduce-motion] [class*="animate-pulse"],
+html[data-reduce-motion] [class*="animate-ping"] {
+  animation: none;
+}
+html[data-reduce-motion] .responding-shimmer {
+  animation: none;
+  background: none;
+  color: var(--muted-foreground);
+}
+
 /* "… is responding": a soft light sweeping across the words, painted through
  * the text itself so it needs no extra element. The words keep their usual
  * muted color, and the light is the full text color. Plain text when motion is
@@ -788,6 +805,29 @@ html[data-window-hidden] *::after {
   border-radius: 4px;
   color: var(--accent);
 }
+/* A file path in a message (`local-path-link.tsx`): a soft accent wash that a
+ * click opens into its menu, stronger on hover and while open. It wraps with
+ * the text, each line keeping its wash. A path written as code takes the wash
+ * in place of its code box, so it isn't boxed twice. */
+.markdown-body .path-mark {
+  background: var(--accent-soft);
+  border-radius: 4px;
+  padding: 1px 3px;
+  cursor: pointer;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  transition: background-color 0.12s ease;
+}
+.markdown-body .path-mark:hover,
+.markdown-body .path-mark[data-popup-open] {
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+}
+.markdown-body .path-mark > code {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: inherit;
+}
 
 /* ── The reading layout, for a memory with `view: prose` ─────────────────
  * One unit, the line (24px), and every size and gap a whole number of lines
@@ -813,6 +853,11 @@ html[data-window-hidden] *::after {
   font-size: var(--text-micro);
   line-height: 1.5;
 }
+/* A code block (`ui/code-block.tsx`) keeps the spacing outside its frame, so
+ * its wrap and copy buttons sit in the `<pre>`'s own corner. Wrapping comes
+ * from the block, not from here. */
+.markdown-body .code-block { margin: 0.5em 0; }
+.markdown-body .code-block > pre { margin: 0; }
 .markdown-body pre code {
   background: none;
   border: none;

@@ -43,6 +43,9 @@ class Line:
     schedule: str | None = None
     #: The link or reference enter offers to open, copy or trace.
     link: WebLink | Reference | None = None
+    #: The block on a memory's page enter offers things to do with, by its
+    #: fence's text.
+    block: str | None = None
 
 
 def head(title: str, said: Text, palette: Palette, *, closes: str = "esc close") -> Line:

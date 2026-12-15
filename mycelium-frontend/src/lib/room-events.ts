@@ -175,6 +175,14 @@ export function parseEvent(msg: Record<string, unknown>): Event {
       content = `${handle} joined${intent ? `: ${intent}` : ""}`;
       break;
     }
+    case "coordination_leave": {
+      // Raised on the bus alone (routes/sessions.py), with the handle beside
+      // the system sender.
+      const handle = (msg.agent_handle as string) || sender;
+      raw = { ...raw, handle };
+      content = `${handle} left`;
+      break;
+    }
     case "coordination_start":
       content = `Episode started with ${raw.agent_count || "?"} agents`;
       break;
@@ -289,7 +297,16 @@ export function parseEvent(msg: Record<string, unknown>): Event {
       const payload = (envelope.payload as Record<string, unknown> | undefined) ?? {};
       const data = (payload.data as Record<string, unknown> | undefined) ?? {};
       content = (raw.content as string) || `${(data.key as string) ?? "memory"} updated`;
-      raw = { ...raw, key: data.key, updated_by: data.updated_by, version: data.version };
+      raw = {
+        ...raw,
+        key: data.key,
+        updated_by: data.updated_by,
+        version: data.version,
+        // A save names the version it was made over; none means the memory
+        // didn't exist before it (a deleted key counts its versions on).
+        created: "base_version" in data && data.base_version === null,
+        body: typeof data.content === "string" ? data.content : "",
+      };
       break;
     }
     default:

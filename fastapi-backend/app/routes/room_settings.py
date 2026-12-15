@@ -28,7 +28,12 @@ router = APIRouter(prefix="/rooms/{room_name}/settings", tags=["room-settings"])
 
 class RoomSettingRead(BaseModel):
     id: str
-    kind: str = Field(description="bool, int, set (any of its options) or choice (exactly one)")
+    kind: str = Field(
+        description=(
+            "bool, int, set (any of its options), choice (exactly one), or events "
+            "(a map from each kind of event to its value; contracts/chat-events.json)"
+        )
+    )
     value: Any = Field(description="What the room runs with")
     source: str = Field(description="room (set here), hub (the hub's value) or default")
     hub_value: Any = Field(description="What the room would run with if it set nothing")

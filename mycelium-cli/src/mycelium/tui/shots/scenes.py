@@ -23,6 +23,14 @@ ROOMS = (RoomName("checkout"), RoomName("scratch"), RoomName("storefront"))
 
 #: A page that links both ways, one of its links to nothing.
 PAGE = "decisions/apple-pay-launch"
+#: A review whose blocks ran: a file tree and a passing test run.
+REVIEW = "reviews/apple-pay-sheet"
+#: A review with a failed test run and a block that hasn't run yet.
+FAILED_REVIEW = "reviews/double-charge-fix"
+#: A review with a log, a diff and an excerpt of a file.
+GIT_REVIEW = "reviews/refund-retry"
+#: A review with checks and follow-ups, one of each acted on.
+CHECKS_REVIEW = "reviews/apple-pay-launch"
 
 Step = Callable[[MyceliumApp, Pilot], Awaitable[None]]
 
@@ -336,6 +344,19 @@ SCENES: tuple[Scene, ...] = (
     Scene("composer-capped", steps=(pasting(DRAFT_LONG),)),
     Scene("mention-list", steps=(keys(*"thanks @b"),)),
     Scene("memory-link-list", steps=(keys(*"see [[apple"),)),
+    # The rest of the lit offer, faint after the cursor: a member, a memory, a
+    # command, and one long enough to wrap onto the next row as typing would.
+    Scene("composer-ghost-mention", steps=(keys(*"thanks @"),)),
+    Scene("composer-ghost-mention-light", dark=False, steps=(keys(*"thanks @"),)),
+    Scene("composer-ghost-memory", steps=(keys(*"see [[dec"),)),
+    Scene("composer-ghost-memory-light", dark=False, steps=(keys(*"see [[dec"),)),
+    Scene("composer-ghost-command", steps=(keys(*"/en"),)),
+    Scene("composer-ghost-command-light", dark=False, steps=(keys(*"/en"),)),
+    Scene(
+        "composer-ghost-wraps",
+        size=(60, 24),
+        steps=(keys(*"the refund question is settled, written up in [[dec"),),
+    ),
     # A command's signature over the draft, and its argument's values.
     Scene("command-signature", steps=(keys(*"/engine "),)),
     Scene(
@@ -446,6 +467,36 @@ SCENES: tuple[Scene, ...] = (
     ),
     Scene("memory-page", steps=(opening_page(PAGE),)),
     Scene("memory-page-light", dark=False, steps=(opening_page(PAGE),)),
+    # A review's frozen blocks, drawn in place of their fences.
+    Scene("memory-blocks", steps=(opening_page(REVIEW),)),
+    Scene("memory-blocks-light", dark=False, steps=(opening_page(REVIEW),)),
+    Scene("memory-blocks-failed", steps=(opening_page(FAILED_REVIEW),)),
+    Scene("memory-blocks-failed-light", dark=False, steps=(opening_page(FAILED_REVIEW),)),
+    Scene("memory-blocks-git", steps=(opening_page(GIT_REVIEW),)),
+    Scene("memory-blocks-git-light", dark=False, steps=(opening_page(GIT_REVIEW),)),
+    # Enter on the diff, then "Unfold the diff": every line, by its number.
+    Scene(
+        "memory-blocks-diff-unfolded",
+        steps=(opening_page(GIT_REVIEW), keys("down", "enter"), picking(), keys("enter")),
+    ),
+    # The diff's menu, then Details: what isn't drawn on the block.
+    Scene(
+        "memory-blocks-details",
+        steps=(
+            opening_page(GIT_REVIEW),
+            keys("down", "enter"),
+            picking(),
+            keys("down", "down", "enter"),
+            picking(),
+        ),
+    ),
+    Scene("memory-blocks-checks", steps=(opening_page(CHECKS_REVIEW),)),
+    Scene("memory-blocks-checks-light", dark=False, steps=(opening_page(CHECKS_REVIEW),)),
+    # Enter on the first check: its menu offers to tick it.
+    Scene(
+        "memory-blocks-check-menu",
+        steps=(opening_page(CHECKS_REVIEW), keys("enter"), picking()),
+    ),
     # Enter on its first link: that page, with esc back to this one.
     Scene(
         "memory-followed",

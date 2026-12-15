@@ -579,15 +579,18 @@ def _activity_line(frame: dict, task: dict[str, str] | None, stamp: str) -> str 
     return None
 
 
-#: The room setting that says how a thread's messages show in the room's
-#: chat, and the values it takes (``contracts/room-settings.json``).
-THREAD_MESSAGES_SETTING = "chat-thread-messages"
-THREAD_MESSAGES_CHOICES = ("off", "latest", "each")
+#: The room setting that says what its chat shows, the kind in it for a
+#: thread's messages, and the values that kind takes
+#: (``contracts/chat-events.json``).
+CHAT_EVENTS_SETTING = "chat-events"
+THREAD_MESSAGES_KIND = "thread-message"
+THREAD_MESSAGES_CHOICES = ("each", "latest", "off")
 THREAD_MESSAGES_DEFAULT = "each"
 
 
 def _thread_messages_setting(config: MyceliumConfig, room_name: str) -> str:
-    """The room's ``chat-thread-messages``, or the default when it can't be read."""
+    """How the room's chat shows a thread's messages (its ``chat-events``),
+    or the default when it can't be read."""
     from mycelium_backend_client.api.room_settings import (
         list_room_settings_api_rooms_room_name_settings_get as list_settings,
     )
@@ -599,16 +602,19 @@ def _thread_messages_setting(config: MyceliumConfig, room_name: str) -> str:
     except Exception:
         return THREAD_MESSAGES_DEFAULT
     for setting in found if isinstance(found, list) else []:
-        if not isinstance(setting, RoomSettingRead) or setting.id != THREAD_MESSAGES_SETTING:
+        if not isinstance(setting, RoomSettingRead) or setting.id != CHAT_EVENTS_SETTING:
             continue
-        if setting.value in THREAD_MESSAGES_CHOICES:
-            return str(setting.value)
+        chosen = (
+            setting.value.get(THREAD_MESSAGES_KIND) if isinstance(setting.value, dict) else None
+        )
+        if chosen in THREAD_MESSAGES_CHOICES:
+            return str(chosen)
     return THREAD_MESSAGES_DEFAULT
 
 
 class _ThreadPings:
-    """Which of a room's pings the watch prints, as its ``chat-thread-messages``
-    setting says: ``each`` a line per ping, ``off`` none, and ``latest`` one
+    """Which of a room's pings the watch prints, as the ``thread-message``
+    kind in its ``chat-events`` setting says: ``each`` a line per ping, ``off`` none, and ``latest`` one
     per run from a thread. A tail can't rewrite a line it has printed, so
     ``latest`` prints a run's first ping and leaves out the rest of it."""
 
@@ -716,7 +722,7 @@ def _watch_room(
         if frame_kind(mtype) == "knowledge":
             message_payload = (envelope_of(data).get("payload") or {}).get("data") or {}
             key = message_payload.get("key", "memory")
-            if key == f"settings/{THREAD_MESSAGES_SETTING}":
+            if key == f"settings/{CHAT_EVENTS_SETTING}":
                 # The room changed how its threads show: follow it from here on.
                 pings.mode = _thread_messages_setting(config, room_name)
             by = message_payload.get("updated_by")
@@ -889,7 +895,7 @@ def watch(
     Renders coordination events, agent joins, ticks, and consensus.
 
     The room's own view shows a line when a thread moves, not what was said
-    in it, as the room's chat-thread-messages setting says: a line for each
+    in it, as the room's chat-events setting says for thread messages: a line for each
     message (each, the default), one per run from a thread (latest), or none
     (off). With --all you follow everything as it happens: each thread's
     messages, labeled with their task and cut to a few lines, and each
@@ -920,7 +926,9 @@ def watch(
             config, name, timeout, everything=everything, as_json=as_json, activity=activity
         )
     except KeyboardInterrupt:
-        terminal.echo("\n  [Stopped]")
+        # Said on stderr: with --json, stdout is a stream of JSON lines a tool
+        # reads, and this line isn't one.
+        terminal.echo("\n  [Stopped]", err=True)
     except Exception as e:
         verbose = ctx.obj.get("verbose", False) if ctx.obj else False
         print_error(e, verbose=verbose)

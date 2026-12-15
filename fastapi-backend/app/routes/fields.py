@@ -61,6 +61,13 @@ class WriteBody(BaseModel):
             "Without it, changing the assignee of a held row is refused (409)."
         ),
     )
+    base_version: int | None = Field(
+        None,
+        description=(
+            "The version the writer read. When the memory has moved on since, the "
+            "write is refused (409) rather than laid over a newer version."
+        ),
+    )
 
 
 @router.post("", response_model=FieldsRead, responses=refusals(403, 404, 409, 422))
@@ -70,7 +77,12 @@ async def write_fields(room_name: str, body: WriteBody, request: Request):
     handle = actor.bind_delegated_actor(request, room_name, body.handle, field="handle")
     try:
         return await fields.write(
-            room_name, body.key, dict(body.fields), handle, reassign=body.reassign
+            room_name,
+            body.key,
+            dict(body.fields),
+            handle,
+            reassign=body.reassign,
+            base_version=body.base_version,
         )
     except fields.FieldError as e:
         raise _fail(e) from e

@@ -7,7 +7,23 @@
  *  shows a real refusal for a value the hub would refuse. */
 
 import type { HubSettings, RoomSetting } from "@/lib/api";
+import { CHAT_EVENT_KINDS, CHAT_EVENTS_SETTING, chatEventDefaults } from "@/lib/chat-events";
 import { HUB_EDITABLE } from "@/lib/hub-settings";
+
+/** Why a `chat-events` value is refused, as the hub says it, or null. */
+function eventsRefusal(value: unknown): string | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return `settings/${CHAT_EVENTS_SETTING} takes a map from each kind of event to its value, not ${JSON.stringify(value)}`;
+  }
+  for (const [id, chosen] of Object.entries(value as Record<string, unknown>)) {
+    const kind = CHAT_EVENT_KINDS.find((k) => k.id === id);
+    if (!kind) return `settings/${CHAT_EVENTS_SETTING} has no kind ${id}`;
+    if (typeof chosen !== "string" || !kind.values.includes(chosen)) {
+      return `settings/${CHAT_EVENTS_SETTING}: ${id} takes ${kind.values.join(" or ")}, not ${JSON.stringify(chosen)}`;
+    }
+  }
+  return null;
+}
 
 export const HUB_SETTINGS: HubSettings = {
   model: { model: "anthropic/claude-sonnet-4-6", provider: "anthropic", has_key: true, custom_endpoint: false },
@@ -113,7 +129,7 @@ export function restartHubMock(): void {
 
 interface Spec {
   id: string;
-  kind: "bool" | "int" | "set" | "choice";
+  kind: "bool" | "int" | "set" | "choice" | "events";
   options: string[];
   hub: () => unknown;
   inherits: string | null;
@@ -123,28 +139,10 @@ interface Spec {
 
 const TABLE: Spec[] = [
   {
-    id: "chat-board-moves",
-    kind: "set",
-    options: ["filed", "claimed", "released", "blocked", "unblocked", "expired", "resolved"],
-    hub: () => ["filed", "resolved"],
-    inherits: null,
-    min: null,
-    atMostHub: false,
-  },
-  {
-    id: "chat-thread-messages",
-    kind: "choice",
-    options: ["off", "latest", "each"],
-    hub: () => "each",
-    inherits: null,
-    min: null,
-    atMostHub: false,
-  },
-  {
-    id: "chat-pr-changes",
-    kind: "set",
-    options: ["opened", "review_requested", "approved", "changes_requested", "ci_failed", "ci_passed", "merged", "closed"],
-    hub: () => ["opened", "merged", "ci_failed"],
+    id: CHAT_EVENTS_SETTING,
+    kind: "events",
+    options: CHAT_EVENT_KINDS.map((k) => k.id),
+    hub: () => chatEventDefaults(),
     inherits: null,
     min: null,
     atMostHub: false,
@@ -207,7 +205,13 @@ function describe(room: string, spec: Spec): RoomSetting {
   return {
     id: spec.id,
     kind: spec.kind,
-    value: own ? own.value : hub,
+    // A room's chat-events stores only the kinds it set; the rest are defaults.
+    value:
+      own && spec.kind === "events"
+        ? { ...(hub as Record<string, string>), ...(own.value as Record<string, string>) }
+        : own
+          ? own.value
+          : hub,
     source: own ? "room" : spec.inherits ? "hub" : "default",
     hub_value: hub,
     options: spec.options,
@@ -244,6 +248,11 @@ export function setRoomSettingMock(
     stored = spec.options.filter((o) => value.includes(o));
   }
   if (spec.kind === "choice" && typeof value === "string" && spec.options.includes(value)) stored = value;
+  if (spec.kind === "events") {
+    const refused = eventsRefusal(value);
+    if (refused) return { status: 422, message: refused };
+    stored = { ...(value as Record<string, string>) };
+  }
   if (stored === null) {
     const allowed =
       spec.kind === "bool"

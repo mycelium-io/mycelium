@@ -4,6 +4,7 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryDetail, type MemoryLike } from "@/components/memory-detail";
+import { READY_WITHIN_MS } from "@/components/page-frame";
 
 vi.mock("@/lib/api", () => ({
   fetchMemoryLinks: vi.fn(),
@@ -85,6 +86,48 @@ describe("a view: html memory", () => {
     expect(message.type).toBe("mycelium:data");
     expect(message.data.memory.key).toBe("views/open-by-holder");
     expect(message.data.links).toEqual([expect.objectContaining({ key: "status/holders", text: '[{"who":"a","open":3}]' })]);
+  });
+
+  describe("a page that leaves itself", () => {
+    const OUTSIDE = /tried to load something outside the app/;
+    const frameOf = () => waitFor(() => screen.getByTitle("views/open-by-holder, a page") as HTMLIFrameElement);
+
+    it("stays when its own document loads again, as it does when the frame is moved or remounted", async () => {
+      render(<MemoryDetail memory={page} roomName="r" />);
+      const frame = await frameOf();
+      vi.useFakeTimers();
+      try {
+        // jsdom loads the frame once by itself, running none of the page's
+        // script, so nothing says ready for that load: say it here.
+        post(frame, { type: "mycelium:ready" });
+        // The page says it's ready as it parses, before or after the load.
+        post(frame, { type: "mycelium:ready" });
+        act(() => void frame.dispatchEvent(new Event("load")));
+        act(() => void frame.dispatchEvent(new Event("load")));
+        post(frame, { type: "mycelium:ready" });
+        act(() => void vi.advanceTimersByTime(READY_WITHIN_MS + 100));
+        expect(screen.queryByText(OUTSIDE)).toBeNull();
+        expect(screen.getByTitle("views/open-by-holder, a page")).toBeInTheDocument();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("says so when a load brings no ready, the page having navigated away", async () => {
+      render(<MemoryDetail memory={page} roomName="r" />);
+      const frame = await frameOf();
+      vi.useFakeTimers();
+      try {
+        act(() => void frame.dispatchEvent(new Event("load")));
+        post(frame, { type: "mycelium:ready" });
+        // The page navigates: the frame loads something that never says ready.
+        act(() => void frame.dispatchEvent(new Event("load")));
+        act(() => void vi.advanceTimersByTime(READY_WITHIN_MS + 100));
+        expect(screen.getByText(OUTSIDE)).toBeInTheDocument();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
   });
 
   it("is ordinary markdown under Raw", async () => {

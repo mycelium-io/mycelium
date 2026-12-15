@@ -5,6 +5,8 @@
 (``components/memory-detail.tsx``): its key, then "v3 · who · when" and its
 tags, then its text as markdown, then where it links ("Links to") and what
 links to it ("Referenced by"). A link is a row: enter opens that memory's page.
+Each of its blocks is a row of its own, so enter can offer what to do with
+it: tick a check, file a follow-up, unfold a diff.
 """
 
 from __future__ import annotations
@@ -18,10 +20,11 @@ from rich.table import Table
 from rich.text import Text
 
 from mycelium.tui.render import peek
-from mycelium.tui.render.markdown import Context, render
+from mycelium.tui.render.markdown import Context, parts
 from mycelium.tui.render.palette import Palette
 from mycelium.tui.render.peek import Line
 from mycelium.tui.render.when import ago
+from mycelium.tui.state.blocks.model import source_key
 from mycelium.tui.state.memory import Link, Page
 
 
@@ -32,16 +35,21 @@ def lines(  # noqa: PLR0913 - what a page is drawn from
     *,
     threads: Mapping[str, tuple[str, str | None]] | None = None,
     deeper: bool = False,
+    unfolded: frozenset[str] = frozenset(),
 ) -> list[Line]:
     """The page, top to bottom. ``deeper`` is whether esc goes back a page
-    rather than closing the peek."""
+    rather than closing the peek; ``unfolded`` the blocks the reader
+    unfolded, by their fence's text."""
     p = palette
     out = [
-        peek.head(page.key, facts(page, p, now), p, closes="esc back" if deeper else "esc close"),
-        Line(
-            Group(Text(), render(page.text, Context(p, threads or {}, open=True))), selectable=False
-        ),
+        peek.head(page.key, facts(page, p, now), p, closes="esc back" if deeper else "esc close")
     ]
+    ctx = _context(page, p, now, threads, unfolded)
+    for drawn, block in parts(page.text, ctx):
+        if block is None:
+            out.append(Line(Group(Text(), drawn), selectable=False))
+        else:
+            out.append(Line(Group(Text(), drawn), key=f"block:{block}", block=block))
     if page.outbound:
         out.append(peek.heading("Links to", len(page.outbound), p))
         out += [_link(link, "→", "out", p) for link in page.outbound]
@@ -49,6 +57,25 @@ def lines(  # noqa: PLR0913 - what a page is drawn from
         out.append(peek.heading("Referenced by", len(page.backlinks), p))
         out += [_link(link, "←", "in", p) for link in page.backlinks]
     return out
+
+
+def _context(
+    page: Page,
+    palette: Palette,
+    now: datetime,
+    threads: Mapping[str, tuple[str, str | None]] | None,
+    unfolded: frozenset[str],
+) -> Context:
+    frozen = {source_key(b.source): b for b in page.blocks}
+    return Context(
+        palette,
+        threads or {},
+        open=True,
+        blocks=frozen,
+        acted=page.acted,
+        unfolded=unfolded,
+        now=now,
+    )
 
 
 def facts(page: Page, palette: Palette, now: datetime) -> Text:

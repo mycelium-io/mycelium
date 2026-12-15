@@ -26,6 +26,7 @@ from mycelium.client import hub_error_detail
 from mycelium.exceptions import HubError
 from mycelium.tui.data import clean, pages
 from mycelium.tui.data import machines as mine
+from mycelium.tui.data.blocks import writes
 from mycelium.tui.state import events as ev
 from mycelium.tui.state.commands.machines import Program, Runner
 from mycelium.tui.state.commands.plans import (
@@ -44,6 +45,7 @@ from mycelium.tui.state.model import Episode
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+    from mycelium.tui.state.blocks.interactive import FollowUp
     from mycelium.tui.state.model import Handle
     from mycelium_backend_client import Client
     from mycelium_backend_client.models import RunnerRead
@@ -120,6 +122,41 @@ class Commands:
                 self.client, room, {"key": task.key, "handle": self.handle, "fields": extra}
             )
         return Ran(f"Filed {task.key}.")
+
+    def tick(  # noqa: PLR0913 - what a tick is
+        self, room: str, key: str, *, read: int, source: str, ticked: bool
+    ) -> ev.Problem | None:
+        """Tick a check on ``key``'s page, or untick it, at version ``read``."""
+        try:
+            writes.tick(
+                self.client, room, key, read=read, source=source, by=self.handle, ticked=ticked
+            )
+        except writes.Moved:
+            return ev.Problem(f"{key} changed since you read it. Look again, then tick it.")
+        except (HubError, httpx.HTTPError) as err:
+            return ev.Problem(f"Couldn't tick it: {_why(err)}")
+        return None
+
+    def file_follow_up(
+        self, room: str, key: str, *, read: int, follow_up: FollowUp
+    ) -> str | ev.Problem:
+        """File a follow-up on ``key``'s page as a task: the task's key."""
+        try:
+            return writes.file(
+                self.client, room, key, read=read, follow_up=follow_up, by=self.handle
+            )
+        except writes.Moved:
+            return ev.Problem(f"{key} changed since you read it. Look again, then file it.")
+        except writes.AlreadyFiled as filed:
+            return ev.Problem(f"It's filed already, as {filed.key}.")
+        except writes.NotMarked as unmarked:
+            why = "the page changed" if unmarked.moved else _why(unmarked.cause)
+            return ev.Problem(
+                f"Filed as {unmarked.task}, but {why}, so it isn't marked filed yet. "
+                "Don't file it again."
+            )
+        except (HubError, httpx.HTTPError) as err:
+            return ev.Problem(f"Couldn't file it: {_why(err)}")
 
     def thread_from(self, room: str, message: str) -> Episode | ev.Problem:
         """Start a thread from a message in the room's channel, named by the

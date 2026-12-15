@@ -20,6 +20,8 @@ import {
 } from "@/lib/room-data";
 import { NOTICE_TYPE, PING_TYPE, noticeLabel, threadShortId } from "@/lib/threads";
 import type { PingLine } from "@/lib/chat-shows";
+import { chatEventKindOf } from "@/lib/chat-events";
+import { firstLine } from "@/lib/memory-preview";
 import { claimNeedles } from "@/lib/verifier";
 import { agentTag } from "@/lib/agent-label";
 import { absoluteUrl, copyText } from "@/lib/clipboard";
@@ -361,6 +363,13 @@ export function MessageMenu({
 
 export type { PingLine };
 
+/** What a memory-save line calls the memory: a setting or a file by its name,
+ *  anything else by its title (its first line, as the hub names it). */
+function memoryLineTitle(key: string, body: string): string {
+  if (key.startsWith("settings/") || key.startsWith("uploads/")) return key.split("/").slice(1).join("/");
+  return firstLine(body) || key;
+}
+
 interface FeedRowProps {
   ev: Event;
   /** The row drawn above this one, for grouping and for a notice's age. */
@@ -522,38 +531,53 @@ function FeedRowView({
   }
 
   if (ev.type === "envelope_knowledge") {
-    const key = ev.raw.key as string | undefined;
-    const updatedBy = ev.raw.updated_by as string | undefined;
+    // A memory saved, as the room's chat-events picked it: who, what, and
+    // whether it's new, a new version, a setting or a file. The name opens it.
+    const key = (ev.raw.key as string | undefined) ?? "";
+    const who = (ev.raw.updated_by as string | undefined) || ev.sender;
     const version = ev.raw.version;
-    // The key printed once, as the name the room calls it — the content line
-    // already said it, in slug form.
-    const named = key ? nameActivity(key, [ev], threads, rowNames) : null;
+    const kind = chatEventKindOf(ev);
+    const said =
+      kind === "setting-changed"
+        ? "changed a setting"
+        : kind === "file-uploaded"
+          ? "added a file"
+          : kind === "memory-created"
+            ? "saved a new memory"
+            : `saved version ${typeof version === "number" ? version : "a new version"}`;
+    const title = memoryLineTitle(key, (ev.raw.body as string | undefined) ?? "");
     return (
       <SystemNotice
         time={ev.time}
         at={ev.at}
         icon={MEMORY_ICON}
-        label="Knowledge"
+        label={`@${who}`}
+        labelColor="var(--text)"
         task={
-          named ? (
-            <button
-              type="button"
-              onClick={() => named.episode && onOpenThread?.(named.episode)}
-              disabled={!named.episode || !onOpenThread}
-              title={key}
-              className="inline-flex max-w-full items-center gap-1 truncate rounded px-1 text-accent transition-colors enabled:hover:bg-accent-soft enabled:hover:underline disabled:cursor-default disabled:text-text"
-            >
-              <span className="truncate">{named.title}</span>
-            </button>
-          ) : (
-            <span className="truncate px-1">{ev.content}</span>
-          )
+          <button
+            type="button"
+            onClick={() => key && onOpenMemory?.(key)}
+            disabled={!key || !onOpenMemory}
+            title={key}
+            className="inline-flex max-w-full items-center gap-1 truncate rounded px-1 text-accent transition-colors enabled:hover:bg-accent-soft enabled:hover:underline disabled:cursor-default disabled:text-text"
+          >
+            <span className="truncate">{title}</span>
+          </button>
         }
       >
         <span className="truncate">
-          updated{typeof version === "number" ? ` to v${version}` : ""}
-          {updatedBy ? ` by @${updatedBy}` : ""}
+          {said}
+          {title !== key && <span className="text-faint"> · {key}</span>}
         </span>
+      </SystemNotice>
+    );
+  }
+
+  if (ev.type === "coordination_leave") {
+    const handle = (ev.raw.handle as string | undefined) ?? ev.sender;
+    return (
+      <SystemNotice time={ev.time} at={ev.at} icon={JOIN_ICON} label={`@${handle}`}>
+        <span className="truncate">left</span>
       </SystemNotice>
     );
   }
@@ -800,6 +824,7 @@ export function MessageRow({
             threads={ctx.threadIds}
             onOpenThread={ctx.onOpenThread}
             linkStatus={linkStatus}
+            sender={ev.sender}
           />
           )}
           {sent.block && sent.context && <MessageContextChip block={sent.block} context={sent.context} />}

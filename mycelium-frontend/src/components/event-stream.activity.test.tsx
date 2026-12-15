@@ -253,7 +253,7 @@ describe("<EventStream /> and the room's own bookkeeping", () => {
   });
   const threadBurst = async (setting: string | null) => {
     vi.mocked(fetchRoomSettings).mockResolvedValue(
-      setting ? [{ id: "chat-thread-messages", value: setting } as RoomSetting] : [],
+      setting ? [{ id: "chat-events", value: { "thread-message": setting } } as RoomSetting] : [],
     );
     vi.mocked(fetchMessages).mockResolvedValue({
       messages: [
@@ -320,6 +320,54 @@ describe("<EventStream /> and the room's own bookkeeping", () => {
     expect(await screen.findByText("morning")).toBeInTheDocument();
     expect(screen.queryByText("Recently updated")).not.toBeInTheDocument();
     expect(screen.queryByText(/agents\/task-886/)).not.toBeInTheDocument();
+  });
+
+  // A memory saved for the first time, as the hub records it: no version it
+  // was made over.
+  const saved = (key: string, body: string, baseVersion: number | null, offsetMs: number) => ({
+    id: `saved-${key}-${offsetMs}`,
+    message_type: "envelope_knowledge",
+    sender_handle: "system",
+    created_at: at(offsetMs),
+    episode: LIVE,
+    content: JSON.stringify({
+      content: `memory updated → ${key}`,
+      envelope: {
+        payload: {
+          type: "extraction",
+          data: { key, updated_by: "builder", version: baseVersion === null ? 1 : baseVersion + 1, base_version: baseVersion, content: body },
+        },
+      },
+    }),
+  });
+
+  it("says a new memory in the chat by its title, and leaves its new versions to the rail", async () => {
+    await stream([
+      saved("reviews/refunds", "# Refunds review\n\nRefunds return a negative.", null, 0),
+      saved("reviews/refunds", "# Refunds review\n\nTypo fixed.", 1, 400),
+    ]);
+
+    expect(await screen.findByRole("button", { name: "Refunds review" })).toBeInTheDocument();
+    expect(screen.getByText(/saved a new memory/)).toBeInTheDocument();
+    expect(screen.queryByText(/saved version 2/)).not.toBeInTheDocument();
+  });
+
+  it("lets a room turn joins off, which used to always show", async () => {
+    const join = {
+      id: "join-1",
+      message_type: "coordination_join",
+      sender_handle: "design",
+      created_at: at(0),
+      episode: LIVE,
+      content: JSON.stringify({ handle: "design" }),
+    };
+    vi.mocked(fetchRoomSettings).mockResolvedValue([
+      { id: "chat-events", value: { "member-joined": "off" } } as RoomSetting,
+    ]);
+    await stream([join, said("morning", "operator", 400)]);
+
+    expect(await screen.findByText("morning")).toBeInTheDocument();
+    expect(screen.queryByText(/joined/)).not.toBeInTheDocument();
   });
 
   it("holds the rail to a fixed height however many tasks are moving", async () => {

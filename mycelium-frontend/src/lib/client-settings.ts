@@ -45,6 +45,9 @@ export interface ClientSettings {
   "appearance.custom-themes": CustomTheme[];
   /** Which of them the custom theme shows; empty when none is picked. */
   "appearance.custom-theme": string;
+  /** Whether a code block wraps its long lines, or keeps each on one line and
+   *  scrolls sideways. Each block's own button flips it for that block. */
+  "code.wrap": boolean;
 }
 
 export type ClientSettingId = keyof ClientSettings;
@@ -57,6 +60,8 @@ export const CLIENT_DEFAULTS: ClientSettings = {
   "keys.overrides": {},
   "appearance.custom-themes": [],
   "appearance.custom-theme": "",
+  // A chat pane is narrow, and a sideways scroll hides the end of a line.
+  "code.wrap": true,
 };
 
 /** The settings page each client setting is on, for `settingHref`. */
@@ -68,6 +73,7 @@ const PAGE_OF: Record<ClientSettingId, SettingsPage> = {
   "keys.overrides": "keys",
   "appearance.custom-themes": "general",
   "appearance.custom-theme": "general",
+  "code.wrap": "general",
 };
 
 export const SETTINGS_PAGES = [
@@ -160,6 +166,7 @@ function sanitize(stored: Partial<ClientSettings>): ClientSettings {
   if (typeof active === "string" && out["appearance.custom-themes"].some((t) => t.id === active)) {
     out["appearance.custom-theme"] = active;
   }
+  if (typeof stored["code.wrap"] === "boolean") out["code.wrap"] = stored["code.wrap"];
   return out;
 }
 

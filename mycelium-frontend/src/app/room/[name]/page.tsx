@@ -25,6 +25,7 @@ import { NO_FIND, loadView, parsePanelId, saveView, type FindRequest, type View 
 import { useCommands, useKeyAction, useKeyScope } from "@/components/keymap-provider";
 import type { PaletteCommand } from "@/lib/commands";
 import { useRoomStatus } from "@/lib/use-status";
+import { LayoutBoundary } from "@/components/ui/layout-boundary";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
 import {
   INSPECTOR_FOLD_WIDTH,
@@ -497,7 +498,7 @@ function RoomWorkspace() {
                 className="flex"
                 onResize={onInspectorResize}
               >
-                {inspector(true)}
+                <LayoutBoundary className="flex">{inspector(true)}</LayoutBoundary>
               </ResizablePanel>
             </>
           )}

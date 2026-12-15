@@ -15,6 +15,8 @@ mod close;
 mod download;
 mod hub_check;
 mod hub_files;
+mod motion;
+mod navigation;
 mod window_theme;
 mod paths;
 mod session;
@@ -60,6 +62,9 @@ struct Shell {
     /// The UI's address in the last status, so the window follows it when
     /// the UI comes back on another port.
     ui_url: Mutex<Option<Url>>,
+    /// A sign-in the UI started, while the window is on the identity
+    /// provider's pages (`navigation`).
+    sign_in: Mutex<navigation::SignIn>,
 }
 
 struct TrayItems {
@@ -191,6 +196,32 @@ async fn confirmed_here(app: &AppHandle, webview: &Webview, title: String, messa
 
 /// What a command answers when the person said no on the machine.
 const CANCELLED: &str = "Cancelled on this machine.";
+
+/// Whether the main window may load `url` (`navigation::verdict`): the app's
+/// own pages load, a web address elsewhere opens in the default browser, and
+/// anything else is refused, so nothing can take the window off Mycelium.
+fn may_load(app: &AppHandle, url: &Url) -> bool {
+    let shell = app.state::<Shell>();
+    let ui = shell.ui_url.lock().unwrap().clone();
+    let own: Vec<Url> = [shell.local_base.lock().unwrap().clone(), ui.clone()].into_iter().flatten().collect();
+    let mut sign_in = shell.sign_in.lock().unwrap();
+    // Back on the UI: a sign-in under way is over.
+    if ui.is_some_and(|u| u.origin() == url.origin()) {
+        sign_in.end();
+    }
+    match navigation::verdict(url, &own, sign_in.under_way()) {
+        navigation::Verdict::Load => true,
+        navigation::Verdict::Browser => {
+            eprintln!("[mycelium] opened in the browser instead: {}", url.origin().ascii_serialization());
+            let _ = paths::open(url.as_str().as_ref());
+            false
+        }
+        navigation::Verdict::Refuse => {
+            eprintln!("[mycelium] refused a page for the window: {}", url.scheme());
+            false
+        }
+    }
+}
 
 fn show_main(app: &AppHandle) {
     if let Some(window) = app.get_webview_window("main") {
@@ -1306,6 +1337,17 @@ fn links(app: AppHandle, webview: Webview) -> Result<Option<Value>, String> {
     Ok(app.state::<Supervisor>().links())
 }
 
+/// The UI is about to sign in to its hub, which takes the window to the
+/// identity provider's pages and back. Until it's back on the UI, or the
+/// sign-in is old, those pages load in the window (`navigation`); every other
+/// time, an address off the app opens in the browser.
+#[tauri::command]
+fn expect_sign_in(app: AppHandle, webview: Webview) -> Result<(), String> {
+    own_ui_only(&app, &webview)?;
+    app.state::<Shell>().sign_in.lock().unwrap().start();
+    Ok(())
+}
+
 /// What the room UI's theme resolves to: `light` or `dark`, and its page color
 /// as `#rrggbb`. The title bar and the window's background follow it, and so
 /// does the update window, and it's written down for the next launch. Only the
@@ -1390,6 +1432,15 @@ fn hub_file_path(app: AppHandle, webview: Webview, file: hub_files::HubFile) -> 
 fn reveal_hub_file(app: AppHandle, webview: Webview, file: hub_files::HubFile) -> Result<(), String> {
     own_ui_only(&app, &webview)?;
     let path = hub_files::resolve(files_dir(&app).as_deref(), &file)?;
+    hub_files::reveal(&path).map_err(|e| e.to_string())
+}
+
+/// Show a file or folder a message names in the file manager. Only shown,
+/// never opened, so a path anyone in the room wrote can run nothing here.
+#[tauri::command]
+fn reveal_path(app: AppHandle, webview: Webview, path: String) -> Result<(), String> {
+    own_ui_only(&app, &webview)?;
+    let path = hub_files::local(&path, &paths::home())?;
     hub_files::reveal(&path).map_err(|e| e.to_string())
 }
 
@@ -1762,6 +1813,13 @@ fn main_window(app: &AppHandle) -> tauri::Result<tauri::WebviewWindow> {
     let builder = builder
         .initialization_script(zoom::keys_script())
         .initialization_script(close::keys_script());
+    // A window WebKit draws on the CPU holds the page's endless animations still.
+    #[cfg(target_os = "linux")]
+    let builder = if motion::software_drawn_now() {
+        builder.initialization_script(motion::page_script())
+    } else {
+        builder
+    };
     // The title bar and background in the theme the UI last had, so a light
     // theme opens light; the computer's appearance before it ever said.
     let saved = window_theme::load();
@@ -1820,7 +1878,7 @@ fn main_window(app: &AppHandle) -> tauri::Result<tauri::WebviewWindow> {
                     return false;
                 }
                 if !zoom::is_zoom_address(url) {
-                    return true;
+                    return may_load(&app, url);
                 }
                 if let Some(step) = zoom::from_navigation(url) {
                     let app = app.clone();
@@ -1899,9 +1957,11 @@ pub fn run() {
             links,
             save_link,
             set_window_theme,
+            expect_sign_in,
             hub_files,
             hub_file_path,
             reveal_hub_file,
+            reveal_path,
             start,
             update_progress,
             update_retry,

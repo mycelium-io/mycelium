@@ -1,0 +1,16 @@
+{
+  "_comment": [
+    "The mark the desktop app puts on <html> when WebKitGTK draws the window on",
+    "the CPU (its DMA-BUF renderer or compositing turned off, as the app does on",
+    "Linux). There an animation that never ends is painted in software on every",
+    "frame, so the page holds those still, as it does when motion is reduced.",
+    "",
+    "The app's shell sets it (mycelium-desktop/src-tauri/src/motion.rs) and the",
+    "page reads it (mycelium-frontend/src/lib/reduce-motion.ts, the rules in",
+    "src/app/globals.css).",
+    "",
+    "Tests: mycelium-desktop/src-tauri/src/motion.rs (its tests module),",
+    "mycelium-frontend/src/lib/reduce-motion.contract.test.ts"
+  ],
+  "attr": "data-reduce-motion"
+}

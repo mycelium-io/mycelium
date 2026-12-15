@@ -169,7 +169,7 @@ export async function setRoomTitle(roomName: string, title: string): Promise<Roo
 /** One room setting as the hub reports it: its value, and where that comes from. */
 export interface RoomSetting {
   id: string;
-  kind: "bool" | "int" | "set" | "choice";
+  kind: "bool" | "int" | "set" | "choice" | "events";
   value: unknown;
   /** room = set for this room; hub = the hub's value; default = the table's. */
   source: "room" | "hub" | "default";
@@ -487,7 +487,13 @@ export interface FieldState {
  */
 export async function writeFields(
   roomName: string,
-  body: { key: string; handle: string; fields: Record<string, unknown> },
+  body: {
+    key: string;
+    handle: string;
+    fields: Record<string, unknown>;
+    /** The version the writer read; the hub answers 409 when the row has moved on. */
+    base_version?: number;
+  },
 ): Promise<FieldState> {
   return apiFetch<FieldState>(`${roomApiPath(roomName)}/fields`, {
     method: "POST",

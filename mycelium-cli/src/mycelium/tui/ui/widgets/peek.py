@@ -138,13 +138,15 @@ class Peek(VerticalScroll, can_focus=True):
         self.cursor = stops[max(0, min(len(stops) - 1, i))]
 
     def action_activate(self) -> None:
-        """Enter: a link's page here, a row's thread in the chat, or a
-        message in the chat."""
+        """Enter: a link's page here, what to do with a page's block, a row's
+        thread in the chat, or a message in the chat."""
         line = self._at()
         if line is None:
             return
         if line.link is not None:
             self.post_message(intents.ChooseLink(line.link))
+        elif line.block is not None:
+            self.post_message(intents.ChooseBlock(line.block))
         elif line.schedule is not None:
             self.post_message(intents.ChooseSchedule(line.schedule))
         elif line.memory is not None:
