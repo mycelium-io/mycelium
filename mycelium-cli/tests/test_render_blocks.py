@@ -86,11 +86,16 @@ _ENCODED = {"path", "branch", "base", "tip"}
 
 def _link(example: dict) -> str:
     """A link built as the contract says: its template filled in, each encoded
-    field percent-encoded one segment at a time, keeping the `/`."""
+    field percent-encoded one segment at a time, keeping the `/`. A test-run's
+    path is its `dir` joined with the path its output names."""
     from urllib.parse import quote
 
+    filled = dict(example)
+    if filled.get("dir"):
+        filled["path"] = f"{filled['dir']}/{filled['path']}"
+
     def fill(m: re.Match[str]) -> str:
-        value = str(example[m.group(1)])
+        value = str(filled[m.group(1)])
         if m.group(1) in _ENCODED:
             return "/".join(quote(part, safe="") for part in value.split("/"))
         return value
@@ -292,6 +297,21 @@ def test_test_run_freezes_the_summary_and_exit_code(repo: Path) -> None:
     (r,) = _render(_fence(blocks.RENDER_FENCE, body), repo)
     assert r.entry["data"] == {"summary": "3 passed in 0.1s", "tail": []}
     assert r.entry["facts"]["exit_code"] == 0
+
+
+def test_each_block_records_the_folder_its_command_ran_in(
+    repo: Path, tmp_path_factory: pytest.TempPathFactory
+) -> None:
+    """A test-run's output names files from where it ran, so the block says
+    where that was, from the top of the checkout; a git type runs from the top."""
+    test = _fence(blocks.RENDER_FENCE, "type: test-run\n" + _python("print('1 passed')"))
+    tree = _fence(blocks.RENDER_FENCE, "type: git-tree\nrange: start")
+    from_tests = _render(f"{test}\n\n{tree}", repo / "tests")
+    assert [r.entry["facts"]["dir"] for r in from_tests] == ["tests", ""]
+    (at_top,) = _render(test, repo)
+    assert at_top.entry["facts"]["dir"] == ""
+    (nowhere,) = _render(test, tmp_path_factory.mktemp("not-a-checkout"))
+    assert nowhere.entry["facts"]["dir"] is None
 
 
 def test_a_failing_test_run_freezes_its_exit_code_and_why(repo: Path) -> None:

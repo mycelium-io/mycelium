@@ -19,7 +19,13 @@
     "`owner/name`, null when it has no GitHub remote or isn't a checkout, and",
     "absent on a block saved before it was recorded (read that as null); the",
     "remote's URL is never saved. `links` says how a reader builds a GitHub",
-    "link from it. A block that couldn't run still has an entry, with its",
+    "link from it. `facts.dir` is the folder the block's command ran in, as a",
+    "path from the top of the checkout: empty for a git type, which runs from",
+    "the top, the folder it was saved from for a test-run, null outside a",
+    "checkout, and absent on a block saved before it was recorded. A",
+    "test-run's output names files from that folder, so a reader puts `dir/`",
+    "in front of one to link it, and links none from a block without `dir`.",
+    "A block that couldn't run still has an entry, with its",
     "exit code, `data` null and the error in `text`. In git-tree and git-diff",
     "`files[]`, `added`/`deleted` are null for a binary file, `test_of` names",
     "the file a test tests, and `from` is set on a rename only; a git-diff file",
@@ -43,13 +49,16 @@
     "test-run": {"required": ["run"], "optional": []}
   },
   "entry_fields": ["source", "type", "command", "facts", "text", "data"],
-  "fact_fields": ["head", "branch", "dirty", "exit_code", "at", "handle", "repo"],
+  "fact_fields": ["head", "branch", "dirty", "exit_code", "at", "handle", "repo", "dir"],
   "links": {
     "_comment": [
       "GitHub links a reader builds from a block, only when `facts.repo` is set.",
       "{repo} is facts.repo, {head} facts.head, {branch} facts.branch; {sha} a",
       "commit's full sha (a git-log row's, or facts.head); {path} a file's path",
-      "from the top of the checkout, as every block gives it; {line} a line",
+      "from the top of the checkout, as every git type gives it, and for a",
+      "test-run `facts.dir` joined with the path its output names (an example",
+      "with `dir` shows the join; `path` there is as the output names it);",
+      "{line} a line",
       "number (a git-show line's `n`, a diff line's `new`, or one a test-run's",
       "tail names). A range `a..b` or `a...b` links to compare/{base}...{tip}.",
       "{path}, {branch}, {base} and {tip} are percent-encoded one segment at a",
@@ -72,6 +81,7 @@
     "examples": [
       {"link": "commit", "repo": "mycelium-io/mycelium", "sha": "d9bc9671e2b04c55a0f3c1f5e8a9b7d6c4e3f2a1", "url": "https://github.com/mycelium-io/mycelium/commit/d9bc9671e2b04c55a0f3c1f5e8a9b7d6c4e3f2a1"},
       {"link": "file_line", "repo": "mycelium-io/mycelium", "head": "d9bc9671e2b04c55a0f3c1f5e8a9b7d6c4e3f2a1", "path": "docs/a b.md", "line": 3, "url": "https://github.com/mycelium-io/mycelium/blob/d9bc9671e2b04c55a0f3c1f5e8a9b7d6c4e3f2a1/docs/a%20b.md#L3"},
+      {"link": "file_line", "repo": "mycelium-io/mycelium", "head": "d9bc9671e2b04c55a0f3c1f5e8a9b7d6c4e3f2a1", "dir": "mycelium-frontend", "path": "src/lib/threads.test.ts", "line": 42, "url": "https://github.com/mycelium-io/mycelium/blob/d9bc9671e2b04c55a0f3c1f5e8a9b7d6c4e3f2a1/mycelium-frontend/src/lib/threads.test.ts#L42"},
       {"link": "file", "repo": "mycelium-io/mycelium", "head": "d9bc9671e2b04c55a0f3c1f5e8a9b7d6c4e3f2a1", "path": "mycelium-frontend/src/lib/view-page.ts", "url": "https://github.com/mycelium-io/mycelium/blob/d9bc9671e2b04c55a0f3c1f5e8a9b7d6c4e3f2a1/mycelium-frontend/src/lib/view-page.ts"},
       {"link": "range", "repo": "mycelium-io/mycelium", "base": "904c6c1", "tip": "d9bc967", "url": "https://github.com/mycelium-io/mycelium/compare/904c6c1...d9bc967"},
       {"link": "branch", "repo": "mycelium-io/mycelium", "branch": "fix#12", "url": "https://github.com/mycelium-io/mycelium/tree/fix%2312"},
@@ -139,7 +149,8 @@
         "exit_code": null,
         "at": "2026-12-12T09:30:00+00:00",
         "handle": "builder",
-        "repo": "mycelium-io/mycelium"
+        "repo": "mycelium-io/mycelium",
+        "dir": ""
       },
       "text": "mycelium-cli/src/mycelium/\n  new.py  +4 -2  renamed\nmycelium-frontend/src/lib/\n  page-headers.ts  +5 -3\n  view-page.ts  +358  new\n    view-page.test.ts  +126  new\nfolded: lockfiles 1 file +1902 -47\n5 files changed, +2395 -52",
       "data": {
@@ -166,7 +177,8 @@
         "exit_code": 0,
         "at": "2026-12-12T09:31:12+00:00",
         "handle": "tui",
-        "repo": null
+        "repo": null,
+        "dir": "mycelium-cli"
       },
       "text": "$ uv run pytest tests/tui -q\n526 passed in 41.2s\nexit 0",
       "data": {"summary": "526 passed in 41.2s", "tail": []}
@@ -182,7 +194,8 @@
         "exit_code": 1,
         "at": "2026-12-12T09:32:40+00:00",
         "handle": "design",
-        "repo": "mycelium-io/mycelium"
+        "repo": "mycelium-io/mycelium",
+        "dir": "mycelium-frontend"
       },
       "text": "$ npx vitest run src/lib\nTests  1 failed | 211 passed (212)\nexit 1\n FAIL  src/lib/threads.test.ts > noticeLabel > reads a merge\nAssertionError: expected 'Merged' to be 'Pull request merged'\n      Tests  1 failed | 211 passed (212)",
       "data": {
@@ -198,7 +211,7 @@
       "source": "type: git-diff\nrange: 904c6c1..d9bc967\npaths: mycelium-frontend/src/lib/page-headers.ts",
       "type": "git-diff",
       "command": "git diff -M 904c6c1..d9bc967 -- mycelium-frontend/src/lib/page-headers.ts",
-      "facts": {"head": "d9bc9671e2b04c55a0f3c1f5e8a9b7d6c4e3f2a1", "branch": "pages/view", "dirty": false, "exit_code": null, "at": "2026-12-12T09:30:00+00:00", "handle": "builder", "repo": "mycelium-io/mycelium"},
+      "facts": {"head": "d9bc9671e2b04c55a0f3c1f5e8a9b7d6c4e3f2a1", "branch": "pages/view", "dirty": false, "exit_code": null, "at": "2026-12-12T09:30:00+00:00", "handle": "builder", "repo": "mycelium-io/mycelium", "dir": ""},
       "text": "mycelium-frontend/src/lib/page-headers.ts  +2 -1  modified\n@@ -12,4 +12,5 @@ export function pageHeaders(\n   const headers = new Headers();\n-  headers.set(\"Cache-Control\", \"no-store\");\n+  headers.set(\"Cache-Control\", \"private, no-store\");\n+  headers.set(\"X-Frame-Options\", \"DENY\");\n   return headers;\n1 file changed, +2 -1",
       "data": {
         "files": [
@@ -230,7 +243,7 @@
       "source": "type: git-show\nat: d9bc967\npath: mycelium-frontend/src/lib/view-page.ts\nlines: 40-43",
       "type": "git-show",
       "command": "git show d9bc967:mycelium-frontend/src/lib/view-page.ts (lines 40-43)",
-      "facts": {"head": "d9bc9671e2b04c55a0f3c1f5e8a9b7d6c4e3f2a1", "branch": "pages/view", "dirty": false, "exit_code": null, "at": "2026-12-12T09:30:00+00:00", "handle": "builder", "repo": "mycelium-io/mycelium"},
+      "facts": {"head": "d9bc9671e2b04c55a0f3c1f5e8a9b7d6c4e3f2a1", "branch": "pages/view", "dirty": false, "exit_code": null, "at": "2026-12-12T09:30:00+00:00", "handle": "builder", "repo": "mycelium-io/mycelium", "dir": ""},
       "text": "mycelium-frontend/src/lib/view-page.ts @ d9bc967, lines 40-43 of 358\n40  export function viewPage(html: string): string {\n41    const body = sanitize(html);\n42    return frame(body, { sandbox: \"allow-scripts\" });\n43  }",
       "data": {
         "path": "mycelium-frontend/src/lib/view-page.ts",
@@ -250,7 +263,7 @@
       "source": "type: git-log\nrange: 904c6c1~1..d9bc967",
       "type": "git-log",
       "command": "git log 904c6c1~1..d9bc967",
-      "facts": {"head": "d9bc9671e2b04c55a0f3c1f5e8a9b7d6c4e3f2a1", "branch": "pages/view", "dirty": false, "exit_code": null, "at": "2026-12-12T09:30:00+00:00", "handle": "builder", "repo": "mycelium-io/mycelium"},
+      "facts": {"head": "d9bc9671e2b04c55a0f3c1f5e8a9b7d6c4e3f2a1", "branch": "pages/view", "dirty": false, "exit_code": null, "at": "2026-12-12T09:30:00+00:00", "handle": "builder", "repo": "mycelium-io/mycelium", "dir": ""},
       "text": "d9bc967  Draw a page in a sandboxed frame  @builder\n904c6c1  Add the page headers  Avery Chen",
       "data": {
         "commits": [
@@ -264,7 +277,7 @@
       "source": "type: git-log\nrange: main..no-such-branch",
       "type": "git-log",
       "command": "git log main..no-such-branch",
-      "facts": {"head": "d9bc9671e2b04c55a0f3c1f5e8a9b7d6c4e3f2a1", "branch": "pages/view", "dirty": false, "exit_code": 128, "at": "2026-12-12T09:30:00+00:00", "handle": "builder", "repo": "mycelium-io/mycelium"},
+      "facts": {"head": "d9bc9671e2b04c55a0f3c1f5e8a9b7d6c4e3f2a1", "branch": "pages/view", "dirty": false, "exit_code": 128, "at": "2026-12-12T09:30:00+00:00", "handle": "builder", "repo": "mycelium-io/mycelium", "dir": ""},
       "text": "$ git log main..no-such-branch\nexit 128\nfatal: ambiguous argument 'main..no-such-branch': unknown revision or path not in the working tree.",
       "data": null
     }

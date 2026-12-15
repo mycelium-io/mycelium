@@ -49,6 +49,13 @@ def top_of(cwd: Path) -> str | None:
     return _one(["rev-parse", "--show-toplevel"], cwd)
 
 
+def dir_from(top: Path, cwd: Path) -> str:
+    """``cwd`` as a path from ``top`` with ``/`` between its parts: empty at the
+    top. Both are resolved first, so a symlinked folder reads as the checkout's."""
+    rel = cwd.resolve().relative_to(top.resolve())
+    return "" if rel == Path() else rel.as_posix()
+
+
 #: A GitHub remote, as git takes one: ``https://[user[:token]@]github.com/o/n``,
 #: ``git@github.com:o/n`` or ``ssh://git@github.com[:port]/o/n``, ``.git`` or not.
 _GITHUB_REMOTE = re.compile(

@@ -281,7 +281,11 @@ def render(
     checkout, so a path in it reads the same as the paths git prints."""
     kept = kept or {}
     shared = facts.run_facts(cwd, handle)
-    top = Path(facts.top_of(cwd) or cwd)
+    in_checkout = facts.top_of(cwd)
+    top = Path(in_checkout or cwd)
+    # Where each command ran, from the top: a test-run's output names files
+    # from there, so a reader can link them.
+    here = facts.dir_from(top, cwd) if in_checkout else None
     out: list[Rendered] = []
     for block in blocks:
         if block.interactive:
@@ -302,6 +306,7 @@ def render(
                 "at": shared["at"],
                 "handle": shared["handle"],
                 "repo": shared["repo"],
+                "dir": (here if block.kind == "test-run" else "") if in_checkout else None,
             },
             "text": plain(got.text),
             "data": got.data,
