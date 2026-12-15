@@ -10,6 +10,7 @@ can be judged later against the code it came from.
 
 from __future__ import annotations
 
+import re
 import subprocess
 from datetime import UTC, datetime
 from pathlib import Path
@@ -48,10 +49,32 @@ def top_of(cwd: Path) -> str | None:
     return _one(["rev-parse", "--show-toplevel"], cwd)
 
 
+#: A GitHub remote, as git takes one: ``https://[user[:token]@]github.com/o/n``,
+#: ``git@github.com:o/n`` or ``ssh://git@github.com[:port]/o/n``, ``.git`` or not.
+_GITHUB_REMOTE = re.compile(
+    r"^(?:https?://(?:[^@/]+@)?github\.com/"
+    r"|ssh://(?:[^@/]+@)?github\.com(?::\d+)?/"
+    r"|[^@/\s]+@github\.com:)"
+    r"(?P<owner>[A-Za-z0-9][A-Za-z0-9-]*)/(?P<name>[A-Za-z0-9._-]+?)(?:\.git)?/?$"
+)
+
+
+def github_repo(remote: str | None) -> str | None:
+    """``owner/name`` when ``remote`` is a GitHub repository, else None. Only
+    the name is kept: a remote's URL can carry a token, and the name is all a
+    reader needs to link to GitHub."""
+    m = _GITHUB_REMOTE.match((remote or "").strip())
+    # A name of only dots is a path step, not a repository.
+    if m is None or not m.group("name").strip("."):
+        return None
+    return f"{m.group('owner')}/{m.group('name')}"
+
+
 def run_facts(cwd: Path, handle: str) -> dict[str, Any]:
     """The facts every block in this save carries, in the contract's order;
     each block adds its own ``exit_code``. ``dirty`` is whether the checkout
-    had uncommitted changes to tracked files."""
+    had uncommitted changes to tracked files; ``repo`` is the checkout's
+    ``origin`` on GitHub, as ``owner/name``, or None."""
     status = git(["status", "--porcelain", "--untracked-files=no"], cwd)
     return {
         "head": _one(["rev-parse", "HEAD"], cwd),
@@ -59,4 +82,5 @@ def run_facts(cwd: Path, handle: str) -> dict[str, Any]:
         "dirty": bool(status.stdout.strip()) if status.returncode == 0 else None,
         "at": datetime.now(UTC).isoformat(timespec="seconds"),
         "handle": handle,
+        "repo": github_repo(_one(["remote", "get-url", "origin"], cwd)),
     }

@@ -11,6 +11,7 @@ is frozen is what git and a test command really say.
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -66,6 +67,47 @@ def _render(markdown: str, cwd: Path) -> list[run.Rendered]:
 
 
 # ── the contract ───────────────────────────────────────────────────────────────
+
+
+def test_every_link_a_reader_builds_is_a_github_url_from_the_repo() -> None:
+    known = {"repo", "head", "branch", "sha", "path", "line", "base", "tip"}
+    links = {
+        k: v for k, v in CONTRACT["links"].items() if not k.startswith("_") and k != "examples"
+    }
+    assert set(links) == {"commit", "file", "file_line", "range", "branch"}
+    for template in links.values():
+        assert template.startswith("https://github.com/{repo}/")
+        assert set(re.findall(r"{(\w+)}", template)) <= known
+
+
+#: The fields the contract says are percent-encoded a segment at a time.
+_ENCODED = {"path", "branch", "base", "tip"}
+
+
+def _link(example: dict) -> str:
+    """A link built as the contract says: its template filled in, each encoded
+    field percent-encoded one segment at a time, keeping the `/`."""
+    from urllib.parse import quote
+
+    def fill(m: re.Match[str]) -> str:
+        value = str(example[m.group(1)])
+        if m.group(1) in _ENCODED:
+            return "/".join(quote(part, safe="") for part in value.split("/"))
+        return value
+
+    return re.sub(r"{(\w+)}", fill, CONTRACT["links"][example["link"]])
+
+
+@pytest.mark.parametrize("example", CONTRACT["links"]["examples"], ids=lambda e: e["url"][-24:])
+def test_each_link_example_is_what_the_rule_builds(example: dict) -> None:
+    assert _link(example) == example["url"]
+
+
+def test_the_link_examples_cover_every_template_and_the_awkward_characters() -> None:
+    examples = CONTRACT["links"]["examples"]
+    assert {e["link"] for e in examples} == {"commit", "file", "file_line", "range", "branch"}
+    filled = " ".join(str(e.get(f, "")) for e in examples for f in _ENCODED)
+    assert all(c in filled for c in " #?")
 
 
 def test_the_names_are_the_contracts() -> None:
