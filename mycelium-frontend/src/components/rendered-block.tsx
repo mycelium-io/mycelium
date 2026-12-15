@@ -24,7 +24,7 @@
  */
 
 import { createContext, useContext, useState, type ReactNode } from "react";
-import { ChevronDown, ChevronRight } from "lucide-react";
+import { ArrowUpRight, ChevronDown, ChevronRight } from "lucide-react";
 import { usePrincipal } from "@/components/current-user";
 import { ApiError, createTask, writeFields } from "@/lib/api";
 import {
@@ -41,6 +41,7 @@ import {
   gitLogData,
   gitShowData,
   gitTreeData,
+  githubLinks,
   interactiveOf,
   stateFor,
   statusWord,
@@ -163,10 +164,39 @@ function Foot({ block, children, age = true }: { block: FrozenBlock; children?: 
   );
 }
 
+/** A part of a block that opens on GitHub: the accent, since it's a link, with
+ *  its own text kept. Without an address (no repository recorded) it's that
+ *  text alone, in whatever `className` gives it. */
+function GitHubLink({ href, className, title, children }: { href: string | null; className?: string; title?: string; children: ReactNode }) {
+  if (!href) {
+    return (
+      <span className={className} title={title}>
+        {children}
+      </span>
+    );
+  }
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      title={title ? `${title} on GitHub` : "Open on GitHub"}
+      // A block's rows of SHAs and names stay calm: underlined on hover only,
+      // over the memory body's underline for its links.
+      className={cn(className, "text-accent! no-underline! hover:underline!")}
+    >
+      {children}
+    </a>
+  );
+}
+
 function Details({ block }: { block: FrozenBlock }) {
   const now = useNow();
   const ms = block.facts.at ? Date.parse(block.facts.at) || 0 : 0;
   const rows = detailsOf(block, when);
+  const gh = githubLinks(block.facts);
+  const hrefFor = (label: string) =>
+    label === "Commit" && block.facts.head ? gh.commit(block.facts.head) : label === "Branch" ? gh.branch() : null;
   return (
     <Tooltip
       side="top"
@@ -177,7 +207,9 @@ function Details({ block }: { block: FrozenBlock }) {
           {rows.map(([label, value]) => (
             <div key={label} className="contents">
               <dt className="text-muted-foreground">{label}</dt>
-              <dd className="break-words text-text">{value}</dd>
+              <dd className="break-words text-text">
+                <GitHubLink href={hrefFor(label)}>{value}</GitHubLink>
+              </dd>
             </div>
           ))}
         </dl>
@@ -212,6 +244,7 @@ function GitTree({ data, block }: { data: GitTreeData; block: FrozenBlock }) {
   const heaviest = Math.max(1, ...data.files.map(weightOf));
   const shown = open ? rows : rows.slice(0, FOLD_AT.tree);
   const hidden = rows.length - FOLD_AT.tree;
+  const gh = githubLinks(block.facts);
   return (
     <>
       {/* One grid for every row, so the columns line up whatever a name's or
@@ -230,12 +263,15 @@ function GitTree({ data, block }: { data: GitTreeData; block: FrozenBlock }) {
               </div>
             ) : (
               <div key={`f${i}`} className="contents">
-                <span
-                  className={r.test ? "text-faint" : "text-text"}
-                  style={{ paddingLeft: 12 + r.depth * 18 }}
-                  title={r.file.from ? `Renamed from ${r.file.from}` : r.file.path}
-                >
-                  {r.name}
+                <span style={{ paddingLeft: 12 + r.depth * 18 }}>
+                  {/* A deleted file isn't there at the block's commit, so it has no page. */}
+                  <GitHubLink
+                    href={r.file.status === "deleted" ? null : gh.file(r.file.path)}
+                    className={r.test ? "text-faint" : "text-text"}
+                    title={r.file.from ? `Renamed from ${r.file.from}` : r.file.path}
+                  >
+                    {r.name}
+                  </GitHubLink>
                 </span>
                 <span
                   className={cn(
@@ -306,35 +342,51 @@ const codeText = (wrap: boolean) => (wrap ? "min-w-0 flex-1 whitespace-pre-wrap 
 /** The code area of a block: scrolls sideways only when its lines are whole. */
 const codeArea = (wrap: boolean) => cn("group/code relative", !wrap && "overflow-x-auto");
 
-function DiffFileRows({ file, startOpen }: { file: DiffFile; startOpen: boolean }) {
+function DiffFileRows({ file, startOpen, href }: { file: DiffFile; startOpen: boolean; href: string | null }) {
   const [open, setOpen] = useState(startOpen);
   const [wrap, flip] = useCodeWrap();
   const sign = (kind: string) => (kind === "add" ? "+" : kind === "del" ? "-" : " ");
   return (
     <div className="border-b border-border last:border-b-0">
-      <button
-        type="button"
-        aria-expanded={open}
-        onClick={() => setOpen((v) => !v)}
-        disabled={file.hunks.length === 0}
-        className="flex w-full items-center gap-2.5 px-3 py-1 text-left font-mono text-micro leading-5 transition-colors enabled:hover:bg-hairline"
-        title={file.from ? `Renamed from ${file.from}` : file.path}
-      >
-        <ChevronRight
-          aria-hidden
-          className={cn("size-3 shrink-0 text-faint transition-transform", open && "rotate-90", file.hunks.length === 0 && "invisible")}
-        />
-        <span className="min-w-0 flex-1 truncate text-text">{file.path}</span>
-        <span
-          className={cn(
-            "shrink-0 text-micro",
-            file.status === "added" ? "text-green" : file.status === "deleted" ? "text-red" : "text-faint",
-          )}
+      {/* The row opens the file's lines, so its page on GitHub is a link of its own beside it. */}
+      <div className="flex items-center">
+        <button
+          type="button"
+          aria-expanded={open}
+          onClick={() => setOpen((v) => !v)}
+          disabled={file.hunks.length === 0}
+          className="flex min-w-0 flex-1 items-center gap-2.5 px-3 py-1 text-left font-mono text-micro leading-5 transition-colors enabled:hover:bg-hairline"
+          title={file.from ? `Renamed from ${file.from}` : file.path}
         >
-          {statusWord(file.status)}
-        </span>
-        <span className="w-16 shrink-0 text-right tabular text-muted-foreground">{countOf(file)}</span>
-      </button>
+          <ChevronRight
+            aria-hidden
+            className={cn("size-3 shrink-0 text-faint transition-transform", open && "rotate-90", file.hunks.length === 0 && "invisible")}
+          />
+          <span className="min-w-0 flex-1 truncate text-text">{file.path}</span>
+          <span
+            className={cn(
+              "shrink-0 text-micro",
+              file.status === "added" ? "text-green" : file.status === "deleted" ? "text-red" : "text-faint",
+            )}
+          >
+            {statusWord(file.status)}
+          </span>
+          <span className="w-16 shrink-0 text-right tabular text-muted-foreground">{countOf(file)}</span>
+        </button>
+        {href && (
+          <Tooltip content="Open on GitHub">
+            <a
+              href={href}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`${file.path} on GitHub`}
+              className="mr-1.5 flex size-5 shrink-0 items-center justify-center rounded-sm text-faint transition-colors hover:bg-hairline hover:text-accent"
+            >
+              <ArrowUpRight aria-hidden className="size-3" />
+            </a>
+          </Tooltip>
+        )}
+      </div>
       {open && (
         <div className={cn(codeArea(wrap), "pb-1 font-mono text-micro leading-5")}>
           {file.hunks.map((h, i) => (
@@ -372,11 +424,17 @@ function DiffFileRows({ file, startOpen }: { file: DiffFile; startOpen: boolean 
 
 /** A diff, folded to a row per file. A one-file diff starts open. */
 function GitDiff({ data, block }: { data: NonNullable<ReturnType<typeof gitDiffData>>; block: FrozenBlock }) {
+  const gh = githubLinks(block.facts);
   return (
     <>
       <div>
         {data.files.map((f) => (
-          <DiffFileRows key={f.path} file={f} startOpen={data.files.length === 1} />
+          <DiffFileRows
+            key={f.path}
+            file={f}
+            startOpen={data.files.length === 1}
+            href={f.status === "deleted" ? null : gh.file(f.path)}
+          />
         ))}
       </div>
       <Foot block={block}>{data.totals && <span>{totalsWord(data.totals)}</span>}</Foot>
@@ -393,7 +451,9 @@ function GitShow({ data, block }: { data: GitShowData; block: FrozenBlock }) {
   return (
     <>
       {/* The commit and the lines are in the details; the numbers down the side say which lines. */}
-      <Label block={block}>{data.path}</Label>
+      <Label block={block}>
+        <GitHubLink href={githubLinks(block.facts).file(data.path, data.lines[0]?.n)}>{data.path}</GitHubLink>
+      </Label>
       <div className={cn(codeArea(wrap), "py-1 font-mono text-micro leading-5 text-muted-foreground")}>
         {shown.map((l) => (
           <div key={l.n} className={codeRow(wrap)}>
@@ -416,17 +476,23 @@ function GitLog({ data, block }: { data: GitLogData; block: FrozenBlock }) {
   const hidden = data.commits.length - FOLD_AT.log;
   const range = argumentOf(block.source, "range");
   const left = data.total && data.total > data.commits.length ? data.total - data.commits.length : 0;
+  const gh = githubLinks(block.facts);
   return (
     <>
-      {range && <Label block={block}>{range}</Label>}
+      {range && (
+        <Label block={block}>
+          <GitHubLink href={gh.range(range)}>{range}</GitHubLink>
+        </Label>
+      )}
       <div className="overflow-x-auto py-1">
         <div className="grid items-baseline gap-x-3 whitespace-nowrap px-3 font-mono text-micro leading-5" style={{ gridTemplateColumns: "auto minmax(0, 1fr) auto" }}>
           {shown.map((c) => (
             <div key={c.sha} className="contents">
-              {/* Plain, not the accent: nothing on a block looks like a link unless it is one. */}
-              <span className="text-muted-foreground" title={c.sha}>
+              {/* The commit on GitHub, or plain when the block has no repository:
+                  nothing on a block looks like a link unless it is one. */}
+              <GitHubLink href={gh.commit(c.sha)} className="text-muted-foreground" title={c.sha}>
                 {c.sha.slice(0, 7)}
-              </span>
+              </GitHubLink>
               <span className="truncate text-text" title={c.subject}>
                 {c.subject}
               </span>

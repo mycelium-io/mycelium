@@ -13,4 +13,5 @@ export const facts = (iso: (minsAgo: number) => string, head: string, exitCode: 
   exit_code: exitCode,
   at: iso(60 * 22),
   handle: "builder",
+  repo: "acme/checkout",
 });

@@ -21,6 +21,7 @@ import {
   gitLogData,
   gitShowData,
   gitTreeData,
+  githubLinks,
   interactiveOf,
   stateFor,
   statusWord,
@@ -41,6 +42,20 @@ const contract = JSON.parse(
     key: string;
     types: string[];
     examples: { source: string; state: Record<string, unknown> }[];
+  };
+  links: Record<string, unknown> & {
+    examples: {
+      link: string;
+      repo: string;
+      url: string;
+      sha?: string;
+      head?: string;
+      path?: string;
+      line?: number;
+      base?: string;
+      tip?: string;
+      branch?: string;
+    }[];
   };
 };
 
@@ -76,6 +91,31 @@ describe("contracts/render-blocks.json", () => {
       if (example.data === null) expect(block?.text).toBeTruthy();
       else expect(READERS[block!.type](block!.data)).not.toBeNull();
     }
+  });
+
+  it("builds every links example's URL exactly", () => {
+    const { links } = contract;
+    expect(links.examples.length).toBeGreaterThan(0);
+    for (const ex of links.examples) {
+      const gh = githubLinks({ repo: ex.repo, head: ex.head, branch: ex.branch });
+      const url =
+        ex.link === "commit" ? gh.commit(ex.sha!)
+        : ex.link === "file" ? gh.file(ex.path!)
+        : ex.link === "file_line" ? gh.file(ex.path!, ex.line)
+        : ex.link === "range" ? gh.range(`${ex.base}..${ex.tip}`)
+        : ex.link === "branch" ? gh.branch()
+        : undefined;
+      expect(url, ex.link).toBe(ex.url);
+    }
+    // Every template the contract has, the app builds.
+    const kinds = Object.keys(links).filter((k) => !k.startsWith("_") && k !== "examples");
+    expect(kinds.sort()).toEqual(["branch", "commit", "file", "file_line", "range"]);
+  });
+
+  it("links nothing without a repository, and no branch for a detached HEAD", () => {
+    const none = githubLinks({ head: "d9bc967", branch: "main", repo: null });
+    expect([none.commit("d9bc967"), none.file("a.ts", 3), none.range("a..b"), none.branch()]).toEqual([null, null, null, null]);
+    expect(githubLinks({ repo: "o/r", branch: "HEAD" }).branch()).toBeNull();
   });
 
   it("reads each interactive example's fields and the state recorded on it", () => {

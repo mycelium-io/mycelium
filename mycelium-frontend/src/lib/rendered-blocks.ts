@@ -30,6 +30,42 @@ export interface RenderFacts {
   exit_code?: number | null;
   at?: string;
   handle?: string;
+  /** The checkout's GitHub repository as `owner/name`; null or absent when
+   *  there's none, and then nothing on the block links to GitHub. */
+  repo?: string | null;
+}
+
+// ── GitHub links ────────────────────────────────────────────────────────────
+
+/** A path or branch encoded one segment at a time, keeping each `/`: every
+ *  byte outside `A-Z a-z 0-9 -._~` is encoded, `!'()*` included, as the
+ *  contract's `links` says, so the app and the TUI build the same URL. */
+export function encodeSegments(value: string): string {
+  return value
+    .split("/")
+    .map((s) => encodeURIComponent(s).replace(/[!'()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`))
+    .join("/");
+}
+
+/** The GitHub links a block can give, from `contracts/render-blocks.json`'s
+ *  `links`. Each is null when the block has no repository to link into. */
+export function githubLinks(facts: RenderFacts) {
+  const repo = typeof facts.repo === "string" && facts.repo ? facts.repo : null;
+  const base = repo ? `https://github.com/${repo}` : null;
+  const head = facts.head ?? null;
+  return {
+    commit: (sha: string) => (base ? `${base}/commit/${sha}` : null),
+    file: (path: string, line?: number | null) =>
+      base && head ? `${base}/blob/${head}/${encodeSegments(path)}${line ? `#L${line}` : ""}` : null,
+    /** A range `a..b` or `a...b`: GitHub's compare view. */
+    range: (range: string) => {
+      const m = /^(.+?)\.{2,3}(.+)$/.exec(range.trim());
+      return base && m ? `${base}/compare/${encodeSegments(m[1])}...${encodeSegments(m[2])}` : null;
+    },
+    /** A detached HEAD's branch reads `HEAD`, which has no page. */
+    branch: () =>
+      base && facts.branch && facts.branch !== "HEAD" ? `${base}/tree/${encodeSegments(facts.branch)}` : null,
+  };
 }
 
 const STATUSES = ["added", "modified", "deleted", "renamed", "copied"] as const;
