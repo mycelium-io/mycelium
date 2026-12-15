@@ -175,6 +175,40 @@ def test_limit_takes_every_spelling_and_keeps_the_default() -> None:
     assert seen == [7, 3, 4, 5]
 
 
+def test_limit_keeps_a_plain_default_too() -> None:
+    """Most commands write `limit: int = 20`; that default is the one used,
+    never None (which a hub's request model can refuse)."""
+    seen: list[int] = []
+
+    @paged()
+    def cmd(limit: int = 9) -> None:
+        seen.append(limit)
+
+    app = _one(cmd)
+    assert runner.invoke(app, ["cmd"]).exit_code == 0
+    assert seen == [9]
+
+
+def test_every_limit_in_the_cli_has_a_number_for_its_default() -> None:
+    import typer.main
+
+    from mycelium.cli import app as root
+
+    def limits(command: Any, path: str = "") -> list[tuple[str, Any]]:
+        found = [
+            (path.strip(), p.default)
+            for p in getattr(command, "params", [])
+            if "--limit" in getattr(p, "opts", [])
+        ]
+        for name, sub in getattr(command, "commands", {}).items():
+            found += limits(sub, f"{path} {name}")
+        return found
+
+    every = limits(typer.main.get_command(root))
+    assert len(every) > 10
+    assert [c for c, d in every if not isinstance(d, int) or isinstance(d, bool)] == []
+
+
 def test_yes_and_its_old_force_spelling() -> None:
     seen: list[bool] = []
 
