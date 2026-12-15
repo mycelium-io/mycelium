@@ -142,7 +142,8 @@ describe("<MessageActions /> a selection in the message", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Copy" }));
     expect(copyText).toHaveBeenCalledWith("refund retries");
     fireEvent.click(screen.getByRole("button", { name: "Find in the room" }));
-    expect(found).toEqual(["refund retries"]);
+    // One phrase, so find looks for the words together.
+    expect(found).toEqual(['"refund retries"']);
     await select("m1", 14, 28);
     fireEvent.click(await screen.findByRole("button", { name: "Make a task" }));
     await waitFor(() => expect(createTask).toHaveBeenCalled());

@@ -416,8 +416,11 @@ function SelectionBar({
     clearSelection();
   };
   const copy = () => void copyText(text).then(() => setCopied(true));
+  // As one phrase: find would otherwise look for each word, and a word cut by
+  // the selection's edge would mark every place its letters appear.
   const find = () => {
-    if (bar.current) findText({ text, from: bar.current });
+    const words = text.replace(/"/g, "").replace(/\s+/g, " ").trim();
+    if (bar.current) findText({ text: /\s/.test(words) ? `"${words}"` : words, from: bar.current });
     clearSelection();
   };
   const makeTask = async () => {
