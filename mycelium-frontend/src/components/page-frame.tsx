@@ -20,6 +20,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { loadViewAsset } from "@/lib/view-assets";
 import {
   VIEW_SANDBOX,
@@ -127,8 +128,8 @@ export function PageFrame({
   // A page's code blocks start wrapped or not as the reader's code blocks do.
   const [codeWrap] = useClientSetting("code.wrap");
   const doc = useMemo(
-    () => (theme && assets ? buildViewDocument(spec, theme, assets, { codeWrap }) : null),
-    [spec, theme, assets, codeWrap],
+    () => (theme && assets ? buildViewDocument(spec, theme, assets, { codeWrap, inMessage }) : null),
+    [spec, theme, assets, codeWrap, inMessage],
   );
 
   // A new document is a new page: it says it's ready again.
@@ -210,8 +211,12 @@ export function PageFrame({
       </p>
     );
   }
+  // In a message, a page sits in a quiet card, so it reads as one thing set in
+  // the prose rather than a second app pasted into it.
+  const card = inMessage ? "rounded-lg border border-border bg-surface/40 p-2.5" : "";
   return (
-    <div ref={box} className="min-w-0">
+    // `data-page-frame`: a message's fold leaves a page whole (`message-body.tsx`).
+    <div ref={box} className={cn("min-w-0", card)} data-page-frame={inMessage || undefined}>
       <div className="relative">
         {doc && near ? (
           <iframe

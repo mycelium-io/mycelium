@@ -259,6 +259,18 @@ message nothing but itself; an embedded memory gets what it gets in its tab.
 In a message, `mycelium.open(key)` shows a button to open it rather than
 opening it, since a message is drawn the moment it arrives.
 
+In a message a page sits in a card, and it's held to the chat's look: its
+font and size are the chat's, and its headings no bigger than the chat's own.
+Its `alt` line is what stands in for it where it can't be drawn, so write one
+that says what the page shows.
+Plain html already looks like the app (headings, lists, tables, code, links
+and buttons all take its style), so keep a page in a message plain:
+
+- at most one short heading, an `h3`;
+- the theme's colors (`var(--color-accent)`), never colors of your own;
+- `m-grid`, `m-row` and `m-table` for layout, since a chat column is narrow;
+- nothing that animates on its own.
+
 ## A small widget
 
 ```html

@@ -132,15 +132,18 @@ function MessageBodyImpl({
 
   // Measure the natural height (scrollHeight ignores the clamp) and re-measure on
   // width changes, since re-wrapping changes how tall the prose is.
-  // The fold never cuts a diagram: one that starts above the clamp is shown
-  // whole (it has its own height cap), and the fold lands a line under it.
+  // The fold never cuts a diagram or a page: one that starts above the clamp
+  // is shown whole (each has its own height cap), and the fold lands a line
+  // under the last of them.
   const [foldPx, setFoldPx] = useState(clampPx);
   useLayoutEffect(() => {
     const el = ref.current;
     const foldFor = (node: HTMLDivElement) => {
-      const frame = node.querySelector<HTMLElement>("[data-testid='mermaid-frame']");
-      if (!frame || frame.offsetTop >= clampPx) return clampPx;
-      return Math.max(clampPx, frame.offsetTop + frame.offsetHeight + 24);
+      let fold = clampPx;
+      for (const frame of node.querySelectorAll<HTMLElement>("[data-testid='mermaid-frame'], [data-page-frame]")) {
+        if (frame.offsetTop < clampPx) fold = Math.max(fold, frame.offsetTop + frame.offsetHeight + 24);
+      }
+      return fold;
     };
     if (!el || typeof ResizeObserver === "undefined") {
       if (el) {
