@@ -150,6 +150,27 @@ const BASE: Shot[] = [
     caption: "The memory rail: namespaced markdown files with versions and contributors.",
   },
   {
+    id: "room-pages",
+    route: "/room/release-week",
+    theme: "dark",
+    viewport: "desktop",
+    // Each page in a message waits for Run; the first one left is pressed each time.
+    steps: Array(7).fill("Run"),
+    // The pages' own words are inside their frames, out of wait-text's reach:
+    // wait for the frames, then for what they draw.
+    // The pages grow once drawn, so the channel settles back to the latest, and
+    // the pointer leaves the last message so its hover bar isn't in the shot.
+    actions: [
+      "wait:[data-page-frame] iframe",
+      "sleep:2500",
+      'click:role=button[name="Jump to latest"]',
+      "sleep:800",
+      'hover:role=button[name="Collapse Members"]',
+      "sleep:400",
+    ],
+    caption: "Pages in messages: a status grid, a chart, a table, a timeline, a diagram, an embedded page memory and a checklist, each in its card on the chat's own type.",
+  },
+  {
     id: "room-stream",
     route: "/room/checkout",
     theme: "dark",

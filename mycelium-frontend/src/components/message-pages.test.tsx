@@ -30,10 +30,33 @@ function fromFrame(title: string, data: unknown) {
   return frame;
 }
 
+/** Runs the page waiting in a message, and gives its frame. */
+async function run(title: string) {
+  await userEvent.click(await screen.findByRole("button", { name: "Run" }));
+  return (await screen.findByTitle(title)) as HTMLIFrameElement;
+}
+
 describe("a page written in a message", () => {
+  it("waits for a click to run, showing its alt line until then", async () => {
+    renderWithSWR(<MarkdownContent room="checkout">{page("alt: Open PRs by status.\n<table></table>")}</MarkdownContent>);
+    expect(await screen.findByText("Open PRs by status.")).toBeInTheDocument();
+    expect(screen.queryByTitle("Open PRs by status.")).toBeNull();
+    await run("Open PRs by status.");
+    expect(screen.queryByRole("button", { name: "Run" })).toBeNull();
+  });
+
+  it("is held to the chat's look: its font, size and headings are the chat's", async () => {
+    renderWithSWR(<MarkdownContent room="checkout">{page("alt: Big heading.\n<h1 style=\"font-size:60px\">Hi</h1>")}</MarkdownContent>);
+    const frame = await run("Big heading.");
+    const doc = frame.getAttribute("srcdoc") ?? "";
+    // The message's own style comes after the page's defaults and wins over the page's.
+    expect(doc).toMatch(/h1 \{ font-size: 1\.2em !important; \}/);
+    expect(doc).toMatch(/font-size: 14px !important/);
+  });
+
   it("draws in the page frame, named by its alt", async () => {
     renderWithSWR(<MarkdownContent room="checkout">{page("alt: Open PRs by status.\n<table></table>")}</MarkdownContent>);
-    const frame = (await screen.findByTitle("Open PRs by status.")) as HTMLIFrameElement;
+    const frame = await run("Open PRs by status.");
     expect(frame.getAttribute("sandbox")).toBe("allow-scripts");
     expect(frame.getAttribute("srcdoc")).toContain("<table></table>");
     // The key lines are the app's, not the page's.
@@ -47,7 +70,7 @@ describe("a page written in a message", () => {
         {page("alt: A chart.\n<button>go</button>")}
       </MarkdownContent>,
     );
-    await screen.findByTitle("A chart.");
+    await run("A chart.");
     fromFrame("A chart.", { type: "mycelium:open", key: "work/fix-refunds" });
     expect(onLinkClick).not.toHaveBeenCalled();
     await userEvent.click(screen.getByRole("button", { name: "Open work/fix-refunds" }));
@@ -56,7 +79,7 @@ describe("a page written in a message", () => {
 
   it("is capped in a message, and Show all lifts the cap", async () => {
     renderWithSWR(<MarkdownContent room="checkout">{page("alt: A long table.\n<table></table>")}</MarkdownContent>);
-    await screen.findByTitle("A long table.");
+    await run("A long table.");
     const frame = fromFrame("A long table.", { type: "mycelium:size", height: 1400 });
     expect(frame.style.height).toBe(`${PAGE_CAP}px`);
     await userEvent.click(screen.getByRole("button", { name: "Show all" }));
@@ -83,7 +106,9 @@ describe("a page memory embedded in a message", () => {
         {"Here's where they stand:\n\n![[views/open-prs]]"}
       </MarkdownContent>,
     );
-    const frame = (await screen.findByTitle("views/open-prs, a page")) as HTMLIFrameElement;
+    // Until it runs, it reads as its description's first line.
+    expect(await screen.findByText("Open PRs.")).toBeInTheDocument();
+    const frame = await run("views/open-prs, a page");
     expect(frame.getAttribute("srcdoc")).toContain('<ul id="prs"></ul>');
     // A tall one is capped, and Show all opens the memory in its tab.
     fromFrame("views/open-prs, a page", { type: "mycelium:size", height: 2000 });

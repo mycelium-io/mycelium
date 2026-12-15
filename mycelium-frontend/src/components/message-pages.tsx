@@ -13,7 +13,7 @@
 import { createContext, useContext, useMemo, type ReactNode } from "react";
 import { MemoryPageView } from "@/components/memory-page-view";
 import { PageFrame } from "@/components/page-frame";
-import { pageBlockOf } from "@/lib/page-blocks";
+import { pageAlt, pageBlockOf } from "@/lib/page-blocks";
 import { useRoomMemory } from "@/lib/room-data";
 import { viewOf } from "@/lib/view-page";
 
@@ -28,7 +28,14 @@ export function InlinePage({ source }: { source: string }) {
   const data = useMemo(() => ({ memory: { text: block.html }, links: [] }), [block.html]);
   return (
     <div className="my-2">
-      <PageFrame title={block.alt ?? "A page in a message"} spec={block} data={data} onOpen={onOpen} inMessage />
+      <PageFrame
+        title={block.alt ?? "A page in a message"}
+        alt={pageAlt(block)}
+        spec={block}
+        data={data}
+        onOpen={onOpen}
+        inMessage
+      />
     </div>
   );
 }

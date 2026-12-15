@@ -190,6 +190,34 @@ const LAYOUT_STYLE = `
 .narrow .m-hide-narrow { display: none !important; }
 .narrow .m-grid { grid-template-columns: 1fr; }`;
 
+/** The app's own look for plain html, the way a message's prose is set
+ *  (`.markdown-body` in globals.css): headings on the chat's small scale, and
+ *  paragraphs, lists, tables, code, links and buttons on the tokens. Inside
+ *  `:where()`, so it weighs nothing and any style the page sets wins. */
+const ELEMENT_STYLE = `
+:where(h1, h2, h3, h4, h5, h6) { margin: 0.9em 0 0.4em; color: var(--color-text); font-weight: 700; line-height: 1.35; }
+:where(h1) { font-size: 1.2em; } :where(h2) { font-size: 1.1em; } :where(h3) { font-size: 1.05em; } :where(h4, h5, h6) { font-size: 1em; }
+:where(body > :first-child, .m-grid > *, .m-row > *) { margin-top: 0; }
+:where(p) { margin: 0.5em 0; line-height: 1.55; color: var(--color-prose); }
+:where(ul, ol) { margin: 0.5em 0; padding-left: 1.4em; }
+:where(li) { margin: 0.15em 0; line-height: 1.55; color: var(--color-prose); }
+:where(a) { color: var(--color-accent); text-decoration: underline; text-underline-offset: 2px; }
+:where(code, kbd) { font-family: var(--font-mono); font-size: 0.9em; padding: 1px 4px; border: 1px solid var(--color-border); border-radius: 4px; background: var(--color-surface); }
+:where(pre) { font-family: var(--font-mono); font-size: 12px; line-height: 1.5; padding: 8px 10px; border: 1px solid var(--color-border); border-radius: 6px; background: var(--color-surface); overflow-x: auto; }
+:where(pre code) { padding: 0; border: 0; background: none; font-size: inherit; }
+:where(table) { border-collapse: collapse; font-size: 13px; }
+:where(th) { text-align: left; font-weight: 500; color: var(--color-muted-foreground); padding: 4px 10px; border-bottom: 1px solid var(--color-border); }
+:where(td) { padding: 4px 10px; border-bottom: 1px solid var(--color-border); color: var(--color-prose); }
+:where(hr) { border: 0; border-top: 1px solid var(--color-border); margin: 0.8em 0; }
+:where(button) { font: inherit; font-size: 13px; color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 6px; padding: 3px 10px; cursor: pointer; }
+:where(button:hover) { background: var(--color-elevated); }`;
+
+/** A page in a message, held to the chat's look: its base font and size are
+ *  the chat's whatever it sets, and no heading grows past the chat's own. */
+const IN_MESSAGE_STYLE = `
+html, body { font-family: var(--font-sans) !important; font-size: 14px !important; background: transparent !important; }
+h1 { font-size: 1.2em !important; } h2 { font-size: 1.1em !important; } h3, h4, h5, h6 { font-size: 1.05em !important; }`;
+
 /** The `mycelium` helper every page gets, before its libraries and its own code. */
 export function helperSource(theme: ViewTheme): string {
   return `(() => {
@@ -859,8 +887,9 @@ export function buildViewDocument(
   spec: Pick<ViewSpec, "html" | "uses">,
   theme: ViewTheme,
   assets: Partial<Record<ViewAsset, string>>,
-  /** `codeWrap` is the reader's `code.wrap`, for a page's code blocks. */
-  { codeWrap = true }: { codeWrap?: boolean } = {},
+  /** `codeWrap` is the reader's `code.wrap`, for a page's code blocks.
+   *  `inMessage` holds the page to the chat's look (`IN_MESSAGE_STYLE`). */
+  { codeWrap = true, inMessage = false }: { codeWrap?: boolean; inMessage?: boolean } = {},
 ): string {
   const scripts = assetsFor(spec.uses)
     .map((name) => {
@@ -891,10 +920,12 @@ export function buildViewDocument(
 :root { ${cssVars(theme)} }
 html, body { margin: 0; background: transparent; color: var(--color-text); font-family: var(--font-sans); font-size: 14px; line-height: 1.5; }
 body { padding: 1px 0; }
+${ELEMENT_STYLE}
 ${LAYOUT_STYLE}
 </style>
 ${spec.uses.includes("tailwind") ? `<style type="text/tailwindcss">${tailwindTheme(theme)}</style>` : ""}
 ${spec.uses.includes("prism") ? `<style>${PRISM_STYLE}</style>` : ""}
+${inMessage ? `<style>${IN_MESSAGE_STYLE}</style>` : ""}
 <script>${scriptText(helperSource(theme))}</script>
 ${scripts.join("\n")}
 ${setup.length ? `<script>${setup.join("\n")}</script>` : ""}

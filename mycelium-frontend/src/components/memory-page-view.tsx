@@ -96,6 +96,8 @@ export function MemoryPageView({
         onOpen={onNavigate}
         inMessage={inMessage}
         onShowAll={inMessage && onNavigate ? () => onNavigate(memory.key) : undefined}
+        // Until it's run, a page in a message reads as its description's first line.
+        alt={spec.description.split("\n")[0].trim() || memory.key}
       />
     </div>
   );
