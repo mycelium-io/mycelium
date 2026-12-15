@@ -4,6 +4,7 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
+import { reduceMotion } from "@/lib/reduce-motion";
 import { windowHidden } from "@/lib/window-hidden";
 
 /** A spore's life, one glyph a frame: a dot that swells to a ring, bursts into
@@ -40,18 +41,14 @@ function syncTimer() {
   }
 }
 
-function reducedMotion(): boolean {
-  return typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
-}
-
 /** The mark before "… is responding": a teal spore that grows and bursts while
- *  an agent works. Still, as a dot, when motion is reduced. `offset` staggers
+ *  an agent works. Still, as a dot, when motion is reduced (`lib/reduce-motion.ts`). `offset` staggers
  *  two rows so they don't beat in step. */
 export function SporeMark({ offset = 0 }: { offset?: number }) {
   const ref = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     const el = ref.current;
-    if (!el || reducedMotion()) return;
+    if (!el || reduceMotion()) return;
     const entry = { el, offset };
     spores.add(entry);
     el.textContent = SPORE_FRAMES[(step + offset) % SPORE_FRAMES.length];
