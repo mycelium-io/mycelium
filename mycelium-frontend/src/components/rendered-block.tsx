@@ -62,6 +62,7 @@ import { relativeTime, useNow } from "@/lib/relative-time";
 import { useRoomRevalidate } from "@/lib/room-data";
 import { cn } from "@/lib/utils";
 import { Tooltip } from "@/components/ui/tooltip";
+import { AgentTag } from "@/components/agent-opener";
 import { CodeTools, useCodeWrap } from "@/components/ui/code-block";
 
 /** The memory a check is ticked in or a follow-up filed from. */
@@ -182,7 +183,9 @@ function Details({ block }: { block: FrozenBlock }) {
         </dl>
       }
     >
-      <button type="button" className="rounded-sm text-faint transition-colors hover:text-muted-foreground focus-visible:text-muted-foreground">
+      {/* It shows the details and goes nowhere, so it doesn't change on hover or
+          take a pointer; it's a button only so the keyboard can reach it. */}
+      <button type="button" className="cursor-default rounded-sm text-faint">
         {ms ? relativeTime(ms, now) : "Details"}
       </button>
     </Tooltip>
@@ -420,14 +423,15 @@ function GitLog({ data, block }: { data: GitLogData; block: FrozenBlock }) {
         <div className="grid items-baseline gap-x-3 whitespace-nowrap px-3 font-mono text-micro leading-5" style={{ gridTemplateColumns: "auto minmax(0, 1fr) auto" }}>
           {shown.map((c) => (
             <div key={c.sha} className="contents">
-              <span className="text-accent" title={c.sha}>
+              {/* Plain, not the accent: nothing on a block looks like a link unless it is one. */}
+              <span className="text-muted-foreground" title={c.sha}>
                 {c.sha.slice(0, 7)}
               </span>
               <span className="truncate text-text" title={c.subject}>
                 {c.subject}
               </span>
               <span className="text-right text-muted-foreground" title={c.handle ? c.author : undefined}>
-                {c.handle ? `@${c.handle}` : c.author}
+                {c.handle ? <AgentTag handle={c.handle} /> : c.author}
               </span>
             </div>
           ))}
@@ -573,7 +577,17 @@ function Check({ block, source }: { block: InteractiveBlock; source: string }) {
         <span className="min-w-0 flex-1">
           <span className={cn("text-label", checked ? "text-muted-foreground line-through" : "text-text")}>{block.text}</span>
           <span className="block font-mono text-micro text-faint">
-            {checked ? `Checked by @${checked.by} on ${when(checked.at)}` : block.for ? `For @${block.for}` : "For anyone"}
+            {checked ? (
+              <>
+                Checked by <AgentTag handle={checked.by} /> on {when(checked.at)}
+              </>
+            ) : block.for ? (
+              <>
+                For <AgentTag handle={block.for} />
+              </>
+            ) : (
+              "For anyone"
+            )}
           </span>
           {error && <span className="block text-micro text-red">{error}</span>}
         </span>
@@ -625,14 +639,16 @@ function FollowUp({ block, source }: { block: InteractiveBlock; source: string }
           <span className="block font-mono text-micro text-faint">
             {filed ? (
               <>
-                Filed as {taskLink(filed.key)} by @{filed.by} on {when(filed.at)}
+                Filed as {taskLink(filed.key)} by <AgentTag handle={filed.by} /> on {when(filed.at)}
               </>
             ) : made ? (
               // The task exists but the block doesn't say so yet: say where it
               // is, so nobody files it again.
               <>Filed as {taskLink(made)}. It isn&apos;t marked on this block yet.</>
             ) : block.for ? (
-              `For @${block.for}`
+              <>
+                For <AgentTag handle={block.for} />
+              </>
             ) : (
               "For anyone"
             )}
