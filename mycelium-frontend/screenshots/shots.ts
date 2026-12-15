@@ -117,9 +117,6 @@ const BASE: Shot[] = [
     theme: "dark",
     viewport: "desktop",
     actions: [
-      // The room remembers its open view, and an earlier shot left it on the
-      // Board, where the composer isn't shown.
-      "click:Channel",
       // The composer's + opens a menu of what a room holds (#1044).
       'click:button[aria-label="Add to the room"]',
       'click:css=button:has-text("Task or flow…")',

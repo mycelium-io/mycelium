@@ -127,6 +127,9 @@ function specFor(shot: Shot, baseUrl: string, offline: boolean) {
       // opened the Board or folded a section would hand that to the next one.
       // Empty reads as "nothing saved": every shot starts on the defaults.
       ...Object.fromEntries(["dependencies", "scratch", "timetable"].map((room) => [`mycelium.dock.${room}`, ""])),
+      // And the view it was last on (Channel, Board, Stream…), so a shot after
+      // one that opened the Board doesn't start where the composer isn't shown.
+      ...Object.fromEntries(["dependencies", "scratch", "timetable"].map((room) => [`mycelium.room-view.${room}`, ""])),
       // The panels library keys a layout by its group id and its panel ids.
       ...Object.fromEntries(
         ["mycelium:shell:rooms:workspace", "mycelium:room:main:inspector", "mycelium:rail:agents:memory"].map(
