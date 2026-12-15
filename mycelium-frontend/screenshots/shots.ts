@@ -117,18 +117,21 @@ const BASE: Shot[] = [
     theme: "dark",
     viewport: "desktop",
     actions: [
+      // The room remembers its open view, and an earlier shot left it on the
+      // Board, where the composer isn't shown.
+      "click:Channel",
       // The composer's + opens a menu of what a room holds (#1044).
       'click:button[aria-label="Add to the room"]',
       'click:css=button:has-text("Task or flow…")',
-      'click:css=dialog button[aria-pressed]:has-text("Review")',
-      'click:css=dialog input',
+      'click:css=:is(dialog[open], [role="dialog"]) button[aria-pressed]:has-text("Review")',
+      'click:css=:is(dialog[open], [role="dialog"]) input',
       "typekeys:Switch the departures build to npm ci",
-      'click:css=dialog textarea',
+      'click:css=:is(dialog[open], [role="dialog"]) textarea',
       "typekeys:The same change as the exporter's nightly build. Install only what the lockfile names.",
       "click:text=Choose one agent",
-      'click:css=dialog li button:has-text("updater")',
+      'click:css=:is(dialog[open], [role="dialog"]) li button:has-text("updater")',
       "click:text=Choose one agent",
-      'click:css=dialog li button:has-text("reviewer")',
+      'click:css=:is(dialog[open], [role="dialog"]) li button:has-text("reviewer")',
       "sleep:400",
     ],
     caption: "Starting work from the room: a task, and the flow to run on it, picked by what you want.",
@@ -214,7 +217,7 @@ const BASE: Shot[] = [
     viewport: "desktop",
     fresh: true,
     waitFor: "text=What should we call you?",
-    actions: ['click:css=dialog input', "typekeys:Beth Mercer", "sleep:300"],
+    actions: ['click:css=:is(dialog[open], [role="dialog"]) input', "typekeys:Beth Mercer", "sleep:300"],
     caption: "The first thing the app asks: your name.",
   },
   {
@@ -225,7 +228,7 @@ const BASE: Shot[] = [
     actions: [
       // The rail stacks Members over Memory, each with an Add; Members' is first.
       'click:role=button[name="Add"] >> nth=0',
-      'click:css=:is(dialog, [role="dialog"]) button:has-text("implementer")',
+      'click:css=:is(dialog[open], [role="dialog"]) button:has-text("implementer")',
       "fill:#member-handle=builder",
       "sleep:400",
     ],
@@ -363,12 +366,12 @@ export const SHOTS: Shot[] = [
       // From the role picker down: the role, the handle, its notes, and the
       // machine, agent CLI and folder it starts with.
       ["home-add-agent", "walk-add-agent", { x: 384, y: 205, width: 672, height: 570 }],
-      ["home-room", "room-channel", { x: 237, y: 425, width: 863, height: 445 }],
+      ["home-room", "room-channel", { x: 257, y: 292, width: 843, height: 420 }],
       // Ends before the thread's last message, which carries a verifier line.
       // Starts just inside the pane, past its accent edge and the tab's underline.
       ["home-thread", "walk-thread", { x: 712, y: 101, width: 388, height: 499 }],
       // The @ list and the message under it, short of the channel behind.
-      ["home-mention", "mention", { x: 257, y: 528, width: 450, height: 300 }],
+      ["home-mention", "mention", { x: 257, y: 466, width: 450, height: 362 }],
     ] as const
   ).map(([id, from, crop]) => {
     const base = BASE.find((s) => s.id === from);
@@ -380,7 +383,7 @@ export const SHOTS: Shot[] = [
     route: "/room/dependencies",
     theme: "dark",
     viewport: "desktop",
-    actions: ["click:text=context >> nth=0", "sleep:500", "click:text=briefing", "sleep:1200"],
+    actions: ["click:text=context >> nth=0", "sleep:500", "click:text=Where dependencies stands", "sleep:1200"],
     // The memory as it reads in its pane, with what it links to: its key, its
     // text and its links.
     crop: { x: 712, y: 68, width: 388, height: 380 },
@@ -394,7 +397,7 @@ export const SHOTS: Shot[] = [
     route: "/room/dependencies",
     theme: "dark",
     viewport: "desktop",
-    actions: ["click:text=context >> nth=0", "sleep:500", "click:text=briefing", "sleep:1200"],
+    actions: ["click:text=context >> nth=0", "sleep:500", "click:text=Where dependencies stands", "sleep:1200"],
     // The memory's pane: its key, its text and what it links to.
     crop: { x: 711, y: 36, width: 389, height: 412 },
     caption: "One of the room's memories, rendered, with the memories it links to.",
