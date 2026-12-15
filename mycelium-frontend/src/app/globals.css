@@ -788,6 +788,29 @@ html[data-window-hidden] *::after {
   border-radius: 4px;
   color: var(--accent);
 }
+/* A file path in a message (`local-path-link.tsx`): a soft accent wash that a
+ * click opens into its menu, stronger on hover and while open. It wraps with
+ * the text, each line keeping its wash. A path written as code takes the wash
+ * in place of its code box, so it isn't boxed twice. */
+.markdown-body .path-mark {
+  background: var(--accent-soft);
+  border-radius: 4px;
+  padding: 1px 3px;
+  cursor: pointer;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  transition: background-color 0.12s ease;
+}
+.markdown-body .path-mark:hover,
+.markdown-body .path-mark[data-popup-open] {
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+}
+.markdown-body .path-mark > code {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: inherit;
+}
 
 /* ── The reading layout, for a memory with `view: prose` ─────────────────
  * One unit, the line (24px), and every size and gap a whole number of lines
@@ -813,6 +836,11 @@ html[data-window-hidden] *::after {
   font-size: var(--text-micro);
   line-height: 1.5;
 }
+/* A code block (`ui/code-block.tsx`) keeps the spacing outside its frame, so
+ * its wrap and copy buttons sit in the `<pre>`'s own corner. Wrapping comes
+ * from the block, not from here. */
+.markdown-body .code-block { margin: 0.5em 0; }
+.markdown-body .code-block > pre { margin: 0; }
 .markdown-body pre code {
   background: none;
   border: none;

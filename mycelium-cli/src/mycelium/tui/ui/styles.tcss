@@ -97,6 +97,8 @@ Draft {
 }
 Draft:focus { border: none; }
 Draft > .text-area--cursor-line { background: $background; }
+/* The rest of the completion lit in the list, after the cursor (Draft). */
+Draft > .text-area--suggestion { color: $faint; }
 
 /* ── Overlays ────────────────────────────────────────────────────────── */
 /* The opening: the "m" alone, on the window's own background. */
@@ -104,7 +106,7 @@ SweepScreen { background: $background; }
 SweepScreen #art { width: auto; height: auto; }
 KeysScreen { align: center middle; background: $background 60%; }
 KeysScreen > Static {
-    width: 96;
+    width: 104;
     max-width: 100%;
     height: auto;
     padding: 1 2;

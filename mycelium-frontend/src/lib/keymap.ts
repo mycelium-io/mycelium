@@ -17,7 +17,10 @@
  *
  *  Notation: a chord is an optional `mod+` (⌘ on macOS, Ctrl elsewhere) and
  *  `alt+` (⌥ on macOS) prefix followed by the key — case-sensitive for bare
- *  letters, so "J" means shift+j. */
+ *  letters, so "J" means shift+j. A key with no case is drawn with `shift+`
+ *  (`shift+Enter`, ⇧ on macOS), for a cap that names a key a component
+ *  handles itself; the keymap binds no such chord, since events never match
+ *  one (`eventToChord`). */
 
 export type KeyScope = "global" | "room";
 
@@ -233,7 +236,9 @@ export function chordKey(chord: string): string {
 export function formatChord(chord: string, mac: boolean): string {
   const parts = chord.split("+");
   parts.pop();
-  const mods = parts.map(m => (m === "mod" ? (mac ? "⌘" : "Ctrl") : mac ? "⌥" : "Alt"));
+  const mods = parts.map((m) =>
+    m === "mod" ? (mac ? "⌘" : "Ctrl") : m === "shift" ? (mac ? "⇧" : "Shift") : mac ? "⌥" : "Alt",
+  );
   // A plus between the keys on every platform, so a cap reads as keys pressed
   // together (⌘+Enter) rather than one cramped word.
   return [...mods, chordKey(chord)].join("+");

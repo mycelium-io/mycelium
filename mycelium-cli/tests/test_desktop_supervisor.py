@@ -539,6 +539,21 @@ def test_the_launch_token_reaches_the_ui_server_on_its_stdin_never_an_environmen
             assert c.stdin is None, c.name
 
 
+def test_the_ui_server_is_told_where_this_machines_config_is_in_both_modes(
+    isolated_home: Path,
+) -> None:
+    """The app reads and writes its UI settings in config.toml's [ui] through
+    its own server, in client mode too, where the hub is elsewhere."""
+    hub_mode = Supervisor("hub", emit=Events(), env={}, locator=Locator(None, None))
+    client = Supervisor(
+        "client", hub_url="https://hub.example.com", emit=Events(), env={},
+        locator=Locator(None, None),
+    )  # fmt: skip
+    for sup in (hub_mode, client):
+        [ui] = [c for c in sup._components() if c.name == "ui"]
+        assert ui.env["MYCELIUM_CONFIG_FILE"] == str(isolated_home / ".mycelium" / "config.toml")
+
+
 def test_a_program_the_ui_server_starts_reads_nothing_from_its_stdin():
     """The token is written once and the pipe closed: what the UI server reads
     is gone from it, so a program it starts later inherits an empty stdin."""

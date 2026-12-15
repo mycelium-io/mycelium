@@ -62,6 +62,7 @@ import { relativeTime, useNow } from "@/lib/relative-time";
 import { useRoomRevalidate } from "@/lib/room-data";
 import { cn } from "@/lib/utils";
 import { Tooltip } from "@/components/ui/tooltip";
+import { CodeTools, useCodeWrap } from "@/components/ui/code-block";
 
 /** The memory a check is ticked in or a follow-up filed from. */
 export interface BlocksMemory {
@@ -270,16 +271,18 @@ function TestRun({ data, block }: { data: TestRunData; block: FrozenBlock }) {
   const shown = open ? tail : tail.slice(-FOLD_AT.tail);
   const hidden = tail.length - FOLD_AT.tail;
   const failed = failedExit(block) !== null;
+  const [wrap, flip] = useCodeWrap();
   return (
     <>
       {hidden > 0 && <More hidden={hidden} open={open} onToggle={() => setOpen((v) => !v)} />}
       {shown.length > 0 && (
-        <div className="overflow-x-auto py-1.5 font-mono text-micro leading-5 text-muted-foreground">
+        <div className={cn(codeArea(wrap), "py-1.5 font-mono text-micro leading-5 text-muted-foreground")}>
           {shown.map((line, i) => (
-            <div key={i} className="whitespace-pre px-3">
+            <div key={i} className={cn("px-3", wrap ? "whitespace-pre-wrap break-words" : "whitespace-pre")}>
               {line}
             </div>
           ))}
+          <CodeTools text={tail.join("\n")} wrap={wrap} onWrap={flip} />
         </div>
       )}
       <Foot block={block}>
@@ -292,8 +295,18 @@ function TestRun({ data, block }: { data: TestRunData; block: FrozenBlock }) {
 /** Line numbers' column: old and new for a diff, one for an excerpt. */
 const NUM = "w-9 shrink-0 select-none pr-2 text-right text-faint";
 
+/** A line of code beside its numbers. Whole, the row is as wide as its line
+ *  and the block scrolls sideways. Wrapped, the text wraps beside the gutter,
+ *  so a wrapped line's continuation has no number of its own. */
+const codeRow = (wrap: boolean) => (wrap ? "flex" : "flex min-w-max whitespace-pre");
+const codeText = (wrap: boolean) => (wrap ? "min-w-0 flex-1 whitespace-pre-wrap break-words pr-3" : "pr-3");
+/** The code area of a block: scrolls sideways only when its lines are whole. */
+const codeArea = (wrap: boolean) => cn("group/code relative", !wrap && "overflow-x-auto");
+
 function DiffFileRows({ file, startOpen }: { file: DiffFile; startOpen: boolean }) {
   const [open, setOpen] = useState(startOpen);
+  const [wrap, flip] = useCodeWrap();
+  const sign = (kind: string) => (kind === "add" ? "+" : kind === "del" ? "-" : " ");
   return (
     <div className="border-b border-border last:border-b-0">
       <button
@@ -320,15 +333,15 @@ function DiffFileRows({ file, startOpen }: { file: DiffFile; startOpen: boolean 
         <span className="w-16 shrink-0 text-right tabular text-muted-foreground">{countOf(file)}</span>
       </button>
       {open && (
-        <div className="overflow-x-auto pb-1 font-mono text-micro leading-5">
+        <div className={cn(codeArea(wrap), "pb-1 font-mono text-micro leading-5")}>
           {file.hunks.map((h, i) => (
             <div key={i}>
-              <div className="whitespace-pre px-3 text-faint">{h.header}</div>
+              <div className={cn("px-3 text-faint", wrap ? "whitespace-pre-wrap break-words" : "whitespace-pre")}>{h.header}</div>
               {h.lines.map((l, j) => (
                 <div
                   key={j}
                   className={cn(
-                    "flex min-w-max whitespace-pre",
+                    codeRow(wrap),
                     l.kind === "add" && "bg-green/10 text-green",
                     l.kind === "del" && "bg-red/10 text-red",
                     l.kind === "ctx" && "text-muted-foreground",
@@ -337,11 +350,17 @@ function DiffFileRows({ file, startOpen }: { file: DiffFile; startOpen: boolean 
                   <span className={NUM}>{l.old ?? ""}</span>
                   <span className={NUM}>{l.new ?? ""}</span>
                   <span className="w-3 shrink-0 select-none">{l.kind === "add" ? "+" : l.kind === "del" ? "−" : " "}</span>
-                  <span className="pr-3">{l.text}</span>
+                  <span className={codeText(wrap)}>{l.text}</span>
                 </div>
               ))}
             </div>
           ))}
+          {/* Copy gives the file's hunks as a unified diff. */}
+          <CodeTools
+            text={file.hunks.map((h) => [h.header, ...h.lines.map((l) => sign(l.kind) + l.text)].join("\n")).join("\n")}
+            wrap={wrap}
+            onWrap={flip}
+          />
         </div>
       )}
     </div>
@@ -367,17 +386,19 @@ function GitShow({ data, block }: { data: GitShowData; block: FrozenBlock }) {
   const [open, setOpen] = useState(false);
   const shown = open ? data.lines : data.lines.slice(0, FOLD_AT.excerpt);
   const hidden = data.lines.length - FOLD_AT.excerpt;
+  const [wrap, flip] = useCodeWrap();
   return (
     <>
       {/* The commit and the lines are in the details; the numbers down the side say which lines. */}
       <Label block={block}>{data.path}</Label>
-      <div className="overflow-x-auto py-1 font-mono text-micro leading-5 text-muted-foreground">
+      <div className={cn(codeArea(wrap), "py-1 font-mono text-micro leading-5 text-muted-foreground")}>
         {shown.map((l) => (
-          <div key={l.n} className="flex min-w-max whitespace-pre">
+          <div key={l.n} className={codeRow(wrap)}>
             <span className={NUM}>{l.n}</span>
-            <span className="pr-3">{l.text}</span>
+            <span className={codeText(wrap)}>{l.text}</span>
           </div>
         ))}
+        <CodeTools text={data.lines.map((l) => l.text).join("\n")} wrap={wrap} onWrap={flip} />
       </div>
       {hidden > 0 && <More hidden={hidden} open={open} onToggle={() => setOpen((v) => !v)} />}
       <Foot block={block} age={false} />
@@ -448,10 +469,23 @@ export function RenderedBlock({ block }: { block: FrozenBlock }) {
   // plain-text form, as the TUI shows it.
   return frame(
     <>
-      {/* Not a <pre>: the memory view styles those as boxes of their own. */}
-      <div className="overflow-x-auto whitespace-pre px-3 py-1.5 font-mono text-micro text-muted-foreground">{block.text ?? ""}</div>
+      <PlainText text={block.text ?? ""} />
       <Foot block={block} />
     </>,
+  );
+}
+
+/** A block's plain-text form, wrapping as the reader's code does. Not a
+ *  `<pre>`: the memory view styles those as boxes of their own. */
+function PlainText({ text }: { text: string }) {
+  const [wrap, flip] = useCodeWrap();
+  return (
+    <div className={codeArea(wrap)}>
+      <div className={cn("px-3 py-1.5 font-mono text-micro text-muted-foreground", wrap ? "whitespace-pre-wrap break-words" : "whitespace-pre")}>
+        {text}
+      </div>
+      <CodeTools text={text} wrap={wrap} onWrap={flip} />
+    </div>
   );
 }
 
