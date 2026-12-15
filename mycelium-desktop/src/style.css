@@ -22,6 +22,30 @@
   color-scheme: dark;
 }
 
+/* The Mycelium light palette, for when the room UI's theme was last a light
+ * one: the app marks <html> `light` before the page paints (`window_theme.rs`),
+ * so the window opens in the look it closed in. */
+:root.light {
+  --bg: #ffffff;
+  --surface: #f2f4f6;
+  --paper: #ffffff;
+  --elevated: #ffffff;
+  --hairline: rgba(17, 20, 24, 0.035);
+  --text: #14171b;
+  --muted-foreground: #464d55;
+  --faint: #656c74;
+  --border: rgba(17, 20, 24, 0.1);
+  --border2: rgba(17, 20, 24, 0.17);
+  --accent: #096a7b;
+  --accent-fg: #ffffff;
+  --accent-soft: rgba(9, 106, 123, 0.1);
+  --green: #0b7a56;
+  --red: #bd3f3a;
+  --amber: #8a6410;
+  --amber-soft: rgba(138, 100, 16, 0.1);
+  color-scheme: light;
+}
+
 * {
   box-sizing: border-box;
 }

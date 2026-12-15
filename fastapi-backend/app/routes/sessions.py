@@ -58,6 +58,9 @@ from app.services.floor import Floor
 
 logger = logging.getLogger(__name__)
 
+#: The frame a member leaving raises on the room's bus (contracts/chat-events.json).
+LEAVE_TYPE = "coordination_leave"
+
 router = APIRouter(prefix="/rooms/{room_name}/sessions", tags=["sessions"])
 
 
@@ -488,11 +491,11 @@ async def leave_room(room_name: str, session_id: UUID):
         bus.publish(
             room_channel(room_name),
             {
-                "type": "coordination_leave",
+                "type": LEAVE_TYPE,
                 "room_name": room_name,
                 "agent_handle": handle,
                 "sender_handle": message_format.SYSTEM_ACTOR_ID,
-                "message_type": "coordination_leave",
+                "message_type": LEAVE_TYPE,
                 "created_at": datetime.now(UTC).isoformat(),
             },
         )

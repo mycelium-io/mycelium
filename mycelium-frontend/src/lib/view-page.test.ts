@@ -1,8 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Mycelium Contributors
 
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  FRAME_MAX,
+  PAGE_NARROW,
+  PAGE_WIDE,
+  helperSource,
+  prismSetup,
   VIEW_CSP,
   VIEW_SANDBOX,
   assetsFor,
@@ -59,6 +64,43 @@ describe("viewOf", () => {
 describe("assetsFor", () => {
   it("loads Plot after D3, and D3 once", () => {
     expect(assetsFor(["plot", "d3", "mermaid"])).toEqual(["d3", "plot", "mermaid"]);
+  });
+});
+
+describe("a page's code blocks", () => {
+  // The setup runs in the page; here it runs against jsdom's document.
+  const run = (wrap: boolean) => new Function(prismSetup(wrap))();
+  afterEach(() => {
+    document.body.innerHTML = "";
+  });
+
+  it("gives a page that uses Prism a wrap button on each code block, starting from the reader's setting", () => {
+    expect(buildViewDocument({ html: "<pre><code>x</code></pre>", uses: ["prism"] }, THEME, {}, { codeWrap: false })).toContain(
+      "const WRAP = false",
+    );
+    expect(buildViewDocument({ html: "<p>hi</p>", uses: [] }, THEME, {})).not.toContain("mycelium-wrap");
+    document.body.innerHTML = '<pre class="language-js"><code>const a = 1;</code></pre>';
+    run(false);
+    const pre = document.querySelector("pre")!;
+    const button = document.querySelector<HTMLButtonElement>(".mycelium-code > .mycelium-wrap")!;
+    expect(pre.parentElement).toHaveClass("mycelium-code");
+    expect(pre.hasAttribute("data-wrap")).toBe(false);
+    expect(button.getAttribute("aria-pressed")).toBe("false");
+    button.click();
+    expect(pre.hasAttribute("data-wrap")).toBe(true);
+    expect(button.getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("wraps by default, and gives code the page adds later its button too", async () => {
+    run(true);
+    const later = document.createElement("div");
+    later.innerHTML = "<pre><code>added later</code></pre>";
+    document.body.appendChild(later);
+    await new Promise((r) => setTimeout(r, 0));
+    const pre = document.querySelector("pre")!;
+    expect(pre.parentElement).toHaveClass("mycelium-code");
+    expect(pre.hasAttribute("data-wrap")).toBe(true);
+    expect(document.querySelectorAll(".mycelium-wrap")).toHaveLength(1);
   });
 });
 
@@ -224,6 +266,69 @@ describe("a diagram frame", () => {
     expect(readDiagramMessage({ type: "mycelium:close" })).toEqual({ type: "mycelium:close" });
     expect(readDiagramMessage({ type: "mycelium:open", key: "work/x" })).toBeNull();
     expect(readDiagramMessage({ type: "mycelium:size", height: "20" })).toBeNull();
+  });
+});
+
+describe("a page's own scrollbar", () => {
+  it("is hidden while the page fits its frame, and shown once the page is past the frame's cap", () => {
+    // The helper runs in the page; here it runs against jsdom's document.
+    const g = globalThis as { ResizeObserver?: unknown };
+    const had = g.ResizeObserver;
+    g.ResizeObserver ??= class {
+      observe() {}
+      disconnect() {}
+    };
+    const rect = vi.spyOn(document.documentElement, "getBoundingClientRect").mockReturnValue({ height: 600 } as DOMRect);
+    try {
+      new Function(helperSource(THEME))();
+      const size = () => (window as unknown as { mycelium: { size: () => void } }).mycelium.size();
+      // Hidden from the start, before anything is measured.
+      expect(document.documentElement.style.overflowY).toBe("hidden");
+      // A page that fits never shows a scrollbar, even in the moment its
+      // frame is still shorter, so nothing narrows and rewraps.
+      size();
+      expect(document.documentElement.style.overflowY).toBe("hidden");
+      rect.mockReturnValue({ height: FRAME_MAX + 400 } as DOMRect);
+      size();
+      expect(document.documentElement.style.overflowY).toBe("auto");
+    } finally {
+      rect.mockRestore();
+      document.documentElement.style.overflowY = "";
+      g.ResizeObserver = had;
+    }
+  });
+});
+
+describe("a page's width class", () => {
+  it("names how wide the frame is on <html>, and follows it as the frame resizes", () => {
+    const g = globalThis as { ResizeObserver?: unknown };
+    const had = g.ResizeObserver;
+    g.ResizeObserver ??= class {
+      observe() {}
+      disconnect() {}
+    };
+    const html = document.documentElement;
+    html.classList.add("dark");
+    let width = PAGE_NARROW + 100;
+    const clientWidth = vi.spyOn(html, "clientWidth", "get").mockImplementation(() => width);
+    try {
+      new Function(helperSource(THEME))();
+      expect(html.classList.contains("medium")).toBe(true);
+      width = PAGE_WIDE + 200;
+      window.dispatchEvent(new Event("resize"));
+      expect(html.classList.contains("wide")).toBe(true);
+      expect(html.classList.contains("medium")).toBe(false);
+      width = PAGE_NARROW - 100;
+      window.dispatchEvent(new Event("resize"));
+      expect(html.classList.contains("narrow")).toBe(true);
+      // The theme's own class on <html> stays.
+      expect(html.classList.contains("dark")).toBe(true);
+    } finally {
+      clientWidth.mockRestore();
+      html.classList.remove("narrow", "medium", "wide", "dark");
+      html.style.overflowY = "";
+      g.ResizeObserver = had;
+    }
   });
 });
 

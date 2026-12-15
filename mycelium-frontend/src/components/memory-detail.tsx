@@ -10,6 +10,7 @@ import { highlightJson } from "@/lib/json-highlight";
 import { MarkdownContent } from "@/components/markdown-content";
 import { MemoryPageView } from "@/components/memory-page-view";
 import { viewOf } from "@/lib/view-page";
+import { CodeBlock } from "@/components/ui/code-block";
 import { Expandable } from "@/components/ui/expandable";
 import { fetchMemoryLinks, type MemoryLink } from "@/lib/api";
 import { isJsonRawText, prettyPrintJsonRawText } from "@/lib/json-text";
@@ -20,6 +21,8 @@ import { downloadUrl, formatBytes, isUploadKey, kindLabel } from "@/lib/uploads"
 import { cn } from "@/lib/utils";
 import { Tooltip } from "@/components/ui/tooltip";
 import { DiagramCap } from "@/components/mermaid-frame";
+import { FrozenBlocks } from "@/components/rendered-block";
+import { frozenBlocksOf } from "@/lib/rendered-blocks";
 import { DIAGRAM_CAP } from "@/lib/view-page";
 import { TOOL_BUTTON, ToolButton } from "@/components/ui/tool-button";
 import { UploadPreview, UploadPreviewDialog } from "@/components/uploads/upload-preview";
@@ -36,6 +39,11 @@ export interface MemoryLike {
   tags?: string[];
   /** Frontmatter the store doesn't own; `view: html` makes the memory a page. */
   meta?: Record<string, unknown> | null;
+}
+
+/** A memory that asks to be read top to bottom (`view: prose`). */
+export function isProse(meta: Record<string, unknown> | null | undefined): boolean {
+  return String(meta?.view ?? "").trim().toLowerCase() === "prose";
 }
 
 function formatValue(v: unknown): string {
@@ -488,9 +496,12 @@ export function MemoryDetail({
       <div className={`${pad} py-4`} hidden={isUpload && !raw}>
         <MaybeExpandable collapseAt={collapseBodyAt} fade={bodyFade}>
           {raw ? (
-            <pre className="overflow-x-auto rounded-lg border border-border bg-surface p-3 font-mono text-micro leading-relaxed text-text whitespace-pre-wrap break-words">
+            <CodeBlock
+              text={rawDisplay}
+              className="rounded-lg border border-border bg-surface p-3 font-mono text-micro leading-relaxed text-text"
+            >
               {effectiveJsonView ? highlightJson(rawDisplay) : rawDisplay}
-            </pre>
+            </CodeBlock>
           ) : page ? (
             <>
               {page.description && (
@@ -507,13 +518,17 @@ export function MemoryDetail({
           ) : (
             // A memory is read as a page, so its diagrams may run taller.
             <DiagramCap height={DIAGRAM_CAP.memory}>
-              <MarkdownContent
-                className={`contrast leading-relaxed ${variant === "page" ? "text-body max-w-prose" : "text-body"}`}
-                onLinkClick={onNavigate}
-                brokenLinks={broken}
-              >
-                {displayText}
-              </MarkdownContent>
+              {/* Its `mycelium-render` fences draw what the CLI froze at save. */}
+              <FrozenBlocks blocks={frozenBlocksOf(memory.meta)} room={roomName} memory={memory} onOpen={onNavigate}>
+                <MarkdownContent
+                  // `view: prose` asks for the reading layout (globals.css); every other memory stays dense.
+                  className={`contrast leading-relaxed ${variant === "page" ? "text-body max-w-prose" : "text-body"}${isProse(memory.meta) ? " prose-reading" : ""}`}
+                  onLinkClick={onNavigate}
+                  brokenLinks={broken}
+                >
+                  {displayText}
+                </MarkdownContent>
+              </FrozenBlocks>
             </DiagramCap>
           )}
         </MaybeExpandable>

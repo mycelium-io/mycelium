@@ -2,6 +2,7 @@
 // Copyright 2026 Mycelium Contributors
 
 import type { RoomMessage } from "@/lib/api";
+import { withPageAlts } from "@/lib/page-blocks";
 
 export interface RoomPreview {
   /** Who spoke. Empty for a room event that had no author. */
@@ -29,7 +30,8 @@ const EVENT_TEXT: Record<string, string> = {
 const SCAN = 12;
 
 function oneLine(value: string, limit = 180): string {
-  const flat = value.replace(/\s+/g, " ").trim();
+  // A page in the message reads as its alt line, not its html.
+  const flat = withPageAlts(value).replace(/\s+/g, " ").trim();
   return flat.length > limit ? `${flat.slice(0, limit - 1)}…` : flat;
 }
 

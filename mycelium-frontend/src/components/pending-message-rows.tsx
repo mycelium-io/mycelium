@@ -37,7 +37,7 @@ export function PendingMessageRows({ roomName, pending, previousSender = null, o
             className={cn("flex gap-3 px-5", grouped ? "py-0.5" : "mt-3 pt-1 first:mt-0")}
           >
             <div className="w-6 flex-shrink-0">
-              {!grouped && <Monogram handle={entry.sender} color="var(--avatar-neutral)" className="size-6 text-[10px]" />}
+              {!grouped && <Monogram handle={entry.sender} color="var(--avatar-neutral)" className="size-6 text-tiny" />}
             </div>
             <div className="min-w-0 flex-1">
               {!grouped && (

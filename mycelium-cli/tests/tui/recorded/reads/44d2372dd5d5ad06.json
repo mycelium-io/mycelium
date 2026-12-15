@@ -1,0 +1,242 @@
+{
+ "body": {
+  "counts": {
+   "agent": 43,
+   "episode": 6,
+   "memory": 81,
+   "message": 371,
+   "room": 4
+  },
+  "query": "",
+  "results": [
+   {
+    "id": "d4e5f6",
+    "kind": "open",
+    "room": "checkout",
+    "score": 0.2,
+    "snippet": "builder, reviewer, operator, conductor",
+    "subtitle": "checkout \u00b7 open \u00b7 14 msg",
+    "timestamp": "2026-08-28T17:29:00.000Z",
+    "title": "episode d4e5f6",
+    "type": "episode"
+   },
+   {
+    "id": "9b2072d6-7ee8-5fa9-ba6f-e0ec1bfea15e",
+    "kind": "broadcast",
+    "room": "checkout",
+    "score": 0.2,
+    "snippet": "#504's retry path looks right. one gap: a timeout after the charge but before the reply isn't refunded. adding a test for it.",
+    "subtitle": "checkout \u00b7 @builder:review",
+    "timestamp": "2026-08-28T17:29:00.000Z",
+    "title": "#504's retry path looks right. one gap: a timeout after the charge but before the reply isn't refunded. adding a test for it.",
+    "type": "message"
+   },
+   {
+    "id": "7da5a49a-9f1b-5990-a67c-62b860f99793",
+    "kind": "broadcast",
+    "room": "checkout",
+    "score": 0.2,
+    "snippet": "Turn Apple Pay on for **everyone** on Friday at 9:00?",
+    "subtitle": "checkout \u00b7 @builder",
+    "timestamp": "2026-08-28T17:29:00.000Z",
+    "title": "Turn Apple Pay on for **everyone** on Friday at 9:00?",
+    "type": "message"
+   },
+   {
+    "id": "f10a2c",
+    "kind": "open",
+    "room": "checkout",
+    "score": 0.2,
+    "snippet": "builder, operator, conductor",
+    "subtitle": "checkout \u00b7 open \u00b7 5 msg",
+    "timestamp": "2026-08-28T17:28:00.000Z",
+    "title": "episode f10a2c",
+    "type": "episode"
+   },
+   {
+    "id": "6f008c8c-5be9-50a7-9521-9b312eca740d",
+    "kind": "broadcast",
+    "room": "checkout",
+    "score": 0.2,
+    "snippet": "@operator we agreed to refund double charges under $50 automatically and send the rest to support. Can I close this?",
+    "subtitle": "checkout \u00b7 @reviewer",
+    "timestamp": "2026-08-28T17:28:00.000Z",
+    "title": "@operator we agreed to refund double charges under $50 automatically and send the rest to support. Can I close this?",
+    "type": "message"
+   },
+   {
+    "id": "2fe33b88-ff3e-5376-b8ab-d7d9d366a959",
+    "kind": "broadcast",
+    "room": "checkout",
+    "score": 0.2,
+    "snippet": "Where is checkout slowest for you right now?",
+    "subtitle": "checkout \u00b7 @builder",
+    "timestamp": "2026-08-28T17:28:00.000Z",
+    "title": "Where is checkout slowest for you right now?",
+    "type": "message"
+   },
+   {
+    "id": "agents/task-462",
+    "kind": "agents",
+    "room": "storefront",
+    "score": 0.2,
+    "snippet": "adapter: claude_code\ndescription: \"Check every page still works on an old iPhone.\"\nowner: milo@example.com\n",
+    "subtitle": "storefront \u00b7 agents",
+    "timestamp": "2026-08-28T17:28:00.000Z",
+    "title": "agents/task-462",
+    "type": "memory"
+   },
+   {
+    "id": "work/payment-alerts",
+    "kind": "work",
+    "room": "checkout",
+    "score": 0.2,
+    "snippet": "A message to the team when more than 3 payments fail in 10 minutes, on feat/payment-alerts; CI running.",
+    "subtitle": "checkout \u00b7 work",
+    "timestamp": "2026-08-28T17:27:00.000Z",
+    "title": "work/payment-alerts",
+    "type": "memory"
+   },
+   {
+    "id": "28d0cf80-7b9d-57f1-8438-d14f8f2615a1",
+    "kind": "broadcast",
+    "room": "checkout",
+    "score": 0.2,
+    "snippet": "refund tests pass on staging: 41 of 41, including the double-click case.",
+    "subtitle": "checkout \u00b7 @builder:tests",
+    "timestamp": "2026-08-28T17:27:00.000Z",
+    "title": "refund tests pass on staging: 41 of 41, including the double-click case.",
+    "type": "message"
+   },
+   {
+    "id": "657e2718-f8c0-51e9-9cdd-e577bd4eb1b7",
+    "kind": "broadcast",
+    "room": "checkout",
+    "score": 0.2,
+    "snippet": "Which of these should go in before the sale?",
+    "subtitle": "checkout \u00b7 @reviewer",
+    "timestamp": "2026-08-28T17:27:00.000Z",
+    "title": "Which of these should go in before the sale?",
+    "type": "message"
+   },
+   {
+    "id": "agents/task-461",
+    "kind": "agents",
+    "room": "storefront",
+    "score": 0.2,
+    "snippet": "adapter: claude_code\ndescription: \"Put the sale banner on the home page.\"\nowner: kesh@example.com\n",
+    "subtitle": "storefront \u00b7 agents",
+    "timestamp": "2026-08-28T17:27:00.000Z",
+    "title": "agents/task-461",
+    "type": "memory"
+   },
+   {
+    "id": "a2b3c4",
+    "kind": "open",
+    "room": "checkout",
+    "score": 0.2,
+    "snippet": "operator, builder, reviewer, conductor",
+    "subtitle": "checkout \u00b7 open \u00b7 4 msg",
+    "timestamp": "2026-08-28T17:26:00.000Z",
+    "title": "episode a2b3c4",
+    "type": "episode"
+   },
+   {
+    "id": "31a5ae34-afa2-5f85-8465-c7c05a9fc9b9",
+    "kind": "broadcast",
+    "room": "checkout",
+    "score": 0.2,
+    "snippet": "Turn Apple Pay on for everyone on Friday at 9:00",
+    "subtitle": "checkout \u00b7 @builder",
+    "timestamp": "2026-08-28T17:26:00.000Z",
+    "title": "Turn Apple Pay on for everyone on Friday at 9:00",
+    "type": "message"
+   },
+   {
+    "id": "agents/task-459",
+    "kind": "agents",
+    "room": "storefront",
+    "score": 0.2,
+    "snippet": "adapter: claude_code\ndescription: \"Write descriptions for the three new single origins.\"\nowner: june@example.com\n",
+    "subtitle": "storefront \u00b7 agents",
+    "timestamp": "2026-08-28T17:26:00.000Z",
+    "title": "agents/task-459",
+    "type": "memory"
+   },
+   {
+    "id": "scratch",
+    "kind": null,
+    "room": "scratch",
+    "score": 0.2,
+    "snippet": "",
+    "subtitle": "",
+    "timestamp": "2026-08-28T17:26:00.000Z",
+    "title": "scratch",
+    "type": "room"
+   },
+   {
+    "id": "1ef85601-e87f-572a-9360-de505a25f011",
+    "kind": "broadcast",
+    "room": "checkout",
+    "score": 0.2,
+    "snippet": "Merge #504 before the sale?",
+    "subtitle": "checkout \u00b7 @reviewer",
+    "timestamp": "2026-08-28T17:25:00.000Z",
+    "title": "Merge #504 before the sale?",
+    "type": "message"
+   },
+   {
+    "id": "decisions/double-charge-refunds",
+    "kind": "decisions",
+    "room": "checkout",
+    "score": 0.2,
+    "snippet": "When a customer is charged twice, do we refund the second charge automatically, or send it to support to check first? Nobody's called it yet.",
+    "subtitle": "checkout \u00b7 decisions",
+    "timestamp": "2026-08-28T17:24:00.000Z",
+    "title": "decisions/double-charge-refunds",
+    "type": "memory"
+   },
+   {
+    "id": "4a6d52f3-c217-57f1-aa61-f19ada3d6f50",
+    "kind": "broadcast",
+    "room": "checkout",
+    "score": 0.2,
+    "snippet": "one open question: when someone does get charged twice, do we refund it automatically or send it to support first? filing it.",
+    "subtitle": "checkout \u00b7 @reviewer",
+    "timestamp": "2026-08-28T17:24:00.000Z",
+    "title": "one open question: when someone does get charged twice, do we refund it automatically or send it to support first? filing it.",
+    "type": "message"
+   },
+   {
+    "id": "work/428-shipping-to-canada-costs-too-much",
+    "kind": "work",
+    "room": "storefront",
+    "score": 0.2,
+    "snippet": "428: shipping to Canada shows the wrong price",
+    "subtitle": "storefront \u00b7 work",
+    "timestamp": "2026-08-28T17:24:00.000Z",
+    "title": "work/428-shipping-to-canada-costs-too-much",
+    "type": "memory"
+   },
+   {
+    "id": "agents/task-458",
+    "kind": "agents",
+    "room": "storefront",
+    "score": 0.2,
+    "snippet": "adapter: claude_code\ndescription: \"Add dark mode to the account pages.\"\nowner: operator@example.com\n",
+    "subtitle": "storefront \u00b7 agents",
+    "timestamp": "2026-08-28T17:24:00.000Z",
+    "title": "agents/task-458",
+    "type": "memory"
+   }
+  ],
+  "scope": {
+   "actors": [],
+   "kinds": [],
+   "rooms": [],
+   "text": "",
+   "types": []
+  }
+ },
+ "status": 200
+}

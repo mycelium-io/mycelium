@@ -45,7 +45,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from rich.console import Console
+from mycelium.terminal import Console
 
 if TYPE_CHECKING:
     from mycelium.config import MyceliumConfig

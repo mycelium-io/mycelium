@@ -195,3 +195,23 @@ describe("an agent's ask", () => {
     expect(screen.getAllByText(/Flip it Friday\?/)).toHaveLength(1);
   });
 });
+
+describe("a message with context", () => {
+  it("reads without its context block, which shows as a chip under it", () => {
+    const ev = event({
+      id: "m9",
+      messageId: "m9",
+      sender: "ada",
+      content:
+        "the push-in drifts left\n\n```mycelium-context\nref: geumul:furniture-studio/scene/kitchen\nlabel: Kitchen scene\nchange: 14\n```",
+    });
+    renderWithSWR(
+      <KeymapProvider>
+        <FeedRow ev={ev} ctx={ctx} />
+      </KeymapProvider>,
+    );
+    expect(screen.getByText("the push-in drifts left")).toBeInTheDocument();
+    expect(screen.queryByText(/change: 14/)).toBeNull();
+    expect(screen.getByTestId("message-context")).toHaveTextContent("Kitchen scene");
+  });
+});

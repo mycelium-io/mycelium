@@ -1,0 +1,19 @@
+{
+  "_comment": [
+    "The spore drawn beside \"@x is working…\" while an agent's turn is in flight:",
+    "its glyphs in order, one each frame_ms, the one shown still when motion is",
+    "reduced, and how long the light takes to sweep across the words.",
+    "",
+    "The app (mycelium-frontend/src/components/responding-mark.tsx, the sweep in",
+    "src/app/globals.css's .responding-shimmer) and the TUI",
+    "(mycelium-cli/src/mycelium/tui/render/working.py) each carry a copy, so the",
+    "line looks the same in both.",
+    "",
+    "Tests: mycelium-frontend/src/components/responding-mark.contract.test.ts,",
+    "mycelium-cli/tests/tui/test_working.py"
+  ],
+  "frames": ["·", "∙", "•", "∘", "○", "◌", "◍", "✺", "✹", "✸", "✷", "✶", "✦", "∗"],
+  "still": "•",
+  "frame_ms": 110,
+  "sweep_s": 2.4
+}

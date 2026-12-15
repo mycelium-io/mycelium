@@ -67,10 +67,27 @@ place() { cp "$1" "$bin/$2-$triple$x"; chmod +x "$bin/$2-$triple$x"; echo "stage
 # A release asset, downloaded over plain HTTPS so no GitHub login is needed.
 fetch() { curl -fsSL "https://github.com/$1/releases/download/$2/$3" -o "$tmp/$3"; }
 
+# Extract a zip into a folder, or only the named members: unzip_to <zip> <dir> [member...].
+# Python's zipfile, through uv, rather than `unzip`: Git Bash doesn't
+# always have `unzip`, and its `tar` is GNU tar, which can't read a zip.
+unzip_to() {
+  local zip="$1" dir="$2"
+  shift 2
+  if [ "$os" = windows ]; then
+    zip="$(cygpath -w "$zip")"
+    dir="$(cygpath -w "$dir")"
+  fi
+  uv run --no-project python -c '
+import sys, zipfile
+with zipfile.ZipFile(sys.argv[1]) as z:
+    z.extractall(sys.argv[2], sys.argv[3:] or None)
+' "$zip" "$dir" "$@"
+}
+
 # Unpack an archive into $tmp: zips on Windows, tarballs elsewhere.
 unpack() {
   case "$1" in
-    *.zip) unzip -q -o "$tmp/$1" -d "$tmp/${1%.zip}" ;;
+    *.zip) unzip_to "$tmp/$1" "$tmp/${1%.zip}" ;;
     *) tar -xzf "$tmp/$1" -C "$tmp" ;;
   esac
 }
@@ -108,7 +125,7 @@ stage_node() {
   local node_dir="node-v$NODE_VERSION-$node_arch"
   if [ "$os" = windows ]; then
     curl -fsSL "https://nodejs.org/dist/v$NODE_VERSION/$node_dir.zip" -o "$tmp/node.zip"
-    unzip -q "$tmp/node.zip" "$node_dir/node.exe" -d "$tmp"
+    unzip_to "$tmp/node.zip" "$tmp" "$node_dir/node.exe"
     place "$tmp/$node_dir/node.exe" node
     return
   fi
