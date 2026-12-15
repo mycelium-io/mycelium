@@ -17,7 +17,7 @@
   `;
   const root = document.createElement("div");
   root.id = "demo-fade";
-  root.innerHTML = `<style>${style}</style><span>A week later</span>`;
+  root.innerHTML = `<style>${style}</style><span>That night</span>`;
   document.body.appendChild(root);
   requestAnimationFrame(() => requestAnimationFrame(() => root.classList.add("on")));
   window.__fade = {

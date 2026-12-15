@@ -18,7 +18,7 @@ import { GET, PATCH } from "./route";
 const SECRET = "sk-test-not-a-real-key-0123456789";
 
 const BASE = `[identity]
-name = "avery"
+name = "dan"
 
 [llm]
 model = "anthropic/claude-sonnet-4-6"
@@ -95,7 +95,7 @@ describe("PATCH /api/ui-settings", () => {
     expect(text).not.toContain(SECRET);
     const doc = await fileDoc();
     expect(doc.llm).toEqual({ model: "anthropic/claude-sonnet-4-6", api_key: SECRET });
-    expect(doc.identity).toEqual({ name: "avery" });
+    expect(doc.identity).toEqual({ name: "dan" });
     // Only what differs from a default is written.
     expect(doc.ui).toEqual({ public_host: "mycelium.example.com", composer: { "auto-pair": false } });
   });

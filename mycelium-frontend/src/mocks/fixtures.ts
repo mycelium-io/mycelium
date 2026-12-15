@@ -39,7 +39,7 @@ import type {
   VerifierFlag,
 } from "@/lib/api";
 import type { RoomStatus } from "@/lib/board/upstream";
-import { demoCheckout, isDemoScenario } from "./demo";
+import { demoDependencies, isDemoScenario } from "./demo";
 import { mockId } from "./ids";
 import { LEARN_ROOM, learnRoom } from "./learn";
 import { PAGES_ROOM, pagesRoom } from "./pages";
@@ -2265,7 +2265,7 @@ const store = globalThis as typeof globalThis & { __myceliumMockRooms?: Record<s
 
 export const ROOM_FIXTURES: Record<string, RoomFixture> = (store.__myceliumMockRooms ??= {
   // The demo scenario starts the dependencies room before its story (see demo.ts).
-  dependencies: isDemoScenario() ? demoCheckout() : dependencies,
+  dependencies: isDemoScenario() ? demoDependencies() : dependencies,
   backups,
   timetable,
   scratch,
