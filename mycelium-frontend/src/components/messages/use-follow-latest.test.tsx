@@ -396,6 +396,39 @@ describe("useFollowLatest remembering where the reader was", () => {
     expect(again.el.scrollTop).toBe(300);
   });
 
+  it("lets go of the offset it went back to once the reader scrolls away, so a later redraw leaves them there", () => {
+    // A memory tab opened again after switching rooms goes back to 300. The
+    // reader then scrolls on with the scrollbar or a key (no wheel event), and
+    // the room's polls redraw the page every few seconds. Each redraw used to
+    // put them back on 300.
+    const observers: (() => void)[] = [];
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(cb: () => void) {
+          observers.push(cb);
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    const first = region(0);
+    draw(first.el, first.box, ids(5), {}, 600);
+    const { unmount } = follow(first.el, { rows: ids(5), remember: KEY, startAt: "start" });
+    scrollTo(first.el, 300);
+    unmount();
+
+    const again = region(0);
+    draw(again.el, again.box, ids(5), {}, 600);
+    follow(again.el, { rows: ids(5), remember: KEY, startAt: "start" });
+    expect(again.el.scrollTop).toBe(300);
+    for (const to of [450, 520, 600]) {
+      scrollTo(again.el, to);
+      act(() => observers.forEach((cb) => cb()));
+      expect(again.el.scrollTop).toBe(to);
+    }
+  });
+
   it("comes back to the same row for a reader among the rows, whatever drew above it", () => {
     const first = region(0);
     draw(first.el, first.box, ids(10), {}, 600);
