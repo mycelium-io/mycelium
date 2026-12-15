@@ -265,6 +265,10 @@ interface Props {
   /** Turns a file path in the text into one to show in the file manager
    *  (`lib/local-paths.ts`). Without it, or where it gives null, paths stay text. */
   localPaths?: PathResolver | null;
+  /** The room's memory keys. A path-shaped name that is one of them
+   *  (`releases/v3.2.2`), bare or in a code span, is drawn as a link to the
+   *  memory, as `[[key]]` is, and never as a file path. */
+  memoryKeys?: ReadonlySet<string>;
 }
 
 /** What a line of `inline` markdown keeps; anything else unwraps to its text. */
@@ -373,6 +377,7 @@ export function MarkdownContent({
   linkStatus,
   room,
   localPaths,
+  memoryKeys,
 }: Props) {
   const marked = useHighlighter(highlight);
   const ownLinks = useLinks();
@@ -445,6 +450,18 @@ export function MarkdownContent({
           if (target) return <LocalPathLink key={i} path={target}>{marked(part)}</LocalPathLink>;
           return renderProse(part, i);
         }
+        // A memory in this room, named the way a path is.
+        if (memoryKeys?.has(part)) {
+          return (
+            <MemoryLinkChip
+              key={i}
+              link={{ target: part, anchor: null, label: null, transclusion: false }}
+              broken={false}
+              onClick={onLinkClick}
+              room={room}
+            />
+          );
+        }
         // A file path: a link that shows it in its folder, where the page can.
         if (part.includes("/") && isPath(part)) {
           const target = linkThreads ? localPaths?.(part) : null;
@@ -477,7 +494,7 @@ export function MarkdownContent({
         );
       });
     },
-    [onLinkClick, brokenLinks, marked, renderProse, threads, onOpenThread, tokenRe, linksProp, room, localPaths],
+    [onLinkClick, brokenLinks, marked, renderProse, threads, onOpenThread, tokenRe, linksProp, room, localPaths, memoryKeys],
   );
 
   const processNode = React.useCallback(
@@ -490,11 +507,22 @@ export function MarkdownContent({
         // A code span/block is prose *about* syntax, not a link — e.g. a
         // glossary row showing `![[key]]` as an example must stay inert text,
         // not become a chip that navigates to a literal memory named "key".
-        // The exceptions: a code span that is exactly a thread id or a file
-        // path, the way agents quote one, links like the bare one and keeps
-        // its code look.
+        // The exceptions: a code span that is exactly a thread id, a memory in
+        // this room or a file path, the way agents quote one, links like the
+        // bare one. A memory is checked before a path, since a key can look
+        // like one.
         if (node.type === "code" && linkThreads) {
           const text = (node.props as { children?: React.ReactNode }).children;
+          if (typeof text === "string" && memoryKeys?.has(text)) {
+            return (
+              <MemoryLinkChip
+                link={{ target: text, anchor: null, label: null, transclusion: false }}
+                broken={false}
+                onClick={onLinkClick}
+                room={room}
+              />
+            );
+          }
           const thread = onOpenThread && typeof text === "string" && THREAD_ID.test(text) ? threads?.get(text) : undefined;
           if (thread && onOpenThread) return <ThreadIdLink id={text as string} target={thread} onOpen={onOpenThread} code />;
           const path = localPaths && typeof text === "string" && isPath(text) ? localPaths(text) : null;
@@ -511,7 +539,7 @@ export function MarkdownContent({
       }
       return node;
     },
-    [renderText, threads, onOpenThread, localPaths],
+    [renderText, threads, onOpenThread, localPaths, memoryKeys, onLinkClick, room],
   );
 
   // `[label](myc://key)` is an ordinary markdown link whose scheme no browser
