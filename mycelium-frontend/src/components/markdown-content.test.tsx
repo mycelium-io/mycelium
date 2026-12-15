@@ -567,6 +567,40 @@ describe("<MarkdownContent /> file paths", () => {
   });
 });
 
+describe("<MarkdownContent /> words with a slash", () => {
+  const here = (path: string) => (/^[/~]/.test(path) ? path : `/home/me/claude/${path}`);
+
+  it("leaves two words joined by a slash as prose, not a link to part of them", () => {
+    for (const text of ["Sure lets do an orb/bead whatever", "and/or", "i/o", "read/write"]) {
+      const { container, unmount } = render(
+        <MarkdownContent onLinkClick={() => {}} localPaths={here} memoryKeys={new Set(["releases/v3.2.2"])}>
+          {text}
+        </MarkdownContent>,
+      );
+      expect(screen.queryByRole("button"), text).toBeNull();
+      expect(container.textContent, text).toBe(text);
+      unmount();
+    }
+  });
+
+  it("still links a path, a home path, a memory key, a skill and a myc:// link", async () => {
+    const onLinkClick = vi.fn();
+    render(
+      <MarkdownContent onLinkClick={onLinkClick} localPaths={here} memoryKeys={new Set(["releases/v3.2.2"])}>
+        {"Built build/gallery/index.html and ~/code/x, notes in releases/v3.2.2, run /task, see myc://decisions/db."}
+      </MarkdownContent>,
+    );
+    expect(screen.getByRole("button", { name: "/home/me/claude/build/gallery/index.html" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "~/code/x" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "releases/v3.2.2" }));
+    expect(onLinkClick).toHaveBeenCalledWith("releases/v3.2.2");
+    await userEvent.click(screen.getByRole("button", { name: "/task" }));
+    expect(onLinkClick).toHaveBeenCalledWith("skills/task");
+    await userEvent.click(screen.getByRole("button", { name: "decisions/db" }));
+    expect(onLinkClick).toHaveBeenCalledWith("decisions/db");
+  });
+});
+
 describe("<MarkdownContent /> memory keys that look like paths", () => {
   const here = (path: string) => (/^[/~]/.test(path) ? path : `/home/me/claude/${path}`);
 

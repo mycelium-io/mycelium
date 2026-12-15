@@ -128,7 +128,10 @@ function parseLink(token: string): ParsedLink | null {
   let inner: string;
   if (transclusion) inner = token.slice(3, -2);
   else if (token.startsWith("[[")) inner = token.slice(2, -2);
-  else inner = token.slice("myc://".length);
+  else if (token.startsWith("myc://")) inner = token.slice("myc://".length);
+  // Anything else isn't a link: `orb/bead` would otherwise lose six letters
+  // to a `myc://` it never had and open a memory named `ad`.
+  else return null;
 
   if (!inner.trim() || DIRECTIVE_RE.test(inner.trim())) return null;
 
@@ -482,8 +485,10 @@ export function MarkdownContent({
             />
           );
         }
+        // A word with a slash that's neither a path nor a memory (`orb/bead`,
+        // `read/write`) is prose, drawn as the words around it are.
         const link = parseLink(part);
-        if (!link) return part;
+        if (!link) return renderProse(part, i);
         return (
           <MemoryLinkChip
             key={i}
