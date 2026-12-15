@@ -46,6 +46,7 @@ export interface Target {
  */
 export const TARGETS: Record<string, Target[]> = {
   "room-channel": [{ dir: DOCS_DIR, name: "app-room-channel", retina: true }],
+  "room-pages": [{ dir: DOCS_DIR, name: "app-room-pages", retina: true }],
   "room-board": [{ dir: DOCS_DIR, name: "app-room-board", retina: true }],
   "room-empty": [{ dir: DOCS_DIR, name: "app-room-empty", retina: true }],
   // The docs' concept and guide pages.

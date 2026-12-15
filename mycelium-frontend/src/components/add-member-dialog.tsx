@@ -17,6 +17,7 @@ import { agentHandoffPrompt } from "@/lib/install";
 import { useRoomRevalidate } from "@/lib/room-data";
 import { useCurrentUser } from "@/components/current-user";
 import { Button } from "@/components/ui/button";
+import { CodeBlock } from "@/components/ui/code-block";
 import { CopyAction } from "@/components/ui/copy-field";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import {
@@ -471,13 +472,12 @@ function SessionMember({ roomName, onDone }: { roomName: string; onDone: () => v
     return (
       <>
         <div className="space-y-3 px-5 py-4">
-          {/* Whole, never scrolled: its last line, keeping `await` running, is
-              the point of it. */}
-          <div className="rounded-lg border border-border bg-bg">
-            <pre className="whitespace-pre-wrap px-4 py-3 font-mono text-micro leading-relaxed text-muted-foreground">
-              {prompt}
-            </pre>
-          </div>
+          {/* Wrapped by default, so its last line (keeping `await` running, the
+              point of it) is in view without a scroll. */}
+          <CodeBlock
+            text={prompt}
+            className="rounded-lg border border-border bg-bg px-4 py-3 font-mono text-micro leading-relaxed text-muted-foreground"
+          />
           <p className="text-micro text-faint">
             Paste it into the session. @{invite.handle} shows up in Members once it has joined.
             {isLocalAddress(hubUrl) && " This hub's address only works for a session on this machine."}

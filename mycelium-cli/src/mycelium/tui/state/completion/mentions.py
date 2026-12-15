@@ -3,12 +3,16 @@
 
 """Who a mention being typed could be (:mod:`.typing` finds it): the room's
 members, best match first, then ``@here`` and ``@all`` saying how many they
-reach, as the app's composer offers them."""
+reach, as the app's composer offers them.
+
+The key that picks one picks its form too (:func:`in_form`): enter or tab a
+mention, shift+enter one that interrupts, ctrl+enter a silent one, whatever
+was typed after the ``@``. A group takes each form as a member does."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from dataclasses import dataclass, replace
+from typing import TYPE_CHECKING, Literal
 
 from mycelium import mentions
 from mycelium.tui.state.agents import same
@@ -23,6 +27,16 @@ if TYPE_CHECKING:
 
 #: The most members a list offers; typing narrows it.
 MOST = 8
+
+#: A mention's forms, as ``contracts/mentions.json`` names them.
+type Form = Literal["mention", "silent", "interrupt"]
+#: What follows the ``@`` in each form (``mentions.json``'s ``sigils``).
+FORM_MARKS: dict[Form, str] = {"mention": "", "silent": "~", "interrupt": "!"}
+
+
+def in_form(offer: Offer, form: Form) -> Offer:
+    """``offer``, a member or a group, to be put in as a mention of ``form``."""
+    return replace(offer, insert=f"@{FORM_MARKS[form]}{offer.id}")
 
 
 @dataclass(frozen=True)

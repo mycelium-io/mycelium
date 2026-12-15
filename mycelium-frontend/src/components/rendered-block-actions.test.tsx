@@ -91,6 +91,23 @@ describe("git-diff, git-show and git-log", () => {
     expect(screen.queryByText(/b2c3d4e/)).toBeNull();
   });
 
+  it("wraps an excerpt's long line beside its one number, and keeps it whole on a click", async () => {
+    const long = "export const KEY = " + "x".repeat(300) + ";";
+    const source = "type: git-show\nat: b2\npath: keys.ts\nlines: 12";
+    page(fence(source), {
+      entries: [{ source, type: "git-show", command: "git show b2:keys.ts", facts, data: { path: "keys.ts", at: "b2c3d4e5f6", lines: [{ n: 12, text: long }] } }],
+    });
+    const text = screen.getByText(long);
+    const row = text.parentElement!;
+    // The number stays in its own gutter, so the text's continuation has none.
+    expect(within(row).getByText("12")).not.toBe(text);
+    expect(row.children).toHaveLength(2);
+    expect(text).toHaveClass("whitespace-pre-wrap");
+    await userEvent.click(screen.getByRole("button", { name: "Wrap long lines" }));
+    expect(text).not.toHaveClass("whitespace-pre-wrap");
+    expect(row).toHaveClass("whitespace-pre", "min-w-max");
+  });
+
   it("labels a log with its range, from the fence", () => {
     const source = "type: git-log\nrange: 3f9a2c1..8be41d0";
     page(fence(source), {

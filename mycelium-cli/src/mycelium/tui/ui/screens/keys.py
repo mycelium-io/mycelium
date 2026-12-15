@@ -47,16 +47,16 @@ class KeysScreen(ModalScreen[None]):
             )
         )
 
-    def _group(self, heading: str, keys: list[tuple[str, str]]) -> Text:
+    def _group(self, heading: str, keys: list[tuple[str, str]]) -> Group:
         p = self.palette
-        text = Text()
-        text.append(f"{heading}\n", style=f"bold {p.fg}")
-        # The widest key, and two spaces: no key runs into what it does.
-        width = max((len(shown) for shown, _ in keys), default=0) + 2
+        # Two columns, two spaces apart, so a long line about a key wraps
+        # under itself rather than under the keys.
+        rows = Table.grid(padding=(0, 2))
+        rows.add_column(no_wrap=True)
+        rows.add_column()
         for shown, says in keys:
-            text.append(shown.ljust(width), style=f"bold {p.accent}")
-            text.append(f"{says}\n", style=p.dim)
-        return text
+            rows.add_row(Text(shown, style=f"bold {p.accent}"), Text(says, style=p.dim))
+        return Group(Text(heading, style=f"bold {p.fg}"), rows, Text(""))
 
     def action_close(self) -> None:
         self.dismiss(None)
