@@ -406,9 +406,10 @@ async function handleRunners(req: Request, method: string, rest: string[]): Prom
  */
 const MOCK_USERS = new Map<string, { handle: string; display_name: string; teams: string[]; notify: string | null; owns: never[] }>(
   [
-    ["operator", "Morgan Reyes"],
-    ["ada@example.com", "Ada Lindqvist"],
-    ["june@example.com", "June Park"],
+    ["operator", "Beth Mercer"],
+    ["dan", "Dan Hollis"],
+    ["carol@example.com", "Carol Dunn"],
+    ["greg@example.com", "Greg Tillman"],
     ...(isLearnScenario()
       ? [
           [LEARN_PERSON.handle, LEARN_PERSON.name],
@@ -477,7 +478,7 @@ export async function handleMock(req: Request): Promise<Response | null> {
   // Normalize: drop a trailing slash, split into segments after `/api`.
   const segs = pathname.replace(/\/+$/, "").split("/").filter(Boolean);
   if (segs[0] !== "api") return null;
-  const rest = segs.slice(1); // e.g. ["rooms", "checkout", "plan"]
+  const rest = segs.slice(1); // e.g. ["rooms", "dependencies", "plan"]
 
   // ── /api/observability ──────────────────────────────────────────────────────
   if (rest[0] === "observability") {
@@ -491,7 +492,7 @@ export async function handleMock(req: Request): Promise<Response | null> {
 
   // ── /api/demo/busy: the demo take's time skip (demo.ts, act 6) ──────────────
   if (rest[0] === "demo" && isDemoScenario()) {
-    const fx = getRoomFixture("checkout");
+    const fx = getRoomFixture("dependencies");
     if (rest[1] !== "busy" || method !== "POST" || !fx) return notFound("unknown demo act (mock)");
     demoBusy(fx);
     return json({ ok: true });
@@ -566,7 +567,7 @@ export async function handleMock(req: Request): Promise<Response | null> {
   }
 
   // ── /api/verifier ───────────────────────────────────────────────────────────
-  // On for the hub and added to checkout, on its starting model. Learn runs in
+  // On for the hub and added to dependencies, on its starting model. Learn runs in
   // steps, one per read, so the settings page shows it moving.
   if (rest[0] === "verifier") {
     if (rest[1] === "settings" && method === "GET") return json(verifierSettingsRead());

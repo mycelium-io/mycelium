@@ -192,13 +192,13 @@ async def test_a_memory_write_is_found_as_the_memory_never_as_its_record(client)
     # A write records a knowledge envelope in the room's transcript. It is not
     # something anyone said, so it is no message hit, and its JSON is no title.
     await _seed_room(client, "atlas")
-    await _seed_memory(client, "atlas", "context/espresso-grinder", "burrs replaced")
+    await _seed_memory(client, "atlas", "context/brake-pads", "pads replaced on bus 212")
     feed = persister.room_conversation("atlas")
     assert any(m.message_type.startswith("envelope_") for m in feed), "the write is in the feed"
 
-    resp = await client.get("/api/search", params={"q": "grinder"})
+    resp = await client.get("/api/search", params={"q": "brake"})
     hits = resp.json()["results"]
-    assert [h["id"] for h in hits if h["type"] == "memory"] == ["context/espresso-grinder"]
+    assert [h["id"] for h in hits if h["type"] == "memory"] == ["context/brake-pads"]
     assert [h for h in hits if h["type"] == "message"] == []
     assert not any(h["title"].lstrip().startswith("{") for h in hits)
 

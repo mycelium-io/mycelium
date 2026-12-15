@@ -17,13 +17,13 @@ import { MachineAgents, restartSaid } from "./machine-agents";
 function job(over: Partial<RunnerJob> = {}): RunnerJob {
   return {
     id: "job-0042",
-    runner: "morgans-mbp",
+    runner: "beths-mbp",
     kind: "restart",
     spec: {},
     status: "queued",
     result: null,
     error: null,
-    created_by: "morgan",
+    created_by: "beth",
     created_at: "2026-10-01T12:00:00Z",
     updated_at: "2026-10-01T12:00:00Z",
     ...over,
@@ -53,9 +53,9 @@ describe("MachineAgents", () => {
     expect(within(reviewer).getByText("Stops")).toBeInTheDocument();
     expect(within(reviewer).getByRole("button", { name: "Restart" })).toBeInTheDocument();
     // Running, so nothing to restart.
-    expect(within(row("builder")).queryByRole("button", { name: "Restart" })).toBeNull();
+    expect(within(row("updater")).queryByRole("button", { name: "Restart" })).toBeNull();
     // Any agent CLI restarts the same way.
-    expect(within(row("scribe")).getByText("storefront · opencode")).toBeInTheDocument();
+    expect(within(row("scribe")).getByText("timetable · opencode")).toBeInTheDocument();
   });
 
   it("shows each problem with the command that fixes it", () => {
@@ -84,9 +84,9 @@ describe("MachineAgents", () => {
     fireEvent.click(within(dialog).getByRole("checkbox", { name: "Restart @scribe" }));
     fireEvent.click(within(dialog).getByRole("button", { name: "Restart 1" }));
     await waitFor(() =>
-      expect(restartMachineAgents).toHaveBeenCalledWith("morgans-mbp", [{ handle: "reviewer", room: "checkout" }]),
+      expect(restartMachineAgents).toHaveBeenCalledWith("beths-mbp", [{ handle: "reviewer", room: "dependencies" }]),
     );
-    expect(await within(dialog).findByText("Waiting for a yes on morgans-mbp.")).toBeInTheDocument();
+    expect(await within(dialog).findByText("Waiting for a yes on beths-mbp.")).toBeInTheDocument();
   });
 
   it("says what a restart keeps, by whether each agent resumes", () => {

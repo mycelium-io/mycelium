@@ -5,8 +5,8 @@ import { describe, expect, it } from "vitest";
 import { getRoomFixture } from "@/mocks/fixtures";
 import { mockMessageSearch } from "@/mocks/message-search";
 
-const room = getRoomFixture("checkout")!;
-const episode = "urn:mycelium:episode:checkout:f1a5c7";
+const room = getRoomFixture("dependencies")!;
+const episode = "urn:mycelium:episode:dependencies:f1a5c7";
 
 describe("mock message search", () => {
   // A thread's find bar asks `thread:<episode>`, as the hub reads it.

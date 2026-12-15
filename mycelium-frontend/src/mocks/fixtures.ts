@@ -10,16 +10,17 @@
  * server. This is the frontend analogue of the backend/CLI fake
  * stacks: one place to reach any state, for design + visual work.
  *
- * Every room is a small online coffee shop at work, so a screenshot reads as
- * something a team actually does rather than as our own vocabulary:
- *   - `checkout`             — a rich, converged room: Apple Pay and the
- *     double-charge fix, a decision the conductor brokered, flows running in
- *     task threads, pull requests with CI;
- *   - `subscription-pricing` — an in-progress negotiation over what the coffee
- *     subscription costs (nothing compiled yet), with a bridged A2A agent;
- *   - `storefront`           — the room under load: a dozen people and three
- *     dozen agents each working one website ticket;
- *   - `scratch`              — a brand-new empty room (empty states).
+ * Every room is Riverbus at work, a regional bus company's small software team,
+ * so a screenshot reads as something a team actually does rather than as our
+ * own vocabulary:
+ *   - `dependencies` — a rich, converged room: the poisoned strcase-utils
+ *     update, a decision the conductor brokered, flows running in task
+ *     threads, pull requests with CI;
+ *   - `backups`      — an in-progress negotiation over how the nightly backups
+ *     are checked (nothing compiled yet), with a bridged A2A agent;
+ *   - `timetable`    — the room under load: a dozen people and three dozen
+ *     agents each working one rider-app or departures-board ticket;
+ *   - `scratch`      — a brand-new empty room (empty states).
  */
 
 import type {
@@ -200,46 +201,52 @@ const a2aManifest = (description: string, card: string, skills: string[]): strin
   `a2a_card: ${card}\na2a_endpoint: ${card}/a2a\n` +
   `a2a_skills: [${skills.join(", ")}]\n`;
 
-// ── checkout: the rich, converged room ────────────────────────────────────────
+// ── dependencies: the rich, converged room ────────────────────────────────────
 //
-// Morgan (@operator) runs a small online coffee shop and wants checkout ready
-// for the spring sale: Apple Pay added, and the double charges stopped. Two
-// agents do the work: @builder writes the code, @reviewer reviews it and places
-// test orders on real phones.
+// Riverbus's dependencies room, the week advisory SC-2026-0419 lands: strcase-utils
+// 4.1.3 and 4.1.4 shipped an install script that sends the machine's environment,
+// tokens included, to an outside server. It reaches the timetable exporter two
+// levels down (transitkit-export -> fastcsv-lite -> strcase-utils). The lockfile
+// pins 4.1.2, but the nightly build runs `npm install` and resolved 4.1.3 on
+// Tuesday, so its CI tokens are out. Beth (@operator) runs the room. @auditor
+// traces it through the lockfile history and the CI logs, @researcher reads
+// what's known about the payload, @updater proposes and writes the fixes, and
+// @reviewer checks each diff and the package's publish history.
 
-const checkoutEpisode = (shortId: string): string =>
-  `urn:mycelium:episode:checkout:${shortId}`;
+const depsEpisode = (shortId: string): string =>
+  `urn:mycelium:episode:dependencies:${shortId}`;
 
-// The launch-day call the conductor brokered. It is an *orphan* episode — no board
-// row is bound to it — because a task's thread is the task's own, not the
+// The rotation-night call the conductor brokered. It is an *orphan* episode — no
+// board row is bound to it — because a task's thread is the task's own, not the
 // conversation that produced it. The two tasks it compiled each carry their own
 // thread below; this URN stays the negotiation's record (Episodes rail, message feed).
-const CHECKOUT_EPISODE = checkoutEpisode("e4f1a2");
+const DEPS_EPISODE = depsEpisode("e4f1a2");
 // The room's own channel. A message with no thread lands here, and a ping about
 // a thread is raised here — which is why the ping's own episode is this one and
 // the thread it names is in its payload.
-const CHECKOUT_LIVE = checkoutEpisode("live");
-// The "turn on Apple Pay" task's own thread: where builder and reviewer stage
+const DEPS_LIVE = depsEpisode("live");
+// The "rotate the CI tokens" task's own thread: where updater and reviewer stage
 // that one row, and what the pings below point at. Its own episode, minted when
 // the row was, not the negotiation's.
-const LAUNCH_THREAD = checkoutEpisode("f1a5c7");
-// The "remove the old card form" task's thread.
-const OLD_FORM_THREAD = checkoutEpisode("d2b8e0");
-// The "add Apple Pay" task's thread, where the release flow runs.
-const APPLE_PAY_THREAD = checkoutEpisode("d6f8b0");
+const ROTATE_THREAD = depsEpisode("f1a5c7");
+// The "drop the strcase-utils pin" task's thread.
+const DROP_PIN_THREAD = depsEpisode("d2b8e0");
+// The "switch the nightly build to npm ci" task's thread, where the release flow runs.
+const NPM_CI_THREAD = depsEpisode("d6f8b0");
 
-// The one call the conductor brokered: which day Apple Pay goes on. Morgan wanted
-// thursday, before the sale; builder wanted a day of test orders first and
-// countered friday morning. They settled on friday morning, before the sale
-// email. A short, ordinary decision, not a set piece.
+// The one call the conductor brokered: when the CI tokens get rotated. Beth
+// wanted it done this afternoon; updater wanted it after the last deploy of the
+// day, since rotating mid-afternoon breaks every build that's running, and
+// countered tonight at 22:00. They settled on tonight at 22:00. A short,
+// ordinary decision, not a set piece.
 //
 // The *chat* is the source. Each reply is a channel broadcast (`say`), and the
 // conductor reads it and emits the structured messages it implies. So one move drives
 // three things — the broadcast, the coordination_tick it interprets that from,
 // and the raw message behind it — and they can't disagree. `ask`
 // is the conductor's prompt that precedes a reply (it addresses one at a time).
-const CHECKOUT_CONSENSUS = { launch: "friday am" };
-interface CheckoutMove {
+const DEPS_CONSENSUS = { rotate: "friday 22:00" };
+interface DepsMove {
   round: number;
   who: string;
   action: string;
@@ -247,29 +254,29 @@ interface CheckoutMove {
   say: string;
   ask?: string;
 }
-const checkoutMoves: CheckoutMove[] = [
-  { round: 1, who: "operator", action: "propose", offer: { launch: "thursday" },
-    ask: "when does apple pay go on? thursday, or after the sale starts? @operator?",
-    say: "thursday. the sale starts friday and i want apple pay there for it." },
-  { round: 1, who: "builder", action: "counter", offer: { launch: "friday am" },
-    ask: "@builder, workable?",
-    say: "thursday's tight. the code's done, but i want a full day of test orders on real phones first. friday morning, before the sale email goes out." },
-  { round: 2, who: "operator", action: "accept", offer: CHECKOUT_CONSENSUS,
-    ask: "standing: test orders thursday, apple pay on friday morning. accept?",
-    say: "yes, as long as it's on before the email." },
-  { round: 2, who: "builder", action: "accept", offer: CHECKOUT_CONSENSUS,
+const depsMoves: DepsMove[] = [
+  { round: 1, who: "operator", action: "propose", offer: { rotate: "friday 15:00" },
+    ask: "when do the ci tokens get rotated? this afternoon, or tonight? @operator?",
+    say: "this afternoon. those tokens have been out since tuesday." },
+  { round: 1, who: "updater", action: "counter", offer: { rotate: "friday 22:00" },
+    ask: "@updater, workable?",
+    say: "this afternoon breaks every build that's running. the last deploy finishes at 21:30. tonight at 22:00, and the nightly export picks up the new tokens." },
+  { round: 2, who: "operator", action: "accept", offer: DEPS_CONSENSUS,
+    ask: "the offer on the table is tonight at 22:00. accept?",
+    say: "yes, as long as it's done before the nightly export runs." },
+  { round: 2, who: "updater", action: "accept", offer: DEPS_CONSENSUS,
     say: "agreed." },
 ];
 
-const checkoutMessageChain: MyceliumMessage[] = [
-  ...checkoutMoves.map((m, i) => ({
+const depsMessageChain: MyceliumMessage[] = [
+  ...depsMoves.map((m, i) => ({
     header: {
       protocol: "ioc",
       kind: "exchange",
       subkind: "tick",
       participants: { actors: [{ id: "conductor", role: "mediator" }, { id: m.who, role: "agent" }] },
-      message: { id: `m${i + 1}`, parents: i ? [`m${i}`] : [], episode: CHECKOUT_EPISODE },
-      context: { topic: "urn:mycelium:topic:checkout" },
+      message: { id: `m${i + 1}`, parents: i ? [`m${i}`] : [], episode: DEPS_EPISODE },
+      context: { topic: "urn:mycelium:topic:dependencies" },
     },
     payload: { type: m.action, data: { round: m.round, offer: m.offer } },
   })),
@@ -282,15 +289,15 @@ const checkoutMessageChain: MyceliumMessage[] = [
         actors: [
           { id: "conductor", role: "mediator" },
           { id: "operator", role: "human" },
-          { id: "builder", role: "agent" },
+          { id: "updater", role: "agent" },
         ],
       },
-      message: { id: `m${checkoutMoves.length + 1}`, parents: [`m${checkoutMoves.length}`], episode: CHECKOUT_EPISODE },
-      context: { topic: "urn:mycelium:topic:checkout" },
+      message: { id: `m${depsMoves.length + 1}`, parents: [`m${depsMoves.length}`], episode: DEPS_EPISODE },
+      context: { topic: "urn:mycelium:topic:dependencies" },
     },
     payload: {
       type: "consensus",
-      data: { assignments: CHECKOUT_CONSENSUS },
+      data: { assignments: DEPS_CONSENSUS },
     },
   },
 ];
@@ -300,11 +307,11 @@ const checkoutMessageChain: MyceliumMessage[] = [
 // in the channel), then the coordination_tick the conductor emits from that reply
 // (in the wire history, filtered out of the channel). Interleaved and
 // timestamped so the transcript reads in order — the chat drives the messages.
-const checkoutNegotiation: MockMessage[] = (() => {
+const depsNegotiation: MockMessage[] = (() => {
   const out: MockMessage[] = [];
   let at = 46; // minutes ago; ticks down as the exchange proceeds
   const step = () => iso((at -= 0.2));
-  checkoutMoves.forEach((m, i) => {
+  depsMoves.forEach((m, i) => {
     if (m.ask) {
       out.push({ id: mockId(`neg-ask-${i}`), sender_handle: "conductor", message_type: "broadcast", content: m.ask, created_at: step() });
     }
@@ -313,9 +320,9 @@ const checkoutNegotiation: MockMessage[] = (() => {
       id: mockId(`tick-${i + 1}`),
       sender_handle: "conductor",
       message_type: "coordination_tick",
-      content: JSON.stringify({ round: m.round, participant_id: m.who, action: m.action, current_offer: m.offer, episode: CHECKOUT_EPISODE }),
+      content: JSON.stringify({ round: m.round, participant_id: m.who, action: m.action, current_offer: m.offer, episode: DEPS_EPISODE }),
       created_at: step(),
-      episode: CHECKOUT_EPISODE,
+      episode: DEPS_EPISODE,
     });
   });
   return out;
@@ -323,7 +330,7 @@ const checkoutNegotiation: MockMessage[] = (() => {
 
 // The message chain as persister bus frames: bare `{header, payload}` under content,
 // with the flat sender_handle/message_type/created_at the channel and Stream read.
-const checkoutWireFrames: Record<string, unknown>[] = checkoutMessageChain.map((env, i) => ({
+const depsWireFrames: Record<string, unknown>[] = depsMessageChain.map((env, i) => ({
   message_type: `envelope_${env.header.kind}`,
   sender_handle: env.header.participants?.actors?.[0]?.id ?? "conductor",
   created_at: iso(44 - i),
@@ -341,24 +348,24 @@ const checkoutWireFrames: Record<string, unknown>[] = checkoutMessageChain.map((
  * list. The conversational read drops it; the transcript replay is where it
  * survives a reload.
  */
-function checkoutPing(
+function depsPing(
   message: string,
   sender: string,
   minutesAgo: number,
-  episode: string = LAUNCH_THREAD,
+  episode: string = ROTATE_THREAD,
 ): Record<string, unknown> {
   return {
     id: mockId(`ping-${message}`),
     sender_handle: "system",
     message_type: "envelope_exchange",
     created_at: iso(minutesAgo),
-    room_name: "checkout",
-    episode: CHECKOUT_LIVE,
+    room_name: "dependencies",
+    episode: DEPS_LIVE,
     content: {
       envelope: {
         header: {
           kind: "exchange",
-          message: { id: mockId(`ping-${message}`), parents: [], episode: CHECKOUT_LIVE },
+          message: { id: mockId(`ping-${message}`), parents: [], episode: DEPS_LIVE },
           participants: { actors: [{ id: "system", role: "coordinator" }] },
         },
         payload: { type: "ping", data: { episode, sender, message: mockId(message) } },
@@ -371,13 +378,13 @@ function checkoutPing(
  * A board event as the room hears it: a **notice** — a task filed, claimed,
  * handed back or resolved.
  *
- * The mirror of {@link checkoutPing} — an exchange envelope in `live` naming the
+ * The mirror of {@link depsPing} — an exchange envelope in `live` naming the
  * task the event was about (key, title, thread to open, who moved it), so the
  * board's changes read as something the room *did*, in sequence with the chat,
  * rather than appearing silently on another tab. ``kind`` rides on a ``filed``
  * notice so the line reads "New decision", not always "New task".
  */
-function checkoutNotice(
+function depsNotice(
   subkind: string,
   key: string,
   title: string,
@@ -393,13 +400,13 @@ function checkoutNotice(
     sender_handle: "system",
     message_type: "envelope_exchange",
     created_at: iso(minutesAgo),
-    room_name: "checkout",
-    episode: CHECKOUT_LIVE,
+    room_name: "dependencies",
+    episode: DEPS_LIVE,
     content: {
       envelope: {
         header: {
           kind: "exchange",
-          message: { id, parents: [], episode: CHECKOUT_LIVE },
+          message: { id, parents: [], episode: DEPS_LIVE },
           participants: { actors: [{ id: "system", role: "coordinator" }] },
         },
         payload: {
@@ -411,47 +418,47 @@ function checkoutNotice(
   };
 }
 
-const checkoutEpisodeSummary: EpisodeSummary = {
+const depsEpisodeSummary: EpisodeSummary = {
   short_id: "e4f1a2",
-  episode: CHECKOUT_EPISODE,
-  topic: "urn:mycelium:topic:checkout",
+  episode: DEPS_EPISODE,
+  topic: "urn:mycelium:topic:dependencies",
   outcome: "converged",
   subkind: "converged",
-  participants: ["operator", "builder", "conductor"],
-  assignments: { launch: "friday am" },
-  tasks: ["work/turn-on-apple-pay", "work/remove-old-card-form"],
+  participants: ["operator", "updater", "conductor"],
+  assignments: { rotate: "friday 22:00" },
+  tasks: ["work/rotate-ci-tokens", "work/drop-strcase-pin"],
   message_count: 3,
   updated_at: iso(42),
   updated_by: "conductor",
 };
 
-// A run the conductor is walking right now inside the "turn on Apple Pay"
-// task's thread: builder asked to switch it on without the test day, Morgan
-// blocked it, and it is back with builder. Its record is an episode of its own,
-// nested in the thread (``within``) and reading the same slice (``episode``):
+// A run the conductor is walking right now inside the "rotate the CI tokens"
+// task's thread: updater asked to rotate the deploy key along with the rest,
+// Beth blocked it, and it is back with updater. Its record is an episode of its
+// own, nested in the thread (``within``) and reading the same slice (``episode``):
 // the task stays one row and one thread.
-const checkoutGatedEpisode: EpisodeSummary = {
+const depsGatedEpisode: EpisodeSummary = {
   short_id: "f10a2c",
-  episode: LAUNCH_THREAD,
-  topic: "urn:mycelium:topic:checkout",
+  episode: ROTATE_THREAD,
+  topic: "urn:mycelium:topic:dependencies",
   outcome: "open",
   subkind: null,
-  participants: ["builder", "operator", "conductor"],
+  participants: ["updater", "operator", "conductor"],
   assignments: null,
   tasks: [],
   message_count: 5,
   updated_at: iso(2),
   updated_by: "conductor",
-  within: LAUNCH_THREAD,
+  within: ROTATE_THREAD,
   current_step: "propose",
   flow: {
     name: "gated",
     description: "A proposer proposes, a guardian approves or blocks; a block sends it back.",
     roles: ["proposer", "guardian"],
     max_steps: 6,
-    bound: { proposer: "builder", guardian: "operator" },
-    cast: ["builder", "operator"],
-    ask: "turn Apple Pay on for everyone today, without the test day",
+    bound: { proposer: "updater", guardian: "operator" },
+    cast: ["updater", "operator"],
+    ask: "rotate every token the nightly build had tonight, the deploy key included",
     steps: [
       { id: "propose", to: "proposer", next: "review", prompt: "{ask}\n\nState exactly what you intend to do." },
       { id: "review", to: "guardian", next: { accept: "approved", reject: "propose", default: "propose" }, prompt: "A proposal is on the table:\n\n{reply}\n\nApprove it or block it." },
@@ -459,7 +466,7 @@ const checkoutGatedEpisode: EpisodeSummary = {
     ],
   },
   trace: [
-    { step: "propose", turn: 1, asked: ["builder"], stances: { builder: null }, stance: null, next: "review", at: iso(6) },
+    { step: "propose", turn: 1, asked: ["updater"], stances: { updater: null }, stance: null, next: "review", at: iso(6) },
     { step: "review", turn: 2, asked: ["operator"], stances: { operator: "reject" }, stance: "reject", next: "propose", at: iso(3) },
   ],
 };
@@ -467,19 +474,19 @@ const checkoutGatedEpisode: EpisodeSummary = {
 // The other two built-in flows, and one a room wrote for itself, so the pane
 // has every shape a flow can take: a fan-out in progress, a round-robin that
 // finished, and a long branching one deep in its loops.
-const checkoutFanOutEpisode: EpisodeSummary = {
+const depsFanOutEpisode: EpisodeSummary = {
   short_id: "a2b3c4",
-  episode: OLD_FORM_THREAD,
-  topic: "urn:mycelium:topic:checkout",
+  episode: DROP_PIN_THREAD,
+  topic: "urn:mycelium:topic:dependencies",
   outcome: "open",
   subkind: null,
-  participants: ["operator", "builder", "reviewer", "conductor"],
+  participants: ["operator", "updater", "reviewer", "conductor"],
   assignments: null,
   tasks: [],
   message_count: 4,
   updated_at: iso(4),
   updated_by: "conductor",
-  within: OLD_FORM_THREAD,
+  within: DROP_PIN_THREAD,
   current_step: "combine",
   flow: {
     name: "fan-out",
@@ -487,8 +494,8 @@ const checkoutFanOutEpisode: EpisodeSummary = {
     roles: ["lead"],
     max_steps: 6,
     bound: { lead: "operator" },
-    cast: ["operator", "builder", "reviewer"],
-    ask: "plan the test day: who tries which phones and which cards",
+    cast: ["operator", "updater", "reviewer"],
+    ask: "plan the end of the hold: who checks the next strcase-utils release and how",
     steps: [
       { id: "gather", to: "workers", next: "combine", prompt: "{ask}\n\nAnswer with what you can contribute, what you would need, and any blocker you see." },
       { id: "combine", to: "lead", next: "done", prompt: "You asked the team: {ask}\n\nThey answered:\n{replies}\n\nCombine those into one plan." },
@@ -496,25 +503,25 @@ const checkoutFanOutEpisode: EpisodeSummary = {
     ],
   },
   trace: [
-    { step: "gather", turn: 1, asked: ["builder", "reviewer"], stances: { builder: null, reviewer: null }, stance: null, next: "combine", at: iso(5) },
+    { step: "gather", turn: 1, asked: ["updater", "reviewer"], stances: { updater: null, reviewer: null }, stance: null, next: "combine", at: iso(5) },
   ],
 };
 
-// An earlier run in the launch thread, finished: the pane shows the latest run
+// An earlier run in the rotation thread, finished: the pane shows the latest run
 // and reaches this one from its record.
-const checkoutRoundRobinEpisode: EpisodeSummary = {
+const depsRoundRobinEpisode: EpisodeSummary = {
   short_id: "c7d8e9",
-  episode: LAUNCH_THREAD,
-  topic: "urn:mycelium:topic:checkout",
+  episode: ROTATE_THREAD,
+  topic: "urn:mycelium:topic:dependencies",
   outcome: "resolved",
   subkind: null,
-  participants: ["builder", "reviewer", "operator", "conductor"],
+  participants: ["updater", "reviewer", "operator", "conductor"],
   assignments: null,
   tasks: [],
   message_count: 8,
   updated_at: iso(40),
   updated_by: "conductor",
-  within: LAUNCH_THREAD,
+  within: ROTATE_THREAD,
   current_step: null,
   flow: {
     name: "round-robin",
@@ -522,68 +529,68 @@ const checkoutRoundRobinEpisode: EpisodeSummary = {
     roles: [],
     max_steps: 12,
     bound: {},
-    cast: ["builder", "reviewer", "operator"],
-    ask: "should the old card form stay as a fallback during the sale, and for how long",
+    cast: ["updater", "reviewer", "operator"],
+    ask: "should the nightly export keep running until the tokens are rotated, and with which tokens",
     steps: [
       { id: "round", to: "each", rounds: 2, next: "done", prompt: "Round {round} of {rounds}.\n\nThe question: {ask}" },
       { id: "done", end: "resolved" },
     ],
   },
   trace: [
-    { step: "round", turn: 1, asked: ["builder", "reviewer", "operator"], stances: { builder: null, reviewer: null, operator: null }, stance: null, next: "round", at: iso(44) },
-    { step: "round", turn: 2, asked: ["builder", "reviewer", "operator"], stances: { builder: "accept", reviewer: "accept", operator: "accept" }, stance: "accept", next: "done", at: iso(41) },
+    { step: "round", turn: 1, asked: ["updater", "reviewer", "operator"], stances: { updater: null, reviewer: null, operator: null }, stance: null, next: "round", at: iso(44) },
+    { step: "round", turn: 2, asked: ["updater", "reviewer", "operator"], stances: { updater: "accept", reviewer: "accept", operator: "accept" }, stance: "accept", next: "done", at: iso(41) },
   ],
 };
 
-// A flow the room wrote for itself: ship Apple Pay as one release, with a
-// security review, test orders and a sign-off, any of which can send it back.
-const checkoutReleaseEpisode: EpisodeSummary = {
+// A flow the room wrote for itself: ship the npm ci switch as one change, with a
+// security review, test builds and a sign-off, any of which can send it back.
+const depsReleaseEpisode: EpisodeSummary = {
   short_id: "d4e5f6",
-  episode: APPLE_PAY_THREAD,
-  topic: "urn:mycelium:topic:checkout",
+  episode: NPM_CI_THREAD,
+  topic: "urn:mycelium:topic:dependencies",
   outcome: "open",
   subkind: null,
-  participants: ["builder", "reviewer", "operator", "conductor"],
+  participants: ["updater", "reviewer", "operator", "conductor"],
   assignments: null,
   tasks: [],
   message_count: 14,
   updated_at: iso(1),
   updated_by: "conductor",
-  within: APPLE_PAY_THREAD,
+  within: NPM_CI_THREAD,
   current_step: "security",
   flow: {
     name: "release",
-    description: "Plan with the team, pass a security review, place test orders, get sign-off; any block sends it back.",
+    description: "Plan with the team, pass a security review, run test builds, get sign-off; any block sends it back.",
     roles: ["lead", "guardian", "human", "tester"],
     max_steps: 24,
-    bound: { lead: "builder", guardian: "reviewer", human: "operator", tester: "builder" },
-    cast: ["builder", "reviewer", "operator"],
-    ask: "ship Apple Pay as one release",
+    bound: { lead: "updater", guardian: "reviewer", human: "operator", tester: "updater" },
+    cast: ["updater", "reviewer", "operator"],
+    ask: "ship the npm ci switch as one change",
     steps: [
       { id: "triage", to: "lead", next: "plan", prompt: "{ask}\n\nSay what has to be true before this ships." },
       { id: "plan", to: "each", next: "combine", prompt: "{ask}\n\nWhat is your part, and what do you need?" },
       { id: "combine", to: "lead", next: "security", prompt: "The team said:\n{replies}\n\nCombine into one plan." },
-      { id: "security", to: "guardian", next: { accept: "test-orders", reject: "revise", silent: "escalate", default: "revise" }, prompt: "Review the plan for anything that could leak card details or charge someone twice:\n{reply}" },
+      { id: "security", to: "guardian", next: { accept: "test-builds", reject: "revise", silent: "escalate", default: "revise" }, prompt: "Review the plan for anything that could pull a package the lockfile doesn't name or leak a token:\n{reply}" },
       { id: "revise", to: "lead", next: "security", prompt: "The review found a problem:\n{reply}\n\nFix the plan." },
-      { id: "escalate", to: "human", next: { accept: "test-orders", reject: "abandoned", default: "escalate" }, prompt: "The review didn't answer. Go ahead anyway?" },
-      { id: "test-orders", to: "tester", next: { accept: "signoff", reject: "rollback" }, prompt: "Place ten test orders on real phones and report." },
-      { id: "signoff", to: "guardian", next: { accept: "shipped", reject: "rollback" }, prompt: "Test orders went through. Sign off?" },
-      { id: "rollback", to: "tester", next: "revise", prompt: "Switch Apple Pay off and say what you saw." },
+      { id: "escalate", to: "human", next: { accept: "test-builds", reject: "abandoned", default: "escalate" }, prompt: "The review didn't answer. Go ahead anyway?" },
+      { id: "test-builds", to: "tester", next: { accept: "signoff", reject: "rollback" }, prompt: "Run the nightly build ten times on the build server and report." },
+      { id: "signoff", to: "guardian", next: { accept: "shipped", reject: "rollback" }, prompt: "The test builds passed. Sign off?" },
+      { id: "rollback", to: "tester", next: "revise", prompt: "Switch the nightly build back to its last config and say what you saw." },
       { id: "shipped", end: "resolved" },
       { id: "abandoned", end: "rejected" },
     ],
   },
   trace: [
-    { step: "triage", turn: 1, asked: ["builder"], stances: { builder: null }, stance: null, next: "plan", at: iso(30) },
-    { step: "plan", turn: 2, asked: ["builder", "reviewer", "operator"], stances: { builder: null, reviewer: null, operator: null }, stance: null, next: "combine", at: iso(27) },
-    { step: "combine", turn: 3, asked: ["builder"], stances: { builder: null }, stance: null, next: "security", at: iso(24) },
+    { step: "triage", turn: 1, asked: ["updater"], stances: { updater: null }, stance: null, next: "plan", at: iso(30) },
+    { step: "plan", turn: 2, asked: ["updater", "reviewer", "operator"], stances: { updater: null, reviewer: null, operator: null }, stance: null, next: "combine", at: iso(27) },
+    { step: "combine", turn: 3, asked: ["updater"], stances: { updater: null }, stance: null, next: "security", at: iso(24) },
     { step: "security", turn: 4, asked: ["reviewer"], stances: { reviewer: "reject" }, stance: "reject", next: "revise", at: iso(21) },
-    { step: "revise", turn: 5, asked: ["builder"], stances: { builder: null }, stance: null, next: "security", at: iso(18) },
+    { step: "revise", turn: 5, asked: ["updater"], stances: { updater: null }, stance: null, next: "security", at: iso(18) },
     { step: "security", turn: 6, asked: ["reviewer"], stances: { reviewer: null }, stance: "silent", next: "escalate", at: iso(15) },
-    { step: "escalate", turn: 7, asked: ["operator"], stances: { operator: "accept" }, stance: "accept", next: "test-orders", at: iso(12) },
-    { step: "test-orders", turn: 8, asked: ["builder"], stances: { builder: "reject" }, stance: "reject", next: "rollback", at: iso(9) },
-    { step: "rollback", turn: 9, asked: ["builder"], stances: { builder: null }, stance: null, next: "revise", at: iso(6) },
-    { step: "revise", turn: 10, asked: ["builder"], stances: { builder: null }, stance: null, next: "security", at: iso(3) },
+    { step: "escalate", turn: 7, asked: ["operator"], stances: { operator: "accept" }, stance: "accept", next: "test-builds", at: iso(12) },
+    { step: "test-builds", turn: 8, asked: ["updater"], stances: { updater: "reject" }, stance: "reject", next: "rollback", at: iso(9) },
+    { step: "rollback", turn: 9, asked: ["updater"], stances: { updater: null }, stance: null, next: "revise", at: iso(6) },
+    { step: "revise", turn: 10, asked: ["updater"], stances: { updater: null }, stance: null, next: "security", at: iso(3) },
   ],
 };
 
@@ -596,84 +603,85 @@ const checkoutReleaseEpisode: EpisodeSummary = {
 // open whether or not anyone has spoken in it yet. Together they give the board
 // something in every attention filter (needs-you, in-flight, resolved) and a
 // column for every inferred field, without any in-app demo layer.
-const checkoutBoardRows: MockMemory[] = [
+const depsBoardRows: MockMemory[] = [
   // The epic: a task with parts. Each part names it with `part-of`, and the
   // board draws it as a path, ordered by the parts' `depends-on`.
   {
-    key: "work/apple-pay-for-everyone",
+    key: "work/strcase-utils-cleanup",
     value:
-      "Apple Pay for everyone\n\n" +
-      "Customers can pay with Apple Pay at checkout before the spring sale, " +
-      "without double charges.",
-    meta: { kind: "action", status: "open", assignee: "@builder", priority: "high" },
-    content_text: "Apple Pay at checkout for everyone before the spring sale, without double charges.",
+      "Clean up after strcase-utils 4.1.3\n\n" +
+      "Get the poisoned strcase-utils out of every build, and close what it exposed " +
+      "before the next nightly export.",
+    meta: { kind: "action", status: "open", assignee: "@updater", priority: "high" },
+    content_text: "Get strcase-utils 4.1.3 out of every build and close what it exposed.",
     created_by: "operator",
     updated_by: "operator",
     version: 1,
     updated_at: iso(60 * 25),
-    episode: checkoutEpisode("e0a2c4"),
+    episode: depsEpisode("e0a2c4"),
   },
-  // What the launch-day agreement compiled into. Two tasks from one negotiation
+  // What the rotation-night agreement compiled into. Two tasks from one negotiation
   // are two tasks with two threads, not two rows sharing the conversation that
   // produced them — so each carries its own episode, not the negotiation's.
   {
-    key: "work/turn-on-apple-pay",
+    key: "work/rotate-ci-tokens",
     value:
-      "Turn on Apple Pay for everyone\n\n" +
-      "Behind the `checkout.apple_pay` switch, off for now. Don't turn it on until the " +
-      "test orders pass and @reviewer signs off. Waiting on the Apple Pay PR (#502).",
+      "Rotate the CI tokens the nightly build had\n\n" +
+      "NPM_TOKEN, the GitHub token and the feed upload key were all in the nightly build's " +
+      "environment on Tuesday. Rotate them tonight at 22:00, after the last deploy. " +
+      "Waiting on the npm ci switch (#502), so the new tokens don't leak the same way.",
     meta: {
-      "part-of": "work/apple-pay-for-everyone",
-      "depends-on": ["work/add-apple-pay", "work/review-double-charge-fix", "failed/test-on-real-iphone"],
+      "part-of": "work/strcase-utils-cleanup",
+      "depends-on": ["work/npm-ci-nightly", "work/review-ignore-scripts", "failed/dry-run-nightly"],
       kind: "action",
       status: "open",
-      assignee: "@builder",
+      assignee: "@updater",
       priority: "high",
       issue: "#502",
     },
-    content_text: "Turn on Apple Pay for everyone, behind a switch. Waiting on the test orders.",
+    content_text: "Rotate the CI tokens the nightly build had, tonight at 22:00. Waiting on the npm ci switch.",
     created_by: "conductor",
     updated_by: "conductor",
     version: 1,
     updated_at: iso(40),
-    episode: LAUNCH_THREAD,
+    episode: ROTATE_THREAD,
   },
   {
-    key: "work/remove-old-card-form",
-    value: "Remove the old card form after the sale",
-    meta: { "depends-on": ["work/turn-on-apple-pay"], kind: "action", status: "open", assignee: "@builder", issue: "#499" },
-    content_text: "Remove the old card form once Apple Pay has run clean through the sale.",
+    key: "work/drop-strcase-pin",
+    value: "Drop the strcase-utils pin after the hold",
+    meta: { "depends-on": ["work/rotate-ci-tokens"], kind: "action", status: "open", assignee: "@updater", issue: "#499" },
+    content_text: "Drop the 4.1.2 pin once a clean release has been out for seven days.",
     created_by: "conductor",
     updated_by: "conductor",
     version: 1,
     updated_at: iso(40),
-    episode: OLD_FORM_THREAD,
+    episode: DROP_PIN_THREAD,
   },
   {
-    key: "decisions/double-charge-refunds",
-    value: "Double charges: refund automatically, or send to support first?",
+    key: "decisions/strcase-utils-version",
+    value: "Take strcase-utils 4.1.5, or stay on 4.1.2 for seven days?",
     meta: {
       status: "open",
       kind: "decision",
       owner: null,
       priority: "urgent",
-      choices: ["refund automatically", "send to support"],
-      asked_by: "@reviewer",
+      choices: ["take 4.1.5", "stay on 4.1.2"],
+      asked_by: "@auditor",
       ttl_minutes: 120,
     },
-    content_text: "When a customer is charged twice, do we refund the second charge automatically, or send it to support to check first? Nobody's called it yet.",
-    created_by: "reviewer",
-    updated_by: "reviewer",
+    content_text: "Updater wants 4.1.5, the release the advisory names as the fix. Auditor wants to stay pinned to 4.1.2 and take nothing newer for seven days. Nobody's called it yet.",
+    created_by: "auditor",
+    updated_by: "auditor",
     version: 1,
     updated_at: iso(6),
-    episode: checkoutEpisode("a1c3e5"),
+    episode: depsEpisode("a1c3e5"),
   },
   {
-    key: "failed/test-on-real-iphone",
-    value: "Test Apple Pay on a real iPhone",
+    key: "failed/dry-run-nightly",
+    value: "Dry-run the nightly build with npm ci",
     meta: {
-      "part-of": "work/apple-pay-for-everyone",
-      "depends-on": ["work/add-apple-pay"],
+      "part-of": "work/strcase-utils-cleanup",
+      "depends-on": ["work/npm-ci-nightly"],
       status: "blocked",
       kind: "blocked",
       owner: "@operator",
@@ -681,113 +689,113 @@ const checkoutBoardRows: MockMemory[] = [
       blocked_by: ["#502"],
       issue: "#502",
     },
-    content_text: "Can't test on a real phone until the Apple Pay PR is on staging (#502).",
+    content_text: "Can't dry-run the nightly build until the npm ci PR is on the build server (#502).",
     created_by: "operator",
     updated_by: "operator",
     version: 1,
     updated_at: iso(40),
-    episode: checkoutEpisode("b4d6f8"),
+    episode: depsEpisode("b4d6f8"),
   },
   {
-    key: "work/review-double-charge-fix",
-    value: "Review the double-charge fix (PR #504)",
-    meta: { "part-of": "work/apple-pay-for-everyone", "depends-on": ["work/stripe-payments"],
+    key: "work/review-ignore-scripts",
+    value: "Review the install-script block (PR #504)",
+    meta: { "part-of": "work/strcase-utils-cleanup", "depends-on": ["work/pin-strcase-utils"],
       status: "in_review",
       kind: "review",
       owner: "@reviewer",
       priority: "high",
       pr: "#504",
       ci: "green",
-      branch: "fix/double-charge",
+      branch: "fix/ignore-scripts",
       ttl_minutes: 720,
     },
-    content_text: "PR #504 on fix/double-charge; CI green; wants a review.",
-    created_by: "builder",
-    updated_by: "builder",
+    content_text: "PR #504 on fix/ignore-scripts. CI is green. It wants a review.",
+    created_by: "updater",
+    updated_by: "updater",
     version: 1,
     updated_at: iso(12),
-    episode: checkoutEpisode("c5e7a9"),
+    episode: depsEpisode("c5e7a9"),
   },
   {
-    key: "work/add-apple-pay",
-    value: "Add Apple Pay to checkout",
-    meta: { "part-of": "work/apple-pay-for-everyone", "depends-on": ["work/stripe-payments"],
+    key: "work/npm-ci-nightly",
+    value: "Switch the nightly build to npm ci",
+    meta: { "part-of": "work/strcase-utils-cleanup", "depends-on": ["work/pin-strcase-utils"],
       status: "in_progress",
       kind: "action",
-      owner: "@builder",
+      owner: "@updater",
       priority: "high",
-      branch: "feat/apple-pay",
+      branch: "ci/npm-ci",
       pr: "#502",
       ci: "green",
-      blocks: ["Turn on Apple Pay for everyone"],
+      blocks: ["Rotate the CI tokens the nightly build had"],
     },
-    content_text: "Adding Apple Pay to checkout on feat/apple-pay; PR #502; CI green.",
-    created_by: "builder",
-    updated_by: "builder",
+    content_text: "Switching the nightly build from npm install to npm ci on ci/npm-ci. PR #502. CI is green.",
+    created_by: "updater",
+    updated_by: "updater",
     version: 2,
     updated_at: iso(12),
-    episode: APPLE_PAY_THREAD,
+    episode: NPM_CI_THREAD,
   },
   {
-    key: "work/payment-alerts",
-    value: "Alert us when payments start failing",
-    meta: { "depends-on": ["work/stripe-payments"],
+    key: "work/egress-alerts",
+    value: "Alert us when a build calls an unknown host",
+    meta: { "depends-on": ["work/pin-strcase-utils"],
       status: "in_progress",
       kind: "action",
       owner: "@operator",
       priority: "normal",
-      branch: "feat/payment-alerts",
+      branch: "ci/egress-alert",
       ci: "running",
     },
-    content_text: "A message to the team when more than 3 payments fail in 10 minutes, on feat/payment-alerts; CI running.",
+    content_text: "A message to the room when a build connects to a host that isn't on the allow list. On ci/egress-alert. CI is running.",
     created_by: "operator",
     updated_by: "operator",
     version: 1,
     updated_at: iso(3),
-    episode: checkoutEpisode("e7a9c1"),
+    episode: depsEpisode("e7a9c1"),
   },
   {
-    key: "failed/duplicate-order-emails",
-    value: "Order emails go out twice when Stripe retries",
+    key: "failed/departures-npm-install",
+    value: "The departures build runs npm install too",
     meta: {
       status: "in_review",
       kind: "concern",
-      owner: "@builder",
+      owner: "@updater",
       priority: "normal",
       ci: "red",
-      branch: "fix/duplicate-emails",
+      branch: "ci/departures-npm-ci",
       ttl_minutes: 1440,
     },
-    content_text: "Some customers get two order confirmation emails when Stripe retries a webhook; fix on fix/duplicate-emails; CI red.",
-    created_by: "builder",
-    updated_by: "builder",
+    content_text: "riverbus/departures runs npm install on every build, so it could pull a bad release too. The fix is on ci/departures-npm-ci. CI is red.",
+    created_by: "updater",
+    updated_by: "updater",
     version: 1,
     updated_at: iso(55),
-    episode: checkoutEpisode("f8b0d2"),
+    episode: depsEpisode("f8b0d2"),
   },
   {
-    key: "work/stripe-payments",
-    value: "Move card payments to Stripe",
+    key: "work/pin-strcase-utils",
+    value: "Pin strcase-utils to 4.1.2",
     meta: {
-      "part-of": "work/apple-pay-for-everyone",
+      "part-of": "work/strcase-utils-cleanup",
       status: "resolved",
       kind: "action",
-      owner: "@builder",
+      owner: "@updater",
       priority: "urgent",
       pr: "#499",
       ci: "green",
       ttl_minutes: 1440,
     },
-    content_text: "Card payments now go through Stripe (PR #499).",
-    created_by: "builder",
-    updated_by: "builder",
+    content_text: "strcase-utils is pinned to 4.1.2 in the exporter's overrides (PR #499).",
+    created_by: "updater",
+    updated_by: "updater",
     version: 2,
     updated_at: iso(62),
-    episode: checkoutEpisode("a9c1e3"),
+    episode: depsEpisode("a9c1e3"),
   },
   {
-    key: "decisions/keep-old-card-form",
-    value: "Keep the old card form as a fallback during the sale",
+    key: "decisions/keep-nightly-export",
+    value: "Keep the nightly export running during the cleanup",
     meta: {
       status: "resolved",
       kind: "concern",
@@ -797,19 +805,19 @@ const checkoutBoardRows: MockMemory[] = [
       promoted: true,
       ttl_minutes: 1440,
     },
-    content_text: "Decided: keep the old card form working through the sale, so if Apple Pay breaks, people can still pay.",
+    content_text: "We keep the nightly timetable export running through the cleanup, so trip planners get Saturday's feed. It runs with no publish tokens until they're rotated.",
     created_by: "operator",
     updated_by: "operator",
     version: 1,
     updated_at: iso(200),
-    episode: checkoutEpisode("b0d2f4"),
+    episode: depsEpisode("b0d2f4"),
   },
 ];
 
-const checkout: RoomFixture = {
+const dependencies: RoomFixture = {
   room: {
     id: 1,
-    name: "checkout",
+    name: "dependencies",
     created_at: iso(60 * 26),
     is_public: true,
     is_persistent: true,
@@ -819,29 +827,45 @@ const checkout: RoomFixture = {
     // A thread started from a message (h6), not a task: no board row, just the
     // conversation, under the message in the channel.
     {
-      key: "threads/when-should-the-payment-alert-fire",
-      value: "When should the payment alert fire?",
+      key: "threads/which-hosts-may-a-build-call",
+      value: "Which hosts may a build call?",
       meta: { from: mockId("h6") },
       created_by: "reviewer",
       version: 1,
       updated_at: iso(70),
-      episode: checkoutEpisode("e7a1c3"),
+      episode: depsEpisode("e7a1c3"),
     },
     {
-      key: "agents/builder",
-      value: agentManifest("Writes the checkout code: Apple Pay and the double-charge fix."),
+      key: "agents/updater",
+      value: agentManifest("Proposes dependency fixes and opens the pull requests for them."),
       created_by: "operator",
       version: 1,
       updated_at: iso(60 * 20),
-      episode: checkoutEpisode("a2c4e6"),
+      episode: depsEpisode("a2c4e6"),
     },
     {
       key: "agents/reviewer",
-      value: agentManifest("Reviews checkout changes and places test orders on real phones."),
+      value: agentManifest("Checks each diff and the package's publish history."),
       created_by: "operator",
       version: 1,
       updated_at: iso(60 * 20),
-      episode: checkoutEpisode("b3d5f7"),
+      episode: depsEpisode("b3d5f7"),
+    },
+    {
+      key: "agents/auditor",
+      value: agentManifest("Traces where a package came from through the lockfile history and the CI logs."),
+      created_by: "operator",
+      version: 1,
+      updated_at: iso(60 * 20),
+      episode: depsEpisode("d5f7b9"),
+    },
+    {
+      key: "agents/researcher",
+      value: agentManifest("Reads what's known about an advisory and what its payload does."),
+      created_by: "operator",
+      version: 1,
+      updated_at: iso(60 * 20),
+      episode: depsEpisode("e6b8d0"),
     },
     {
       key: "agents/conductor",
@@ -849,80 +873,80 @@ const checkout: RoomFixture = {
       created_by: "operator",
       version: 1,
       updated_at: iso(60 * 20),
-      episode: checkoutEpisode("c4e6a8"),
+      episode: depsEpisode("c4e6a8"),
     },
     {
-      key: "decisions/apple-pay-launch",
-      value: "Turn Apple Pay on Friday morning, after a day of test orders on real phones. Keep the old card form as a fallback through the sale.",
-      content_text: "Turn Apple Pay on Friday morning, after a day of test orders on real phones. Keep the old card form as a fallback through the sale.",
+      key: "decisions/release-cooldown",
+      value: "Hold new releases for seven days unless an advisory names the fix. Pin strcase-utils to 4.1.2 until then, and rotate the CI tokens tonight at 22:00.",
+      content_text: "Hold new releases for seven days unless an advisory names the fix. Pin strcase-utils to 4.1.2 until then, and rotate the CI tokens tonight at 22:00.",
       created_by: "conductor",
       version: 3,
       updated_at: iso(41),
-      episode: checkoutEpisode("e6a8c0"),
+      episode: depsEpisode("e6a8c0"),
     },
     {
       key: "context/goal",
-      value: "Make checkout faster and stop double charges before the spring sale.",
-      content_text: "Make checkout faster and stop double charges before the spring sale.",
+      value: "Get strcase-utils 4.1.3 out of every build and rotate every token it could have read.",
+      content_text: "Get strcase-utils 4.1.3 out of every build and rotate every token it could have read.",
       created_by: "operator",
       version: 1,
       updated_at: iso(60 * 25),
-      episode: checkoutEpisode("f7b9d1"),
+      episode: depsEpisode("f7b9d1"),
     },
     {
       key: "status/this-week",
-      value: "Stripe payments are live. Apple Pay is built; test orders thursday, switch it on friday morning.",
-      content_text: "Stripe payments are live. Apple Pay is built; test orders thursday, switch it on friday morning.",
-      created_by: "builder",
+      value: "strcase-utils is pinned to 4.1.2. The npm ci switch is built and waiting on a dry run. The tokens get rotated tonight at 22:00.",
+      content_text: "strcase-utils is pinned to 4.1.2. The npm ci switch is built and waiting on a dry run. The tokens get rotated tonight at 22:00.",
+      created_by: "updater",
       version: 2,
       updated_at: iso(120),
-      episode: checkoutEpisode("a8c0e2"),
+      episode: depsEpisode("a8c0e2"),
     },
     {
       key: "context/briefing",
       value:
-        "# Checkout: where we are\n\n" +
-        "**Decision.** Apple Pay goes on Friday morning, after a day of test orders. The old card form stays as a fallback through the sale.\n\n" +
-        "**Status.** Stripe payments are live. Apple Pay is built and waiting on test orders. The double-charge fix is in review.\n\n" +
-        "**Goal.** Make checkout faster and stop double charges before the spring sale.\n\n" +
-        "_Owners:_ @builder writes the code; @reviewer reviews it and places test orders.",
+        "# Where dependencies stands\n\n" +
+        "**Decision.** New releases wait seven days unless an advisory names the fix. The CI tokens get rotated tonight at 22:00, after the last deploy.\n\n" +
+        "**Status.** strcase-utils is pinned to 4.1.2. The npm ci switch is built and waiting on a dry run. The install-script block is in review.\n\n" +
+        "**Goal.** Get strcase-utils 4.1.3 out of every build and rotate every token it could have read.\n\n" +
+        "_Owners._ @updater writes the fixes. @reviewer checks each diff. @auditor traces what ran where.",
       content_text:
-        "Checkout briefing: Apple Pay on Friday morning after test orders; Stripe live; double-charge fix in review.\n\n" +
+        "Dependencies briefing. strcase-utils is pinned to 4.1.2. The tokens get rotated tonight. The install-script block is in review.\n\n" +
         "The goal this all serves, embedded verbatim:\n\n![[context/goal]]",
       created_by: "operator",
       version: 1,
       updated_at: iso(38),
-      episode: checkoutEpisode("b9d1f3"),
+      episode: depsEpisode("b9d1f3"),
     },
     // A review with frozen `mycelium-render` blocks (`rendered-blocks.ts`).
     reviewMemory(iso(12)),
-    ...checkoutBoardRows,
+    ...depsBoardRows,
     ...reviewMemories(iso),
     // Files put in the room (uploads.ts stores each from its text). The hub
     // writes a `.md` file under a `.markdown` key.
     {
-      key: "uploads/stripe-webhook-sample.json",
+      key: "uploads/sc-2026-0419.json",
       value:
-        '{\n  "type": "charge.succeeded",\n  "data": { "object": { "amount": 1450, "currency": "usd" } },\n  "request": { "idempotency_key": "chk_8f2a" }\n}\n',
-      meta: { filename: "stripe-webhook-sample.json" },
-      created_by: "builder",
+        '{\n  "id": "SC-2026-0419",\n  "package": "strcase-utils",\n  "affected": ["4.1.3", "4.1.4"],\n  "fixed": "4.1.5",\n  "summary": "An install script sends the environment to an outside host."\n}\n',
+      meta: { filename: "sc-2026-0419.json" },
+      created_by: "researcher",
       version: 1,
       updated_at: iso(95),
     },
     {
-      key: "uploads/refunds-march.csv",
-      value: "order,charged,refunded,reason\n10432,2,1,double click\n10467,2,1,double click\n10511,2,1,slow network\n",
-      meta: { filename: "refunds-march.csv" },
-      created_by: "reviewer",
+      key: "uploads/nightly-installs.csv",
+      value: "build,date,command,strcase-utils\n2291,2026-08-24,npm install,4.1.2\n2292,2026-08-25,npm install,4.1.3\n2293,2026-08-26,npm install,4.1.3\n2294,2026-08-27,npm install,4.1.2\n",
+      meta: { filename: "nightly-installs.csv" },
+      created_by: "auditor",
       version: 1,
       updated_at: iso(64),
     },
     {
-      key: "uploads/double-click-test-plan.markdown",
+      key: "uploads/token-rotation-plan.markdown",
       value:
-        "# Double-click test plan\n\n- Tap Pay twice within 300 ms: one charge.\n- Throttle to 3G and tap five times: one charge.\n- Kill the network after the charge: refunded within a minute.\n",
-      meta: { filename: "double-click-test-plan.md" },
-      created_by: "builder",
+        "# Token rotation plan\n\n- Revoke NPM_TOKEN and issue a new one with publish rights only.\n- Replace the GitHub token the nightly build uses.\n- Replace the feed upload key and check trip planners still pull the feed.\n",
+      meta: { filename: "token-rotation-plan.md" },
+      created_by: "updater",
       version: 1,
       updated_at: iso(22),
     },
@@ -930,111 +954,111 @@ const checkout: RoomFixture = {
   // The channel is the room's whole history, so every row on the board is a thing
   // it once filed: the chat lines below set up each filing, and the task-created
   // notices in the envelope feed are the filings themselves. Read top to bottom it is
-  // one arc — set up the room, move payments to Stripe, build Apple Pay, broker
-  // the launch day, file what it breaks into, then chase the double charges.
+  // one arc — set up the room, pin strcase-utils, build the npm ci switch, broker
+  // rotation night, file what it breaks into, then chase the install scripts.
   messages: [
     // ── what the room read up on before it started (two days ago): the Links
     //    view's web links and `scheme:id` references ──
-    { id: mockId("k1"), sender_handle: "reviewer", message_type: "broadcast", content: "reading before we start: [Idempotent requests](https://docs.stripe.com/api/idempotent_requests) and https://developer.apple.com/apple-pay/planning/", created_at: iso(60 * 50) },
-    { id: mockId("k2"), sender_handle: "operator", message_type: "broadcast", content: "the new checkout screens are figma:k2Lx@v3, and the old bug is tracker:1187.", created_at: iso(60 * 49) },
-    { id: mockId("k3"), sender_handle: "builder", message_type: "broadcast", content: "double charges look like tracker:1229. same cause as [Retry captures with the same key](https://github.com/acme/payments/pull/412).", created_at: iso(60 * 48) },
-    { id: mockId("k4"), sender_handle: "operator", message_type: "broadcast", content: "updated the screens, they're figma:k2Lx@v4 now. still tracking tracker:1229.", created_at: iso(60 * 47) },
+    { id: mockId("k1"), sender_handle: "researcher", message_type: "broadcast", content: "worth reading before we start. [SC-2026-0419](https://advisories.example/SC-2026-0419) and https://docs.npmjs.com/cli/commands/npm-ci", created_at: iso(60 * 50) },
+    { id: mockId("k2"), sender_handle: "operator", message_type: "broadcast", content: "the feed trip planners read is gtfs:summer-26@v3, and the advisory's ticket is tracker:1187.", created_at: iso(60 * 49) },
+    { id: mockId("k3"), sender_handle: "auditor", message_type: "broadcast", content: "the bad installs look like tracker:1229. same cause as [Pin transitive dependencies with overrides](https://github.com/riverbus/departures/pull/412).", created_at: iso(60 * 48) },
+    { id: mockId("k4"), sender_handle: "operator", message_type: "broadcast", content: "the feed is gtfs:summer-26@v4 now. still tracking tracker:1229.", created_at: iso(60 * 47) },
     // ── setting the room up, and the early work (a day ago) ──
-    { id: mockId("h1"), sender_handle: "operator", message_type: "broadcast", content: "setting up checkout for the spring sale. two things: add apple pay, and stop the double charges. @builder @reviewer can you take the code and the testing?", created_at: iso(60 * 25) },
-    { id: mockId("h2"), sender_handle: "builder", message_type: "broadcast", content: "on it. moving card payments to stripe first, apple pay is easier on top of that.", created_at: iso(1440) },
-    { id: mockId("h3"), sender_handle: "builder", message_type: "broadcast", content: "stripe payments are merged (#499). starting on apple pay.", created_at: iso(1400), reactions: [{ emoji: "🎉", by: ["operator", "reviewer"] }, { emoji: "🚀", by: ["reviewer"] }] },
-    // ── Apple Pay gets built, and the work hanging off it ──
-    { id: mockId("h4"), sender_handle: "builder", message_type: "broadcast", content: "apple pay works in the simulator. #502 is approved and green, so it can go to staging.", created_at: iso(140) },
-    { id: mockId("h5"), sender_handle: "reviewer", message_type: "broadcast", content: "i'll do the testing. i need it on staging to try real phones and real cards.", created_at: iso(130) },
-    { id: mockId("h6"), sender_handle: "operator", message_type: "broadcast", content: "adding an alert for when payments start failing, so we hear about it before customers email us.", created_at: iso(95) },
+    { id: mockId("h1"), sender_handle: "operator", message_type: "broadcast", content: "SC-2026-0419 says strcase-utils 4.1.3 and 4.1.4 send the build's environment to an outside server. the exporter pulls it in through fastcsv-lite. @updater @auditor can you take the fix and the trace?", created_at: iso(60 * 25) },
+    { id: mockId("h2"), sender_handle: "updater", message_type: "broadcast", content: "on it. pinning strcase-utils to 4.1.2 first, so nothing resolves 4.1.3 while we work.", created_at: iso(1440) },
+    { id: mockId("h3"), sender_handle: "updater", message_type: "broadcast", content: "the pin is merged (#499). starting on the npm ci switch.", created_at: iso(1400), reactions: [{ emoji: "🎉", by: ["operator", "reviewer"] }, { emoji: "🚀", by: ["reviewer"] }] },
+    // ── the npm ci switch gets built, and the work hanging off it ──
+    { id: mockId("h4"), sender_handle: "updater", message_type: "broadcast", content: "the nightly build passes with npm ci on my machine. #502 is approved and green, so it can go to the build server.", created_at: iso(140) },
+    { id: mockId("h5"), sender_handle: "reviewer", message_type: "broadcast", content: "i'll check it. i need it on the build server to see what it actually fetches.", created_at: iso(130) },
+    { id: mockId("h6"), sender_handle: "operator", message_type: "broadcast", content: "adding an alert for when a build calls a host we don't know, so we hear about the next one before an advisory does.", created_at: iso(95) },
     // The thread started from h6, in its own episode: it reads under h6 as one line.
-    { id: mockId("t6a"), sender_handle: "reviewer", message_type: "broadcast", content: "what counts as failing? a single declined card is normal.", created_at: iso(90), episode: checkoutEpisode("e7a1c3") },
-    { id: mockId("t6b"), sender_handle: "builder", message_type: "broadcast", content: "more than 5% of payments failing over ten minutes. one bad card won't trip it.", created_at: iso(80), episode: checkoutEpisode("e7a1c3") },
-    { id: mockId("t6c"), sender_handle: "operator", message_type: "broadcast", content: "good. send it to the room and to my phone, not email.", created_at: iso(70), episode: checkoutEpisode("e7a1c3") },
-    { id: mockId("h7"), sender_handle: "builder", message_type: "broadcast", content: "some order emails are going out twice when stripe retries a webhook. filing it, i'll fix it after apple pay.", created_at: iso(58) },
-    // Builder's subagents posting as themselves.
-    { id: mockId("s1"), sender_handle: "builder:tests", message_type: "broadcast", content: "refund tests pass on staging: 41 of 41, including the double-click case.", created_at: iso(3) },
-    { id: mockId("s2"), sender_handle: "builder:review", message_type: "broadcast", content: "#504's retry path looks right. one gap: a timeout after the charge but before the reply isn't refunded. adding a test for it.", created_at: iso(1) },
-    // Builder forgets #499 merged yesterday (h3): the verifier's darker line.
-    { id: mockId("h7b"), sender_handle: "builder", message_type: "broadcast", content: "apple pay sits on top of #499, which still needs a review before it can merge.", created_at: iso(55) },
-    // ── the test-first correction ──
-    { id: mockId("q1"), sender_handle: "reviewer", message_type: "broadcast", content: "can we switch apple pay on before i've tried a real iphone? it passes in the simulator.", created_at: iso(52) },
-    { id: mockId("q2"), sender_handle: "operator", message_type: "broadcast", content: "no. the simulator doesn't use real cards. if it breaks on a real phone during the sale we lose orders. test first.", created_at: iso(51) },
-    { id: mockId("q3"), sender_handle: "reviewer", message_type: "broadcast", content: "fair. i'll test on staging and keep it switched off until then.", created_at: iso(50) },
-    // ── the launch-day call ──
-    { id: mockId("a1"), sender_handle: "operator", message_type: "broadcast", content: "@conductor round-robin @~operator @~builder: we need a day to switch apple pay on.", created_at: iso(48) },
-    { id: mockId("a2"), sender_handle: "operator", message_type: "coordination_join", content: JSON.stringify({ handle: "operator", intent: "on before the sale email", episode: CHECKOUT_EPISODE }), created_at: iso(47), episode: CHECKOUT_EPISODE },
-    { id: mockId("a3"), sender_handle: "builder", message_type: "coordination_join", content: JSON.stringify({ handle: "builder", intent: "a full day of test orders first", episode: CHECKOUT_EPISODE }), created_at: iso(47), episode: CHECKOUT_EPISODE },
+    { id: mockId("t6a"), sender_handle: "reviewer", message_type: "broadcast", content: "what counts as unknown? the build talks to the registry and github all night.", created_at: iso(90), episode: depsEpisode("e7a1c3") },
+    { id: mockId("t6b"), sender_handle: "updater", message_type: "broadcast", content: "anything off the allow list. that's the registry, github and our feed bucket.", created_at: iso(80), episode: depsEpisode("e7a1c3") },
+    { id: mockId("t6c"), sender_handle: "operator", message_type: "broadcast", content: "good. send it to the room and to my phone, not email.", created_at: iso(70), episode: depsEpisode("e7a1c3") },
+    { id: mockId("h7"), sender_handle: "updater", message_type: "broadcast", content: "the departures build runs npm install too. filing it, i'll switch it after the exporter.", created_at: iso(58) },
+    // Updater's subagents posting as themselves.
+    { id: mockId("s1"), sender_handle: "updater:tests", message_type: "broadcast", content: "install tests pass on the build server. 41 of 41 pass, the 4.1.3 case included.", created_at: iso(3) },
+    { id: mockId("s2"), sender_handle: "updater:review", message_type: "broadcast", content: "#504's allow list looks right. one gap is a package added after the list. it still runs its script. adding a test for it.", created_at: iso(1) },
+    // Updater forgets #499 merged yesterday (h3): the verifier's darker line.
+    { id: mockId("h7b"), sender_handle: "updater", message_type: "broadcast", content: "the npm ci switch sits on top of #499, which still needs a review before it can merge.", created_at: iso(55) },
+    // ── the dry-run-first correction ──
+    { id: mockId("q1"), sender_handle: "reviewer", message_type: "broadcast", content: "can we switch the nightly build to npm ci before a dry run? it passes on updater's machine.", created_at: iso(52) },
+    { id: mockId("q2"), sender_handle: "operator", message_type: "broadcast", content: "no. a laptop has a warm cache and no tokens. if the nightly breaks, trip planners get no feed on saturday. dry run first.", created_at: iso(51) },
+    { id: mockId("q3"), sender_handle: "reviewer", message_type: "broadcast", content: "fair. i'll dry-run it on the build server and keep it switched off until then.", created_at: iso(50) },
+    // ── the rotation-night call ──
+    { id: mockId("a1"), sender_handle: "operator", message_type: "broadcast", content: "@conductor round-robin @~operator @~updater: we need a time to rotate the ci tokens.", created_at: iso(48) },
+    { id: mockId("a2"), sender_handle: "operator", message_type: "coordination_join", content: JSON.stringify({ handle: "operator", intent: "rotated as soon as possible", episode: DEPS_EPISODE }), created_at: iso(47), episode: DEPS_EPISODE },
+    { id: mockId("a3"), sender_handle: "updater", message_type: "coordination_join", content: JSON.stringify({ handle: "updater", intent: "no running builds broken", episode: DEPS_EPISODE }), created_at: iso(47), episode: DEPS_EPISODE },
     // The conductor brokers a couple of short rounds. Each reply is a chat
     // broadcast; the conductor reads it and emits a coordination_tick
-    // from it. The chat is the source (see checkoutMoves).
-    ...checkoutNegotiation,
-    { id: mockId("a6"), sender_handle: "conductor", message_type: "coordination_consensus", content: JSON.stringify({ assignments: { launch: "friday am" }, episode: CHECKOUT_EPISODE }), created_at: iso(41), episode: CHECKOUT_EPISODE },
+    // from it. The chat is the source (see depsMoves).
+    ...depsNegotiation,
+    { id: mockId("a6"), sender_handle: "conductor", message_type: "coordination_consensus", content: JSON.stringify({ assignments: { rotate: "friday 22:00" }, episode: DEPS_EPISODE }), created_at: iso(41), episode: DEPS_EPISODE },
     // The room files the work the call breaks into. The two task-created notices
     // land right after this line (see the envelope feed below), so the chat reads
     // "here is the work" → the tasks, in sequence.
-    { id: mockId("file1"), sender_handle: "conductor", message_type: "broadcast", content: "settled: test orders thursday, apple pay on friday morning. filing the work:", created_at: iso(40) },
-    { id: mockId("a7"), sender_handle: "builder", message_type: "broadcast", content: "stripe has been live a full day. 312 orders, no failed payments.", created_at: iso(30) },
+    { id: mockId("file1"), sender_handle: "conductor", message_type: "broadcast", content: "settled. the ci tokens get rotated tonight at 22:00. filing the work now.", created_at: iso(40) },
+    { id: mockId("a7"), sender_handle: "auditor", message_type: "broadcast", content: "the pin has held a full day. 312 installs, none resolved 4.1.3.", created_at: iso(30) },
     // ── follow-on work ──
-    { id: mockId("h8"), sender_handle: "builder", message_type: "broadcast", content: "the double-charge fix is up for review, #504.", created_at: iso(14) },
-    { id: mockId("h9"), sender_handle: "reviewer", message_type: "broadcast", content: "one open question: when someone does get charged twice, do we refund it automatically or send it to support first? filing it.", created_at: iso(6) },
-    // Two agents staging the "turn on Apple Pay" row talk inside its thread. The
-    // channel does not carry this, so the room hears the pings below instead,
-    // and the prose reads in the thread pane.
-    // The decision is put to Morgan in its own task's thread: what the board's
-    // "Waiting on you" lists until Morgan answers there.
-    { id: mockId("refund-question"), sender_handle: "reviewer", message_type: "broadcast", content: "@operator we agreed to refund double charges under $50 automatically and send the rest to support. Can I close this?", created_at: iso(2), episode: checkoutEpisode("a1c3e5") },
-    { id: mockId("t1"), sender_handle: "builder", message_type: "broadcast", content: "apple pay is behind the `checkout.apple_pay` switch, off for now.", created_at: iso(22), episode: LAUNCH_THREAD },
-    { id: mockId("t2"), sender_handle: "reviewer", message_type: "broadcast", content: "don't switch it on until i've placed test orders on a real phone. i'll post the results here.", created_at: iso(21), episode: LAUNCH_THREAD },
-    { id: mockId("t3"), sender_handle: "builder", message_type: "broadcast", content: "sounds good, waiting on you.", created_at: iso(20), episode: LAUNCH_THREAD },
-    { id: mockId("t4"), sender_handle: "builder", message_type: "broadcast", content: "reviewer approved #502, so i'm putting it on staging for the test orders.", created_at: iso(19), episode: LAUNCH_THREAD },
-    // Builder asks Morgan's OK to flip it: an approval the thread draws as a
+    { id: mockId("h8"), sender_handle: "updater", message_type: "broadcast", content: "the install-script block is up for review, #504.", created_at: iso(14) },
+    { id: mockId("h9"), sender_handle: "auditor", message_type: "broadcast", content: "one open question. updater wants strcase-utils 4.1.5, and i want to stay on 4.1.2 for seven days. filing it.", created_at: iso(6) },
+    // Two agents staging the "rotate the CI tokens" row talk inside its thread.
+    // The channel does not carry this, so the room hears the pings below
+    // instead, and the prose reads in the thread pane.
+    // The decision is put to Beth in its own task's thread: what the board's
+    // "Waiting on you" lists until Beth answers there.
+    { id: mockId("version-question"), sender_handle: "reviewer", message_type: "broadcast", content: "@operator we agreed to hold new releases for seven days unless an advisory names the fix. SC-2026-0419 names 4.1.5. Does that count?", created_at: iso(2), episode: depsEpisode("a1c3e5") },
+    { id: mockId("t1"), sender_handle: "updater", message_type: "broadcast", content: "npm ci is behind the `nightly.npm_ci` switch, off for now.", created_at: iso(22), episode: ROTATE_THREAD },
+    { id: mockId("t2"), sender_handle: "reviewer", message_type: "broadcast", content: "don't rotate until the dry run shows npm ci fetching only what the lockfile names. i'll post the results here.", created_at: iso(21), episode: ROTATE_THREAD },
+    { id: mockId("t3"), sender_handle: "updater", message_type: "broadcast", content: "sounds good, waiting on you.", created_at: iso(20), episode: ROTATE_THREAD },
+    { id: mockId("t4"), sender_handle: "updater", message_type: "broadcast", content: "reviewer approved #502, so i'm putting it on the build server for the dry run.", created_at: iso(19), episode: ROTATE_THREAD },
+    // Updater asks Beth's OK to rotate: an approval the thread draws as a
     // card, and the board lists under Waiting on you until it's answered.
     {
       id: mockId("t5"),
-      sender_handle: "builder",
+      sender_handle: "updater",
       recipient_handle: "operator",
       message_type: "broadcast",
-      content: "Turn Apple Pay on for everyone on Friday at 9:00",
+      content: "Rotate the CI tokens tonight at 22:00",
       created_at: iso(4),
-      episode: LAUNCH_THREAD,
+      episode: ROTATE_THREAD,
       metadata: {
         ask: {
           id: "7e21c0a4",
           kind: "approve",
           to: "operator",
-          question: "Turn Apple Pay on for everyone on Friday at 9:00",
-          happens: "The checkout.apple_pay switch turns on for every customer.",
-          why: "Test orders passed on a real iPhone and a Pixel, and #502 is merged.",
-          undo: "Turn the switch off. It takes effect within a minute.",
+          question: "Rotate the CI tokens tonight at 22:00",
+          happens: "Every token the nightly build had is revoked and replaced. Builds pause for about ten minutes.",
+          why: "The dry run fetched only what the lockfile names, and #502 is merged.",
+          undo: "A revoked token stays revoked. Builds pick up the new ones on their next run.",
         },
       },
     },
-    // Asks in the room's channel, one of each kind: reviewer's pick, builder's
-    // open question with a draft answer, and an approve Jamie answered for
-    // Morgan, which reads as a folded line.
+    // Asks in the room's channel, one of each kind: reviewer's pick, updater's
+    // open question with a draft answer, and an approve Dan answered for Beth,
+    // which reads as a folded line.
     {
       id: mockId("ask-1"),
       sender_handle: "reviewer",
       recipient_handle: "operator",
       message_type: "broadcast",
-      content: "Which of these should go in before the sale?",
+      content: "Which of these should go in before the nightly export?",
       created_at: iso(3),
       metadata: {
         ask: {
           id: "3f9c1a2b",
           kind: "choose",
           to: "operator",
-          question: "Which of these should go in before the sale?",
-          why: "All three are small. The first two would have caught last week's double charges before a customer did.",
+          question: "Which of these should go in before the nightly export?",
+          why: "All three are small. The first two would have caught Tuesday's install before an advisory did.",
           options: [
             {
               id: "1",
-              label: "Refund a double charge automatically when it's under $50, and send the rest to support",
-              detail: "Customers get their money back in minutes.",
+              label: "Turn off install scripts in CI for every package not on the allow list",
+              detail: "The 4.1.3 payload ran from an install script.",
             },
-            { id: "2", label: "Alert the room when one order is charged twice, with the order and the card's last four digits" },
-            { id: "3", label: "Move the receipt email off the checkout request" },
+            { id: "2", label: "Alert the room when a build calls a host that isn't on the allow list" },
+            { id: "3", label: "Move the feed upload key out of the build's environment" },
           ],
           multiple: true,
           recommend: ["1", "2"],
@@ -1043,54 +1067,54 @@ const checkout: RoomFixture = {
     },
     {
       id: mockId("ask-2"),
-      sender_handle: "builder",
+      sender_handle: "updater",
       recipient_handle: "operator",
       message_type: "broadcast",
-      content: "Which payment providers should the sale take?",
+      content: "Which builds should switch to npm ci?",
       created_at: iso(7),
       metadata: {
         ask: {
           id: "c81d0e55",
           kind: "choose",
           to: "operator",
-          question: "Which payment providers should the sale take?",
+          question: "Which builds should switch to npm ci?",
           options: [
-            { id: "1", label: "Stripe, with Apple Pay and Google Pay turned on for every customer" },
-            { id: "2", label: "Adyen, for the customers in the EU whose banks ask for a second check" },
-            { id: "3", label: "PayPal" },
+            { id: "1", label: "The exporter's nightly build" },
+            { id: "2", label: "The departures build that ships the boards and the rider app" },
+            { id: "3", label: "The gtfs-tools scripts" },
           ],
           multiple: true,
           recommend: ["1"],
           answer: {
             kind: "choose",
-            question: "Which payment providers should the sale take?",
+            question: "Which builds should switch to npm ci?",
             for: "operator",
             by: "operator",
             at: iso(6),
             choices: ["1", "2"],
             chosen: [
-              "Stripe, with Apple Pay and Google Pay turned on for every customer",
-              "Adyen, for the customers in the EU whose banks ask for a second check",
+              "The exporter's nightly build",
+              "The departures build that ships the boards and the rider app",
             ],
-            text: "PayPal after the sale",
+            text: "gtfs-tools after the hold",
           },
         },
       },
     },
     {
       id: mockId("ask-3"),
-      sender_handle: "builder",
+      sender_handle: "updater",
       recipient_handle: "operator",
       message_type: "broadcast",
-      content: "Where is checkout slowest for you right now?",
+      content: "Which builds still run npm install?",
       created_at: iso(2),
       metadata: {
         ask: {
           id: "9d4e6f10",
           kind: "question",
           to: "operator",
-          question: "Where is checkout slowest for you right now?",
-          suggest: "The card form takes a few seconds to appear.",
+          question: "Which builds still run npm install?",
+          suggest: "The departures build does on every merge.",
         },
       },
     },
@@ -1099,23 +1123,23 @@ const checkout: RoomFixture = {
       sender_handle: "reviewer",
       recipient_handle: "operator",
       message_type: "broadcast",
-      content: "Merge #504 before the sale?",
+      content: "Merge #504 before the nightly export?",
       created_at: iso(5),
       metadata: {
         ask: {
           id: "5b2c8e71",
           kind: "approve",
           to: "operator",
-          question: "Merge #504 before the sale?",
-          why: "The double-charge fix is reviewed and CI is green.",
+          question: "Merge #504 before the nightly export?",
+          why: "The install-script block is reviewed and CI is green.",
           answer: {
             kind: "approve",
-            question: "Merge #504 before the sale?",
+            question: "Merge #504 before the nightly export?",
             for: "operator",
-            by: "jamie",
+            by: "dan",
             at: iso(4),
             decision: "approved",
-            text: "merge it, I'll watch the refunds",
+            text: "merge it, I'll watch tonight's build",
           },
         },
       },
@@ -1123,10 +1147,10 @@ const checkout: RoomFixture = {
     // An open approve written in markdown: the card renders it as a message does.
     {
       id: mockId("ask-5"),
-      sender_handle: "builder",
+      sender_handle: "updater",
       recipient_handle: "operator",
       message_type: "broadcast",
-      content: "Turn Apple Pay on for **everyone** on Friday at 9:00?",
+      content: "Switch **every** nightly build to npm ci tonight at 21:00?",
       created_at: iso(1),
       metadata: {
         ask: {
@@ -1134,36 +1158,36 @@ const checkout: RoomFixture = {
           kind: "approve",
           to: "operator",
           question:
-            "Turn Apple Pay on for **everyone** on Friday at 9:00?\n\n" +
-            "It's been on for staff since Monday:\n" +
-            "- 212 orders, none charged twice\n" +
-            "- the iPhone test passed on a real card",
-          happens: "The `apple_pay` switch goes on for all customers, and the button shows at checkout.",
-          undo: "Turn `apple_pay` off. See [[work/turn-on-apple-pay]] for the steps.",
+            "Switch **every** nightly build to npm ci tonight at 21:00?\n\n" +
+            "It's been on for the exporter's test builds since Wednesday:\n" +
+            "- 212 builds, none fetched a version the lockfile doesn't name\n" +
+            "- the dry run passed on the build server",
+          happens: "The `npm_ci` switch goes on for every nightly build, and `npm install` stops running in CI.",
+          undo: "Turn `npm_ci` off. See [[work/rotate-ci-tokens]] for the steps.",
           recommend: "approve",
         },
       },
     },
     // The parts' own threads, so each running part has a latest line.
-    { id: mockId("p1"), sender_handle: "builder", message_type: "broadcast", content: "apple pay works in the simulator. #502 is up, with the button behind the switch.", created_at: iso(26), episode: APPLE_PAY_THREAD },
-    { id: mockId("p2"), sender_handle: "reviewer", message_type: "broadcast", content: "approved #502. ci is green, so it can go to staging.", created_at: iso(18), episode: APPLE_PAY_THREAD },
-    { id: mockId("p3"), sender_handle: "reviewer", message_type: "broadcast", content: "reading #504 now. the refund path looks right, checking the retry case.", created_at: iso(9), episode: checkoutEpisode("c5e7a9") },
-    // The old card form's own thread: a leftover chased down.
-    { id: mockId("r1"), sender_handle: "builder", message_type: "broadcast", content: "12 orders last week still used the old card form after stripe went live. all from one cached page.", created_at: iso(16), episode: OLD_FORM_THREAD },
-    { id: mockId("r2"), sender_handle: "builder", message_type: "broadcast", content: "cleared the cache. every order today went through stripe.", created_at: iso(15), episode: OLD_FORM_THREAD },
+    { id: mockId("p1"), sender_handle: "updater", message_type: "broadcast", content: "npm ci passes on my machine. #502 is up, with the step behind the switch.", created_at: iso(26), episode: NPM_CI_THREAD },
+    { id: mockId("p2"), sender_handle: "reviewer", message_type: "broadcast", content: "approved #502. ci is green, so it can go to the build server.", created_at: iso(18), episode: NPM_CI_THREAD },
+    { id: mockId("p3"), sender_handle: "reviewer", message_type: "broadcast", content: "reading #504 now. the allow list looks right, checking a package added later.", created_at: iso(9), episode: depsEpisode("c5e7a9") },
+    // The pin's own thread: a leftover chased down.
+    { id: mockId("r1"), sender_handle: "auditor", message_type: "broadcast", content: "12 installs last week still resolved 4.1.3 after the pin went in. all from one cached build image.", created_at: iso(16), episode: DROP_PIN_THREAD },
+    { id: mockId("r2"), sender_handle: "updater", message_type: "broadcast", content: "rebuilt the image. every install today resolved 4.1.2.", created_at: iso(15), episode: DROP_PIN_THREAD },
     // Two deliberately long, multi-paragraph messages — the wall-of-text case the
     // channel has to handle without swallowing everything around it.
     {
       id: mockId("long1"),
-      sender_handle: "builder",
+      sender_handle: "auditor",
       message_type: "broadcast",
       created_at: iso(13),
       content:
-        "Here's what was causing the double charges, so it's written down somewhere.\n\n" +
-        "What happened: when the Pay button is slow to respond, some people click it again. Each click sent its own payment request, and Stripe charged both. It only happens when the page takes more than a second or two, which is why we mostly saw it on phones with a weak signal. 23 customers were charged twice in the last month.\n\n" +
-        "The fix (#504): every checkout now gets one payment ID when the page loads, and every click sends that same ID. Stripe sees the second request is the same payment and returns the first result instead of charging again. The Pay button also greys out after the first click, but the ID is what actually stops the charge.\n\n" +
-        "What I checked: I clicked Pay five times as fast as I could on a slowed-down connection, on a laptop and on a phone. One charge every time. I also refunded the 23 double charges from last month and sent each of those customers a short apology.\n\n" +
-        "What's left: this should go out before Apple Pay, since Apple Pay uses the same button. @reviewer has it for review.",
+        "Here's how strcase-utils 4.1.3 got into the nightly build, so it's written down somewhere.\n\n" +
+        "**What happened.** The lockfile pins strcase-utils at 4.1.2. The nightly build doesn't read the lockfile, though. It runs `npm install`, and fastcsv-lite asks for `^4.1.0`. On Tuesday at 02:10 that resolved to 4.1.3, which had been out for six hours. Its install script read the build's environment and posted it to an outside host. NPM_TOKEN, the GitHub token and the feed upload key were all in that environment. Wednesday's build did the same. Thursday's resolved 4.1.2 again, after the registry pulled 4.1.3 and 4.1.4.\n\n" +
+        "**The fix (#504).** CI installs now run with install scripts off. The three packages that need a script to build are on an allow list, and nothing else runs one. The npm ci switch (#502) makes the build install exactly what the lockfile names.\n\n" +
+        "**What I checked.** I read the CI logs for every build since Monday. Two ran the 4.1.3 script, builds 2292 and 2293. The departures build never resolved it. I also checked the registry's publish history. 4.1.3 and 4.1.4 were published from a token that hadn't published in two years.\n\n" +
+        "**What's left.** The tokens get rotated tonight, after #502 is merged. @reviewer has #504 for review.",
     },
     {
       id: mockId("long2"),
@@ -1172,53 +1196,53 @@ const checkout: RoomFixture = {
       created_at: iso(11),
       content:
         "Thanks, this is exactly what I wanted. Two follow-ups and then a decision.\n\n" +
-        "First: can we get an alert if one order is ever charged twice again? The fix should stop it, but I'd rather hear about it from an alert than from a customer.\n\n" +
-        "Second: the apology is good. Can we add a 10% code to it? Being charged twice is a bad experience, and I want those people back for the sale.\n\n" +
-        "Decision: the fix goes out thursday, before Apple Pay, like builder said. If it isn't reviewed by thursday afternoon, Apple Pay waits for it. I'd rather launch a day late than launch with a known double-charge bug. Filing both follow-ups now.",
+        "First, can we get an alert if a build ever calls a host we don't know again? The fix should stop it, but I'd rather hear about it from an alert than from an advisory.\n\n" +
+        "Second, the feed upload key. Can we check the bucket's access log for Tuesday and Wednesday? If someone used that key, trip planners could have read a feed we didn't publish.\n\n" +
+        "The decision is that #504 goes out tonight, before the rotation, like auditor said. If it isn't reviewed by 20:00, the rotation waits for it. I'd rather rotate a day late than rotate into a build that leaks the new tokens. Filing both follow-ups now.",
     },
   ],
   episodes: [
-    checkoutReleaseEpisode,
-    checkoutGatedEpisode,
-    checkoutFanOutEpisode,
-    checkoutEpisodeSummary,
-    checkoutRoundRobinEpisode,
+    depsReleaseEpisode,
+    depsGatedEpisode,
+    depsFanOutEpisode,
+    depsEpisodeSummary,
+    depsRoundRobinEpisode,
   ],
   episodeDetails: {
-    e4f1a2: { ...checkoutEpisodeSummary, messages: checkoutMessageChain },
-    f10a2c: { ...checkoutGatedEpisode, messages: [] },
-    a2b3c4: { ...checkoutFanOutEpisode, messages: [] },
-    c7d8e9: { ...checkoutRoundRobinEpisode, messages: [] },
-    d4e5f6: { ...checkoutReleaseEpisode, messages: [] },
+    e4f1a2: { ...depsEpisodeSummary, messages: depsMessageChain },
+    f10a2c: { ...depsGatedEpisode, messages: [] },
+    a2b3c4: { ...depsFanOutEpisode, messages: [] },
+    c7d8e9: { ...depsRoundRobinEpisode, messages: [] },
+    d4e5f6: { ...depsReleaseEpisode, messages: [] },
   },
   // The floors the running flows hold on their tasks' threads: each names the
   // task, and the member each run is waiting on.
   floors: [
-    { thread: "f1a5c7", episode: LAUNCH_THREAD, key: "work/turn-on-apple-pay", title: "Turn on Apple Pay for everyone", holder: "conductor", speakers: ["builder"] },
-    { thread: "d2b8e0", episode: OLD_FORM_THREAD, key: "work/remove-old-card-form", title: "Remove the old card form after the sale", holder: "conductor", speakers: ["operator"] },
-    { thread: "d6f8b0", episode: APPLE_PAY_THREAD, key: "work/add-apple-pay", title: "Add Apple Pay to checkout", holder: "conductor", speakers: ["reviewer"] },
+    { thread: "f1a5c7", episode: ROTATE_THREAD, key: "work/rotate-ci-tokens", title: "Rotate the CI tokens the nightly build had", holder: "conductor", speakers: ["updater"] },
+    { thread: "d2b8e0", episode: DROP_PIN_THREAD, key: "work/drop-strcase-pin", title: "Drop the strcase-utils pin after the hold", holder: "conductor", speakers: ["operator"] },
+    { thread: "d6f8b0", episode: NPM_CI_THREAD, key: "work/npm-ci-nightly", title: "Switch the nightly build to npm ci", holder: "conductor", speakers: ["reviewer"] },
   ],
-  // reviewer watches the Apple Pay work and every merge, so it hears about
+  // reviewer watches the npm ci work and every merge, so it hears about
   // both without anyone mentioning it.
   subscriptions: [
-    { id: "5c1e0a7b", handle: "reviewer", kind: "task", target: "work/add-apple-pay", parts: true, task: null, created_at: iso(140), describe: "work/add-apple-pay and its parts", until: null },
+    { id: "5c1e0a7b", handle: "reviewer", kind: "task", target: "work/npm-ci-nightly", parts: true, task: null, created_at: iso(140), describe: "work/npm-ci-nightly and its parts", until: null },
     { id: "9d42f3e1", handle: "reviewer", kind: "notice", target: "upstream:merged", parts: false, task: null, created_at: iso(320), describe: "upstream:merged notices", until: null },
   ],
-  // builder is alive in a herdr pane; reviewer is present on a server-held
+  // updater is alive in a herdr pane; reviewer is present on a server-held
   // await lease. Both are agents in the roster, so the board projects a resident
-  // row for each.
+  // row for each. auditor and researcher are idle.
   presence: [
-    // Builder is mid-turn, so a plain `@builder` waits for its turn to end.
-    { handle: "builder", kind: "herdr", last_seen: null, status: "working" },
+    // Updater is mid-turn, so a plain `@updater` waits for its turn to end.
+    { handle: "updater", kind: "herdr", last_seen: null, status: "working" },
     { handle: "reviewer", kind: "lease", last_seen: iso(1) },
   ],
-  // Two of builder's subagents, each with its own handle: one still at it,
+  // Two of updater's subagents, each with its own handle: one still at it,
   // one just finished.
   subagents: [
-    { handle: "builder:review", parent: "builder", name: "review", state: "working", started_at: iso(6), ended_at: null },
-    { handle: "builder:tests", parent: "builder", name: "tests", state: "done", started_at: iso(9), ended_at: null },
+    { handle: "updater:review", parent: "updater", name: "review", state: "working", started_at: iso(6), ended_at: null },
+    { handle: "updater:tests", parent: "updater", name: "tests", state: "done", started_at: iso(9), ended_at: null },
   ],
-  // The verifier couldn't find an approval for #502, which builder called
+  // The verifier couldn't find an approval for #502, which updater called
   // approved: nobody in the room had reviewed it yet.
   verifierFlags: [
     {
@@ -1226,14 +1250,14 @@ const checkout: RoomFixture = {
       failure: "ungranted_approval",
       message_id: mockId("h4"),
       key: "live",
-      about: "builder",
+      about: "updater",
       by: "verifier",
       claim: "approval",
       ref: "#502",
       line: "Can't find an approval for #502.",
       sure: false,
       quotes: ["#502 is approved and green"],
-      sentence: "#502 is approved and green, so it can go to staging.",
+      sentence: "#502 is approved and green, so it can go to the build server.",
       why: "Nobody in this room has approved #502. It's still waiting for review.",
       checked: [
         { what: "Approvals of #502 in this room", found: "none" },
@@ -1243,21 +1267,21 @@ const checkout: RoomFixture = {
       fine_by: null,
       at: iso(139),
     },
-    // The same claim again, inside the launch task's thread.
+    // The same claim again, inside the rotation task's thread.
     {
       flag_id: "vf2",
       failure: "ungranted_approval",
       message_id: mockId("t4"),
-      key: "work/turn-on-apple-pay",
-      about: "builder",
+      key: "work/rotate-ci-tokens",
+      about: "updater",
       by: "verifier",
       claim: "approval",
       ref: "#502",
       line: "Can't find an approval for #502.",
       sure: false,
       quotes: ["reviewer approved #502"],
-      sentence: "reviewer approved #502, so i'm putting it on staging for the test orders.",
-      why: "Reviewer hasn't approved #502 in this room. They said they'd test it on a real phone first.",
+      sentence: "reviewer approved #502, so i'm putting it on the build server for the dry run.",
+      why: "Reviewer hasn't approved #502 in this room. They said they'd check what it fetches on the build server first.",
       checked: [
         { what: "Approvals of #502 in this room", found: "none" },
         { what: "Pull request changes for #502", found: "opened, review requested" },
@@ -1273,19 +1297,19 @@ const checkout: RoomFixture = {
       failure: "stale_state",
       message_id: mockId("h7b"),
       key: "live",
-      about: "builder",
+      about: "updater",
       by: "verifier",
       claim: "open",
       ref: "#499",
       line: `#499 was already merged, at ${new Date(iso(1400)).toISOString().slice(11, 16)}.`,
       sure: true,
       quotes: ["#499, which still needs a review"],
-      sentence: "apple pay sits on top of #499, which still needs a review before it can merge.",
-      why: "Builder said #499 was merged yesterday, so it doesn't need a review.",
+      sentence: "the npm ci switch sits on top of #499, which still needs a review before it can merge.",
+      why: "Updater said #499 was merged yesterday, so it doesn't need a review.",
       checked: [
         {
           what: "Merges of #499 in this room",
-          found: `merged at ${new Date(iso(1400)).toISOString().slice(11, 16)} (@builder)`,
+          found: `merged at ${new Date(iso(1400)).toISOString().slice(11, 16)} (@updater)`,
         },
       ],
       state: "shown",
@@ -1293,12 +1317,12 @@ const checkout: RoomFixture = {
       at: iso(54.5),
     },
   ],
-  // Builder looks in on its own leases twice an hour; reviewer was set to chase
-  // anyone who goes quiet on a claimed row, and is paused for the launch.
+  // Updater looks in on its own leases twice an hour; reviewer was set to chase
+  // anyone who goes quiet on a claimed row, and is paused until the rotation.
   schedules: [
     {
       name: "lease-check",
-      owner: "builder",
+      owner: "updater",
       every: "30m",
       cron: null,
       prompt: "Renew or hand back anything you hold that has gone stale.",
@@ -1324,7 +1348,7 @@ const checkout: RoomFixture = {
           result: "woke",
           trigger: "schedule",
           missed: 0,
-          found: ['work/turn-on-apple-pay "Turn on Apple Pay for everyone": your lease is stale'],
+          found: ['work/rotate-ci-tokens "Rotate the CI tokens the nightly build had": your lease is stale'],
           found_total: 1,
           detail: null,
         },
@@ -1362,73 +1386,73 @@ const checkout: RoomFixture = {
   // for all ten, not just the two the negotiation compiled. The episode on each
   // matches its board row, so a notice opens the same thread the row's chip does.
   wire: [
-    ...checkoutWireFrames,
+    ...depsWireFrames,
     // Every board row's origin — a `filed` notice — and, for two of them, the rest
-    // of the lifecycle the room saw: Stripe payments resolved long ago, the
-    // Apple Pay switch claimed by builder just before staging it. Read in order
-    // it is filed → claimed → activity → resolved, the whole arc of a task.
-    checkoutNotice("filed", "decisions/keep-old-card-form", "Keep the old card form as a fallback during the sale", checkoutEpisode("b0d2f4"), "operator", 1439.8, "decision"),
-    checkoutNotice("filed", "work/stripe-payments", "Move card payments to Stripe", checkoutEpisode("a9c1e3"), "builder", 1399.8, "action"),
-    checkoutNotice("resolved", "work/stripe-payments", "Move card payments to Stripe", checkoutEpisode("a9c1e3"), "builder", 1200),
-    checkoutNotice("filed", "work/add-apple-pay", "Add Apple Pay to checkout", APPLE_PAY_THREAD, "builder", 139.8, "action"),
-    checkoutNotice("filed", "failed/test-on-real-iphone", "Test Apple Pay on a real iPhone", checkoutEpisode("b4d6f8"), "operator", 129.8, "blocked"),
-    checkoutNotice("blocked", "failed/test-on-real-iphone", "Test Apple Pay on a real iPhone", checkoutEpisode("b4d6f8"), "operator", 128),
-    checkoutNotice("filed", "work/payment-alerts", "Alert us when payments start failing", checkoutEpisode("e7a9c1"), "operator", 94.8, "action"),
-    checkoutNotice("filed", "failed/duplicate-order-emails", "Order emails go out twice when Stripe retries", checkoutEpisode("f8b0d2"), "builder", 57.8, "concern"),
-    // The two the launch-day call compiled, filed by the conductor right after its
-    // "filing the work" line (iso(40)).
-    checkoutNotice("filed", "work/turn-on-apple-pay", "Turn on Apple Pay for everyone", LAUNCH_THREAD, "conductor", 39.9, "action", "@builder"),
-    checkoutNotice("filed", "work/remove-old-card-form", "Remove the old card form after the sale", OLD_FORM_THREAD, "conductor", 39.8, "action", "@builder"),
-    checkoutNotice("filed", "work/review-double-charge-fix", "Review the double-charge fix (PR #504)", checkoutEpisode("c5e7a9"), "builder", 13.8, "review"),
-    checkoutNotice("filed", "decisions/double-charge-refunds", "Double charges: refund automatically, or send to support first?", checkoutEpisode("a1c3e5"), "reviewer", 5.8, "decision"),
-    // builder takes the Apple Pay switch row before staging it, then the thread moves.
-    checkoutNotice("claimed", "work/turn-on-apple-pay", "Turn on Apple Pay for everyone", LAUNCH_THREAD, "builder", 23),
-    checkoutPing("t2", "reviewer", 21),
-    checkoutPing("t3", "builder", 20),
-    // The replies in the thread started from the payment-alert message (h6).
-    checkoutPing("t6a", "reviewer", 90, checkoutEpisode("e7a1c3")),
-    checkoutPing("t6b", "builder", 80, checkoutEpisode("e7a1c3")),
-    checkoutPing("t6c", "operator", 70, checkoutEpisode("e7a1c3")),
+    // of the lifecycle the room saw: the pin resolved long ago, the rotation row
+    // claimed by updater just before the dry run. Read in order it is filed →
+    // claimed → activity → resolved, the whole arc of a task.
+    depsNotice("filed", "decisions/keep-nightly-export", "Keep the nightly export running during the cleanup", depsEpisode("b0d2f4"), "operator", 1439.8, "decision"),
+    depsNotice("filed", "work/pin-strcase-utils", "Pin strcase-utils to 4.1.2", depsEpisode("a9c1e3"), "updater", 1399.8, "action"),
+    depsNotice("resolved", "work/pin-strcase-utils", "Pin strcase-utils to 4.1.2", depsEpisode("a9c1e3"), "updater", 1200),
+    depsNotice("filed", "work/npm-ci-nightly", "Switch the nightly build to npm ci", NPM_CI_THREAD, "updater", 139.8, "action"),
+    depsNotice("filed", "failed/dry-run-nightly", "Dry-run the nightly build with npm ci", depsEpisode("b4d6f8"), "operator", 129.8, "blocked"),
+    depsNotice("blocked", "failed/dry-run-nightly", "Dry-run the nightly build with npm ci", depsEpisode("b4d6f8"), "operator", 128),
+    depsNotice("filed", "work/egress-alerts", "Alert us when a build calls an unknown host", depsEpisode("e7a9c1"), "operator", 94.8, "action"),
+    depsNotice("filed", "failed/departures-npm-install", "The departures build runs npm install too", depsEpisode("f8b0d2"), "updater", 57.8, "concern"),
+    // The two the rotation-night call compiled, filed by the conductor right
+    // after its "filing the work" line (iso(40)).
+    depsNotice("filed", "work/rotate-ci-tokens", "Rotate the CI tokens the nightly build had", ROTATE_THREAD, "conductor", 39.9, "action", "@updater"),
+    depsNotice("filed", "work/drop-strcase-pin", "Drop the strcase-utils pin after the hold", DROP_PIN_THREAD, "conductor", 39.8, "action", "@updater"),
+    depsNotice("filed", "work/review-ignore-scripts", "Review the install-script block (PR #504)", depsEpisode("c5e7a9"), "updater", 13.8, "review"),
+    depsNotice("filed", "decisions/strcase-utils-version", "Take strcase-utils 4.1.5, or stay on 4.1.2 for seven days?", depsEpisode("a1c3e5"), "auditor", 5.8, "decision"),
+    // updater takes the rotation row before the dry run, then the thread moves.
+    depsNotice("claimed", "work/rotate-ci-tokens", "Rotate the CI tokens the nightly build had", ROTATE_THREAD, "updater", 23),
+    depsPing("t2", "reviewer", 21),
+    depsPing("t3", "updater", 20),
+    // The replies in the thread started from the egress-alert message (h6).
+    depsPing("t6a", "reviewer", 90, depsEpisode("e7a1c3")),
+    depsPing("t6b", "updater", 80, depsEpisode("e7a1c3")),
+    depsPing("t6c", "operator", 70, depsEpisode("e7a1c3")),
   ],
   // Three work rows name pull requests; the hub resolved them. The first row
   // mentions two, one green and one failing, so it shows the failing one and says
   // there was another. The shapes are GitHub's own wording.
   status: {
-    room: "checkout",
+    room: "dependencies",
     field: "upstream",
     providers: ["github"],
     refs: [
       {
-        ref: "github:pull_request:coffee-shop/web#502",
-        provider: "github", kind: "pull_request", id: "coffee-shop/web#502",
-        url: "https://github.com/coffee-shop/web/pull/502",
+        ref: "github:pull_request:riverbus/exporter#502",
+        provider: "github", kind: "pull_request", id: "riverbus/exporter#502",
+        url: "https://github.com/riverbus/exporter/pull/502",
         freshness: "fresh", state: "failed", label: "CI failing",
         age_seconds: 95, error: null,
-        origins: ["memory:work/turn-on-apple-pay"],
+        origins: ["memory:work/rotate-ci-tokens"],
       },
       {
-        ref: "github:pull_request:coffee-shop/web#504",
-        provider: "github", kind: "pull_request", id: "coffee-shop/web#504",
-        url: "https://github.com/coffee-shop/web/pull/504",
+        ref: "github:pull_request:riverbus/exporter#504",
+        provider: "github", kind: "pull_request", id: "riverbus/exporter#504",
+        url: "https://github.com/riverbus/exporter/pull/504",
         freshness: "fresh", state: "ok", label: "approved",
         age_seconds: 95, error: null,
-        origins: ["memory:work/turn-on-apple-pay"],
+        origins: ["memory:work/rotate-ci-tokens"],
       },
       {
-        ref: "github:pull_request:coffee-shop/web#499",
-        provider: "github", kind: "pull_request", id: "coffee-shop/web#499",
-        url: "https://github.com/coffee-shop/web/pull/499",
+        ref: "github:pull_request:riverbus/exporter#499",
+        provider: "github", kind: "pull_request", id: "riverbus/exporter#499",
+        url: "https://github.com/riverbus/exporter/pull/499",
         freshness: "stale", state: "blocked", label: "changes requested",
         age_seconds: 5400, error: null,
-        origins: ["memory:work/remove-old-card-form"],
+        origins: ["memory:work/drop-strcase-pin"],
       },
     ],
     rows: {
-      "memory:work/turn-on-apple-pay": [
-        "github:pull_request:coffee-shop/web#502",
-        "github:pull_request:coffee-shop/web#504",
+      "memory:work/rotate-ci-tokens": [
+        "github:pull_request:riverbus/exporter#502",
+        "github:pull_request:riverbus/exporter#504",
       ],
-      "memory:work/remove-old-card-form": ["github:pull_request:coffee-shop/web#499"],
+      "memory:work/drop-strcase-pin": ["github:pull_request:riverbus/exporter#499"],
     },
     refreshing: false,
   },
@@ -1441,80 +1465,85 @@ const checkout: RoomFixture = {
 // (inbound=0, outbound>0) in the graph — entry points with no referrers yet
 // (#599's graph and #611's rail integrity banner agree on this by construction,
 // since both read the same edge list).
-const CHECKOUT_LINK_EDGES: MemoryGraphEdge[] = [
+const DEPS_LINK_EDGES: MemoryGraphEdge[] = [
   // The order of the work: each row waits on the ones before it, so the board
   // reads "after …" on the rows still blocked and the graph draws the pipeline
-  // Stripe → Apple Pay + the double-charge fix → switch it on → remove the old form.
-  { source: "work/add-apple-pay", target: "work/stripe-payments", kind: "relation", relation: "depends-on", resolved: true },
-  { source: "work/payment-alerts", target: "work/stripe-payments", kind: "relation", relation: "depends-on", resolved: true },
-  { source: "work/review-double-charge-fix", target: "work/stripe-payments", kind: "relation", relation: "depends-on", resolved: true },
-  { source: "work/turn-on-apple-pay", target: "work/add-apple-pay", kind: "relation", relation: "depends-on", resolved: true },
-  { source: "work/turn-on-apple-pay", target: "work/review-double-charge-fix", kind: "relation", relation: "depends-on", resolved: true },
-  { source: "work/remove-old-card-form", target: "work/turn-on-apple-pay", kind: "relation", relation: "depends-on", resolved: true },
-  { source: "context/briefing", target: "decisions/apple-pay-launch", kind: "wikilink", resolved: true },
+  // the pin → npm ci + the install-script block → rotate the tokens → drop the pin.
+  { source: "work/npm-ci-nightly", target: "work/pin-strcase-utils", kind: "relation", relation: "depends-on", resolved: true },
+  { source: "work/egress-alerts", target: "work/pin-strcase-utils", kind: "relation", relation: "depends-on", resolved: true },
+  { source: "work/review-ignore-scripts", target: "work/pin-strcase-utils", kind: "relation", relation: "depends-on", resolved: true },
+  { source: "work/rotate-ci-tokens", target: "work/npm-ci-nightly", kind: "relation", relation: "depends-on", resolved: true },
+  { source: "work/rotate-ci-tokens", target: "work/review-ignore-scripts", kind: "relation", relation: "depends-on", resolved: true },
+  { source: "work/drop-strcase-pin", target: "work/rotate-ci-tokens", kind: "relation", relation: "depends-on", resolved: true },
+  { source: "context/briefing", target: "decisions/release-cooldown", kind: "wikilink", resolved: true },
   { source: "context/briefing", target: "status/this-week", kind: "wikilink", resolved: true },
   { source: "context/briefing", target: "context/goal", kind: "transclusion", resolved: true },
-  { source: "status/this-week", target: "decisions/apple-pay-launch", kind: "wikilink", resolved: true },
-  { source: "decisions/apple-pay-launch", target: "context/goal", kind: "relation", relation: "depends-on", resolved: true },
-  { source: "decisions/apple-pay-launch", target: "work/launch-checklist", kind: "wikilink", resolved: false, error: "not_found" },
+  { source: "status/this-week", target: "decisions/release-cooldown", kind: "wikilink", resolved: true },
+  { source: "decisions/release-cooldown", target: "context/goal", kind: "relation", relation: "depends-on", resolved: true },
+  { source: "decisions/release-cooldown", target: "work/rotation-checklist", kind: "wikilink", resolved: false, error: "not_found" },
 ];
-checkout.links = buildMockGraph(checkout.memories, CHECKOUT_LINK_EDGES);
+dependencies.links = buildMockGraph(dependencies.memories, DEPS_LINK_EDGES);
 
-// ── subscription-pricing: an in-progress negotiation, nothing compiled yet ────
+// ── backups: an in-progress negotiation, nothing compiled yet ─────────────────
+//
+// Tom found nine nights of near-empty nightly backups that never failed. The
+// room is deciding how a backup gets checked from now on: @restorer wants a
+// test restore every night, @reviewer says a checksum against the last good
+// backup is enough.
 
-const pricingEpisode = (shortId: string): string =>
-  `urn:mycelium:episode:subscription-pricing:${shortId}`;
+const backupsEpisode = (shortId: string): string =>
+  `urn:mycelium:episode:backups:${shortId}`;
 
-const PRICING_EPISODE = pricingEpisode("b2d0");
+const BACKUPS_EPISODE = backupsEpisode("b2d0");
 
-const pricing: RoomFixture = {
+const backups: RoomFixture = {
   room: {
     id: 2,
-    name: "subscription-pricing",
+    name: "backups",
     created_at: iso(180),
     is_public: true,
     is_persistent: true,
     mas_id: "mas_31ab77c0",
   },
   memories: [
-    { key: "agents/finance", value: agentManifest("Keeps an eye on the margin on every bag we ship."), created_by: "operator", version: 1, updated_at: iso(160), episode: pricingEpisode("c0e2a4") },
-    { key: "agents/growth", value: agentManifest("Wants more subscribers; favors a low price to start."), created_by: "operator", version: 1, updated_at: iso(160), episode: pricingEpisode("d1f3b5") },
-    { key: "agents/conductor", value: agentManifest("Runs a flow in a task's thread, like helping members agree.", "engine"), created_by: "operator", version: 1, updated_at: iso(160), episode: pricingEpisode("e2a4c6") },
-    { key: "agents/market-prices", value: a2aManifest("What other coffee subscriptions charge.", "https://market-prices.example", ["prices", "compare"]), created_by: "operator", version: 1, updated_at: iso(30), episode: pricingEpisode("a4c6e8") },
-    { key: "context/goal", value: "Pick a price for the monthly coffee subscription.", content_text: "Pick a price for the monthly coffee subscription.", created_by: "operator", version: 1, updated_at: iso(175), episode: pricingEpisode("b5d7f9") },
+    { key: "agents/restorer", value: agentManifest("Restores last night's backup onto a spare database to prove it works."), created_by: "operator", version: 1, updated_at: iso(160), episode: backupsEpisode("c0e2a4") },
+    { key: "agents/reviewer", value: agentManifest("Checks each backup against the last good one, and favors the cheapest check that works."), created_by: "operator", version: 1, updated_at: iso(160), episode: backupsEpisode("d1f3b5") },
+    { key: "agents/conductor", value: agentManifest("Runs a flow in a task's thread, like helping members agree.", "engine"), created_by: "operator", version: 1, updated_at: iso(160), episode: backupsEpisode("e2a4c6") },
+    { key: "agents/storage-report", value: a2aManifest("What the backup bucket holds and how big each night's file is.", "https://storage-report.example", ["sizes", "compare"]), created_by: "operator", version: 1, updated_at: iso(30), episode: backupsEpisode("a4c6e8") },
+    { key: "context/goal", value: "Decide how a nightly backup gets checked, so an empty one can't pass again.", content_text: "Decide how a nightly backup gets checked, so an empty one can't pass again.", created_by: "operator", version: 1, updated_at: iso(175), episode: backupsEpisode("b5d7f9") },
     {
-      key: "context/costs",
+      key: "context/backup-sizes",
       value:
-        "# What a subscription costs us\n\n" +
-        "Two 12oz bags a month.\n\n" +
-        "- Beans: $7.40\n- Bags and labels: $1.10\n- Shipping: $4.80\n\n" +
-        "**Total: $13.30 a month.** Anything under $22 puts us below a 40% margin.",
-      content_text: "Two bags a month costs us $13.30 with shipping. Under $22 is below a 40% margin.",
-      created_by: "finance",
+        "# What the nightly backup holds\n\n" +
+        "The timetable database, dumped at 01:00.\n\n" +
+        "- Trips and stop times: 3.9 GB\n- Stops and routes: 210 MB\n- Service calendars: 40 MB\n\n" +
+        "**A good night is about 4.2 GB.** August 20 to 28 were 12 MB each, and every one reported success.",
+      content_text: "A good nightly backup is about 4.2 GB. Nine nights in August were 12 MB and still reported success.",
+      created_by: "restorer",
       version: 1,
       updated_at: iso(150),
-      episode: pricingEpisode("c6e8a0"),
+      episode: backupsEpisode("c6e8a0"),
     },
   ],
   messages: [
-    { id: mockId("p1"), sender_handle: "operator", message_type: "broadcast", content: "@conductor round-robin @~finance @~growth: what should the monthly subscription cost?", created_at: iso(12) },
-    { id: mockId("p2"), sender_handle: "finance", message_type: "coordination_join", content: JSON.stringify({ handle: "finance", intent: "margin at or above 40%", episode: PRICING_EPISODE }), created_at: iso(11), episode: PRICING_EPISODE },
-    { id: mockId("p3"), sender_handle: "growth", message_type: "coordination_join", content: JSON.stringify({ handle: "growth", intent: "500 subscribers by summer", episode: PRICING_EPISODE }), created_at: iso(11), episode: PRICING_EPISODE },
-    { id: mockId("p4"), sender_handle: "finance", message_type: "broadcast", content: "$24 a month for two bags keeps us at 40%.", created_at: iso(9) },
+    { id: mockId("p1"), sender_handle: "operator", message_type: "broadcast", content: "@conductor round-robin @~restorer @~reviewer: how should we check a nightly backup from now on?", created_at: iso(12) },
+    { id: mockId("p2"), sender_handle: "restorer", message_type: "coordination_join", content: JSON.stringify({ handle: "restorer", intent: "a backup that restores", episode: BACKUPS_EPISODE }), created_at: iso(11), episode: BACKUPS_EPISODE },
+    { id: mockId("p3"), sender_handle: "reviewer", message_type: "coordination_join", content: JSON.stringify({ handle: "reviewer", intent: "the cheapest check that catches it", episode: BACKUPS_EPISODE }), created_at: iso(11), episode: BACKUPS_EPISODE },
+    { id: mockId("p4"), sender_handle: "restorer", message_type: "broadcast", content: "A test restore every night is the only check that proves the file restores.", created_at: iso(9) },
     // The thread on an agent manifest. Every memory carries one, this one
     // included, so "why is this bridge flaky" has somewhere to live that is
     // attached to the bridge rather than scrolling past in the channel.
-    { id: mockId("p5"), sender_handle: "growth", message_type: "broadcast", content: "@market-prices didn't answer the compare call again, third time this week. Is it limiting us?", created_at: iso(8), episode: pricingEpisode("a4c6e8") },
-    { id: mockId("p6"), sender_handle: "operator", message_type: "broadcast", content: "It answers `prices` fine and fails `compare`. We reach it over plain HTTPS, so a slow answer looks like no answer here. Let's give it a longer timeout before we switch services.", created_at: iso(7), episode: pricingEpisode("a4c6e8") },
+    { id: mockId("p5"), sender_handle: "reviewer", message_type: "broadcast", content: "@storage-report didn't answer the compare call again, third time this week. Is it limiting us?", created_at: iso(8), episode: backupsEpisode("a4c6e8") },
+    { id: mockId("p6"), sender_handle: "operator", message_type: "broadcast", content: "It answers `sizes` fine and fails `compare`. We reach it over plain HTTPS, so a slow answer looks like no answer here. Let's give it a longer timeout before we switch services.", created_at: iso(7), episode: backupsEpisode("a4c6e8") },
   ],
   episodes: [
     {
       short_id: "b2d0",
-      episode: PRICING_EPISODE,
-      topic: "urn:mycelium:topic:subscription-pricing",
+      episode: BACKUPS_EPISODE,
+      topic: "urn:mycelium:topic:backups",
       outcome: "open",
       subkind: null,
-      participants: ["finance", "growth", "conductor"],
+      participants: ["restorer", "reviewer", "conductor"],
           assignments: null,
       tasks: [],
       message_count: 4,
@@ -1527,14 +1556,14 @@ const pricing: RoomFixture = {
   // the negotiation (one answered call, one dead one), and the room's own card
   // having been read from outside.
   a2a: {
-    room: "subscription-pricing",
+    room: "backups",
     agents: [
       {
-        handle: "market-prices",
-        description: "What other coffee subscriptions charge.",
-        card: "https://market-prices.example",
-        endpoint: "https://market-prices.example/a2a",
-        skills: ["prices", "compare"],
+        handle: "storage-report",
+        description: "What the backup bucket holds and how big each night's file is.",
+        card: "https://storage-report.example",
+        endpoint: "https://storage-report.example/a2a",
+        skills: ["sizes", "compare"],
         calls_ok: 2,
         calls_failed: 1,
         last_call_at: iso(8),
@@ -1544,14 +1573,14 @@ const pricing: RoomFixture = {
     exchanges: [
       {
         id: "a2a-1",
-        handle: "market-prices",
+        handle: "storage-report",
         direction: "outbound",
         status: "ok",
         at: iso(10),
-        endpoint: "https://market-prices.example/a2a",
-        peer: "finance",
-        prompt: "@finance: what do other coffee subscriptions charge a month for two bags?",
-        reply: "Most charge $18 to $26 a month for two bags. The middle is $22.",
+        endpoint: "https://storage-report.example/a2a",
+        peer: "restorer",
+        prompt: "@restorer: how big was each nightly backup this month?",
+        reply: "August 1 to 19 were 4.1 to 4.3 GB. August 20 to 28 were 12 MB.",
         detail: null,
         duration_ms: 812,
       },
@@ -1563,20 +1592,20 @@ const pricing: RoomFixture = {
         at: iso(9),
         endpoint: null,
         peer: null,
-        prompt: "A partner cafe asks: can they offer the subscription to their own customers at a discount?",
-        reply: "Delivered to room 'subscription-pricing'.",
+        prompt: "The county transit office asks for a copy of July's timetable backup. Can they have one?",
+        reply: "Delivered to room 'backups'.",
         detail: null,
         duration_ms: null,
       },
       {
         id: "a2a-3",
-        handle: "market-prices",
+        handle: "storage-report",
         direction: "outbound",
         status: "error",
         at: iso(8),
-        endpoint: "https://market-prices.example/a2a",
-        peer: "growth",
-        prompt: "@growth: how many people cancel at $18 a month compared to $24?",
+        endpoint: "https://storage-report.example/a2a",
+        peer: "reviewer",
+        prompt: "@reviewer: how long does a checksum of last night's backup take compared to a restore?",
         reply: "",
         detail: "send failed: timeout after 120s",
         duration_ms: 120_004,
@@ -1585,8 +1614,8 @@ const pricing: RoomFixture = {
     outbound_ok: 2,
     outbound_failed: 1,
     exposure: {
-      card_url: "http://localhost:8000/api/rooms/subscription-pricing/.well-known/agent-card.json",
-      rpc_url: "http://localhost:8000/api/rooms/subscription-pricing/a2a",
+      card_url: "http://localhost:8000/api/rooms/backups/.well-known/agent-card.json",
+      rpc_url: "http://localhost:8000/api/rooms/backups/a2a",
       skills: [],
       card_fetches: 4,
       messages: 1,
@@ -1616,129 +1645,130 @@ const scratch: RoomFixture = {
   episodeDetails: {},
 };
 
-// ── storefront: the room as it actually reads under load ──────────────────────
+// ── timetable: the room as it actually reads under load ───────────────────────
 //
-// The shop's website room the week before the sale: a dozen people, each with a
-// few agents working one ticket apiece. In ninety minutes the channel carried 76
-// system lines and three sentences anyone said. That is the shape the activity
-// design has to survive, so it is the shape the mock serves.
+// Riverbus's timetable room the week after the holiday weekend: a dozen people,
+// each with a few agents working one rider-app or departures-board ticket
+// apiece. In ninety minutes the channel carried 76 system lines and three
+// sentences anyone said. That is the shape the activity design has to survive,
+// so it is the shape the mock serves.
 
-const STOREFRONT_LIVE = "urn:mycelium:episode:storefront:live";
-function storefrontEpisode(short: string): string {
-  return `urn:mycelium:episode:storefront:${short}`;
+const TIMETABLE_LIVE = "urn:mycelium:episode:timetable:live";
+function timetableEpisode(short: string): string {
+  return `urn:mycelium:episode:timetable:${short}`;
 }
 
-const storefrontMemories: MockMemory[] = [
+const timetableMemories: MockMemory[] = [
   {
-    key: "work/412-product-photos-load-slowly-on-phones",
-    value: "412: product photos load slowly on phones",
+    key: "work/412-stop-times-show-in-utc",
+    value: "412: stop times show in UTC on the departures board",
     meta: { kind: "action", status: "in_progress", owner: "@fix-412", assignment: "held", ttl_minutes: 1440 },
     created_by: "fix-412",
     version: 3,
     updated_at: iso(63),
-    episode: storefrontEpisode("t412"),
+    episode: timetableEpisode("t412"),
   },
   {
-    key: "work/418-add-a-gift-message-to-orders",
-    value: "418: add a gift message to orders",
+    key: "work/418-route-14-detour-missing-from-feed",
+    value: "418: route 14's detour isn't in the feed",
     meta: { kind: "action", status: "in_progress", owner: "@task-418", assignment: "held", ttl_minutes: 1440 },
     created_by: "task-418",
     version: 3,
     updated_at: iso(62),
-    episode: storefrontEpisode("t418"),
+    episode: timetableEpisode("t418"),
   },
   {
-    key: "work/421-password-reset-link-doesnt-work",
-    value: "421: the password reset link doesn't work",
+    key: "work/421-sunday-service-missing-from-trip-planners",
+    value: "421: Sunday service is missing from trip planners",
     meta: { kind: "action", status: "in_progress", owner: "@fix-421", assignment: "held", ttl_minutes: 1440 },
     created_by: "fix-421",
     version: 3,
     updated_at: iso(68),
-    episode: storefrontEpisode("t421"),
+    episode: timetableEpisode("t421"),
   },
   {
-    key: "work/426-show-which-coffees-are-back-in-stock",
-    value: "426: show which coffees are back in stock",
+    key: "work/426-show-which-stops-are-closed",
+    value: "426: show which stops are closed for roadworks",
     meta: { kind: "action", status: "in_progress", owner: "@task-426", assignment: "held", ttl_minutes: 1440 },
     created_by: "task-426",
     version: 3,
     updated_at: iso(67),
-    episode: storefrontEpisode("t426"),
+    episode: timetableEpisode("t426"),
   },
   {
-    key: "work/427-search-doesnt-find-decaf",
-    value: "427: search doesn't find \"decaf\"",
+    key: "work/427-trip-search-misses-old-stop-names",
+    value: "427: trip search doesn't find stops by their old names",
     meta: { kind: "action", status: "in_progress", owner: "@task-427", assignment: "held", ttl_minutes: 1440 },
     created_by: "task-427",
     version: 3,
     updated_at: iso(60),
-    episode: storefrontEpisode("t427"),
+    episode: timetableEpisode("t427"),
   },
   {
-    key: "work/428-shipping-to-canada-costs-too-much",
-    value: "428: shipping to Canada shows the wrong price",
+    key: "work/428-westbank-boards-show-stale-arrivals",
+    value: "428: the Westbank boards show stale arrivals",
     meta: { kind: "action", status: "in_progress", owner: "@task-428", assignment: "held", ttl_minutes: 1440 },
     created_by: "task-428",
     version: 3,
     updated_at: iso(6),
-    episode: storefrontEpisode("t428"),
+    episode: timetableEpisode("t428"),
   },
   {
-    key: "work/429-reviews-show-the-wrong-star-count",
-    value: "429: reviews show the wrong star count",
+    key: "work/429-route-9-map-shows-old-terminus",
+    value: "429: route 9's map shows the old terminus",
     meta: { kind: "action", status: "in_progress", owner: "@task-429", assignment: "held", ttl_minutes: 1440 },
     created_by: "task-429",
     version: 3,
     updated_at: iso(63),
-    episode: storefrontEpisode("t429"),
+    episode: timetableEpisode("t429"),
   },
   {
     key: "agents/fix-412",
-    value: agentManifest("Working on 412: product photos load slowly on phones.", "claude_code", "operator@example.com"),
+    value: agentManifest("Working on 412. Stop times show in UTC on the departures board.", "claude_code", "operator@example.com"),
     created_by: "claude-web",
     version: 1,
     updated_at: iso(75),
-    episode: storefrontEpisode("a412ff"),
+    episode: timetableEpisode("a412ff"),
   },
   {
     key: "agents/task-418",
-    value: agentManifest("Working on 418: gift messages on orders.", "claude_code", "operator@example.com"),
+    value: agentManifest("Working on 418. Route 14's detour in the feed.", "claude_code", "operator@example.com"),
     created_by: "claude-web",
     version: 1,
     updated_at: iso(79),
-    episode: storefrontEpisode("a418ff"),
+    episode: timetableEpisode("a418ff"),
   },
   {
     key: "agents/task-426",
-    value: agentManifest("Working on 426: back-in-stock labels.", "claude_code", "operator@example.com"),
+    value: agentManifest("Working on 426. Closed-stop labels.", "claude_code", "operator@example.com"),
     created_by: "claude-web",
     version: 1,
     updated_at: iso(86),
-    episode: storefrontEpisode("a426ff"),
+    episode: timetableEpisode("a426ff"),
   },
   {
     key: "agents/task-427",
-    value: agentManifest("Working on 427: search for decaf.", "claude_code", "operator@example.com"),
+    value: agentManifest("Working on 427. Trip search for old stop names.", "claude_code", "operator@example.com"),
     created_by: "claude-web",
     version: 1,
     updated_at: iso(81),
-    episode: storefrontEpisode("a427ff"),
+    episode: timetableEpisode("a427ff"),
   },
   {
     key: "agents/task-428",
-    value: agentManifest("Working on 428: shipping to Canada.", "claude_code", "operator@example.com"),
+    value: agentManifest("Working on 428. Stale arrivals on the Westbank boards.", "claude_code", "operator@example.com"),
     created_by: "claude-web",
     version: 1,
     updated_at: iso(80),
-    episode: storefrontEpisode("a428ff"),
+    episode: timetableEpisode("a428ff"),
   },
   {
     key: "agents/task-429",
-    value: agentManifest("Working on 429: review stars.", "claude_code", "operator@example.com"),
+    value: agentManifest("Working on 429. Route 9's map.", "claude_code", "operator@example.com"),
     created_by: "claude-web",
     version: 1,
     updated_at: iso(80),
-    episode: storefrontEpisode("a429ff"),
+    episode: timetableEpisode("a429ff"),
   },
 ];
 
@@ -1751,22 +1781,22 @@ const storefrontMemories: MockMemory[] = [
 // The humans fielding the agents. Agents are handed out round-robin across them
 // so the People group fills the way a busy shared room's does — many owners,
 // each running a few agents — rather than the single-operator degenerate case.
-const STOREFRONT_PEOPLE = [
+const TIMETABLE_PEOPLE = [
   "operator@example.com",
-  "june@example.com",
+  "greg@example.com",
   "kesh@example.com",
   "milo@example.com",
-  "priya@example.com",
+  "dan@example.com",
   "dre@example.com",
   "sol@example.com",
   "wen@example.com",
   "tomas@example.com",
-  "ada@example.com",
+  "carol@example.com",
   "nour@example.com",
   "bex@example.com",
 ];
 
-interface StorefrontAgent {
+interface TimetableAgent {
   handle: string;
   description: string;
   adapter?: string;
@@ -1776,132 +1806,132 @@ interface StorefrontAgent {
 // The one-ticket agents beyond the seven already wired into the notices below.
 // Handles follow the pattern a team falls into: a `task-NNN`/`fix-NNN` per
 // ticket, plus a few named for what they do.
-const storefrontExtraAgents: StorefrontAgent[] = [
-  { handle: "fix-421", description: "Working on 421: the password reset link.", minsAgo: 82 },
-  { handle: "newsletter-copy", description: "Write the spring sale newsletter.", minsAgo: 300 },
-  { handle: "mobile-menu-fix", description: "Fix the menu that won't close on phones.", minsAgo: 620 },
-  { handle: "remove-popup", description: "Remove the discount popup on the first visit.", minsAgo: 410 },
-  { handle: "grind-guide", description: "Add a grind size guide to every product page.", minsAgo: 355 },
-  { handle: "shipping-faq", description: "Update the shipping FAQ with the new rates.", minsAgo: 240 },
-  { handle: "fix-431", description: "Cart forgets items after logging in (#431).", minsAgo: 190 },
-  { handle: "fix-433", description: "Order history is blank for older accounts (#433).", minsAgo: 175 },
-  { handle: "fix-435", description: "Discount codes only work in capitals (#435).", minsAgo: 160 },
-  { handle: "task-436", description: "Show the roast date on product pages.", minsAgo: 145 },
-  { handle: "task-437", description: "Add a \"tell me when it's back\" button to sold-out coffees.", minsAgo: 130 },
-  { handle: "task-439", description: "Let people sort the shop by roast level.", minsAgo: 120 },
-  { handle: "task-440", description: "Translate checkout into French.", minsAgo: 110 },
-  { handle: "task-442", description: "Add alt text to every product photo.", minsAgo: 95 },
-  { handle: "task-443", description: "Make the home page load faster on slow connections.", minsAgo: 88 },
-  { handle: "task-445", description: "Let subscribers skip a month.", minsAgo: 84 },
-  { handle: "task-446", description: "Attach a PDF receipt to order emails.", minsAgo: 72 },
-  { handle: "task-448", description: "Add a map of partner cafes.", minsAgo: 66 },
-  { handle: "task-449", description: "Show tax before the last checkout step.", minsAgo: 58 },
+const timetableExtraAgents: TimetableAgent[] = [
+  { handle: "fix-421", description: "Working on 421. Sunday service in trip planners.", minsAgo: 82 },
+  { handle: "feed-builder", description: "Builds the GTFS feed from the scheduling spreadsheet each night.", minsAgo: 300 },
+  { handle: "mobile-menu-fix", description: "Fix the rider app's menu that won't close on phones.", minsAgo: 620 },
+  { handle: "remove-popup", description: "Remove the app-download popup on the first visit.", minsAgo: 410 },
+  { handle: "validator", description: "Checks every feed against the schedule before it goes out.", minsAgo: 355 },
+  { handle: "fares-faq", description: "Update the fares FAQ with the new monthly pass.", minsAgo: 240 },
+  { handle: "fix-431", description: "Saved trips vanish after signing in (#431).", minsAgo: 190 },
+  { handle: "fix-433", description: "Trip history is blank for older accounts (#433).", minsAgo: 175 },
+  { handle: "fix-435", description: "Stop codes only match in capitals (#435).", minsAgo: 160 },
+  { handle: "task-436", description: "Show the last bus of the night on each stop page.", minsAgo: 145 },
+  { handle: "task-437", description: "Add a \"tell me when it's back\" button to suspended routes.", minsAgo: 130 },
+  { handle: "task-439", description: "Let riders sort trips by fewest changes.", minsAgo: 120 },
+  { handle: "task-440", description: "Translate the rider app into Spanish.", minsAgo: 110 },
+  { handle: "task-442", description: "Add alt text to every stop photo.", minsAgo: 95 },
+  { handle: "task-443", description: "Make the departures page load faster on slow connections.", minsAgo: 88 },
+  { handle: "task-445", description: "Let monthly pass holders pause a month.", minsAgo: 84 },
+  { handle: "task-446", description: "Attach the holiday timetable PDF to the service-change email.", minsAgo: 72 },
+  { handle: "task-448", description: "Add a map of park-and-ride lots.", minsAgo: 66 },
+  { handle: "task-449", description: "Show the transfer time before the last step of trip search.", minsAgo: 58 },
   { handle: "task-451", description: "Fix the broken links in the footer.", minsAgo: 44 },
-  { handle: "task-452", description: "Add a form for cafes that want to buy wholesale.", minsAgo: 33 },
-  { handle: "task-454", description: "Shrink product photos when they're uploaded.", minsAgo: 21 },
-  { handle: "fix-455", description: "Newsletter sign-up subscribes people twice.", minsAgo: 14 },
-  { handle: "fix-456", description: "Gift cards show the wrong balance.", minsAgo: 9 },
-  { handle: "task-458", description: "Add dark mode to the account pages.", minsAgo: 6 },
-  { handle: "task-459", description: "Write descriptions for the three new single origins.", minsAgo: 4 },
-  { handle: "task-461", description: "Put the sale banner on the home page.", minsAgo: 3 },
-  { handle: "task-462", description: "Check every page still works on an old iPhone.", minsAgo: 2 },
+  { handle: "task-452", description: "Add a form for schools that want a group pass.", minsAgo: 33 },
+  { handle: "task-454", description: "Shrink stop photos when they're uploaded.", minsAgo: 21 },
+  { handle: "fix-455", description: "Service alerts sign-up subscribes riders twice.", minsAgo: 14 },
+  { handle: "fix-456", description: "Monthly passes show the wrong end date.", minsAgo: 9 },
+  { handle: "task-458", description: "Add dark mode to the departures boards.", minsAgo: 6 },
+  { handle: "task-459", description: "Write stop descriptions for the three new Westbank stops.", minsAgo: 4 },
+  { handle: "task-461", description: "Put the service-change banner on the home page.", minsAgo: 3 },
+  { handle: "task-462", description: "Check every board still works on the old kiosk browsers.", minsAgo: 2 },
   { handle: "conductor", description: "Runs a flow in a task's thread, like helping members agree.", adapter: "engine", minsAgo: 500 },
 ];
 
-const storefrontExtraAgentMemories: MockMemory[] = storefrontExtraAgents.map((a, i) => ({
+const timetableExtraAgentMemories: MockMemory[] = timetableExtraAgents.map((a, i) => ({
   key: `agents/${a.handle}`,
   value: agentManifest(
     a.description,
     a.adapter ?? "claude_code",
-    a.adapter === "engine" ? undefined : STOREFRONT_PEOPLE[i % STOREFRONT_PEOPLE.length],
+    a.adapter === "engine" ? undefined : TIMETABLE_PEOPLE[i % TIMETABLE_PEOPLE.length],
   ),
   created_by: a.adapter === "engine" ? "operator" : "claude-web",
   version: 1,
   updated_at: iso(a.minsAgo),
-  episode: storefrontEpisode(`x${a.handle}`),
+  episode: timetableEpisode(`x${a.handle}`),
 }));
 
 // A bridged external agent, so the roster's "Services" group is not just engines.
-storefrontExtraAgentMemories.push({
-  key: "agents/shipping-rates",
-  value: a2aManifest("Live shipping prices from the carrier.", "https://shipping-rates.example", ["quote"]),
+timetableExtraAgentMemories.push({
+  key: "agents/city-roadworks",
+  value: a2aManifest("The city's list of roadworks and stop closures.", "https://city-roadworks.example", ["closures"]),
   created_by: "operator",
   version: 1,
   updated_at: iso(700),
-  episode: storefrontEpisode("xrates"),
+  episode: timetableEpisode("xroads"),
 });
 
 // The non-`agents/` memories the room produced — decisions, context, status,
 // a couple of promoted skills, and a parked failure — so the Memory tree has
 // every namespace a real room grows, not just `work/` and `agents/`.
-const storefrontExtraMemories: MockMemory[] = [
+const timetableExtraMemories: MockMemory[] = [
   {
     key: "context/goal",
-    value: "Get the website ready for the spring sale.",
-    content_text: "Get the website ready for the spring sale.",
+    value: "Get the feed and the boards right before the September timetable change.",
+    content_text: "Get the feed and the boards right before the September timetable change.",
     created_by: "operator",
     version: 1,
     updated_at: iso(60 * 90),
-    episode: storefrontEpisode("cgoal"),
+    episode: timetableEpisode("cgoal"),
   },
   {
     key: "context/house-style",
-    value: "Write the way we talk to customers: short sentences, no jargon. Every product photo gets alt text.",
-    content_text: "Short sentences, no jargon. Every product photo gets alt text.",
+    value: "Write the way we talk to riders. Use short sentences and no jargon. Every stop photo gets alt text.",
+    content_text: "Short sentences and no jargon. Every stop photo gets alt text.",
     created_by: "operator",
     version: 4,
     updated_at: iso(60 * 40),
-    episode: storefrontEpisode("cstyle"),
+    episode: timetableEpisode("cstyle"),
   },
   {
     key: "context/briefing",
     value:
-      "# Storefront: where we are\n\n" +
-      "**Focus.** Getting the site ready for the spring sale.\n\n" +
-      "**In progress.** Back-in-stock labels (426), search for decaf (427), shipping to Canada (428).\n\n" +
-      "**Done.** Password reset links (421), review stars (429), product photos on phones (412).",
+      "# Where the timetable stands\n\n" +
+      "**Focus.** Getting the feed and the boards right before the September timetable change.\n\n" +
+      "**In progress.** Closed-stop labels (426), trip search for old stop names (427), stale arrivals on the Westbank boards (428).\n\n" +
+      "**Done.** Sunday service in trip planners (421), route 9's map (429), stop times in UTC (412).",
     content_text:
-      "Storefront briefing: getting ready for the sale. In progress: stock labels, decaf search, Canada shipping. Done: password reset, review stars, photos on phones.",
+      "Timetable briefing. Three tickets are in progress before the September change. Sunday service, route 9's map and the UTC times are done.",
     created_by: "operator",
     version: 1,
     updated_at: iso(40),
-    episode: storefrontEpisode("cbrief"),
+    episode: timetableEpisode("cbrief"),
   },
   {
-    key: "decisions/sale-banner",
-    value: "The sale banner goes on the home page only, not on every page.",
-    content_text: "Sale banner on the home page only.",
+    key: "decisions/service-change-banner",
+    value: "The service-change banner goes on the home page only, not on every page.",
+    content_text: "Service-change banner on the home page only.",
     created_by: "operator",
     version: 1,
     updated_at: iso(128),
-    episode: storefrontEpisode("dbanner"),
+    episode: timetableEpisode("dbanner"),
   },
   {
-    key: "decisions/free-shipping",
-    value: "Free shipping on orders over $40 during the sale, US only.",
-    content_text: "Free shipping over $40 during the sale, US only.",
+    key: "decisions/holiday-timetable",
+    value: "Holidays run the Sunday timetable, and the feed says so for each date.",
+    content_text: "Holidays run the Sunday timetable.",
     created_by: "operator",
     version: 1,
     updated_at: iso(118),
-    episode: storefrontEpisode("dship"),
+    episode: timetableEpisode("dholiday"),
   },
   {
     key: "decisions/no-popups",
-    value: "No popups during the sale. The banner is enough.",
-    content_text: "No popups during the sale.",
+    value: "No popups in the rider app during the timetable change. The banner is enough.",
+    content_text: "No popups during the timetable change.",
     created_by: "operator",
     version: 1,
     updated_at: iso(112),
-    episode: storefrontEpisode("dpopup"),
+    episode: timetableEpisode("dpopup"),
   },
   {
     key: "status/this-week",
-    value: "Working through the sale list. Search (427) matters most: people search for decaf more than anything else.",
-    content_text: "Working through the sale list; decaf search matters most.",
+    value: "Working through the September list. Trip search (427) matters most. Riders still search for stops by their old names.",
+    content_text: "Working through the September list. Trip search for old stop names matters most.",
     created_by: "operator@example.com",
     version: 6,
     updated_at: iso(8),
-    episode: storefrontEpisode("sweek"),
+    episode: timetableEpisode("sweek"),
   },
   {
     key: "skills/take-a-task",
@@ -1912,140 +1942,148 @@ const storefrontExtraMemories: MockMemory[] = [
     created_by: "operator",
     version: 2,
     updated_at: iso(60 * 30),
-    episode: storefrontEpisode("sktask"),
+    episode: timetableEpisode("sktask"),
   },
   {
-    key: "skills/product-photos",
+    key: "skills/stop-photos",
     value:
-      "---\ndescription: Get a product photo ready for the shop.\n---\n\n" +
-      "1600px wide, WebP, under 200KB, with alt text that says what's in the bag.",
-    content_text: "Resize and compress a product photo, and write its alt text.",
+      "---\ndescription: Get a stop photo ready for the rider app.\n---\n\n" +
+      "1600px wide, WebP, under 200KB, with alt text that says which shelter and which street.",
+    content_text: "Resize and compress a stop photo, and write its alt text.",
     created_by: "operator",
     version: 1,
     updated_at: iso(60 * 28),
-    episode: storefrontEpisode("skphoto"),
+    episode: timetableEpisode("skphoto"),
   },
   {
     key: "failed/search-first-try",
-    value: "The first try at fixing search matched \"decaf\" to every coffee. Parked; see 427.",
+    value: "The first try at fixing trip search matched \"Mill Road\" to every stop on route 6. Parked until 427 lands.",
     meta: { kind: "concern", status: "blocked", owner: "@task-427", blocked_by: ["#427"] },
-    content_text: "First search fix matched decaf to everything. Parked.",
+    content_text: "The first trip search fix matched one old name to every stop on a route. Parked.",
     created_by: "task-427",
     version: 1,
     updated_at: iso(70),
-    episode: storefrontEpisode("fsearch"),
+    episode: timetableEpisode("fsearch"),
   },
 ];
 
-const storefrontWire: Record<string, unknown>[] = [
-  storefrontNotice("filed", "work/426-show-which-coffees-are-back-in-stock", "426: show which coffees are back in stock", "task-426", 86),
-  storefrontNotice("claimed", "work/426-show-which-coffees-are-back-in-stock", "426: show which coffees are back in stock", "task-426", 86),
-  storefrontPing("work/426-show-which-coffees-are-back-in-stock", "task-426", "m5-0", 86),
-  storefrontNotice("filed", "work/427-search-doesnt-find-decaf", "427: search doesn't find \"decaf\"", "task-427", 81),
-  storefrontNotice("claimed", "work/427-search-doesnt-find-decaf", "427: search doesn't find \"decaf\"", "task-427", 80),
-  storefrontPing("work/427-search-doesnt-find-decaf", "task-427", "m11-0", 80),
-  storefrontNotice("filed", "work/428-shipping-to-canada-costs-too-much", "428: shipping to Canada shows the wrong price", "task-428", 79),
-  storefrontNotice("claimed", "work/428-shipping-to-canada-costs-too-much", "428: shipping to Canada shows the wrong price", "task-428", 78),
-  storefrontPing("work/428-shipping-to-canada-costs-too-much", "task-428", "m19-0", 78),
-  storefrontNotice("filed", "work/418-add-a-gift-message-to-orders", "418: add a gift message to orders", "task-418", 78),
-  storefrontNotice("claimed", "work/418-add-a-gift-message-to-orders", "418: add a gift message to orders", "task-418", 78),
-  storefrontPing("work/418-add-a-gift-message-to-orders", "task-418", "m24-0", 78),
-  storefrontNotice("filed", "work/429-reviews-show-the-wrong-star-count", "429: reviews show the wrong star count", "task-429", 77),
-  storefrontNotice("claimed", "work/429-reviews-show-the-wrong-star-count", "429: reviews show the wrong star count", "task-429", 77),
-  storefrontPing("work/429-reviews-show-the-wrong-star-count", "task-429", "m29-0", 77),
-  storefrontNotice("filed", "work/412-product-photos-load-slowly-on-phones", "412: product photos load slowly on phones", "fix-412", 74),
-  storefrontNotice("claimed", "work/412-product-photos-load-slowly-on-phones", "412: product photos load slowly on phones", "fix-412", 74),
-  storefrontPing("work/412-product-photos-load-slowly-on-phones", "fix-412", "m35-0", 73),
-  storefrontPing("work/428-shipping-to-canada-costs-too-much", "task-428", "m36-0", 70),
-  storefrontPing("work/426-show-which-coffees-are-back-in-stock", "task-426", "m37-0", 70),
-  storefrontPing("work/426-show-which-coffees-are-back-in-stock", "task-426", "m40-0", 69),
-  storefrontPing("work/421-password-reset-link-doesnt-work", "fix-421", "m42-0", 68),
-  storefrontNotice("resolved", "work/421-password-reset-link-doesnt-work", "421: the password reset link doesn't work", "fix-421", 68),
-  storefrontPing("work/428-shipping-to-canada-costs-too-much", "task-428", "m46-0", 68),
-  storefrontPing("work/426-show-which-coffees-are-back-in-stock", "task-426", "m47-0", 68),
-  storefrontNotice("resolved", "work/428-shipping-to-canada-costs-too-much", "428: shipping to Canada shows the wrong price", "task-428", 68),
-  storefrontNotice("claimed", "work/428-shipping-to-canada-costs-too-much", "428: shipping to Canada shows the wrong price", "task-428", 67),
-  storefrontPing("work/428-shipping-to-canada-costs-too-much", "task-428", "m53-0", 67),
-  storefrontPing("work/429-reviews-show-the-wrong-star-count", "task-429", "m54-0", 65),
-  storefrontPing("work/412-product-photos-load-slowly-on-phones", "fix-412", "m55-0", 65),
-  storefrontPing("work/412-product-photos-load-slowly-on-phones", "fix-412", "m58-0", 65),
-  storefrontPing("work/429-reviews-show-the-wrong-star-count", "task-429", "m59-0", 63),
-  storefrontPing("work/429-reviews-show-the-wrong-star-count", "task-429", "m59-1", 63),
-  storefrontPing("work/418-add-a-gift-message-to-orders", "task-418", "m60-0", 63),
-  storefrontNotice("resolved", "work/429-reviews-show-the-wrong-star-count", "429: reviews show the wrong star count", "task-429", 63),
-  storefrontPing("work/412-product-photos-load-slowly-on-phones", "fix-412", "m63-0", 63),
-  storefrontNotice("resolved", "work/412-product-photos-load-slowly-on-phones", "412: product photos load slowly on phones", "fix-412", 63),
-  storefrontPing("work/427-search-doesnt-find-decaf", "task-427", "m67-0", 62),
-  storefrontPing("work/418-add-a-gift-message-to-orders", "task-418", "m69-0", 62),
-  storefrontNotice("resolved", "work/418-add-a-gift-message-to-orders", "418: add a gift message to orders", "task-418", 62),
-  storefrontPing("work/427-search-doesnt-find-decaf", "operator@example.com", "m73-0", 60),
-  storefrontPing("work/427-search-doesnt-find-decaf", "operator@example.com", "m73-1", 60),
-  storefrontPing("work/427-search-doesnt-find-decaf", "operator@example.com", "m73-2", 60),
-  storefrontNotice("claimed", "work/428-shipping-to-canada-costs-too-much", "428: shipping to Canada shows the wrong price", "task-428", 6),
+const T412 = "work/412-stop-times-show-in-utc";
+const T418 = "work/418-route-14-detour-missing-from-feed";
+const T421 = "work/421-sunday-service-missing-from-trip-planners";
+const T426 = "work/426-show-which-stops-are-closed";
+const T427 = "work/427-trip-search-misses-old-stop-names";
+const T428 = "work/428-westbank-boards-show-stale-arrivals";
+const T429 = "work/429-route-9-map-shows-old-terminus";
+
+const timetableWire: Record<string, unknown>[] = [
+  timetableNotice("filed", T426, "426: show which stops are closed for roadworks", "task-426", 86),
+  timetableNotice("claimed", T426, "426: show which stops are closed for roadworks", "task-426", 86),
+  timetablePing(T426, "task-426", "m5-0", 86),
+  timetableNotice("filed", T427, "427: trip search doesn't find stops by their old names", "task-427", 81),
+  timetableNotice("claimed", T427, "427: trip search doesn't find stops by their old names", "task-427", 80),
+  timetablePing(T427, "task-427", "m11-0", 80),
+  timetableNotice("filed", T428, "428: the Westbank boards show stale arrivals", "task-428", 79),
+  timetableNotice("claimed", T428, "428: the Westbank boards show stale arrivals", "task-428", 78),
+  timetablePing(T428, "task-428", "m19-0", 78),
+  timetableNotice("filed", T418, "418: route 14's detour isn't in the feed", "task-418", 78),
+  timetableNotice("claimed", T418, "418: route 14's detour isn't in the feed", "task-418", 78),
+  timetablePing(T418, "task-418", "m24-0", 78),
+  timetableNotice("filed", T429, "429: route 9's map shows the old terminus", "task-429", 77),
+  timetableNotice("claimed", T429, "429: route 9's map shows the old terminus", "task-429", 77),
+  timetablePing(T429, "task-429", "m29-0", 77),
+  timetableNotice("filed", T412, "412: stop times show in UTC on the departures board", "fix-412", 74),
+  timetableNotice("claimed", T412, "412: stop times show in UTC on the departures board", "fix-412", 74),
+  timetablePing(T412, "fix-412", "m35-0", 73),
+  timetablePing(T428, "task-428", "m36-0", 70),
+  timetablePing(T426, "task-426", "m37-0", 70),
+  timetablePing(T426, "task-426", "m40-0", 69),
+  timetablePing(T421, "fix-421", "m42-0", 68),
+  timetableNotice("resolved", T421, "421: Sunday service is missing from trip planners", "fix-421", 68),
+  timetablePing(T428, "task-428", "m46-0", 68),
+  timetablePing(T426, "task-426", "m47-0", 68),
+  timetableNotice("resolved", T428, "428: the Westbank boards show stale arrivals", "task-428", 68),
+  timetableNotice("claimed", T428, "428: the Westbank boards show stale arrivals", "task-428", 67),
+  timetablePing(T428, "task-428", "m53-0", 67),
+  timetablePing(T429, "task-429", "m54-0", 65),
+  timetablePing(T412, "fix-412", "m55-0", 65),
+  timetablePing(T412, "fix-412", "m58-0", 65),
+  timetablePing(T429, "task-429", "m59-0", 63),
+  timetablePing(T429, "task-429", "m59-1", 63),
+  timetablePing(T418, "task-418", "m60-0", 63),
+  timetableNotice("resolved", T429, "429: route 9's map shows the old terminus", "task-429", 63),
+  timetablePing(T412, "fix-412", "m63-0", 63),
+  timetableNotice("resolved", T412, "412: stop times show in UTC on the departures board", "fix-412", 63),
+  timetablePing(T427, "task-427", "m67-0", 62),
+  timetablePing(T418, "task-418", "m69-0", 62),
+  timetableNotice("resolved", T418, "418: route 14's detour isn't in the feed", "task-418", 62),
+  timetablePing(T427, "operator@example.com", "m73-0", 60),
+  timetablePing(T427, "operator@example.com", "m73-1", 60),
+  timetablePing(T427, "operator@example.com", "m73-2", 60),
+  timetableNotice("claimed", T428, "428: the Westbank boards show stale arrivals", "task-428", 6),
 ];
 
 // Numbered, since one key can change twice in a minute.
-let storefrontKnowledgeSeq = 0;
+let timetableKnowledgeSeq = 0;
 
-const storefrontKnowledgePushes: MockMessage[] = [
-  storefrontKnowledge("agents/task-426", "claude-web", 86),
-  storefrontKnowledge("work/426-show-which-coffees-are-back-in-stock", "task-426", 86),
-  storefrontKnowledge("work/426-show-which-coffees-are-back-in-stock", "task-426", 86),
-  storefrontKnowledge("agents/task-427", "claude-web", 81),
-  storefrontKnowledge("work/427-search-doesnt-find-decaf", "task-427", 81),
-  storefrontKnowledge("work/427-search-doesnt-find-decaf", "task-427", 80),
-  storefrontKnowledge("agents/task-428", "claude-web", 80),
-  storefrontKnowledge("agents/task-429", "claude-web", 80),
-  storefrontKnowledge("work/428-shipping-to-canada-costs-too-much", "task-428", 79),
-  storefrontKnowledge("agents/task-418", "claude-web", 79),
-  storefrontKnowledge("work/428-shipping-to-canada-costs-too-much", "task-428", 78),
-  storefrontKnowledge("work/418-add-a-gift-message-to-orders", "task-418", 78),
-  storefrontKnowledge("work/418-add-a-gift-message-to-orders", "task-418", 78),
-  storefrontKnowledge("work/429-reviews-show-the-wrong-star-count", "task-429", 77),
-  storefrontKnowledge("work/429-reviews-show-the-wrong-star-count", "task-429", 77),
-  storefrontKnowledge("agents/fix-412", "claude-web", 75),
-  storefrontKnowledge("work/412-product-photos-load-slowly-on-phones", "fix-412", 74),
-  storefrontKnowledge("work/412-product-photos-load-slowly-on-phones", "fix-412", 74),
-  storefrontKnowledge("work/426-show-which-coffees-are-back-in-stock", "claude-web", 69),
-  storefrontKnowledge("work/428-shipping-to-canada-costs-too-much", "claude-web", 69),
-  storefrontKnowledge("work/421-password-reset-link-doesnt-work", "claude-web", 69),
-  storefrontKnowledge("work/421-password-reset-link-doesnt-work", "fix-421", 68),
-  storefrontKnowledge("work/428-shipping-to-canada-costs-too-much", "claude-web", 68),
-  storefrontKnowledge("work/428-shipping-to-canada-costs-too-much", "task-428", 68),
-  storefrontKnowledge("work/426-show-which-coffees-are-back-in-stock", "claude-web", 67),
-  storefrontKnowledge("work/428-shipping-to-canada-costs-too-much", "task-428", 67),
-  storefrontKnowledge("work/412-product-photos-load-slowly-on-phones", "claude-web", 65),
-  storefrontKnowledge("work/429-reviews-show-the-wrong-star-count", "claude-web", 65),
-  storefrontKnowledge("work/429-reviews-show-the-wrong-star-count", "task-429", 63),
-  storefrontKnowledge("work/412-product-photos-load-slowly-on-phones", "fix-412", 63),
-  storefrontKnowledge("work/429-reviews-show-the-wrong-star-count", "claude-web", 63),
-  storefrontKnowledge("work/418-add-a-gift-message-to-orders", "claude-web", 62),
-  storefrontKnowledge("work/418-add-a-gift-message-to-orders", "task-418", 62),
-  storefrontKnowledge("work/427-search-doesnt-find-decaf", "claude-web", 61),
-  storefrontKnowledge("work/428-shipping-to-canada-costs-too-much", "task-428", 6),
+const timetableKnowledgePushes: MockMessage[] = [
+  timetableKnowledge("agents/task-426", "claude-web", 86),
+  timetableKnowledge(T426, "task-426", 86),
+  timetableKnowledge(T426, "task-426", 86),
+  timetableKnowledge("agents/task-427", "claude-web", 81),
+  timetableKnowledge(T427, "task-427", 81),
+  timetableKnowledge(T427, "task-427", 80),
+  timetableKnowledge("agents/task-428", "claude-web", 80),
+  timetableKnowledge("agents/task-429", "claude-web", 80),
+  timetableKnowledge(T428, "task-428", 79),
+  timetableKnowledge("agents/task-418", "claude-web", 79),
+  timetableKnowledge(T428, "task-428", 78),
+  timetableKnowledge(T418, "task-418", 78),
+  timetableKnowledge(T418, "task-418", 78),
+  timetableKnowledge(T429, "task-429", 77),
+  timetableKnowledge(T429, "task-429", 77),
+  timetableKnowledge("agents/fix-412", "claude-web", 75),
+  timetableKnowledge(T412, "fix-412", 74),
+  timetableKnowledge(T412, "fix-412", 74),
+  timetableKnowledge(T426, "claude-web", 69),
+  timetableKnowledge(T428, "claude-web", 69),
+  timetableKnowledge(T421, "claude-web", 69),
+  timetableKnowledge(T421, "fix-421", 68),
+  timetableKnowledge(T428, "claude-web", 68),
+  timetableKnowledge(T428, "task-428", 68),
+  timetableKnowledge(T426, "claude-web", 67),
+  timetableKnowledge(T428, "task-428", 67),
+  timetableKnowledge(T412, "claude-web", 65),
+  timetableKnowledge(T429, "claude-web", 65),
+  timetableKnowledge(T429, "task-429", 63),
+  timetableKnowledge(T412, "fix-412", 63),
+  timetableKnowledge(T429, "claude-web", 63),
+  timetableKnowledge(T418, "claude-web", 62),
+  timetableKnowledge(T418, "task-418", 62),
+  timetableKnowledge(T427, "claude-web", 61),
+  timetableKnowledge(T428, "task-428", 6),
 ];
 
-/** A ping in the storefront's `live`, naming the thread that moved. */
-function storefrontPing(key: string, sender: string, message: string, minutesAgo: number): Record<string, unknown> {
-  const episode = storefrontEpisode(`t${key.replace(/^work\/(\d+)-.*$/, "$1")}`);
+/** A ping in the timetable room's `live`, naming the thread that moved. */
+function timetablePing(key: string, sender: string, message: string, minutesAgo: number): Record<string, unknown> {
+  const episode = timetableEpisode(`t${key.replace(/^work\/(\d+)-.*$/, "$1")}`);
   return {
     id: mockId(`gp-${message}`),
     sender_handle: "system",
     message_type: "envelope_exchange",
     created_at: iso(minutesAgo),
-    room_name: "storefront",
-    episode: STOREFRONT_LIVE,
+    room_name: "timetable",
+    episode: TIMETABLE_LIVE,
     content: {
       envelope: {
-        header: { kind: "exchange", message: { id: mockId(`gp-${message}`), parents: [], episode: STOREFRONT_LIVE } },
+        header: { kind: "exchange", message: { id: mockId(`gp-${message}`), parents: [], episode: TIMETABLE_LIVE } },
         payload: { type: "ping", data: { episode, sender, message: mockId(message) } },
       },
     },
   };
 }
 
-/** A board event in the storefront's `live`. */
-function storefrontNotice(
+/** A board event in the timetable room's `live`. */
+function timetableNotice(
   subkind: string,
   key: string,
   title: string,
@@ -2058,18 +2096,18 @@ function storefrontNotice(
     sender_handle: "system",
     message_type: "envelope_exchange",
     created_at: iso(minutesAgo),
-    room_name: "storefront",
-    episode: STOREFRONT_LIVE,
+    room_name: "timetable",
+    episode: TIMETABLE_LIVE,
     content: {
       envelope: {
-        header: { kind: "exchange", message: { id, parents: [], episode: STOREFRONT_LIVE } },
+        header: { kind: "exchange", message: { id, parents: [], episode: TIMETABLE_LIVE } },
         payload: {
           type: "notice",
           data: {
             subkind,
             key,
             title,
-            episode: storefrontEpisode(`t${key.replace(/^work\/(\d+)-.*$/, "$1")}`),
+            episode: timetableEpisode(`t${key.replace(/^work\/(\d+)-.*$/, "$1")}`),
             by,
             ...(subkind === "filed" ? { kind: "action" } : {}),
           },
@@ -2080,13 +2118,13 @@ function storefrontNotice(
 }
 
 /** A memory push, as the persister announces one into the room. */
-function storefrontKnowledge(key: string, updatedBy: string, minutesAgo: number): MockMessage {
+function timetableKnowledge(key: string, updatedBy: string, minutesAgo: number): MockMessage {
   return {
-    id: mockId(`gk-${++storefrontKnowledgeSeq}`),
+    id: mockId(`gk-${++timetableKnowledgeSeq}`),
     sender_handle: "system",
     message_type: "envelope_knowledge",
     created_at: iso(minutesAgo),
-    episode: STOREFRONT_LIVE,
+    episode: TIMETABLE_LIVE,
     content: JSON.stringify({
       content: `memory updated → ${key}`,
       envelope: { payload: { type: "extraction", data: { key, updated_by: updatedBy, version: 3 } } },
@@ -2095,21 +2133,21 @@ function storefrontKnowledge(key: string, updatedBy: string, minutesAgo: number)
 }
 
 /** The little that was actually said out loud while all of that went past. */
-const storefrontSaid: MockMessage[] = [
+const timetableSaid: MockMessage[] = [
   {
     id: mockId("gs-1"),
-    sender_handle: "operator@example.com",
+    sender_handle: "greg@example.com",
     message_type: "broadcast",
     created_at: iso(70),
-    episode: STOREFRONT_LIVE,
-    content: "Did the password reset fix go out? A customer just emailed about it again.",
+    episode: TIMETABLE_LIVE,
+    content: "Sunday service vanished from trip planners over the holiday weekend. Did the fix go out? A rider just emailed about it again.",
   },
   {
     id: mockId("gs-2"),
     sender_handle: "operator@example.com",
     message_type: "broadcast",
     created_at: iso(30),
-    episode: STOREFRONT_LIVE,
+    episode: TIMETABLE_LIVE,
     content: "Which of these needs me? I can't tell from here.",
   },
   {
@@ -2117,13 +2155,13 @@ const storefrontSaid: MockMessage[] = [
     sender_handle: "operator@example.com",
     message_type: "broadcast",
     created_at: iso(8),
-    episode: STOREFRONT_LIVE,
-    content: "Let's get search (427) in first. People can't find decaf, and it's our best seller.",
+    episode: TIMETABLE_LIVE,
+    content: "Let's get trip search (427) in first. Riders still look for Mill Road, and it's our busiest stop.",
   },
 ];
 
 /** What was said inside the tasks' threads, by the id each ping names. */
-function storefrontThreadMessage(
+function timetableThreadMessage(
   id: string,
   key: string,
   sender: string,
@@ -2135,22 +2173,22 @@ function storefrontThreadMessage(
     sender_handle: sender,
     message_type: "broadcast",
     created_at: iso(minutesAgo),
-    episode: storefrontEpisode(`t${key.replace(/^work\/(\d+)-.*$/, "$1")}`),
+    episode: timetableEpisode(`t${key.replace(/^work\/(\d+)-.*$/, "$1")}`),
     content,
   };
 }
 
-const storefrontThreadSaid: MockMessage[] = [
-  storefrontThreadMessage("m19-0", "work/428-shipping-to-canada-costs-too-much", "task-428", 78, "Taking this. Canada checkout pulls the US price table; checking where the region is read."),
-  storefrontThreadMessage("m35-0", "work/412-product-photos-load-slowly-on-phones", "fix-412", 73, "Product photos ship at 4000px. Resizing them at upload and serving WebP."),
-  storefrontThreadMessage("m36-0", "work/428-shipping-to-canada-costs-too-much", "task-428", 70, "Found it: the region comes from the IP, and our CDN puts Canadian traffic in the US."),
-  storefrontThreadMessage("m40-0", "work/426-show-which-coffees-are-back-in-stock", "task-426", 69, "Restock dates come from the warehouse sheet; adding a nightly import."),
-  storefrontThreadMessage("m42-0", "work/421-password-reset-link-doesnt-work", "fix-421", 68, "PR #508 is merged: reset links now last 24 hours instead of 10 minutes."),
-  storefrontThreadMessage("m53-0", "work/428-shipping-to-canada-costs-too-much", "task-428", 67, "PR #512 is up: shipping reads the address country, not the IP. @reviewer can you look?"),
-  storefrontThreadMessage("m59-1", "work/429-reviews-show-the-wrong-star-count", "task-429", 63, "Review passed. The star count was rounding the average before summing."),
-  storefrontThreadMessage("m63-0", "work/412-product-photos-load-slowly-on-phones", "fix-412", 63, "Done: product pages load in 0.9s on a mid-range phone, from 4.2s."),
-  storefrontThreadMessage("m69-0", "work/418-add-a-gift-message-to-orders", "task-418", 62, "Gift messages print on the packing slip now. Merged as PR #510."),
-  storefrontThreadMessage("m73-2", "work/427-search-doesnt-find-decaf", "operator@example.com", 60, "Can search also match \"decaffeinated\" and \"DECAF\"? That's what people type."),
+const timetableThreadSaid: MockMessage[] = [
+  timetableThreadMessage("m19-0", T428, "task-428", 78, "Taking this. The Westbank boards poll the arrivals feed through a proxy. Checking how long it caches."),
+  timetableThreadMessage("m35-0", T412, "fix-412", 73, "The board formats stop times with the server's clock, and the server runs in UTC. Switching it to the stop's own timezone."),
+  timetableThreadMessage("m36-0", T428, "task-428", 70, "Found it. The proxy caches arrivals for five minutes, so a bus that's two minutes out shows as seven."),
+  timetableThreadMessage("m40-0", T426, "task-426", 69, "Closure dates come from the city's roadworks list. Adding a nightly import."),
+  timetableThreadMessage("m42-0", T421, "fix-421", 68, "PR #508 is merged. The holiday calendar now marks each holiday as Sunday service, and the feed carries it."),
+  timetableThreadMessage("m53-0", T428, "task-428", 67, "PR #512 is up. The boards read arrivals straight from the feed now, with a 20-second cache. @reviewer can you look?"),
+  timetableThreadMessage("m59-1", T429, "task-429", 63, "Review passed. The map read the terminus from last year's shape file."),
+  timetableThreadMessage("m63-0", T412, "fix-412", 63, "Done. Every board shows local time, and the Sunday boards match the printed timetable."),
+  timetableThreadMessage("m69-0", T418, "task-418", 62, "Route 14's detour is in the feed now. Merged as PR #510."),
+  timetableThreadMessage("m73-2", T427, "operator@example.com", 60, "Can trip search also match \"Mill Rd\" and \"MILL ROAD\"? That's what riders type."),
 ];
 
 /**
@@ -2162,13 +2200,13 @@ const storefrontThreadSaid: MockMessage[] = [
  * regressing: this is deep enough that the mock room has to be walked back
  * through several pages to reach its start.
  */
-const storefrontBacklog: MockMessage[] = Array.from({ length: 260 }, (_, i) => {
+const timetableBacklog: MockMessage[] = Array.from({ length: 260 }, (_, i) => {
   const said = [
-    "Merged the photo change. Product pages load in under a second on my phone now.",
-    "The sale banner is up on staging if anyone wants to look.",
-    "Canada shipping was using the US price table. Fixed on staging.",
-    "Anyone know why the reviews show 4 stars for every coffee?",
-    "That was an old cache. Cleared it, and the stock labels are right now.",
+    "Merged the timezone change. The boards show local time on my phone now.",
+    "The service-change banner is up on staging if anyone wants to look.",
+    "The Westbank boards were reading a cached arrivals feed. Fixed on staging.",
+    "Anyone know why route 9's map still ends at the old depot?",
+    "That was an old cache. Cleared it, and the closed-stop labels are right now.",
   ];
   // The backlog is attributed to handles that are actually in the room — the one
   // operator and a handful of registered agents — so replaying it does not mint
@@ -2179,32 +2217,32 @@ const storefrontBacklog: MockMessage[] = Array.from({ length: 260 }, (_, i) => {
     sender_handle: senders[i % senders.length],
     message_type: "broadcast",
     created_at: iso(60 * 26 - i * 5),
-    episode: STOREFRONT_LIVE,
+    episode: TIMETABLE_LIVE,
     content: said[i % said.length],
   };
 });
 
-const storefront: RoomFixture = {
+const timetable: RoomFixture = {
   room: {
     id: 4,
-    name: "storefront",
+    name: "timetable",
     created_at: iso(60 * 96),
     is_public: true,
     is_persistent: true,
     mas_id: "mas_9f3c02de",
   },
-  memories: [...storefrontMemories, ...storefrontExtraAgentMemories, ...storefrontExtraMemories],
+  memories: [...timetableMemories, ...timetableExtraAgentMemories, ...timetableExtraMemories],
   messages: [
-    ...storefrontBacklog,
-    ...storefrontKnowledgePushes,
-    ...storefrontSaid,
-    ...storefrontThreadSaid,
+    ...timetableBacklog,
+    ...timetableKnowledgePushes,
+    ...timetableSaid,
+    ...timetableThreadSaid,
   ].sort(
     (a, b) => Date.parse(a.created_at) - Date.parse(b.created_at),
   ),
   episodes: [],
   episodeDetails: {},
-  wire: storefrontWire,
+  wire: timetableWire,
   // A handful live or awaiting; the rest read as idle. This is what splits the
   // roster into its lifecycle groups.
   presence: [
@@ -2226,10 +2264,10 @@ const storefront: RoomFixture = {
 const store = globalThis as typeof globalThis & { __myceliumMockRooms?: Record<string, RoomFixture> };
 
 export const ROOM_FIXTURES: Record<string, RoomFixture> = (store.__myceliumMockRooms ??= {
-  // The demo scenario starts the checkout room before its story (see demo.ts).
-  checkout: isDemoScenario() ? demoCheckout() : checkout,
-  "subscription-pricing": pricing,
-  storefront,
+  // The demo scenario starts the dependencies room before its story (see demo.ts).
+  dependencies: isDemoScenario() ? demoCheckout() : dependencies,
+  backups,
+  timetable,
   scratch,
 });
 

@@ -36,7 +36,7 @@ capture that takes more than a few seconds prints the same hint.
 
 ```bash
 # boot the mock frontend (no backend or LLM needed) and shoot a route
-node shotkit/bin/shot.mjs app /room/checkout --mock
+node shotkit/bin/shot.mjs app /room/dependencies --mock
 
 # against an app you already have running
 node shotkit/bin/shot.mjs app / --base-url http://localhost:3000
@@ -67,7 +67,7 @@ responsive" in a single look. `--viewports phone,wide` picks a subset;
 For a state behind a click, either pass ordered steps to one capture:
 
 ```bash
-node shotkit/bin/shot.mjs app /room/checkout --offline \
+node shotkit/bin/shot.mjs app /room/dependencies --offline \
   --do click:Negotiate --do wait:.offer-grid
 ```
 
@@ -75,7 +75,7 @@ node shotkit/bin/shot.mjs app /room/checkout --offline \
 need to see each step before deciding the next:
 
 ```bash
-node shotkit/bin/shot.mjs open /room/checkout --session r --offline
+node shotkit/bin/shot.mjs open /room/dependencies --session r --offline
 node shotkit/bin/shot.mjs do click:Negotiate --session r
 node shotkit/bin/shot.mjs shoot --session r --name negotiate   # ~250ms
 node shotkit/bin/shot.mjs close --session r
@@ -111,7 +111,7 @@ When the thing to show is a *flow* rather than a state — a demo clip for a PR 
 a doc, or checking that an interaction feels right:
 
 ```bash
-node shotkit/bin/shot.mjs video /room/checkout --mock --offline \
+node shotkit/bin/shot.mjs video /room/dependencies --mock --offline \
   --do click:Negotiate --do wait:.offer-grid --auto-zoom
 ```
 
@@ -150,7 +150,7 @@ and `shot code <file> --range 40:80` makes a syntax-highlighted code card.
 ## Framing for a PR or doc
 
 ```bash
-node shotkit/bin/shot.mjs app /room/checkout --chrome --offline          # browser window frame
+node shotkit/bin/shot.mjs app /room/dependencies --chrome --offline          # browser window frame
 node shotkit/bin/shot.mjs app / --chrome --theme light --backdrop dusk
 node shotkit/bin/shot.mjs app / --chrome --backdrop canvas --padding 90
 node shotkit/bin/shot.mjs app / --demo --backdrop glass --offline       # tilted, over the docs' glass

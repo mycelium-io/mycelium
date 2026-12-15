@@ -35,7 +35,7 @@ export interface WakeMessage {
   sender: string;
   /** How long ago it was said, as the wake says it: "2m ago", "now". */
   age: string;
-  /** Where it was said: "in the room", `in "Fix the receipt tax"`. */
+  /** Where it was said: "in the room", `in "Pin strcase-utils to 4.1.2"`. */
   place: string;
   /** The short id `mycelium room messages --id` takes. */
   id: string | null;

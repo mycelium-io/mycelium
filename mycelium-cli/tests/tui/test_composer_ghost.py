@@ -40,7 +40,7 @@ def _rest(text: str, insert: str, cursor: int | None = None) -> str:
         # Letter case aside, as the list matches.
         ("@BU", "@builder", "ilder"),
         # A memory's rest closes it.
-        ("see [[dec", "[[decisions/apple-pay-launch]]", "isions/apple-pay-launch]]"),
+        ("see [[dec", "[[decisions/strcase-pin-version]]", "isions/strcase-pin-version]]"),
         ("/en", "/engine", "gine"),
         # A handle or a key with capitals keeps them in its ghost.
         ("see [[rev", "[[Reviews/PR-1825]]", "iews/PR-1825]]"),
@@ -54,7 +54,7 @@ def test_the_ghost_is_the_rest_of_the_lit_offer(text: str, insert: str, ghost: s
 
 def test_an_offer_that_doesnt_begin_with_whats_typed_shows_no_ghost() -> None:
     # A memory is offered for its key holding what's typed anywhere in it.
-    assert _rest("see [[pay", "[[reviews/payments]]") == ""
+    assert _rest("see [[pin", "[[reviews/strcase-pin]]") == ""
     typing = typing_at("@bu", 3)
     assert typing is not None
     assert rest("@bu", 3, typing, None) == ""
@@ -172,8 +172,8 @@ async def test_a_memorys_ghost_closes_it() -> None:
         await pilot.press(*"see [[dec")
         await app.workers.wait_for_complete()
         await pilot.pause()
-        assert draft.suggestion == "isions/apple-pay-launch]]"
-        assert _drawn(app) == "see [[decisions/apple-pay-launch]]"
+        assert draft.suggestion == "isions/strcase-pin-version]]"
+        assert _drawn(app) == "see [[decisions/strcase-pin-version]]"
         assert draft.text == "see [[dec"
 
 

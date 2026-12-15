@@ -21,7 +21,7 @@ describe("slugify", () => {
   });
 
   it("drops accents and punctuation, and trims the dashes they leave", () => {
-    expect(slugify("  Café: what's next?  ")).toBe("cafe-what-s-next");
+    expect(slugify("  Détour: what's next?  ")).toBe("detour-what-s-next");
   });
 
   it("keeps a long title to 60 characters without a trailing dash", () => {

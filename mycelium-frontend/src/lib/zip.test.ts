@@ -35,13 +35,13 @@ describe("zipStored", () => {
   it("writes each file whole, under its own name, with its checksum", async () => {
     const blob = zipStored([
       { name: "notes.md", data: bytes("# Backups\n") },
-      { name: "café menu.txt", data: bytes("croissant") },
+      { name: "détour map.txt", data: bytes("route 14") },
     ]);
     expect(blob.type).toBe("application/zip");
     const files = readDirectory(await blob.arrayBuffer());
     expect(files.map((f) => [f.name, f.data])).toEqual([
       ["notes.md", "# Backups\n"],
-      ["café menu.txt", "croissant"],
+      ["détour map.txt", "route 14"],
     ]);
     expect(files[0].crc).toBe(crc32(bytes("# Backups\n")));
   });

@@ -8,7 +8,7 @@ mycelium board credential set GITHUB_TOKEN --stdin
 ```
 
 Restart the hub after setting it. From then on, the hub follows every pull
-request a task's text names, as `coffee-shop/web#612` or by its full URL.
+request a task's text names, as `riverbus/departures#612` or by its full URL.
 `mycelium board` shows its state on the task's row:
 
 | State | What it means |

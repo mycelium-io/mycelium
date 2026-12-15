@@ -42,10 +42,10 @@ const ONE_OF_EACH: Record<string, Event> = {
   "pr-ci-passed": notice("upstream", "ci_passed"),
   "pr-merged": notice("upstream", "merged"),
   "pr-closed": notice("upstream", "closed"),
-  "memory-created": saved("reviews/refunds", true),
-  "memory-updated": saved("reviews/refunds", false),
+  "memory-created": saved("reviews/sunday-trips", true),
+  "memory-updated": saved("reviews/sunday-trips", false),
   "setting-changed": saved("settings/chat-events", false),
-  "file-uploaded": saved("uploads/receipt.png", true),
+  "file-uploaded": saved("uploads/route-14-map.png", true),
   "member-joined": ev("coordination_join"),
   "member-left": ev("coordination_leave"),
   "run-started": ev("broadcast", {}, { conductor: { event: "open" } }),
@@ -90,7 +90,7 @@ describe("every kind of event", () => {
 describe("what never gets a chat line", () => {
   it("a board row's save, a member's manifest, a run's record and a message's thread, whatever is on", () => {
     const all = Object.fromEntries(CHAT_EVENT_KINDS.map((k) => [k.id, k.values[0]]));
-    for (const key of ["work/apple-pay", "decisions/db", "agents/design", "log/episodes/a1", "threads/menu-art"]) {
+    for (const key of ["work/pin-strcase-utils", "decisions/db", "agents/design", "log/episodes/a1", "threads/route-map"]) {
       expect(chatEventKindOf(saved(key, true))).toBeNull();
       expect(shownInChat(saved(key, true), all)).toBe(false);
     }

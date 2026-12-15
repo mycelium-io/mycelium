@@ -34,7 +34,7 @@ async def test_room_name_with_spaces_round_trips(client) -> None:
 @pytest.mark.parametrize(
     "name",
     [
-        "café #1%",
+        "détour #1%",
         "-leading-and-trailing-",
         " padded ",
         "room:name",

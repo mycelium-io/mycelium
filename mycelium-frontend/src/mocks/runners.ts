@@ -38,22 +38,22 @@ const iso = (minutesAgo: number) => new Date(Date.now() - minutesAgo * 60_000).t
  */
 function mockSessions(): AgentSessionSummary[] {
   const folders = [
-    ["checkout", ["main", "fix/double-charge", "feat/apple-pay", "fix/tax-rounding"]],
-    ["storefront", ["main", "feat/delivery-date", "fix/safari-17"]],
-    ["payments-api", ["main", "feat/webhooks", "fix/idempotency"]],
-    ["admin", ["main", "feat/refund-queue"]],
-    ["mobile-app", ["main", "feat/wallet"]],
+    ["transit", ["main", "fix/ignore-scripts", "ci/npm-ci", "fix/sunday-service"]],
+    ["departures", ["main", "feat/stop-times-local", "fix/safari-17"]],
+    ["exporter", ["main", "feat/detours", "fix/feed-timezone"]],
+    ["gtfs-tools", ["main", "feat/validate-calendar"]],
+    ["rider-app", ["main", "feat/old-stop-names"]],
     ["design-system", ["main"]],
-    ["infra", ["main", "chore/node-24"]],
-    ["receipts", ["main"]],
-    ["coupons", ["main", "feat/stacking"]],
+    ["ops", ["main", "chore/node-24"]],
+    ["backups", ["main"]],
+    ["route-maps", ["main", "feat/route-9"]],
     ["notes", [null]],
   ] as const;
   // Members no room has any more, which the runner once started.
   const removed = [
-    { room: "checkout", handle: "scout" },
-    { room: "checkout", handle: "apple-pay" },
-    { room: "storefront", handle: "copywriter" },
+    { room: "dependencies", handle: "scout" },
+    { room: "dependencies", handle: "npm-ci" },
+    { room: "timetable", handle: "copywriter" },
   ];
   const out: AgentSessionSummary[] = [];
   let minutes = 20;
@@ -61,7 +61,7 @@ function mockSessions(): AgentSessionSummary[] {
     const [folder, branches] = folders[(i * 7 + (i % 3)) % folders.length];
     out.push({
       id: `s${(i * 2654435761 >>> 0).toString(16).padStart(8, "0")}`,
-      folder: `/Users/morgan/code/${folder}`,
+      folder: `/Users/beth/code/${folder}`,
       last_used: iso(minutes),
       branch: branches[i % branches.length],
       member: i % 9 === 4 ? removed[Math.floor(i / 9) % removed.length] : null,
@@ -76,7 +76,7 @@ const FRAMEWORKS: Framework[] = [
     id: "claude",
     name: "Claude Code",
     command: "claude",
-    path: "/Users/morgan/.local/bin/claude",
+    path: "/Users/beth/.local/bin/claude",
     version: "2.4.1",
     installed: true,
     launchable: true,
@@ -126,16 +126,16 @@ const FRAMEWORKS: Framework[] = [
   },
 ];
 
-export const MOCK_RUNNER_ID = "morgans-mbp";
+export const MOCK_RUNNER_ID = "beths-mbp";
 
 /**
  * Every agent on the mock machine, the morning after herdr's server restarted
- * without its integrations: @builder was started again, @reviewer's and
+ * without its integrations: @updater was started again, @reviewer's and
  * @scribe's panes are open but empty, one old pane is gone, and herdr's server
  * is older than Mycelium needs.
  */
 const machine: MachineReport = {
-  machine: "morgans-mbp",
+  machine: "beths-mbp",
   herdr: true,
   herdr_server: "0.8.0",
   herdr_client: "0.9.3",
@@ -145,46 +145,46 @@ const machine: MachineReport = {
   workspaces: [
     {
       id: "w3",
-      label: "checkout",
-      room: "checkout",
+      label: "dependencies",
+      room: "dependencies",
       agents: [
-        machineAgent("builder", "checkout", "w3:p1", "working", "claude", "/Users/morgan/code/shop"),
-        machineAgent("reviewer", "checkout", "w3:p2", "stopped", "claude", "/Users/morgan/code/shop"),
+        machineAgent("updater", "dependencies", "w3:p1", "working", "claude", "/Users/beth/code/transit"),
+        machineAgent("reviewer", "dependencies", "w3:p2", "stopped", "claude", "/Users/beth/code/transit"),
       ],
     },
     {
       id: "w5",
-      label: "storefront",
-      room: "storefront",
+      label: "timetable",
+      room: "timetable",
       agents: [
-        machineAgent("scribe", "storefront", "w5:p1", "stopped", "opencode", "/Users/morgan/code/website"),
+        machineAgent("scribe", "timetable", "w5:p1", "stopped", "opencode", "/Users/beth/code/departures"),
       ],
     },
     {
       id: "gone",
       label: "Panes that are gone",
       room: null,
-      agents: [machineAgent("poc-review", "checkout", "w2:pV", "gone", "claude", null)],
+      agents: [machineAgent("poc-review", "dependencies", "w2:pV", "gone", "claude", null)],
     },
   ],
   problems: [],
-  // Two agents Morgan started in herdr themselves, in no room yet.
+  // Two agents Beth started in herdr themselves, in no room yet.
   unenrolled: [
     {
       pane: "w6:p1",
       kind: "claude",
       state: "idle",
-      folder: "/Users/morgan/code/shop",
+      folder: "/Users/beth/code/transit",
       workspace: "w6",
       workspace_label: "scratch",
-      tab_label: "Refunds",
-      suggested_handle: "refunds",
+      tab_label: "Lockfile",
+      suggested_handle: "lockfile",
     },
     {
       pane: "w6:p2",
       kind: "codex",
       state: "working",
-      folder: "/Users/morgan/code/website",
+      folder: "/Users/beth/code/departures",
       workspace: "w6",
       workspace_label: "scratch",
       tab_label: "2",
@@ -264,31 +264,31 @@ machine.problems = problemsOf(machine);
 const runners: Runner[] = [
   {
     id: MOCK_RUNNER_ID,
-    label: "morgans-mbp",
+    label: "beths-mbp",
     owner: "operator",
     platform: "darwin-arm64",
     version: "0.14.0",
     herdr: true,
-    roots: ["/Users/morgan/code/shop", "/Users/morgan/code/website"],
+    roots: ["/Users/beth/code/transit", "/Users/beth/code/departures"],
     frameworks: FRAMEWORKS,
     agents: [
       {
-        handle: "builder",
-        room: "checkout",
+        handle: "updater",
+        room: "dependencies",
         framework: "claude",
         status: "working",
         pane: "w3:p1",
-        cwd: "/Users/morgan/code/shop",
+        cwd: "/Users/beth/code/transit",
         started_at: iso(42),
         detail: null,
       },
       {
         handle: "reviewer",
-        room: "checkout",
+        room: "dependencies",
         framework: "claude",
         status: "idle",
         pane: "w3:p2",
-        cwd: "/Users/morgan/code/shop",
+        cwd: "/Users/beth/code/transit",
         started_at: iso(40),
         detail: null,
       },
@@ -311,7 +311,7 @@ if (!isDemoScenario() && !isLearnScenario()) {
     platform: "darwin-arm64",
     version: "0.14.0",
     herdr: true,
-    roots: ["/Users/morgan/models"],
+    roots: ["/Users/beth/models"],
     // The same agent CLIs, with no earlier sessions on this machine.
     frameworks: FRAMEWORKS.map((f) => (f.sessions ? { ...f, sessions: [] } : f)),
     agents: [],
@@ -321,7 +321,7 @@ if (!isDemoScenario() && !isLearnScenario()) {
         key: "59802479f5b1936d",
         paired_at: iso(60 * 24 * 3),
         expires_at: new Date(Date.now() + 87 * 24 * 3_600_000).toISOString(),
-        folders: ["/Users/morgan/models"],
+        folders: ["/Users/beth/models"],
         clis: ["opencode"],
       },
     ],
@@ -331,21 +331,21 @@ if (!isDemoScenario() && !isLearnScenario()) {
   });
 }
 
-// The demo is recorded as Sam, on Sam's machine, before @builder exists.
+// The demo is recorded as Tom, on Tom's machine, before its agents exist.
 if (isDemoScenario()) {
   Object.assign(runners[0], {
-    label: "sams-mbp",
+    label: "toms-mbp",
     owner: DEMO_PERSON.handle,
-    roots: [`${DEMO_PERSON.home}/code/shop`, `${DEMO_PERSON.home}/code/website`],
+    roots: [`${DEMO_PERSON.home}/code/transit`, `${DEMO_PERSON.home}/code/departures`],
     agents: [],
   });
 }
 
-// A Learn take is recorded as Sam too, on a machine that asks before it starts
+// A Learn take is recorded as Tom too, on a machine that asks before it starts
 // anything (the dialog shows the yes being given).
 if (isLearnScenario()) {
   Object.assign(runners[0], {
-    label: "sams-mbp",
+    label: "toms-mbp",
     owner: LEARN_PERSON.handle,
     roots: LEARN_ROOTS,
     agents: [],
@@ -364,7 +364,7 @@ const jobs: StoredJob[] = [
     id: "job-0001",
     runner: MOCK_RUNNER_ID,
     kind: "launch",
-    spec: { room: "checkout", handle: "builder", framework: "claude", cwd: "/Users/morgan/code/shop" },
+    spec: { room: "dependencies", handle: "updater", framework: "claude", cwd: "/Users/beth/code/transit" },
     result: { pane: "w3:p1" },
     error: null,
     created_by: "operator",
@@ -511,7 +511,7 @@ export function mockStartOutcome(
         step: "agent",
         why: "missing",
         pane: "w8:p1",
-        screen: `morgan@morgans-mbp shop % opencode\nzsh: command not found: opencode\nmorgan@morgans-mbp shop % `,
+        screen: `beth@beths-mbp transit % opencode\nzsh: command not found: opencode\nbeth@beths-mbp transit % `,
       },
     };
   }

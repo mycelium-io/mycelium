@@ -51,9 +51,9 @@ def test_a_day_line_says_today_yesterday_or_the_date() -> None:
 
 
 def test_a_long_key_loses_its_start_whole_segments_first() -> None:
-    key = "uploads/double-click-test-plan.markdown"
+    key = "uploads/token-rotation-plan.markdown"
     assert from_the_left(key, 60) == key
-    assert from_the_left("work/plans/double-click-test-plan", 26) == "…/double-click-test-plan"
+    assert from_the_left("work/plans/token-rotation-plan", 26) == "…/token-rotation-plan"
     assert from_the_left(key, 12) == "…an.markdown"
 
 

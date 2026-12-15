@@ -34,8 +34,8 @@ describe("a frozen mycelium-render block", () => {
           facts: facts(),
           data: {
             files: [
-              { path: "src/refunds.ts", status: "modified", added: 48, deleted: 12 },
-              { path: "src/refunds.test.ts", status: "added", added: 61, deleted: 0, test_of: "src/refunds.ts" },
+              { path: "src/stops.ts", status: "modified", added: 48, deleted: 12 },
+              { path: "src/stops.test.ts", status: "added", added: 61, deleted: 0, test_of: "src/stops.ts" },
             ],
             folded: [{ label: "pnpm-lock.yaml", added: 212, deleted: 40 }],
           },
@@ -78,13 +78,13 @@ describe("a frozen mycelium-render block", () => {
     page(
       [
         { source: RUN, type: "test-run", command: "pnpm test", facts: facts(0), data: { summary: "42 passed" } },
-        { source: `${RUN} b`, type: "test-run", command: "pnpm test b", facts: facts(1), data: { summary: "1 failed", tail: ["✗ refunds a timeout"] } },
+        { source: `${RUN} b`, type: "test-run", command: "pnpm test b", facts: facts(1), data: { summary: "1 failed", tail: ["✗ stops keeps their old names"] } },
       ],
       `${fence(RUN)}\n\n${fence(`${RUN} b`)}`,
     );
     expect(screen.getByText("42 passed")).toHaveClass("text-green");
     expect(screen.getByText("1 failed")).toHaveClass("text-red");
-    expect(screen.getByText("✗ refunds a timeout")).toBeInTheDocument();
+    expect(screen.getByText("✗ stops keeps their old names")).toBeInTheDocument();
     expect(screen.getByText("exit 1")).toHaveClass("text-red");
     expect(screen.queryByText("exit 0")).toBeNull();
   });

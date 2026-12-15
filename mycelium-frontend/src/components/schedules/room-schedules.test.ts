@@ -43,7 +43,7 @@ describe("schedule helpers", () => {
 });
 
 describe("mock schedules", () => {
-  const base = "http://localhost/api/rooms/checkout/schedules";
+  const base = "http://localhost/api/rooms/dependencies/schedules";
   const call = async (path: string, method = "GET", body?: unknown) => {
     const res = await handleMock(
       new Request(base + path, {
@@ -64,7 +64,7 @@ describe("mock schedules", () => {
   });
 
   it("pauses, runs and deletes one", async () => {
-    await call("", "POST", { name: "mock-test", owner: "@builder", every: "1h", prompt: "look" });
+    await call("", "POST", { name: "mock-test", owner: "@updater", every: "1h", prompt: "look" });
     expect((await call("/mock-test", "PATCH", { paused: true })).body.state).toBe("paused");
     expect((await call("/mock-test/run", "POST", { wake: true })).body.result).toBe("woke");
     expect((await call("/mock-test")).body.wakes).toBe(1);
@@ -73,13 +73,13 @@ describe("mock schedules", () => {
   });
 
   it("keeps who paused one until it is resumed, as the hub does", async () => {
-    await call("", "POST", { name: "mock-who", owner: "@builder", every: "1h", prompt: "look", created_by: "julia" });
+    await call("", "POST", { name: "mock-who", owner: "@updater", every: "1h", prompt: "look", created_by: "julia" });
     const paused = (await call("/mock-who", "PATCH", { paused: true, updated_by: "julia" })).body;
     expect([paused.updated_by, paused.paused_by]).toEqual(["julia", "julia"]);
-    const renewed = (await call("/mock-who", "PATCH", { renew: true, updated_by: "sam" })).body;
-    expect([renewed.updated_by, renewed.paused_by]).toEqual(["sam", "julia"]);
-    const resumed = (await call("/mock-who", "PATCH", { paused: false, updated_by: "builder" })).body;
-    expect([resumed.updated_by, resumed.paused_by, resumed.paused_at]).toEqual(["builder", null, null]);
+    const renewed = (await call("/mock-who", "PATCH", { renew: true, updated_by: "tom" })).body;
+    expect([renewed.updated_by, renewed.paused_by]).toEqual(["tom", "julia"]);
+    const resumed = (await call("/mock-who", "PATCH", { paused: false, updated_by: "updater" })).body;
+    expect([resumed.updated_by, resumed.paused_by, resumed.paused_at]).toEqual(["updater", null, null]);
     await call("/mock-who", "DELETE");
   });
 });

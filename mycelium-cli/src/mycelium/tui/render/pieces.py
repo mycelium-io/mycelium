@@ -86,7 +86,7 @@ def height(body: RenderableType, console: Console, width: int) -> int:
 def from_the_left(path: str, width: int) -> str:
     """``path`` in ``width`` cells, cut from the left, since its end is the
     part that tells one key from another: whole segments from the end where
-    they fit (``…/double-click-test-plan``), else its last characters."""
+    they fit (``…/token-rotation-plan``), else its last characters."""
     if cell_len(path) <= width:
         return path
     if width <= 1:

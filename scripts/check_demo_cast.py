@@ -37,6 +37,7 @@ BANNED_PHRASES = [
     "double charge",
     "double-charge",
     "double-tap-one-charge",
+    "charged twice",
     "Apple Pay",
     "coffee-shop",
     "coffee shop",

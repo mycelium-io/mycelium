@@ -19,7 +19,7 @@ describe("<WakeRow />", () => {
     render(<WakeRow text={withMembers.text} />);
     expect(screen.getByRole("button", { name: /it's your turn in the room/ })).toBeInTheDocument();
     expect(screen.getByText("@hay")).toBeInTheDocument();
-    expect(screen.getByText(/does the rounding cover refunds/)).toBeInTheDocument();
+    expect(screen.getByText(/does the pin cover the release build/)).toBeInTheDocument();
     // The rest waits behind the fold.
     expect(screen.queryByText("Since")).toBeNull();
   });
