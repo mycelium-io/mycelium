@@ -15,10 +15,15 @@ import { RENDER_LANG } from "@/lib/rendered-blocks";
 import { Tooltip } from "@/components/ui/tooltip";
 import { MarkdownTable } from "@/components/markdown-table";
 import { useHighlighter, type Highlight } from "@/components/ui/highlight-text";
+import { EmbeddedPage, InlinePage, MessagePageContext } from "@/components/message-pages";
+import { PAGE_LANG } from "@/lib/page-blocks";
+import { CodeBlock } from "@/components/ui/code-block";
 import { HANDLE_PATTERN, INTERRUPT_MENTION_SIGIL, SILENT_MENTION_SIGIL } from "@/lib/mentions";
 import { typeset } from "@/lib/typeset";
 import { loadsHere } from "@/lib/room-image";
 import { linkHref, linkTokenSource, useLinks, type Links } from "@/lib/autolinks";
+import { FILE_URL_SOURCE, PATH_SOURCE, fileUrlPath, isPath, type PathResolver } from "@/lib/local-paths";
+import { LocalPathLink } from "@/components/local-path-link";
 
 // Mentions, memory links, transclusions, and skill references, in one pass so a
 // body is split once. `![[…]]` is listed before `[[…]]` so the transclusion form
@@ -29,9 +34,12 @@ import { linkHref, linkTokenSource, useLinks, type Links } from "@/lib/autolinks
 // requires it be preceded by whitespace or the start — so a path, URL, or
 // `and/or` never lights up. A thread's short id is eight hex characters
 // standing alone: not inside a longer word or hash, a path, a URL or a
-// `urn:…:id`, which are written to be read whole.
+// `urn:…:id`, which are written to be read whole. A file path is a token too,
+// listed before the skill reference so `/etc/hosts` is read whole, never as a
+// skill `/etc`, and so is a `file://` URL; one the page can't show stays text
+// (`lib/local-paths.ts`).
 // A mention's handle is the hub's (`HANDLE_PATTERN`): dots inside, never at its end.
-const TOKENS = String.raw`!?\[\[[^\]\n]+\]\]|myc:\/\/[^\s)\]>"'\`]*[^\s)\]>"'\`.,;:!?]|@[~!]?${HANDLE_PATTERN}|(?<![^\s])\/[a-z0-9](?:[a-z0-9._-]*[a-z0-9])?|(?<![\w\-/#.:@])[0-9a-f]{8}(?![\w\-/])`;
+const TOKENS = String.raw`!?\[\[[^\]\n]+\]\]|myc:\/\/[^\s)\]>"'\`]*[^\s)\]>"'\`.,;:!?]|@[~!]?${HANDLE_PATTERN}|${FILE_URL_SOURCE}|${PATH_SOURCE}|(?<![^\s])\/[a-z0-9](?:[a-z0-9._-]*[a-z0-9])?|(?<![\w\-/#.:@])[0-9a-f]{8}(?![\w\-/])`;
 
 /** Every token, with the person's own `scheme:id` links (`lib/autolinks.ts`)
  *  first, so the `@version` in `scheme:id@v3` is never read as a mention. */
@@ -254,6 +262,9 @@ interface Props {
   /** The room the text is in. A memory link in it then has a right-click
    *  menu: open it, copy its key, and Copy path and Show in Finder. */
   room?: string;
+  /** Turns a file path in the text into one to show in the file manager
+   *  (`lib/local-paths.ts`). Without it, or where it gives null, paths stay text. */
+  localPaths?: PathResolver | null;
 }
 
 /** What a line of `inline` markdown keeps; anything else unwraps to its text. */
@@ -278,11 +289,34 @@ function BlockPre({ children }: { children?: React.ReactNode }) {
   if (fence?.lang === "mermaid") return <MermaidFrame source={fence.source} />;
   // A command's output, frozen when the memory was saved (`lib/rendered-blocks`).
   if (fence?.lang === RENDER_LANG) return <RenderFence source={fence.source} />;
-  return <pre>{children}</pre>;
+  // A page written in the message, drawn in its sandboxed frame (`lib/page-blocks`).
+  if (fence?.lang === PAGE_LANG) return <InlinePage source={fence.source} />;
+  return <CodeBlock text={nodeText(children).replace(/\n$/, "")}>{children}</CodeBlock>;
 }
 
 function PlainPre({ children }: { children?: React.ReactNode }) {
   return <pre>{children}</pre>;
+}
+
+/** What a paragraph needs from the body it's in: its text's links and
+ *  mentions drawn (`process`), whether the body is one inline line, and its room. */
+const ParagraphContext = React.createContext<{ process: (node: React.ReactNode) => React.ReactNode; inline: boolean; room?: string }>({
+  process: (node) => node,
+  inline: false,
+});
+
+// A paragraph, as a component of its own for the same reason as `BlockPre`:
+// one made inside the render is a new component each time, so the page a
+// paragraph can hold would be torn down and loaded again on every re-render.
+function Paragraph({ children }: { children?: React.ReactNode }) {
+  const { process, inline, room } = React.useContext(ParagraphContext);
+  if (inline) return <>{process(children)}</>;
+  const paragraph = <p>{process(children)}</p>;
+  // `![[key]]` alone on its line embeds a page memory in place; for any other
+  // memory the line stays as it was.
+  const line = nodeText(children).trim();
+  const embed = room && /^!\[\[[^\]\n]+\]\]$/.test(line) ? parseLink(line) : null;
+  return embed ? <EmbeddedPage memoryKey={embed.target}>{paragraph}</EmbeddedPage> : paragraph;
 }
 
 /** A thread id that names a task: the id exactly as written, then a small
@@ -338,6 +372,7 @@ export function MarkdownContent({
   links,
   linkStatus,
   room,
+  localPaths,
 }: Props) {
   const marked = useHighlighter(highlight);
   const ownLinks = useLinks();
@@ -403,6 +438,19 @@ export function MarkdownContent({
             </span>
           );
         }
+        // A `file://` URL: the path it names, shown in its folder like one.
+        if (part.startsWith("file://")) {
+          const path = linkThreads ? fileUrlPath(part) : null;
+          const target = path ? localPaths?.(path) : null;
+          if (target) return <LocalPathLink key={i} path={target}>{marked(part)}</LocalPathLink>;
+          return renderProse(part, i);
+        }
+        // A file path: a link that shows it in its folder, where the page can.
+        if (part.includes("/") && isPath(part)) {
+          const target = linkThreads ? localPaths?.(part) : null;
+          if (target) return <LocalPathLink key={i} path={target}>{marked(part)}</LocalPathLink>;
+          return renderProse(part, i);
+        }
         // A `/name` skill reference. A skill is a `skills/name` memory, so render
         // it as a chip that opens that memory — the label stays `/name`.
         if (part.startsWith("/")) {
@@ -429,7 +477,7 @@ export function MarkdownContent({
         );
       });
     },
-    [onLinkClick, brokenLinks, marked, renderProse, threads, onOpenThread, tokenRe, linksProp, room],
+    [onLinkClick, brokenLinks, marked, renderProse, threads, onOpenThread, tokenRe, linksProp, room, localPaths],
   );
 
   const processNode = React.useCallback(
@@ -442,12 +490,15 @@ export function MarkdownContent({
         // A code span/block is prose *about* syntax, not a link — e.g. a
         // glossary row showing `![[key]]` as an example must stay inert text,
         // not become a chip that navigates to a literal memory named "key".
-        // The one exception: a code span that is exactly a thread id, the way
-        // agents quote one, links like a bare id and keeps its code look.
-        if (node.type === "code" && linkThreads && onOpenThread) {
+        // The exceptions: a code span that is exactly a thread id or a file
+        // path, the way agents quote one, links like the bare one and keeps
+        // its code look.
+        if (node.type === "code" && linkThreads) {
           const text = (node.props as { children?: React.ReactNode }).children;
-          const target = typeof text === "string" && THREAD_ID.test(text) ? threads?.get(text) : undefined;
-          if (target) return <ThreadIdLink id={text as string} target={target} onOpen={onOpenThread} code />;
+          const thread = onOpenThread && typeof text === "string" && THREAD_ID.test(text) ? threads?.get(text) : undefined;
+          if (thread && onOpenThread) return <ThreadIdLink id={text as string} target={thread} onOpen={onOpenThread} code />;
+          const path = localPaths && typeof text === "string" && isPath(text) ? localPaths(text) : null;
+          if (path) return <LocalPathLink path={path} code>{text}</LocalPathLink>;
         }
         if (node.type === "code" || node.type === "pre") return node;
         const props = node.props as { children?: React.ReactNode; href?: string };
@@ -460,7 +511,7 @@ export function MarkdownContent({
       }
       return node;
     },
-    [renderText, threads, onOpenThread],
+    [renderText, threads, onOpenThread, localPaths],
   );
 
   // `[label](myc://key)` is an ordinary markdown link whose scheme no browser
@@ -481,6 +532,14 @@ export function MarkdownContent({
           );
         }
       }
+      // A `file://` link can't be followed from the page: its text, then the
+      // button that shows the file in its folder where the page can.
+      if (href?.startsWith("file://")) {
+        const path = fileUrlPath(href);
+        const target = path ? localPaths?.(path) : null;
+        const text = processNode(children, false);
+        return target ? <LocalPathLink path={target}>{text}</LocalPathLink> : <>{text}</>;
+      }
       // A link out of the app opens beside it rather than replacing it; one
       // back into this hub (a room, a memory page) stays in place.
       return isExternalHref(href) ? (
@@ -494,11 +553,12 @@ export function MarkdownContent({
         <a href={href}>{processNode(children, false)}</a>
       );
     },
-    [processNode, onLinkClick, brokenLinks, linkStatus, room],
+    [processNode, onLinkClick, brokenLinks, linkStatus, room, localPaths],
   );
 
+  const pageContext = React.useMemo(() => ({ room, onOpen: onLinkClick }), [room, onLinkClick]);
   const Wrapper = inline ? "span" : "div";
-  return (
+  const body = (
     <Wrapper className={`markdown-body ${inline ? "markdown-inline" : ""} ${className ?? ""}`}>
       <ReactMarkdown
         allowedElements={inline ? INLINE_ELEMENTS : undefined}
@@ -511,10 +571,10 @@ export function MarkdownContent({
         remarkPlugins={[[remarkGfm, { singleTilde: false }], remarkBreaks]}
         // `myc://` is an internal scheme the default sanitizer would strip to
         // an empty href; every other URL keeps the stock protocol filtering.
-        urlTransform={url => (url.startsWith("myc://") ? url : defaultUrlTransform(url))}
+        urlTransform={url => (url.startsWith("myc://") || url.startsWith("file://") ? url : defaultUrlTransform(url))}
         components={{
           a: renderAnchor,
-          p: ({ children }) => (inline ? <>{processNode(children)}</> : <p>{processNode(children)}</p>),
+          p: Paragraph,
           li: ({ children }) => <li>{processNode(children)}</li>,
           strong: ({ children }) => <strong>{processNode(children)}</strong>,
           em: ({ children }) => <em>{processNode(children)}</em>,
@@ -556,5 +616,11 @@ export function MarkdownContent({
         {children}
       </ReactMarkdown>
     </Wrapper>
+  );
+  // A page in the text needs the room and how to open a memory.
+  return (
+    <MessagePageContext.Provider value={pageContext}>
+      <ParagraphContext.Provider value={{ process: processNode, inline, room }}>{body}</ParagraphContext.Provider>
+    </MessagePageContext.Provider>
   );
 }

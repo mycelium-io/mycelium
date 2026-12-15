@@ -8,6 +8,7 @@
 // React-aware consumer, so this stays unit-testable without rendering.
 
 import { parseMentions } from "@/lib/mentions";
+import { withPageAlts } from "@/lib/page-blocks";
 import type { OnScreen, SkipRule } from "@/lib/on-screen";
 import { CHAT_TYPES, unwrapContent } from "@/lib/room-events";
 import { envelopeOf, frameType, isLiveEpisode, threadShortId } from "@/lib/threads";
@@ -179,7 +180,8 @@ export function classify(raw: Record<string, unknown>, principal: string): Class
         sender,
         time,
         kind,
-        summary: text.slice(0, 160),
+        // A page in the message reads as its alt line, not its html.
+        summary: withPageAlts(text).slice(0, 160),
         needsMe: directed || mentioned,
         episode: isLiveEpisode(room, episode) ? null : episode,
         text,

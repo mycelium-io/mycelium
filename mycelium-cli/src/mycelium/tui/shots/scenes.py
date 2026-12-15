@@ -344,6 +344,19 @@ SCENES: tuple[Scene, ...] = (
     Scene("composer-capped", steps=(pasting(DRAFT_LONG),)),
     Scene("mention-list", steps=(keys(*"thanks @b"),)),
     Scene("memory-link-list", steps=(keys(*"see [[apple"),)),
+    # The rest of the lit offer, faint after the cursor: a member, a memory, a
+    # command, and one long enough to wrap onto the next row as typing would.
+    Scene("composer-ghost-mention", steps=(keys(*"thanks @"),)),
+    Scene("composer-ghost-mention-light", dark=False, steps=(keys(*"thanks @"),)),
+    Scene("composer-ghost-memory", steps=(keys(*"see [[dec"),)),
+    Scene("composer-ghost-memory-light", dark=False, steps=(keys(*"see [[dec"),)),
+    Scene("composer-ghost-command", steps=(keys(*"/en"),)),
+    Scene("composer-ghost-command-light", dark=False, steps=(keys(*"/en"),)),
+    Scene(
+        "composer-ghost-wraps",
+        size=(60, 24),
+        steps=(keys(*"the refund question is settled, written up in [[dec"),),
+    ),
     # A command's signature over the draft, and its argument's values.
     Scene("command-signature", steps=(keys(*"/engine "),)),
     Scene(

@@ -1434,6 +1434,15 @@ fn reveal_hub_file(app: AppHandle, webview: Webview, file: hub_files::HubFile) -
     hub_files::reveal(&path).map_err(|e| e.to_string())
 }
 
+/// Show a file or folder a message names in the file manager. Only shown,
+/// never opened, so a path anyone in the room wrote can run nothing here.
+#[tauri::command]
+fn reveal_path(app: AppHandle, webview: Webview, path: String) -> Result<(), String> {
+    own_ui_only(&app, &webview)?;
+    let path = hub_files::local(&path, &paths::home())?;
+    hub_files::reveal(&path).map_err(|e| e.to_string())
+}
+
 /// Open this computer's config file (`~/.mycelium/config.toml`), where the
 /// widgets are, in the person's text editor.
 #[tauri::command]
@@ -1944,6 +1953,7 @@ pub fn run() {
             hub_files,
             hub_file_path,
             reveal_hub_file,
+            reveal_path,
             start,
             update_progress,
             update_retry,

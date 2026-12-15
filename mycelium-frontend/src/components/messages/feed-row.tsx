@@ -824,6 +824,7 @@ export function MessageRow({
             threads={ctx.threadIds}
             onOpenThread={ctx.onOpenThread}
             linkStatus={linkStatus}
+            sender={ev.sender}
           />
           )}
           {sent.block && sent.context && <MessageContextChip block={sent.block} context={sent.context} />}

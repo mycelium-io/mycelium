@@ -92,6 +92,9 @@ describe("keymap", () => {
     expect(formatChord("alt+c", false)).toBe("Alt+C");
     expect(formatChord("mod+k", true)).toBe("⌘+K");
     expect(formatChord("mod+Enter", true)).toBe("⌘+Enter");
+    // A key with no case says its Shift.
+    expect(formatChord("shift+Enter", true)).toBe("⇧+Enter");
+    expect(formatChord("shift+Enter", false)).toBe("Shift+Enter");
     expect(formatChord("Escape", false)).toBe("Esc");
     expect(chordKey("alt+1")).toBe("1");
   });
