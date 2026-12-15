@@ -28,8 +28,8 @@ import json as json_module
 import webbrowser
 
 import typer
-from rich.console import Console
 
+from mycelium import terminal
 from mycelium.config import MyceliumConfig
 from mycelium.doc_ref import doc_ref
 from mycelium.oidc import (
@@ -40,6 +40,7 @@ from mycelium.oidc import (
     device_code_login,
     discover,
 )
+from mycelium.terminal import Console
 from mycelium.tokens import DEFAULT_LEEWAY_S, StoredToken, format_span
 
 console = Console()
@@ -205,7 +206,7 @@ def _report(
     remaining = token.expires_in()
 
     if json_output:
-        typer.echo(
+        terminal.echo(
             json_module.dumps(
                 {
                     "handle": shown,
@@ -433,7 +434,7 @@ def logout(ctx: typer.Context) -> None:
     existed = session_store.clear(MyceliumConfig.load())
 
     if json_output:
-        typer.echo(json_module.dumps({"logged_out": existed}))
+        terminal.echo(json_module.dumps({"logged_out": existed}))
         return
     if existed:
         console.print("[green]Signed out.[/green] [dim]Cached session removed.[/dim]")

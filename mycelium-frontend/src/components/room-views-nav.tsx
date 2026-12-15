@@ -122,7 +122,7 @@ export function RoomViewIcons({ view, onView, ...counts }: RoomViewsNav) {
               {count != null && (
                 <span
                   aria-label={countLabel(v, count)}
-                  className="absolute -right-1 -top-1 rounded-full bg-elevated px-0.5 text-[9px] tabular leading-3 text-muted-foreground"
+                  className="absolute -right-1 -top-1 rounded-full bg-elevated px-0.5 text-tiny tabular leading-3 text-muted-foreground"
                 >
                   {count > 99 ? "99+" : count}
                 </span>

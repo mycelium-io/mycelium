@@ -39,10 +39,11 @@ from collections import Counter
 from pathlib import Path
 
 import typer
-from rich.console import Console
 from rich.table import Table
 
+from mycelium import terminal
 from mycelium.cli_options import emits_json, in_room, paged
+from mycelium.terminal import Console
 
 app = typer.Typer(
     help=(
@@ -79,7 +80,7 @@ console = Console()
 
 def _emit(data: object) -> None:
     """Print ``data`` as JSON, and nothing else, on stdout."""
-    typer.echo(json.dumps(data, indent=2, default=str))
+    terminal.echo(json.dumps(data, indent=2, default=str))
 
 
 # ── Path helpers ──────────────────────────────────────────────────────────
@@ -99,11 +100,11 @@ def _open_db() -> sqlite3.Connection:
     """Open the traces DB read-only and fail fast with a friendly message."""
     db_path = _traces_db_path()
     if not db_path.exists():
-        typer.secho(
+        terminal.secho(
             f"✗ traces.db not found at {db_path}",
             fg=typer.colors.RED,
         )
-        typer.echo(
+        terminal.echo(
             "  The OTLP receiver writes this file. Make sure `mycelium metrics collect`"
             " is running on the hub (or the docker collector is up)."
         )
@@ -209,8 +210,8 @@ def _since_to_sql(since: str | None) -> str:
     since = since.strip().lower()
     m = _SINCE_RE.match(since)
     if not m:
-        typer.secho(f"✗ Could not parse --since={since!r}", fg=typer.colors.RED)
-        typer.echo("  Use forms like 30s, 15m, 2h, 1d.")
+        terminal.secho(f"✗ Could not parse --since={since!r}", fg=typer.colors.RED)
+        terminal.echo("  Use forms like 30s, 15m, 2h, 1d.")
         raise typer.Exit(2)
     n = int(m.group(1))
     task = m.group(2) or "m"
@@ -462,7 +463,7 @@ def summary(
     rows = [r for r in rows if _row_matches_attr_filter(r, agent, room)]
 
     if not rows and not as_json:
-        typer.secho(f"No spans in window (since={since}).", fg=typer.colors.YELLOW)
+        terminal.secho(f"No spans in window (since={since}).", fg=typer.colors.YELLOW)
         return
 
     total = len(rows)
@@ -591,7 +592,7 @@ def _print_groupby(
         return
 
     if not counts:
-        typer.secho("No spans in window.", fg=typer.colors.YELLOW)
+        terminal.secho("No spans in window.", fg=typer.colors.YELLOW)
         return
 
     table = Table(title=title)
@@ -827,7 +828,7 @@ def errors(
         _emit([_span_record(r) for r in rows[:limit]])
         return
     if not rows:
-        typer.secho(f"No error spans (since {since}).", fg=typer.colors.GREEN)
+        terminal.secho(f"No error spans (since {since}).", fg=typer.colors.GREEN)
         return
     table = Table(title=f"Error spans (since {since})")
     table.add_column("Time")
@@ -984,7 +985,7 @@ def show_trace(
             (trace_or_span, trace_or_span),
         ).fetchone()
         if row is None:
-            typer.secho(f"✗ No spans found for {trace_or_span!r}.", fg=typer.colors.RED)
+            terminal.secho(f"✗ No spans found for {trace_or_span!r}.", fg=typer.colors.RED)
             raise typer.Exit(1)
         trace_id = row["trace_id"]
         spans = conn.execute(
@@ -1100,7 +1101,7 @@ def show_attrs(
     with _open_db() as conn:
         row = conn.execute("SELECT * FROM spans WHERE span_id = ?;", (span_id,)).fetchone()
     if row is None:
-        typer.secho(f"✗ No span with id {span_id!r}.", fg=typer.colors.RED)
+        terminal.secho(f"✗ No span with id {span_id!r}.", fg=typer.colors.RED)
         raise typer.Exit(1)
     out = {
         "trace_id": row["trace_id"],
@@ -1117,7 +1118,7 @@ def show_attrs(
         "attributes": _parse_attrs(row["attributes"]),
         "events": _parse_events(row),
     }
-    typer.echo(json.dumps(out, indent=2))
+    terminal.echo(json.dumps(out, indent=2))
 
 
 @app.command("rooms")
@@ -1160,7 +1161,7 @@ def rooms_overview(
         return
 
     if not by_room:
-        typer.secho(f"No rooms in window (since {since}).", fg=typer.colors.YELLOW)
+        terminal.secho(f"No rooms in window (since {since}).", fg=typer.colors.YELLOW)
         return
     table = Table(title=f"Rooms (since {since})")
     table.add_column("Channel")
@@ -1239,7 +1240,7 @@ def agents_overview(
         return
 
     if not by_agent:
-        typer.secho(f"No agents in window (since {since}).", fg=typer.colors.YELLOW)
+        terminal.secho(f"No agents in window (since {since}).", fg=typer.colors.YELLOW)
         return
     table = Table(title=f"Agents (since {since})")
     table.add_column("Agent")
@@ -1299,7 +1300,7 @@ def events_view(
                 (trace_or_span, trace_or_span),
             ).fetchone()
             if row is None:
-                typer.secho(f"✗ No spans found for {trace_or_span!r}.", fg=typer.colors.RED)
+                terminal.secho(f"✗ No spans found for {trace_or_span!r}.", fg=typer.colors.RED)
                 raise typer.Exit(1)
             trace_id = row["trace_id"]
             spans = conn.execute(
@@ -1335,7 +1336,7 @@ def events_view(
         )
         return
     if not rows:
-        typer.secho("No span events in selection.", fg=typer.colors.YELLOW)
+        terminal.secho("No span events in selection.", fg=typer.colors.YELLOW)
         return
 
     table = Table(title=title)
@@ -1370,14 +1371,14 @@ def schema(as_json: bool = False) -> None:
     """
     db_path = _traces_db_path()
     if not as_json:
-        typer.secho(f"DB: {db_path}", bold=True)
+        terminal.secho(f"DB: {db_path}", bold=True)
     with _open_db() as conn:
         sql = conn.execute(
             "SELECT sql FROM sqlite_master WHERE type='table' AND name='spans';"
         ).fetchone()
         if sql and not as_json:
-            typer.echo("")
-            typer.echo(sql[0])
+            terminal.echo("")
+            terminal.echo(sql[0])
         rows = conn.execute(
             "SELECT attributes FROM spans WHERE created_at > datetime('now','-1 hour') LIMIT 5000;"
         ).fetchall()
@@ -1395,7 +1396,7 @@ def schema(as_json: bool = False) -> None:
             }
         )
         return
-    typer.echo("")
-    typer.secho(f"Top attribute keys (last hour, sample of {len(rows)} spans):", bold=True)
+    terminal.echo("")
+    terminal.secho(f"Top attribute keys (last hour, sample of {len(rows)} spans):", bold=True)
     for k, n in counts.most_common(40):
-        typer.echo(f"  {n:5d}  {k}")
+        terminal.echo(f"  {n:5d}  {k}")

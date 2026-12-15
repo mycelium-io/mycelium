@@ -1,0 +1,6 @@
+{
+ "GET /api/rooms/checkout/links?key=context%2Fgoal": "da4790e8396396bc",
+ "GET /api/rooms/checkout/links?key=decisions%2Fapple-pay-launch": "70ed4f04b106710c",
+ "GET /api/rooms/checkout/memory/context/goal": "384d824cbd687f56",
+ "GET /api/rooms/checkout/memory/decisions/apple-pay-launch": "4706ab089fd9edaa"
+}

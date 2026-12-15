@@ -30,6 +30,8 @@ from typing import TYPE_CHECKING, Any
 
 import typer
 
+from mycelium import terminal
+
 if TYPE_CHECKING:
     from collections.abc import Callable
 
@@ -91,7 +93,7 @@ def resolve_handle(config: MyceliumConfig, flag: str | None, *, fallback: str | 
         return acting
     if fallback:
         return fallback
-    typer.echo(
+    terminal.echo(
         "Error: say who you're acting as: --as <handle>, or set MYCELIUM_AGENT_HANDLE.",
         err=True,
     )

@@ -39,7 +39,8 @@ from dataclasses import replace
 from typing import TYPE_CHECKING, Any
 
 import httpx
-from rich.console import Console
+
+from mycelium.terminal import Console
 
 if TYPE_CHECKING:
     from types import ModuleType

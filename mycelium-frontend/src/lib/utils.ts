@@ -9,11 +9,14 @@ import { extendTailwindMerge } from "tailwind-merge"
  *  replaced it (`text-label`, `text-micro`, … in globals.css) — so without this
  *  it reads every custom size as a color, and `cn("text-label text-muted-
  *  foreground")` silently drops the size, leaving the browser default 16px.
- *  Told the five names, size and color stop colliding. */
+ *  Told the names, size and color stop colliding. They're every size in
+ *  globals.css's scale, so a new one is added in both places. */
+export const FONT_SIZES = ["tiny", "micro", "label", "body", "ui", "title", "display", "hero", "code"] as const
+
 const twMerge = extendTailwindMerge({
   extend: {
     classGroups: {
-      "font-size": [{ text: ["micro", "label", "body", "ui", "display"] }],
+      "font-size": [{ text: [...FONT_SIZES] }],
     },
   },
 })

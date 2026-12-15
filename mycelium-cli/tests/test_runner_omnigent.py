@@ -20,11 +20,11 @@ from typing import Any
 
 import httpx
 import pytest
-from rich.console import Console
 
 from mycelium.config import MyceliumConfig
 from mycelium.runner import daemon
 from mycelium.runner.hosts import OmnigentHost, branch_for
+from mycelium.terminal import Console
 from tests.conftest import install_stand_in_hub
 
 MACHINE = "julias-mbp.local"

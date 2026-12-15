@@ -5,6 +5,7 @@
 
 import { Suspense, useCallback } from "react";
 import { useParams, useRouter } from "next/navigation";
+import { AgentOpenerProvider } from "@/components/agent-opener";
 import { AppShell } from "@/components/app-shell";
 import { MemoryView } from "@/components/memory-view";
 import { memoryHref, parseMemoryKeyParam, parseRoomNameParam } from "@/lib/memory-routes";
@@ -41,13 +42,17 @@ export default function MemoryPage() {
   const params = useParams();
   const roomName = parseRoomNameParam(params.name as string);
 
+  // The room's agent opener, as the room page has, so an @ tag in the memory
+  // opens its agent here as it does in a tab.
   return (
     <AppShell
       activeRoom={roomName}
     >
-      <Suspense fallback={null}>
-        <MemoryPageBody />
-      </Suspense>
+      <AgentOpenerProvider roomName={roomName}>
+        <Suspense fallback={null}>
+          <MemoryPageBody />
+        </Suspense>
+      </AgentOpenerProvider>
     </AppShell>
   );
 }

@@ -247,7 +247,7 @@ export function ActivityRail({
   // height of the tab bar and the Rooms rail's header.
   if (items.length === 1) {
     return (
-      <div className="@container flex min-h-8 flex-shrink-0 items-start gap-3 border-b border-border bg-surface px-3 pt-1 pb-[5px] sm:px-4">
+      <div className="@container flex min-h-8 flex-shrink-0 items-start gap-3 border-b border-border bg-surface px-3 pt-1 pb-1 sm:px-4">
         <span className="hidden h-[22px] flex-shrink-0 items-center text-micro font-medium text-muted-foreground @[30rem]:flex">
           Recently updated
         </span>
@@ -431,7 +431,7 @@ function ActivityRow({
         )}
       </div>
       {open && (
-        <ul className="mb-1.5 ml-[1.9rem] flex flex-col gap-0.5 border-l border-border pl-3 text-micro text-muted-foreground">
+        <ul className="mb-1.5 ml-8 flex flex-col gap-0.5 border-l border-border pl-3 text-micro text-muted-foreground">
           {item.updates.map((update) => (
             <li key={update.id} className="flex items-center gap-2">
               <span className="tabular w-8 flex-shrink-0 text-right text-faint" title={update.time.slice(0, 5)}>

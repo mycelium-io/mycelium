@@ -38,7 +38,7 @@ export function HarnessIcon({ id, name, className }: { id: string; name: string;
       <span
         aria-hidden
         className={cn(
-          "inline-flex size-4 flex-shrink-0 items-center justify-center rounded-[4px] bg-hairline text-[10px] font-semibold uppercase text-muted-foreground",
+          "inline-flex size-4 flex-shrink-0 items-center justify-center rounded-[4px] bg-hairline text-tiny font-semibold uppercase text-muted-foreground",
           className,
         )}
       >

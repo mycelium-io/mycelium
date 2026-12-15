@@ -18,7 +18,8 @@ mentions or turns.
 
 The runner only ever connects out to the hub. The hub never reaches into your
 machine, so this works whether or not your computer can be reached from
-outside.
+outside. A runner on another machine reaches the hub at its address, such as
+its name on a [Tailscale](#tailscale) network.
 
 The runner starts agents in [herdr](#herdr) terminals, and needs herdr 0.9.3 or
 newer. The desktop app includes herdr. The app offers every agent CLI herdr can

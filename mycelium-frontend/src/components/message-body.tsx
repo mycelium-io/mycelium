@@ -10,6 +10,7 @@ import type { Highlight } from "@/components/ui/highlight-text";
 import { AttachmentStrip } from "@/components/uploads/attachment-strip";
 import { UploadPreviewDialog } from "@/components/uploads/upload-preview";
 import type { Upload } from "@/lib/api";
+import { useLocalPaths } from "@/lib/local-paths";
 import { useRoomUploads } from "@/lib/room-data";
 import { isUploadKey, uploadKeysIn, withoutTrailingUploadLinks } from "@/lib/uploads";
 
@@ -57,6 +58,9 @@ interface MessageBodyProps {
   onOpenThread?: (episode: string) => void;
   /** What to draw after a link out of the app: where its pull request stands. */
   linkStatus?: (href: string) => ReactNode;
+  /** Who wrote it. A file path an agent on this computer names, relative to
+   *  its folder, then shows in the file manager from the desktop app. */
+  sender?: string;
 }
 
 /** Whether a message would draw the same: its text, where it links, and its
@@ -72,6 +76,7 @@ function sameBody(a: MessageBodyProps, b: MessageBodyProps): boolean {
     a.threads === b.threads &&
     a.onOpenThread === b.onOpenThread &&
     a.linkStatus === b.linkStatus &&
+    a.sender === b.sender &&
     a.hit?.query === b.hit?.query &&
     a.hit?.active === b.hit?.active &&
     (a.claims ?? []).join("\n") === (b.claims ?? []).join("\n")
@@ -88,6 +93,7 @@ function MessageBodyImpl({
   threads,
   onOpenThread,
   linkStatus,
+  sender,
 }: MessageBodyProps) {
   const clampPx = foldTo ?? CLAMP_PX;
   // A fold is asked for, so even a little more than it folds; the usual clamp
@@ -98,6 +104,7 @@ function MessageBodyImpl({
     () => hit ?? (claimKey ? { query: claimKey.split("\n"), variant: "claim" } : undefined),
     [hit, claimKey],
   );
+  const localPaths = useLocalPaths(roomName, sender);
   const ref = useRef<HTMLDivElement>(null);
   const [overflows, setOverflows] = useState(false);
   const [expanded, setExpanded] = useState(false);
@@ -125,15 +132,18 @@ function MessageBodyImpl({
 
   // Measure the natural height (scrollHeight ignores the clamp) and re-measure on
   // width changes, since re-wrapping changes how tall the prose is.
-  // The fold never cuts a diagram: one that starts above the clamp is shown
-  // whole (it has its own height cap), and the fold lands a line under it.
+  // The fold never cuts a diagram or a page: one that starts above the clamp
+  // is shown whole (each has its own height cap), and the fold lands a line
+  // under the last of them.
   const [foldPx, setFoldPx] = useState(clampPx);
   useLayoutEffect(() => {
     const el = ref.current;
     const foldFor = (node: HTMLDivElement) => {
-      const frame = node.querySelector<HTMLElement>("[data-testid='mermaid-frame']");
-      if (!frame || frame.offsetTop >= clampPx) return clampPx;
-      return Math.max(clampPx, frame.offsetTop + frame.offsetHeight + 24);
+      let fold = clampPx;
+      for (const frame of node.querySelectorAll<HTMLElement>("[data-testid='mermaid-frame'], [data-page-frame]")) {
+        if (frame.offsetTop < clampPx) fold = Math.max(fold, frame.offsetTop + frame.offsetHeight + 24);
+      }
+      return fold;
     };
     if (!el || typeof ResizeObserver === "undefined") {
       if (el) {
@@ -186,6 +196,7 @@ function MessageBodyImpl({
           onOpenThread={onOpenThread}
           linkStatus={linkStatus}
           room={roomName ?? undefined}
+          localPaths={localPaths}
         >
           {prose}
         </MarkdownContent>

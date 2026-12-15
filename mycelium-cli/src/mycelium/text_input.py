@@ -27,6 +27,7 @@ from typing import TYPE_CHECKING, Any
 
 import typer
 
+from mycelium import terminal
 from mycelium.cli_options import rewrite
 
 if TYPE_CHECKING:
@@ -35,7 +36,7 @@ if TYPE_CHECKING:
 
 def _refuse(msg: str) -> typer.Exit:
     """Say what was wrong with the text given, as a usage mistake (exit 2)."""
-    typer.echo(f"Error: {msg}", err=True)
+    terminal.echo(f"Error: {msg}", err=True)
     return typer.Exit(2)
 
 
