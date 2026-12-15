@@ -13,6 +13,9 @@ describe("isPath", () => {
       "~/Documents/notes",
       "./build/out",
       "../shared/readme.md",
+      "build/gallery/index.html",
+      "out/clip.mp4",
+      "~/code/x",
     ]) {
       expect(isPath(path), path).toBe(true);
     }
@@ -20,6 +23,12 @@ describe("isPath", () => {
 
   it("leaves words, fractions and single names alone", () => {
     for (const text of ["and/or", "1/2", "read/write", "/remote-control", "notes.md", "https://example.com/a.html"]) {
+      expect(isPath(text), text).toBe(false);
+    }
+  });
+
+  it("doesn't take a version or a date for an extension", () => {
+    for (const text of ["releases/v3.2.2", "notes/2026.12", "releases/1.10"]) {
       expect(isPath(text), text).toBe(false);
     }
   });
