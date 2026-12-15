@@ -7,8 +7,8 @@ The room's chat follows the app's channel (`components/event-stream.tsx`), so
 a room reads the same in both:
 
 - **What people said in the room.** A thread's prose stays in its thread.
-- **Pings**, as the room's ``chat-thread-messages`` setting says
-  (``lib/chat-shows.ts``). With ``each``, the default, every message in a
+- **Pings**, as the ``thread-message`` kind of the room's ``chat-events``
+  says (``lib/chat-shows.ts``). With ``each``, the default, every message in a
   task's thread has a line quoting its first line, and enter on it opens the
   thread. With ``latest``, a ping followed by another from the same thread
   folds into the later one, which says how many it stands for and quotes the
@@ -16,10 +16,10 @@ a room reads the same in both:
   with nothing loaded to quote draws nothing. A thread started from a message
   draws no pings at all; the line under that message says what's been said
   in it.
-- **Board notices** the room picked in its ``chat-board-moves`` setting (by
-  default a task's arrival and its finish), and the pull request changes it
-  picked in ``chat-pr-changes`` (by default its opening, its merge and CI
-  going red). The verifier's ``check`` notice is never a row.
+- **Board notices** the room has on in its ``chat-events`` (by default a
+  task's arrival and its finish), and the pull request changes it has on (by
+  default its opening, its merge and CI going red). The verifier's ``check``
+  notice is never a row.
 - **What coordination raises** into the chat (``contracts/channel-surface.json``):
   a join and an agreement. A memory written is the room's activity, not its
   chat, and stays out.

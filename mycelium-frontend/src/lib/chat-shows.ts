@@ -1,23 +1,16 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Mycelium Contributors
 
-/** What a room's chat shows besides what's said in it, from the room's
- *  settings: its threads' messages (`chat-thread-messages`), board moves
- *  (`chat-board-moves`) and pull-request changes (`chat-pr-changes`).
+/** How a thread's messages read in the room's chat.
  *
  *  The hub never sends a thread's text in the channel. A thread write raises a
  *  ping naming the message, and the chat quotes the first line of that
- *  message where it has it loaded. */
+ *  message where it has it loaded. Whether a ping shows at all, like every
+ *  other kind of event, is the room's `chat-events` (`lib/chat-events.ts`). */
 
+import type { ThreadMessagesInChat } from "@/lib/chat-events";
 import type { Event } from "@/lib/room-events";
-import type { ThreadMessagesInChat } from "@/lib/room-settings";
-import { NOTICE_TYPE, PING_TYPE } from "@/lib/threads";
-
-export interface ChatShows {
-  boardMoves: ReadonlySet<string>;
-  prChanges: ReadonlySet<string>;
-  threadMessages: ThreadMessagesInChat;
-}
+import { PING_TYPE } from "@/lib/threads";
 
 /** A ping as the chat draws it: whose message it quotes, its first line, and
  *  how many of the thread's messages the line stands for. */
@@ -25,16 +18,6 @@ export interface PingLine {
   said: Event;
   quote: string;
   count: number;
-}
-
-/** Whether an activity event (a ping or a notice) also gets a line in the
- *  chat. Each stays on the activity rail either way. */
-export function alsoInChat(event: Event, shows: ChatShows): boolean {
-  if (event.type === PING_TYPE) return shows.threadMessages !== "off";
-  if (event.type !== NOTICE_TYPE) return false;
-  const subkind = (event.raw.subkind as string) || "filed";
-  if (subkind === "upstream") return shows.prChanges.has((event.raw.change as string | undefined) ?? "");
-  return shows.boardMoves.has(subkind);
 }
 
 function firstLine(text: string): string | undefined {

@@ -179,8 +179,8 @@ class MessageThread:
 
 
 class ThreadMessages(StrEnum):
-    """How a thread's messages show in the room's chat (the room's
-    ``chat-thread-messages``)."""
+    """How a thread's messages show in the room's chat (the ``thread-message``
+    kind of the room's ``chat-events``)."""
 
     #: None of them.
     OFF = "off"
@@ -192,15 +192,15 @@ class ThreadMessages(StrEnum):
 
 @dataclass(frozen=True)
 class RoomSettings:
-    """What the room's chat shows besides what's said in it, as the room's
-    settings say (``contracts/room-settings.json``); each default is the
+    """What the room's chat shows besides what's said in it, from the room's
+    ``chat-events`` (``contracts/chat-events.json``); each default is the
     contract's."""
 
-    #: Which board moves the chat shows (``chat-board-moves``).
+    #: Which board moves the chat shows, by notice subkind.
     board_moves: frozenset[str] = frozenset({"filed", "resolved"})
-    #: How its threads' messages show (``chat-thread-messages``).
+    #: How its threads' messages show.
     thread_messages: ThreadMessages = ThreadMessages.EACH
-    #: Which pull request changes show (``chat-pr-changes``).
+    #: Which pull request changes show, by change.
     pr_changes: frozenset[str] = frozenset({"opened", "merged", "ci_failed"})
 
 
