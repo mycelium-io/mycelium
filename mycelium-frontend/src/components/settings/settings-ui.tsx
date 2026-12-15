@@ -98,7 +98,7 @@ export function Row({
             {changed && <span aria-label="Changed" className="size-1.5 flex-shrink-0 rounded-full bg-accent" />}
             {label}
             {tag && (
-              <span className="rounded border border-border px-1.5 text-[11px] leading-4 text-muted-foreground">
+              <span className="rounded border border-border px-1.5 text-micro leading-4 text-muted-foreground">
                 {tag}
               </span>
             )}
@@ -110,7 +110,9 @@ export function Row({
             </button>
           )}
         </div>
-        {children && <div className="flex flex-shrink-0 items-center gap-2">{children}</div>}
+        {/* Never wider than the row, so a long run of chips wraps rather than
+            running out of the card. */}
+        {children && <div className="flex max-w-full flex-shrink-0 items-center gap-2">{children}</div>}
       </div>
       {below}
     </div>

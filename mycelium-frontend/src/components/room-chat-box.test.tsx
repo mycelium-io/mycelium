@@ -169,6 +169,24 @@ async function textarea() {
   return await screen.findByPlaceholderText(/Message the room/);
 }
 
+describe("<RoomChatBox /> a link dropped on it", () => {
+  it("goes in as text where the caret is, and isn't left to the web view", async () => {
+    const user = userEvent.setup();
+    renderWithSWR(<RoomChatBox roomName="demo" />);
+    const box = (await textarea()) as HTMLTextAreaElement;
+    await user.type(box, "see now");
+    box.setSelectionRange(4, 4);
+    const items: Record<string, string> = { "text/uri-list": "https://example.com/article", "text/plain": "https://example.com/article" };
+    const dataTransfer = { types: ["text/uri-list", "text/plain"], getData: (t: string) => items[t] ?? "", dropEffect: "none", files: [] };
+    const over = fireEvent.dragOver(box, { dataTransfer });
+    expect(over).toBe(false); // cancelled: the composer takes it
+    const dropped = fireEvent.drop(box, { dataTransfer });
+    expect(dropped).toBe(false);
+    await waitFor(() => expect(box).toHaveValue("see https://example.com/article now"));
+    expect(uploadFile).not.toHaveBeenCalled();
+  });
+});
+
 describe("<RoomChatBox /> attachments", () => {
   beforeEach(() => {
     sendRoomMessage.mockClear();
@@ -521,6 +539,155 @@ describe("<RoomChatBox /> composer triggers", () => {
     await userEvent.click(option);
 
     expect((box as HTMLTextAreaElement).value).toContain("/summarize-room ");
+  });
+
+  describe("the key that picks a mention's form", () => {
+    // jsdom isn't a Mac, so Mod is Ctrl here.
+    const typeThen = async (text: string, keys: string) => {
+      renderWithSWR(<RoomChatBox roomName="demo" />);
+      const box = (await textarea()) as HTMLTextAreaElement;
+      await userEvent.click(box);
+      await userEvent.type(box, text);
+      await screen.findByRole("button", { name: /@synthesizer/ });
+      if (keys) await userEvent.keyboard(keys);
+      return box;
+    };
+
+    it("writes an interrupt on Shift+Enter", async () => {
+      const box = await typeThen("@syn", "{Shift>}{Enter}{/Shift}");
+      expect(box.value).toBe("@!synthesizer ");
+    });
+
+    it("writes a silent mention on Ctrl+Enter", async () => {
+      const box = await typeThen("@syn", "{Control>}{Enter}{/Control}");
+      expect(box.value).toBe("@~synthesizer ");
+    });
+
+    it("overrides the sigil that was typed", async () => {
+      const box = await typeThen("@~syn", "{Shift>}{Enter}{/Shift}");
+      expect(box.value).toBe("@!synthesizer ");
+    });
+
+    it("keeps the typed sigil on Enter", async () => {
+      expect((await typeThen("@~syn", "{Enter}")).value).toBe("@~synthesizer ");
+    });
+
+    it("keeps the typed sigil on Tab", async () => {
+      expect((await typeThen("@syn", "{Tab}")).value).toBe("@synthesizer ");
+    });
+
+    it("shows nothing about the keys until a modifier is held", async () => {
+      await typeThen("@syn", "");
+      expect(screen.queryByTestId("mention-mode")).toBeNull();
+    });
+
+    it("says Interrupt while Shift is held, and Silent while Ctrl is", async () => {
+      // One session, so a key pressed in one call is the key let go in the next.
+      const user = userEvent.setup();
+      renderWithSWR(<RoomChatBox roomName="demo" />);
+      const box = await textarea();
+      await user.click(box);
+      await user.type(box, "@syn");
+      await screen.findByRole("button", { name: /@synthesizer/ });
+      await user.keyboard("{Shift>}");
+      expect(screen.getByTestId("mention-mode")).toHaveTextContent("Interrupt");
+      await user.keyboard("{/Shift}");
+      expect(screen.queryByTestId("mention-mode")).toBeNull();
+      await user.keyboard("{Control>}");
+      expect(screen.getByTestId("mention-mode")).toHaveTextContent("Silent");
+      await user.keyboard("{/Control}");
+      expect(screen.queryByTestId("mention-mode")).toBeNull();
+    });
+
+    it("leaves the [[ and / lists' Enter as it was", async () => {
+      renderWithSWR(<RoomChatBox roomName="demo" />);
+      const box = (await textarea()) as HTMLTextAreaElement;
+      await userEvent.click(box);
+      await userEvent.type(box, "/sum");
+      await screen.findByRole("button", { name: /\/summarize-room/ });
+      await userEvent.keyboard("{Shift>}{Enter}{/Shift}");
+      expect(box.value).toBe("/summarize-room ");
+    });
+
+    it("leaves Shift+Enter a new line and Enter a send with the list closed", async () => {
+      sendRoomMessage.mockClear();
+      renderWithSWR(<RoomChatBox roomName="demo" />);
+      const box = (await textarea()) as HTMLTextAreaElement;
+      await userEvent.click(box);
+      await userEvent.type(box, "hi @syn");
+      await screen.findByRole("button", { name: /@synthesizer/ });
+      await userEvent.keyboard("{Escape}{Shift>}{Enter}{/Shift}");
+      expect(box.value).toBe("hi @syn\n");
+      await userEvent.type(box, "more{Enter}");
+      await waitFor(() => expect(sendRoomMessage).toHaveBeenCalled());
+      expect(sendRoomMessage.mock.calls[0][1]).toMatchObject({ content: "hi @syn\nmore" });
+    });
+  });
+
+  describe("ghost text", () => {
+    const ghost = (container: HTMLElement) => container.querySelector("[data-ghost]")?.textContent ?? null;
+
+    it("shows the rest of the highlighted @ mention after the cursor, never in the text", async () => {
+      const { container } = renderWithSWR(<RoomChatBox roomName="demo" />);
+      const box = (await textarea()) as HTMLTextAreaElement;
+      await userEvent.click(box);
+      await userEvent.type(box, "@syn");
+      await screen.findByRole("button", { name: /@synthesizer/ });
+      expect(ghost(container)).toBe("thesizer");
+      expect(box.value).toBe("@syn");
+      // It can wrap apart from what's typed, so a full line never carries the
+      // typed `@syn` down away from the caret.
+      expect(container.querySelector("[data-ghost]")?.previousSibling?.nodeName).toBe("WBR");
+    });
+
+    it("closes a memory link, and finishes a / command", async () => {
+      const { container } = renderWithSWR(<RoomChatBox roomName="demo" />);
+      const box = (await textarea()) as HTMLTextAreaElement;
+      await userEvent.click(box);
+      await userEvent.type(box, "see [[[[dec");
+      await screen.findByRole("button", { name: /\[\[decisions\/db\]\]/ });
+      expect(ghost(container)).toBe("isions/db]]");
+      await userEvent.clear(box);
+      await userEvent.type(box, "/sum");
+      await screen.findByRole("button", { name: /\/summarize-room/ });
+      expect(ghost(container)).toBe("marize-room");
+    });
+
+    it("follows the highlight as the arrows move it", async () => {
+      const { container } = renderWithSWR(<RoomChatBox roomName="demo" />);
+      const box = (await textarea()) as HTMLTextAreaElement;
+      await userEvent.click(box);
+      await userEvent.type(box, "[[[[");
+      await screen.findByRole("button", { name: /\[\[decisions\/db\]\]/ });
+      const first = ghost(container);
+      await userEvent.keyboard("{ArrowDown}");
+      const second = ghost(container);
+      expect(new Set([first, second])).toEqual(new Set(["decisions/db]]", "context/goals]]"]));
+    });
+
+    it("goes when the list closes, and is never sent", async () => {
+      sendRoomMessage.mockClear();
+      const { container } = renderWithSWR(<RoomChatBox roomName="demo" />);
+      const box = (await textarea()) as HTMLTextAreaElement;
+      await userEvent.click(box);
+      await userEvent.type(box, "ping @syn");
+      await screen.findByRole("button", { name: /@synthesizer/ });
+      await userEvent.keyboard("{Escape}");
+      expect(ghost(container)).toBeNull();
+      await userEvent.keyboard("{Enter}");
+      await waitFor(() => expect(sendRoomMessage).toHaveBeenCalled());
+      expect(sendRoomMessage.mock.calls[0][1]).toMatchObject({ content: "ping @syn" });
+    });
+
+    it("goes once what's typed stops matching", async () => {
+      const { container } = renderWithSWR(<RoomChatBox roomName="demo" />);
+      const box = (await textarea()) as HTMLTextAreaElement;
+      await userEvent.click(box);
+      await userEvent.type(box, "@syn");
+      await screen.findByRole("button", { name: /@synthesizer/ });
+      await userEvent.type(box, "x");
+      expect(ghost(container)).toBeNull();
+    });
   });
 
   it("still autocompletes an @agent mention", async () => {

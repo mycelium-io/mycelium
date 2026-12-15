@@ -36,10 +36,26 @@ describe("a file dropped outside a drop target", () => {
     target.remove();
   });
 
-  it("ignores a drag that carries no files, such as a card or a room", () => {
+  it("ignores a drag that carries plain text or a card, so text still moves within a box", () => {
     render(<StrayDropGuard />);
-    const over = drag("dragover", ["text/plain"]);
+    for (const types of [["text/plain"], ["application/x-mycelium-card"]]) {
+      const over = drag("dragover", types);
+      document.body.dispatchEvent(over.e);
+      expect(over.e.defaultPrevented).toBe(false);
+    }
+  });
+});
+
+describe("a link dropped outside a drop target", () => {
+  it("is refused, so the app isn't replaced by the page it links to", () => {
+    render(<StrayDropGuard />);
+    const types = ["text/uri-list", "text/plain", "text/html"];
+    const over = drag("dragover", types);
     document.body.dispatchEvent(over.e);
-    expect(over.e.defaultPrevented).toBe(false);
+    expect(over.e.defaultPrevented).toBe(true);
+    expect(over.dataTransfer.dropEffect).toBe("none");
+    const dropped = drag("drop", types);
+    document.body.dispatchEvent(dropped.e);
+    expect(dropped.e.defaultPrevented).toBe(true);
   });
 });

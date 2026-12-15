@@ -147,7 +147,7 @@ export function AccountMenu() {
           className="flex size-7 items-center justify-center rounded-md transition-colors hover:bg-hairline"
         >
           {me ? (
-            <Monogram handle={me} color="var(--avatar-neutral)" className="size-5 text-[8px]" />
+            <Monogram handle={me} color="var(--avatar-neutral)" className="size-5 text-tiny" />
           ) : (
             <UserRound className="size-3.5 text-muted-foreground" />
           )}

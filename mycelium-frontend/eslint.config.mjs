@@ -4,6 +4,11 @@
 import coreWebVitals from "eslint-config-next/core-web-vitals";
 import typescript from "eslint-config-next/typescript";
 
+import { OFF_SCALE as OFF_SCALE_SOURCE } from "./eslint/off-scale.mjs";
+
+/** A class with a made-up font size, line height or gap (eslint/off-scale.mjs). */
+const OFF_SCALE = `/${OFF_SCALE_SOURCE}/`;
+
 /**
  * `tsc --noEmit` covers types; this config adds checks a type checker cannot
  * see — chiefly react-hooks, whose dependency-array checks catch stale
@@ -22,6 +27,26 @@ const config = [
       // code can be held to them.
       "react-hooks/set-state-in-effect": "warn",
       "react-hooks/refs": "warn",
+    },
+  },
+  {
+    // One type and spacing rhythm: a font size, a line height or a gap comes
+    // from the scale (`text-micro`, `leading-5`, `mt-2`), never a number made
+    // up in place (`text-[11px]`, `leading-[22px]`, `mt-[40px]`). The sizes
+    // are the tokens in globals.css. A value the scale can't express, like an
+    // offset that lines up under an icon's center, is declared where it's used
+    // with an eslint-disable comment saying why.
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: ["src/**/*.test.{ts,tsx}"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: `Literal[value=${OFF_SCALE}], TemplateElement[value.raw=${OFF_SCALE}]`,
+          message:
+            "Use the scale, not a one-off: a text-* token from globals.css, a leading-* step, or a spacing step like mt-2.",
+        },
+      ],
     },
   },
 ];

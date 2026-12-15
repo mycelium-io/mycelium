@@ -15,7 +15,14 @@ import { renderWithSWR } from "@/test/swr";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { FakeEventSource } from "@/test/fake-event-source";
 import { resetStreamHub } from "@/lib/stream-hub";
-import { fetchWireHistory, fetchMessages, fetchMemorySummaries, fetchRoomMembers } from "@/lib/api";
+import {
+  fetchWireHistory,
+  fetchMessages,
+  fetchMemorySummaries,
+  fetchRoomMembers,
+  fetchRoomSettings,
+  type RoomSetting,
+} from "@/lib/api";
 
 vi.mock("@/lib/api", () => ({
   fetchRoomMembers: vi.fn().mockResolvedValue({ members: [], floors: [] }),
@@ -117,6 +124,7 @@ describe("<EventStream /> and the room's own bookkeeping", () => {
     vi.stubGlobal("EventSource", FakeEventSource);
     vi.mocked(fetchMessages).mockResolvedValue({ messages: [] });
     vi.mocked(fetchWireHistory).mockResolvedValue([]);
+    vi.mocked(fetchRoomSettings).mockResolvedValue([]);
     vi.mocked(fetchMemorySummaries).mockResolvedValue([
       row(TASK, TITLE, THREAD),
       row(OTHER_TASK, OTHER_TITLE, null),
@@ -234,27 +242,54 @@ describe("<EventStream /> and the room's own bookkeeping", () => {
     expect(screen.getAllByText("operator")).toHaveLength(1);
   });
 
-  it("quotes the first line of what a thread said, one line per run", async () => {
-    // A thread moving reaches the room as who, where and the first line they
-    // wrote, so the headline is visible without opening the task. A burst from
-    // one thread is one line that says how many; the argument stays inside.
+  // Two messages in a task's thread, both loaded, and a third that isn't.
+  const threadSaid = (id: string, offset: number, content: string) => ({
+    id,
+    message_type: "broadcast",
+    sender_handle: "growth",
+    created_at: at(offset),
+    episode: THREAD,
+    content,
+  });
+  const threadBurst = async (setting: string | null) => {
+    vi.mocked(fetchRoomSettings).mockResolvedValue(
+      setting ? [{ id: "chat-events", value: { "thread-message": setting } } as RoomSetting] : [],
+    );
     vi.mocked(fetchMessages).mockResolvedValue({
       messages: [
-        {
-          id: "m1",
-          message_type: "broadcast",
-          sender_handle: "growth",
-          created_at: at(100),
-          episode: THREAD,
-          content: "PR #512 is up: flag flipped for 5% of reads.\n\nDetails below.",
-        },
+        threadSaid("m0", 50, "Flag is behind a config key."),
+        threadSaid("m1", 100, "PR #512 is up: flag flipped for 5% of reads.\n\nDetails below."),
       ],
     });
     await stream([ping("growth", "m0", 50), ping("growth", "m1", 100), ping("growth", "unloaded", 900)]);
+  };
+
+  it("quotes the first line of each thread message by default", async () => {
+    // A thread moving reaches the room as who, where and the first line they
+    // wrote, so the headline is visible without opening the task; the rest of
+    // the message stays inside. A message not loaded yet draws nothing.
+    await threadBurst(null);
+
+    expect(await screen.findByText("PR #512 is up: flag flipped for 5% of reads.")).toBeInTheDocument();
+    expect(screen.getByText("Flag is behind a config key.")).toBeInTheDocument();
+    expect(screen.queryByText(/· \d+ messages/)).not.toBeInTheDocument();
+    expect(screen.queryByText("Details below.")).not.toBeInTheDocument();
+  });
+
+  it("folds a burst from one thread into one line when the room picked latest", async () => {
+    await threadBurst("latest");
 
     expect(await screen.findByText("PR #512 is up: flag flipped for 5% of reads.")).toBeInTheDocument();
     expect(screen.getByText("· 3 messages")).toBeInTheDocument();
-    expect(screen.queryByText("Details below.")).not.toBeInTheDocument();
+    expect(screen.queryByText("Flag is behind a config key.")).not.toBeInTheDocument();
+  });
+
+  it("leaves a thread's messages to the rail when the room turned them off", async () => {
+    await threadBurst("off");
+    await screen.findAllByRole("button", { name: /^Open task / });
+
+    expect(screen.queryByText("PR #512 is up: flag flipped for 5% of reads.")).not.toBeInTheDocument();
+    expect(screen.queryByText("Flag is behind a config key.")).not.toBeInTheDocument();
   });
 
   it("puts a stalled task first, where three rows stand open", async () => {
@@ -285,6 +320,54 @@ describe("<EventStream /> and the room's own bookkeeping", () => {
     expect(await screen.findByText("morning")).toBeInTheDocument();
     expect(screen.queryByText("Recently updated")).not.toBeInTheDocument();
     expect(screen.queryByText(/agents\/task-886/)).not.toBeInTheDocument();
+  });
+
+  // A memory saved for the first time, as the hub records it: no version it
+  // was made over.
+  const saved = (key: string, body: string, baseVersion: number | null, offsetMs: number) => ({
+    id: `saved-${key}-${offsetMs}`,
+    message_type: "envelope_knowledge",
+    sender_handle: "system",
+    created_at: at(offsetMs),
+    episode: LIVE,
+    content: JSON.stringify({
+      content: `memory updated → ${key}`,
+      envelope: {
+        payload: {
+          type: "extraction",
+          data: { key, updated_by: "builder", version: baseVersion === null ? 1 : baseVersion + 1, base_version: baseVersion, content: body },
+        },
+      },
+    }),
+  });
+
+  it("says a new memory in the chat by its title, and leaves its new versions to the rail", async () => {
+    await stream([
+      saved("reviews/refunds", "# Refunds review\n\nRefunds return a negative.", null, 0),
+      saved("reviews/refunds", "# Refunds review\n\nTypo fixed.", 1, 400),
+    ]);
+
+    expect(await screen.findByRole("button", { name: "Refunds review" })).toBeInTheDocument();
+    expect(screen.getByText(/saved a new memory/)).toBeInTheDocument();
+    expect(screen.queryByText(/saved version 2/)).not.toBeInTheDocument();
+  });
+
+  it("lets a room turn joins off, which used to always show", async () => {
+    const join = {
+      id: "join-1",
+      message_type: "coordination_join",
+      sender_handle: "design",
+      created_at: at(0),
+      episode: LIVE,
+      content: JSON.stringify({ handle: "design" }),
+    };
+    vi.mocked(fetchRoomSettings).mockResolvedValue([
+      { id: "chat-events", value: { "member-joined": "off" } } as RoomSetting,
+    ]);
+    await stream([join, said("morning", "operator", 400)]);
+
+    expect(await screen.findByText("morning")).toBeInTheDocument();
+    expect(screen.queryByText(/joined/)).not.toBeInTheDocument();
   });
 
   it("holds the rail to a fixed height however many tasks are moving", async () => {

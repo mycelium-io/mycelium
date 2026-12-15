@@ -12,10 +12,10 @@ import json
 from collections.abc import Callable
 
 import typer
-from rich.console import Console
 from rich.markup import escape
 from rich.table import Table
 
+from mycelium import terminal
 from mycelium.cli_options import confirms, emits_json, in_room, paged
 from mycelium.config import MyceliumConfig
 from mycelium.doc_ref import doc_ref
@@ -34,6 +34,7 @@ from mycelium.machine import (
     restart_command,
     unbind,
 )
+from mycelium.terminal import Console
 
 app = typer.Typer(
     help="The agents on this machine, what's wrong with them, and what to do about it.",
@@ -149,7 +150,7 @@ def machine(
     r = report()
     found, warned = _hubs()
     if as_json:
-        typer.echo(
+        terminal.echo(
             json.dumps({**r.wire(), "hubs": [h.wire() for h in found], "hub_warnings": warned})
         )
         return
@@ -328,7 +329,7 @@ def session_cmd(
     agent = _find(handle, room)
     body = page(agent.kind, agent.folder, agent.session, before, max(1, min(limit, 1000)))
     if as_json:
-        typer.echo(json.dumps(body))
+        terminal.echo(json.dumps(body))
         return
     if "unavailable" in body:
         _fail(f"No page: {body['unavailable']}")
@@ -356,7 +357,7 @@ def sessions_cmd(as_json: bool = False) -> None:
 
     listed = [{"framework": k.id, **s} for k in KNOWN for s in (k.list_sessions(titles=True) or [])]
     if as_json:
-        typer.echo(json.dumps(listed))
+        terminal.echo(json.dumps(listed))
         return
     if not listed:
         console.print("[dim]No earlier agent sessions on this machine.[/dim]")
@@ -395,7 +396,7 @@ def integrations_cmd(
         return
     state = integrations()
     if as_json:
-        typer.echo(json.dumps(state.wire()))
+        terminal.echo(json.dumps(state.wire()))
         return
     if install:
         if not state.missing:

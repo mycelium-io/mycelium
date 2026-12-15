@@ -25,6 +25,7 @@ import {
   type MemorySearchResult,
 } from "@/lib/api";
 import { useRoomKnowledge, useRoomMemories } from "@/lib/room-data";
+import { MemoryRecent } from "@/components/memory-recent";
 import { openCount } from "@/lib/knowledge";
 import { KnowledgeRows } from "@/components/task/task-memories";
 import { memoryGraphHref } from "@/lib/memory-routes";
@@ -128,12 +129,24 @@ function folderPaths(nodes: TreeNode[], into: Set<string> = new Set()): Set<stri
 // Filename for a memory leaf, with its extension. Keys usually omit it (they're
 // stored as markdown); a structured value with no `text` field is really JSON.
 // A key that already carries an extension is shown as-is.
+/** A memory row's title, when it says more than its file name. An upload's
+ *  title is only its file name, so it shows its name as before. */
+function titleOf(node: TreeNode): string | null {
+  const m = node.memory;
+  if (!m?.title) return null;
+  const title = m.title.trim();
+  return title && title !== m.key && title !== node.name && title !== fileName(node) ? title : null;
+}
+
 function fileName(node: TreeNode): string {
   if (node.name.includes(".")) return node.name;
   return `${node.name}.${node.memory?.structured ? "json" : "md"}`;
 }
 
 const ROW_H = 22; // px, matches vscode compact density
+
+/** The rail's views, by what the switch calls them. */
+const VIEW_NAMES = { folders: "Folders", recent: "Recent", findings: "Findings" } as const;
 const INDENT = 12; // px per depth level
 const PEEK_DELAY = 350; // ms of hover intent before the preview card opens
 
@@ -206,7 +219,7 @@ function TreeRows({
               // hundreds of memories open costs only the rows in view. The
               // placeholder is ROW_H, the row's fixed height, so the scrollbar
               // doesn't move as rows come into view.
-              className={`flex w-full items-center gap-1.5 pr-3 transition-[color,background,opacity]
+              className={`group/row flex w-full items-center gap-1.5 pr-3 transition-[color,background,opacity]
                 [content-visibility:auto] [contain-intrinsic-block-size:auto_22px]
                 ${dimmed ? "opacity-35" : ""}
                 ${isSelected ? "bg-accent/15 text-text" : "hover:bg-muted text-muted-foreground hover:text-text"}`}
@@ -239,9 +252,21 @@ function TreeRows({
                   }
                 </span>
 
-                <span className="font-mono text-[11.5px] leading-none truncate min-w-0">
-                  {isFolder ? node.name : fileName(node)}
-                </span>
+                {isFolder ? (
+                  <span className="font-mono text-micro leading-none truncate min-w-0">{node.name}</span>
+                ) : titleOf(node) ? (
+                  // What it's called, and on hover or focus where it is: the
+                  // key `[[` inserts, in the same spot so the row never grows,
+                  // as Recent shows it.
+                  <span className="min-w-0 truncate leading-none">
+                    <span className="text-label group-hover/row:hidden group-focus-within/row:hidden">{titleOf(node)}</span>
+                    <span className="hidden font-mono text-micro group-hover/row:inline group-focus-within/row:inline">
+                      {node.memory!.key}
+                    </span>
+                  </span>
+                ) : (
+                  <span className="font-mono text-micro leading-none truncate min-w-0">{fileName(node)}</span>
+                )}
 
                   {isFolder && node.memory && (
                   <span className="flex-shrink-0 w-1 h-1 rounded-full bg-accent opacity-60" />
@@ -250,19 +275,19 @@ function TreeRows({
 
               {/* skill tag — a skill is just a skills/… memory, flagged here */}
               {node.memory && !isFolder && node.memory.key.startsWith("skills/") && (
-                <span className="flex-shrink-0 rounded-sm border border-accent/30 bg-accent/10 px-1 text-[9px] font-medium leading-tight text-accent">
+                <span className="flex-shrink-0 rounded-sm border border-accent/30 bg-accent/10 px-1 text-tiny font-medium leading-tight text-accent">
                   skill
                 </span>
               )}
 
               {isFolder && (
-                <span className="flex-shrink-0 font-mono text-[10px] tabular text-faint">
+                <span className="flex-shrink-0 font-mono text-tiny tabular text-faint">
                   {countMemories(node)}
                 </span>
               )}
 
               {node.memory && !isFolder && (
-                <span className="flex-shrink-0 font-mono text-[10px] tabular text-faint">
+                <span className="flex-shrink-0 font-mono text-tiny tabular text-faint">
                   v{node.memory.version}
                 </span>
               )}
@@ -361,8 +386,11 @@ export function MemoryPanel({
     [knowledge.memories],
   );
   const stillOpen = openCount(knowledge.memories);
-  const [view, setView] = useState<"folders" | "findings">("folders");
-  const shownView = learned.length > 0 ? view : "folders";
+  // Folders first, Recent (by when each changed) beside it, and Findings when
+  // the room has any.
+  const [view, setView] = useState<"folders" | "recent" | "findings">("folders");
+  const shownView = view === "findings" && learned.length === 0 ? "folders" : view;
+  const views = learned.length > 0 ? (["folders", "recent", "findings"] as const) : (["folders", "recent"] as const);
 
   const revealKeyInTree = useCallback((key: string, clearSearch = false) => {
     if (clearSearch) setSearchResults(null);
@@ -558,6 +586,27 @@ export function MemoryPanel({
         )}
       </div>
 
+      {/* The folders, by when each changed, or what the team learned. Above
+          the list rather than in it, so scrolling the list keeps it in reach,
+          with the filter above it. */}
+      {!searchResults && (
+        <div className="flex h-7 flex-shrink-0 items-center gap-1 px-2 text-micro">
+          {views.map(v => (
+            <button
+              key={v}
+              type="button"
+              aria-pressed={shownView === v}
+              onClick={() => setView(v)}
+              className={`flex h-5 items-center rounded px-1.5 transition-colors hover:bg-hairline ${
+                shownView === v ? "bg-hairline text-text" : "text-muted-foreground"
+              }`}
+            >
+              {VIEW_NAMES[v]}
+            </button>
+          ))}
+        </div>
+      )}
+
       <FadeScroll className="flex-1 border-t border-border" onScroll={endPeek}>
 
         {/* Search results — flat list with similarity scores */}
@@ -597,33 +646,32 @@ export function MemoryPanel({
           </div>
         )}
 
-        {/* The folders, or what the team learned newest first, unless the
-            reader is filtering by name, which is the folders' job. */}
-        {!searchResults && learned.length > 0 && (
-          <div className="flex h-7 items-center gap-1 px-2 text-micro">
-            {(["folders", "findings"] as const).map(v => (
-              <button
-                key={v}
-                type="button"
-                aria-pressed={shownView === v}
-                onClick={() => setView(v)}
-                className={`flex h-5 items-center rounded px-1.5 transition-colors hover:bg-hairline ${
-                  shownView === v ? "bg-hairline text-text" : "text-muted-foreground"
-                }`}
-              >
-                {v === "findings" ? "Findings" : "Folders"}
-              </button>
-            ))}
-          </div>
-        )}
         {!searchResults && !trimmedFilter && shownView === "findings" && (
           <div className="px-1 py-1">
             <KnowledgeRows memories={learned} onOpen={openMemoryByKey} compact />
           </div>
         )}
 
+        {/* By when each changed. The filter narrows this list too, matching
+            titles as well as keys, since a row here shows its title. */}
+        {!searchResults && shownView === "recent" && (
+          <div className="px-1">
+            <MemoryRecent
+              room={roomName}
+              memories={
+                trimmedFilter
+                  ? memories.filter(
+                      m => m.key.toLowerCase().includes(trimmedFilter) || m.title?.toLowerCase().includes(trimmedFilter),
+                    )
+                  : memories
+              }
+              onOpen={openMemoryByKey}
+            />
+          </div>
+        )}
+
         {/* File tree */}
-        {!searchResults && (trimmedFilter || shownView === "folders") && (
+        {!searchResults && shownView !== "recent" && (trimmedFilter || shownView === "folders") && (
           <div className="py-1">
             {loading ? (
               ["w-24", "w-32", "w-20", "w-28"].map((w, i) => (

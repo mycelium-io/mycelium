@@ -15,6 +15,8 @@ mod close;
 mod download;
 mod hub_check;
 mod hub_files;
+mod navigation;
+mod window_theme;
 mod paths;
 mod session;
 mod settings;
@@ -59,6 +61,9 @@ struct Shell {
     /// The UI's address in the last status, so the window follows it when
     /// the UI comes back on another port.
     ui_url: Mutex<Option<Url>>,
+    /// A sign-in the UI started, while the window is on the identity
+    /// provider's pages (`navigation`).
+    sign_in: Mutex<navigation::SignIn>,
 }
 
 struct TrayItems {
@@ -191,6 +196,32 @@ async fn confirmed_here(app: &AppHandle, webview: &Webview, title: String, messa
 /// What a command answers when the person said no on the machine.
 const CANCELLED: &str = "Cancelled on this machine.";
 
+/// Whether the main window may load `url` (`navigation::verdict`): the app's
+/// own pages load, a web address elsewhere opens in the default browser, and
+/// anything else is refused, so nothing can take the window off Mycelium.
+fn may_load(app: &AppHandle, url: &Url) -> bool {
+    let shell = app.state::<Shell>();
+    let ui = shell.ui_url.lock().unwrap().clone();
+    let own: Vec<Url> = [shell.local_base.lock().unwrap().clone(), ui.clone()].into_iter().flatten().collect();
+    let mut sign_in = shell.sign_in.lock().unwrap();
+    // Back on the UI: a sign-in under way is over.
+    if ui.is_some_and(|u| u.origin() == url.origin()) {
+        sign_in.end();
+    }
+    match navigation::verdict(url, &own, sign_in.under_way()) {
+        navigation::Verdict::Load => true,
+        navigation::Verdict::Browser => {
+            eprintln!("[mycelium] opened in the browser instead: {}", url.origin().ascii_serialization());
+            let _ = paths::open(url.as_str().as_ref());
+            false
+        }
+        navigation::Verdict::Refuse => {
+            eprintln!("[mycelium] refused a page for the window: {}", url.scheme());
+            false
+        }
+    }
+}
+
 fn show_main(app: &AppHandle) {
     if let Some(window) = app.get_webview_window("main") {
         let _ = window.show();
@@ -280,17 +311,42 @@ fn open_terminal_window(app: &AppHandle, pane: Option<String>) {
         return;
     }
     *app.state::<Shell>().pending_pane.lock().unwrap() = pane;
-    let built = WebviewWindowBuilder::new(app, "terminal", WebviewUrl::App("terminal.html".into()))
-        .title("Agents")
-        .inner_size(1100.0, 700.0)
-        .min_inner_size(560.0, 320.0)
-        .background_color(tauri::webview::Color(12, 14, 17, 255))
-        // A dark title bar, to match the app, whatever the system appearance.
-        .theme(Some(tauri::Theme::Dark))
-        .build();
-    if let Err(e) = built {
-        eprintln!("[mycelium] could not open the agents terminal: {e}");
-    }
+    let app = app.clone();
+    build_window_aside(move || {
+        // Opened by a click just before this one.
+        if let Some(window) = app.get_webview_window("terminal") {
+            let _ = window.set_focus();
+            return;
+        }
+        let built = WebviewWindowBuilder::new(&app, "terminal", WebviewUrl::App("terminal.html".into()))
+            .title("Agents")
+            .inner_size(1100.0, 700.0)
+            .min_inner_size(560.0, 320.0)
+            .background_color(tauri::webview::Color(12, 14, 17, 255))
+            // A dark title bar, to match the app, whatever the system appearance.
+            .theme(Some(tauri::Theme::Dark))
+            .build();
+        if let Err(e) = built {
+            eprintln!("[mycelium] could not open the agents terminal: {e}");
+        }
+    });
+}
+
+/// Builds a window on a thread of its own. The Agents and update windows are
+/// opened from menu events and from links the window follows, all on the main
+/// thread. On Windows, building a WebView2 window there deadlocks: the new
+/// webview waits on the message loop its caller is holding, and the window
+/// stays a gray box that can't be closed (Tauri's "Known issues" for
+/// `WebviewWindowBuilder::new`). From another thread, Tauri creates it on the
+/// main thread once that's free, on every platform. Builds take turns, so a
+/// second click that comes before the first window exists finds it, rather
+/// than building another with the same label.
+pub(crate) fn build_window_aside(build: impl FnOnce() + Send + 'static) {
+    static BUILDING: Mutex<()> = Mutex::new(());
+    std::thread::spawn(move || {
+        let _turn = BUILDING.lock().unwrap_or_else(|e| e.into_inner());
+        build();
+    });
 }
 
 // ── supervisor events ───────────────────────────────────────────────────────
@@ -1280,6 +1336,72 @@ fn links(app: AppHandle, webview: Webview) -> Result<Option<Value>, String> {
     Ok(app.state::<Supervisor>().links())
 }
 
+/// The UI is about to sign in to its hub, which takes the window to the
+/// identity provider's pages and back. Until it's back on the UI, or the
+/// sign-in is old, those pages load in the window (`navigation`); every other
+/// time, an address off the app opens in the browser.
+#[tauri::command]
+fn expect_sign_in(app: AppHandle, webview: Webview) -> Result<(), String> {
+    own_ui_only(&app, &webview)?;
+    app.state::<Shell>().sign_in.lock().unwrap().start();
+    Ok(())
+}
+
+/// What the room UI's theme resolves to: `light` or `dark`, and its page color
+/// as `#rrggbb`. The title bar and the window's background follow it, and so
+/// does the update window, and it's written down for the next launch. Only the
+/// app's own UI may say it.
+#[tauri::command]
+fn set_window_theme(app: AppHandle, webview: Webview, appearance: String, background: String) -> Result<(), String> {
+    own_ui_only(&app, &webview)?;
+    let theme = window_theme::WindowTheme::parse(&appearance, &background)?;
+    for label in ["main", "update"] {
+        if let Some(window) = app.get_webview_window(label) {
+            theme.apply(&window);
+        }
+    }
+    if window_theme::load() != Some(theme) {
+        window_theme::save(theme)?;
+    }
+    Ok(())
+}
+
+/// `mycelium desktop link <scheme> <address>`: save a `[links]` entry. The app
+/// offers it for an address a message's context brought, so the address came
+/// from someone in a room: the person sees it in full and says yes here, in a
+/// dialog no page can answer. The CLI checks the entry the way `[links]` is
+/// read, and the supervisor sends the new links once the file changes.
+#[tauri::command]
+async fn save_link(app: AppHandle, webview: Webview, scheme: String, address: String) -> Result<Value, String> {
+    local_only(&app, &webview).or_else(|_| own_ui_only(&app, &webview))?;
+    if scheme.len() > 32 || address.len() > 2048 {
+        return Err("That link is too long to save.".into());
+    }
+    confirmed_here(
+        &app,
+        &webview,
+        format!("Use this address for {scheme} links?"),
+        format!("{address}\n\n{scheme} references in messages open here. It's saved to [links] in config.toml."),
+        "Use it",
+    )
+    .await?;
+    let bin = paths::resolve("mycelium").ok_or("The mycelium program isn't available.")?;
+    let out = tauri::async_runtime::spawn_blocking(move || {
+        paths::command(bin)
+            .args(["desktop", "link", &scheme, &address])
+            .env("PATH", paths::shell_path())
+            .output()
+    })
+    .await
+    .map_err(|e| e.to_string())?
+    .map_err(|e| e.to_string())?;
+    if !out.status.success() {
+        let err = String::from_utf8_lossy(&out.stderr);
+        return Err(err.lines().last().unwrap_or("Couldn't save the link.").trim().to_string());
+    }
+    serde_json::from_slice(&out.stdout).map_err(|_| "The saved link came back unreadable.".into())
+}
+
 /// The data folder of the hub the app uses, when its files are on this
 /// computer (the supervisor's `files_dir`); `None` otherwise.
 fn files_dir(app: &AppHandle) -> Option<std::path::PathBuf> {
@@ -1309,6 +1431,15 @@ fn hub_file_path(app: AppHandle, webview: Webview, file: hub_files::HubFile) -> 
 fn reveal_hub_file(app: AppHandle, webview: Webview, file: hub_files::HubFile) -> Result<(), String> {
     own_ui_only(&app, &webview)?;
     let path = hub_files::resolve(files_dir(&app).as_deref(), &file)?;
+    hub_files::reveal(&path).map_err(|e| e.to_string())
+}
+
+/// Show a file or folder a message names in the file manager. Only shown,
+/// never opened, so a path anyone in the room wrote can run nothing here.
+#[tauri::command]
+fn reveal_path(app: AppHandle, webview: Webview, path: String) -> Result<(), String> {
+    own_ui_only(&app, &webview)?;
+    let path = hub_files::local(&path, &paths::home())?;
     hub_files::reveal(&path).map_err(|e| e.to_string())
 }
 
@@ -1681,13 +1812,18 @@ fn main_window(app: &AppHandle) -> tauri::Result<tauri::WebviewWindow> {
     let builder = builder
         .initialization_script(zoom::keys_script())
         .initialization_script(close::keys_script());
+    // The title bar and background in the theme the UI last had, so a light
+    // theme opens light; the computer's appearance before it ever said.
+    let saved = window_theme::load();
+    let builder = builder.initialization_script(window_theme::page_script(saved));
+    let builder = match saved {
+        Some(theme) => theme.build(builder),
+        None => builder,
+    };
     builder
         .title("Mycelium")
         .inner_size(1320.0, 860.0)
         .min_inner_size(720.0, 520.0)
-        .background_color(tauri::webview::Color(12, 14, 17, 255))
-        // A dark title bar, to match the app, whatever the system appearance.
-        .theme(Some(tauri::Theme::Dark))
         .user_agent(&ua)
         // Tauri's own drop handler (for files dropped from Finder) takes every
         // drag in the window, so the page's HTML5 drag and drop (board cards,
@@ -1734,7 +1870,7 @@ fn main_window(app: &AppHandle) -> tauri::Result<tauri::WebviewWindow> {
                     return false;
                 }
                 if !zoom::is_zoom_address(url) {
-                    return true;
+                    return may_load(&app, url);
                 }
                 if let Some(step) = zoom::from_navigation(url) {
                     let app = app.clone();
@@ -1753,6 +1889,11 @@ fn main_window(app: &AppHandle) -> tauri::Result<tauri::WebviewWindow> {
             tauri::webview::NewWindowResponse::Deny
         })
         .build()
+        .inspect(|window| {
+            if saved.is_none() {
+                window_theme::follow_system(window);
+            }
+        })
 }
 
 pub fn run() {
@@ -1806,9 +1947,13 @@ pub fn run() {
             widgets,
             open_widgets_config,
             links,
+            save_link,
+            set_window_theme,
+            expect_sign_in,
             hub_files,
             hub_file_path,
             reveal_hub_file,
+            reveal_path,
             start,
             update_progress,
             update_retry,

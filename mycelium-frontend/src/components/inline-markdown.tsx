@@ -23,7 +23,7 @@ export function inlineMarkdown(text: string, inBold = false): ReactNode[] {
     const key = `${m.index}`;
     if (code) {
       out.push(
-        <code key={key} className="rounded bg-hairline px-1 font-mono text-[0.92em]">
+        <code key={key} className="rounded bg-hairline px-1 font-mono text-code">
           {code.slice(1, -1)}
         </code>,
       );

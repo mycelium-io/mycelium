@@ -20,15 +20,15 @@ from typing import Any
 
 import httpx
 import typer
-from rich.console import Console
 from rich.table import Table
 
-from mycelium import schedules
+from mycelium import schedules, terminal
 from mycelium.cli_options import acts_as, confirms, emits_json, in_room
 from mycelium.client import hub_error_detail, typed_client
 from mycelium.config import MyceliumConfig
 from mycelium.doc_ref import doc_ref
 from mycelium.exceptions import HubError
+from mycelium.terminal import Console
 from mycelium.text_input import takes_text
 
 app = typer.Typer(
@@ -63,7 +63,7 @@ def _call(fn: Callable[..., Any], *args: Any, **kwargs: Any) -> Any:
 
 
 def _echo_json(data: Any) -> None:
-    typer.echo(json.dumps(data, indent=2, default=str))
+    terminal.echo(json.dumps(data, indent=2, default=str))
 
 
 def _when(s: dict[str, Any]) -> str:

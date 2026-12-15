@@ -1,0 +1,6 @@
+{
+ "GET /api/rooms/checkout/links?key=uploads%2Fdouble-click-test-plan.markdown": "c34c266a0ef42e32",
+ "GET /api/rooms/checkout/memory/uploads/double-click-test-plan.markdown": "a13b9944a999540f",
+ "GET /api/search?limit=20&q=&viewer=operator": "44d2372dd5d5ad06",
+ "GET /api/search?limit=20&q=memory%3A+test+plan&viewer=operator": "342c00066e1bd3dc"
+}

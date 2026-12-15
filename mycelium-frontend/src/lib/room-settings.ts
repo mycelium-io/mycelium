@@ -6,18 +6,19 @@
  *  The table is the hub's (`contracts/room-settings.json`, checked on every
  *  write to `settings/`); this copy adds what a person reads: a label, a line
  *  saying what it does, and a word for each choice. `room-settings.contract.test.ts`
- *  asserts the ids, kinds and options against the contract. */
-
-import type { RoomSetting } from "@/lib/api";
+ *  asserts the ids, kinds and options against the contract. The kinds of event
+ *  in `chat-events` are `lib/chat-events.ts`. */
 
 export interface RoomSettingCopy {
   id: string;
-  kind: "bool" | "int" | "set";
+  /** A `set` takes any of its options, a `choice` exactly one; `events` is a
+   *  map from each kind of event to its value (`lib/chat-events.ts`). */
+  kind: "bool" | "int" | "set" | "choice" | "events";
   options?: readonly string[];
-  default?: readonly string[];
+  default?: readonly string[] | string;
   label: string;
   help: string;
-  /** What each option of a set reads as. */
+  /** What each option of a set or a choice reads as. */
   optionLabels?: Record<string, string>;
   /** The page section it sits in. */
   section: "Chat" | "Board" | "Agents";
@@ -25,21 +26,10 @@ export interface RoomSettingCopy {
 
 export const ROOM_SETTINGS: readonly RoomSettingCopy[] = [
   {
-    id: "chat-board-moves",
-    kind: "set",
-    options: ["filed", "claimed", "released", "blocked", "unblocked", "expired", "resolved"],
-    default: ["filed", "resolved"],
-    label: "Board moves shown in the chat",
-    help: "Every move stays on the activity rail. The ones picked here also get a line in the chat.",
-    optionLabels: {
-      filed: "New",
-      claimed: "Claimed",
-      released: "Released",
-      blocked: "Blocked",
-      unblocked: "Unblocked",
-      expired: "Expired",
-      resolved: "Resolved",
-    },
+    id: "chat-events",
+    kind: "events",
+    label: "What the chat shows",
+    help: "Everything stays on the activity rail and in the Stream. What's on here also gets a line in the chat.",
     section: "Chat",
   },
   {
@@ -57,11 +47,3 @@ export const ROOM_SETTINGS: readonly RoomSettingCopy[] = [
     section: "Agents",
   },
 ];
-
-/** The board moves this room shows in its chat, from its settings (the
- *  default while they load). */
-export function boardMovesInChat(settings: readonly RoomSetting[]): ReadonlySet<string> {
-  const entry = settings.find((s) => s.id === "chat-board-moves");
-  const value = entry && Array.isArray(entry.value) ? (entry.value as string[]) : null;
-  return new Set(value ?? ROOM_SETTINGS[0].default ?? []);
-}

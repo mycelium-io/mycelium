@@ -1,0 +1,117 @@
+{
+  "_comment": [
+    "Every kind of event that can get a line in a room's chat, and what it is",
+    "by default. The room setting `chat-events` (room-settings.json) holds a",
+    "room's choice: a map from a kind's `id` to one of its `values`. A kind the",
+    "room hasn't set reads as its `default`, so a kind added later starts as",
+    "its default in every room. `from` says which event on the wire is that",
+    "kind: a board notice's subkind (`notice`), a pull request notice's",
+    "`change` (`upstream`), a thread's ping (`ping`), a memory save (`memory`:",
+    "`created` when the event's base_version is null, `updated` otherwise,",
+    "`setting` for a key under settings/, `upload` for one under uploads/, and",
+    "none for a key under one of `not_in_chat.memory_prefixes`), a",
+    "bus frame's message_type (`frame`), a conductor run's opening line",
+    "(`run`: `open`), or a run's commit (`commit`: its subkinds). Everything the",
+    "hub can raise into a room is either the `from` of a kind here or listed in",
+    "`not_in_chat` with why. `legacy` names the three settings this replaced:",
+    "a room that set one and not `chat-events` reads its choice from it.",
+    "Asserted by fastapi-backend/tests/test_chat_events.py (against the hub's",
+    "closed sets: notice subkinds, upstream changes, commit subkinds), the",
+    "app's lib/chat-events.contract.test.ts, and the CLI's room watch test."
+  ],
+  "version": 1,
+  "setting": "chat-events",
+  "groups": [
+    {
+      "id": "board",
+      "label": "Board",
+      "kinds": [
+        {"id": "filed", "label": "New", "values": ["on", "off"], "default": "on", "from": {"notice": "filed"}},
+        {"id": "claimed", "label": "Claimed", "values": ["on", "off"], "default": "off", "from": {"notice": "claimed"}},
+        {"id": "released", "label": "Released", "values": ["on", "off"], "default": "off", "from": {"notice": "released"}},
+        {"id": "resolved", "label": "Resolved", "values": ["on", "off"], "default": "on", "from": {"notice": "resolved"}},
+        {"id": "blocked", "label": "Blocked", "values": ["on", "off"], "default": "off", "from": {"notice": "blocked"}},
+        {"id": "unblocked", "label": "Unblocked", "values": ["on", "off"], "default": "off", "from": {"notice": "unblocked"}},
+        {"id": "expired", "label": "Expired", "values": ["on", "off"], "default": "off", "from": {"notice": "expired"}},
+        {"id": "quiet", "label": "Gone quiet", "values": ["on", "off"], "default": "off", "from": {"notice": "quiet"}},
+        {"id": "floor", "label": "Whose turn", "values": ["on", "off"], "default": "off", "from": {"notice": "floor"}}
+      ]
+    },
+    {
+      "id": "threads",
+      "label": "Threads",
+      "kinds": [
+        {"id": "thread-message", "label": "Messages in a task's thread", "values": ["each", "latest", "off"], "default": "each", "from": {"ping": true}}
+      ]
+    },
+    {
+      "id": "pull-requests",
+      "label": "Pull requests",
+      "kinds": [
+        {"id": "pr-opened", "label": "Opened", "values": ["on", "off"], "default": "on", "from": {"upstream": "opened"}},
+        {"id": "pr-review-requested", "label": "Review requested", "values": ["on", "off"], "default": "off", "from": {"upstream": "review_requested"}},
+        {"id": "pr-approved", "label": "Approved", "values": ["on", "off"], "default": "off", "from": {"upstream": "approved"}},
+        {"id": "pr-changes-requested", "label": "Changes requested", "values": ["on", "off"], "default": "off", "from": {"upstream": "changes_requested"}},
+        {"id": "pr-ci-failed", "label": "CI red", "values": ["on", "off"], "default": "on", "from": {"upstream": "ci_failed"}},
+        {"id": "pr-ci-passed", "label": "CI green", "values": ["on", "off"], "default": "off", "from": {"upstream": "ci_passed"}},
+        {"id": "pr-merged", "label": "Merged", "values": ["on", "off"], "default": "on", "from": {"upstream": "merged"}},
+        {"id": "pr-closed", "label": "Closed", "values": ["on", "off"], "default": "off", "from": {"upstream": "closed"}}
+      ]
+    },
+    {
+      "id": "memories",
+      "label": "Memories",
+      "kinds": [
+        {"id": "memory-created", "label": "New memories", "values": ["on", "off"], "default": "on", "from": {"memory": "created"}},
+        {"id": "memory-updated", "label": "New versions", "values": ["on", "off"], "default": "off", "from": {"memory": "updated"}},
+        {"id": "setting-changed", "label": "Settings changed", "values": ["on", "off"], "default": "off", "from": {"memory": "setting"}},
+        {"id": "file-uploaded", "label": "Files added", "values": ["on", "off"], "default": "on", "from": {"memory": "upload"}}
+      ]
+    },
+    {
+      "id": "members",
+      "label": "Members",
+      "kinds": [
+        {"id": "member-joined", "label": "Joined", "values": ["on", "off"], "default": "on", "from": {"frame": "coordination_join"}},
+        {"id": "member-left", "label": "Left", "values": ["on", "off"], "default": "off", "from": {"frame": "coordination_leave"}}
+      ]
+    },
+    {
+      "id": "runs",
+      "label": "Runs",
+      "kinds": [
+        {"id": "run-started", "label": "A flow starting", "values": ["on", "off"], "default": "on", "from": {"run": "open"}},
+        {"id": "run-finished", "label": "A run's outcome", "values": ["on", "off"], "default": "on", "from": {"commit": ["converged", "resolved", "rejected"]}}
+      ]
+    }
+  ],
+  "not_in_chat": {
+    "memory_prefixes": {
+      "work/": "a board row; its own notices say it was filed and moved",
+      "decisions/": "a board row; its own notices say it was filed and moved",
+      "status/": "a board row; its own notices say it was filed and moved",
+      "failed/": "a board row; its own notices say it was filed and moved",
+      "agents/": "a member's manifest; the members list says who joined",
+      "log/": "a run's record, written at every step; the run's own lines say it",
+      "threads/": "a thread started from a message; the line under that message says it"
+    },
+    "notice": {
+      "check": "the verifier's flag, drawn under the message it is about"
+    },
+    "frame": {
+      "agent_activity": "who is working, drawn as the indicator above the composer",
+      "message_interrupted": "drawn as a mark on the message that interrupted",
+      "memory_changed": "tells open views to refresh; the memory save itself is the event",
+      "schedule_changed": "tells the schedules view to refresh; a firing wakes its owner, not the room"
+    },
+    "exchange": {
+      "reaction": "folded into the message it reacts to",
+      "amend": "folded into the message it edits"
+    }
+  },
+  "legacy": {
+    "chat-board-moves": {"group": "board", "kinds_by_option": {"filed": "filed", "claimed": "claimed", "released": "released", "blocked": "blocked", "unblocked": "unblocked", "expired": "expired", "resolved": "resolved"}},
+    "chat-pr-changes": {"group": "pull-requests", "kinds_by_option": {"opened": "pr-opened", "review_requested": "pr-review-requested", "approved": "pr-approved", "changes_requested": "pr-changes-requested", "ci_failed": "pr-ci-failed", "ci_passed": "pr-ci-passed", "merged": "pr-merged", "closed": "pr-closed"}},
+    "chat-thread-messages": {"kind": "thread-message"}
+  }
+}

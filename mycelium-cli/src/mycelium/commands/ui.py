@@ -21,6 +21,7 @@ import webbrowser
 
 import typer
 
+from mycelium import terminal
 from mycelium.cli_options import confirms, emits_json
 from mycelium.config import MyceliumConfig
 from mycelium.doc_ref import doc_ref
@@ -64,10 +65,10 @@ def _open_app_ui() -> None:
     """Bring up the desktop app's window. Its UI answers only the app's own
     window (it holds this launch's token), so a browser tab can't use it."""
     if sys.platform == "darwin" and shutil.which("open"):
-        typer.echo("Opening Mycelium…")
+        terminal.echo("Opening Mycelium…")
         subprocess.run(["open", "-b", "io.mycelium.desktop"], check=False)  # noqa: S607
     else:
-        typer.echo("Open the Mycelium app; its window is where this hub's UI is.")
+        terminal.echo("Open the Mycelium app; its window is where this hub's UI is.")
 
 
 @doc_ref(
@@ -98,19 +99,19 @@ def ui_open(
         return
     url = _ui_url()
     if not _container_running(_FRONTEND_CONTAINER):
-        typer.secho(
+        terminal.secho(
             f"⚠ {_FRONTEND_CONTAINER} is not running.",
             fg=typer.colors.YELLOW,
         )
         if not yes and not typer.confirm("Start it now with 'mycelium up'?", default=True):
-            typer.echo("  Start it later with: mycelium up")
+            terminal.echo("  Start it later with: mycelium up")
             return
         # Proxy to `mycelium up`. Imported lazily to avoid a circular import
         # between the commands modules.
         from mycelium.commands import instance
 
         instance.start(ctx, build=False)
-    typer.echo(f"Opening {url}")
+    terminal.echo(f"Opening {url}")
     webbrowser.open(url)
 
 
@@ -139,20 +140,20 @@ def ui_status(as_json: bool = False) -> None:
             "url": url,
             "backend": backend,
         }
-        typer.echo(json.dumps(state, indent=2))
+        terminal.echo(json.dumps(state, indent=2))
         return
     if running:
-        typer.secho(f"✓ {_FRONTEND_CONTAINER} is running", fg=typer.colors.GREEN)
-        typer.echo(f"  URL: {url}")
+        terminal.secho(f"✓ {_FRONTEND_CONTAINER} is running", fg=typer.colors.GREEN)
+        terminal.echo(f"  URL: {url}")
     else:
-        typer.secho(f"✗ {_FRONTEND_CONTAINER} is not running", fg=typer.colors.RED)
+        terminal.secho(f"✗ {_FRONTEND_CONTAINER} is not running", fg=typer.colors.RED)
         from mycelium.desktop.checks import start_hub
 
-        typer.echo(f"  Start it with: {start_hub()}")
+        terminal.echo(f"  Start it with: {start_hub()}")
         # Surface the configured backend so the user can sanity-check.
         try:
             cfg = MyceliumConfig.load()
-            typer.echo(f"  Backend: {cfg.server.api_url}")
+            terminal.echo(f"  Backend: {cfg.server.api_url}")
         except Exception:
             pass
 

@@ -207,7 +207,7 @@ export function KnowledgeGraph({ tasks, memories, lens, onOpen }: Props) {
                     markerEnd={relates ? undefined : "url(#kg-arrow)"}
                   />
                   {relates && (
-                    <text x={a.x + NODE_W + 32} y={(ya + yb) / 2 + 3} className="fill-accent/80 text-[10px]">
+                    <text x={a.x + NODE_W + 32} y={(ya + yb) / 2 + 3} className="fill-accent/80 text-tiny">
                       relates to
                     </text>
                   )}
@@ -273,7 +273,7 @@ function MemoryNode({
       <span className={cn("min-w-0 flex-1 truncate", m.kind === "dead-end" ? "text-muted-foreground" : "text-text")}>
         {m.title}
       </span>
-      <span className="flex-shrink-0 text-[10px] text-faint">{foreignTask ?? m.by}</span>
+      <span className="flex-shrink-0 text-tiny text-faint">{foreignTask ?? m.by}</span>
     </button>
   );
 }
