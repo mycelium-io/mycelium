@@ -148,9 +148,11 @@ def room_choice(value: Any) -> dict[str, str]:
 
 @dataclass(frozen=True)
 class Choice:
-    """What this watcher shows: each kind's value."""
+    """What this watcher shows: each kind's value, and whether it follows
+    everything (``--all``)."""
 
     values: Mapping[str, str]
+    everything: bool = False
 
     @classmethod
     def of(
@@ -163,14 +165,17 @@ class Choice:
             if everything
             else {**DEFAULTS, **room}
         )
-        return cls({**base, **(own or {})})
+        return cls({**base, **(own or {})}, everything=everything)
 
     def shows(self, kind: str | None) -> bool:
-        """Whether a frame of ``kind`` gets a line; None (what was said) does."""
+        """Whether a frame of ``kind`` gets a line; None (what was said) does.
+        A frame the room's chat never shows (:data:`NONE`: a refresh frame, a
+        board row's save, a verifier check) shows only with ``--all``, which
+        follows everything; no file can name it, so none turns it off."""
         if kind is None:
             return True
         if kind == NONE:
-            return False
+            return self.everything
         return self.values.get(kind, "off") != "off"
 
     @property

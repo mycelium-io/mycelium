@@ -110,7 +110,8 @@ UPSTREAM_CHANGES = frozenset(
 #: the inspector: someone joined, a negotiation agreed, a memory landed. Frozen
 #: as ``raise_up_types`` in ``contracts/channel-surface.json``, which the app's
 #: channel (``components/event-stream.tsx``) asserts too. The TUI's chat reads
-#: it; ``room watch`` draws more than this (ticks, raw memory changes) on purpose.
+#: it; ``room watch`` draws more than this (ticks, and with ``--all`` raw memory
+#: changes and every frame the chat leaves out) on purpose.
 RAISE_UP_TYPES = frozenset(
     {
         "coordination_join",

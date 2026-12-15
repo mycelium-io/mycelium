@@ -282,6 +282,26 @@ def test_all_turns_every_kind_on_and_the_file_still_turns_one_off(watch, tmp_pat
     assert "context/menu saved" not in out
 
 
+def test_all_still_follows_what_the_chat_never_shows(watch, tmp_path: Path) -> None:
+    """A refresh frame and a board row's save have no kind a file could name:
+    a plain watch leaves them out, and --all follows them, file or not."""
+    changed = {
+        "message_type": "memory_changed",
+        "key": "context/menu",
+        "version": 4,
+        "updated_by": "julia",
+    }
+    frames = [changed, _saved("work/apple-pay", base_version=2)]
+    plain = watch(frames)
+    assert "context/menu" not in plain
+    assert "work/apple-pay saved" not in plain
+    own = chat_events.read_file(_write(tmp_path, "w.toml", 'memory-updated = "off"\n'))
+    for options in ({"everything": True}, {"everything": True, "own": own}):
+        out = watch(frames, **options)
+        assert "context/menu" in out
+        assert "work/apple-pay saved" in out
+
+
 def test_json_prints_only_the_frames_the_choice_shows(watch, tmp_path: Path) -> None:
     own = chat_events.read_file(
         _write(tmp_path, "w.toml", 'thread-message = "off"\nfiled = "off"\n')

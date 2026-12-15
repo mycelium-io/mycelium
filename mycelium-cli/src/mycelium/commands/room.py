@@ -945,8 +945,9 @@ def watch(
     thread's messages show as a line each (each, the default), one per run
     from a thread (latest), or none (off). With --all you follow everything
     as it happens: every kind is on, each thread's messages are drawn
-    themselves, labeled with their task and cut to a few lines, and each
-    board change gets a line of its own.
+    themselves, labeled with their task and cut to a few lines, each board
+    change gets a line of its own, and so does what the room's chat never
+    shows (a raw memory change, a save to a board row).
 
     With --events FILE, this watcher makes its own choice, and the room's
     setting stays as it is for everyone else. The file has the setting's
