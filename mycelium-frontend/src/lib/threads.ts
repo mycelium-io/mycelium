@@ -183,12 +183,6 @@ export function isUpstreamLabel(label: string): boolean {
   return Object.values(UPSTREAM_LABEL).includes(label);
 }
 
-/** Whether an `upstream` change is news for the chat (work going up for
- *  review, landing, or CI breaking) rather than for the task's activity alone. */
-export function upstreamInChat(change: string | null | undefined): boolean {
-  return change === "opened" || change === "merged" || change === "ci_failed";
-}
-
 /** What a notice says: what happened, to which task, and the thread to open. */
 export interface Notice {
   subkind: string;

@@ -221,6 +221,17 @@ flowchart LR
 This is ordinary markdown. A page, below, is for a diagram that sits inside a
 larger page, or that needs the page's other libraries.
 
+## A memory to read top to bottom
+
+A memory with `view: prose` in its frontmatter is drawn for reading: larger
+text on a longer line, and more room between its title, its sections and its
+paragraphs. Use it for something read from start to end, like a review, a plan
+or a write-up. Every other memory keeps the app's usual density.
+
+```bash
+mycelium memory set reviews/pr-1820 --file review.md -m view=prose
+```
+
 ## Pages
 
 A memory can be a small interactive page: a diagram, a chart, a status board or

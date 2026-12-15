@@ -71,6 +71,54 @@ KNOWLEDGE_KIND = "knowledge"
 # ``contracts/message-wire.json`` is the drift guard both suites assert against.
 PING_PAYLOAD_TYPE = "ping"
 
+# The payload type of a **notice**: the board moved (a task filed, claimed,
+# resolved, a pull request changed). Its ``subkind`` is one of
+# :data:`NOTICE_SUBKINDS`, and an ``upstream`` one says what changed in
+# ``change``, one of :data:`UPSTREAM_CHANGES`. Mirrors the backend's
+# ``NOTICE_PAYLOAD_TYPE``; frozen in ``contracts/message-wire.json``.
+NOTICE_PAYLOAD_TYPE = "notice"
+NOTICE_SUBKINDS = frozenset(
+    {
+        "filed",
+        "claimed",
+        "released",
+        "resolved",
+        "blocked",
+        "unblocked",
+        "expired",
+        "quiet",
+        "floor",
+        "upstream",
+        "check",
+    }
+)
+UPSTREAM_CHANGES = frozenset(
+    {
+        "opened",
+        "review_requested",
+        "approved",
+        "changes_requested",
+        "ci_failed",
+        "ci_passed",
+        "merged",
+        "closed",
+    }
+)
+
+
+#: The frame types a room's chat raises into its channel rather than leaving to
+#: the inspector: someone joined, a negotiation agreed, a memory landed. Frozen
+#: as ``raise_up_types`` in ``contracts/channel-surface.json``, which the app's
+#: channel (``components/event-stream.tsx``) asserts too. The TUI's chat reads
+#: it; ``room watch`` draws more than this (ticks, raw memory changes) on purpose.
+RAISE_UP_TYPES = frozenset(
+    {
+        "coordination_join",
+        "coordination_consensus",
+        "envelope_knowledge",
+    }
+)
+
 
 class MessageValidationError(ValueError):
     """A hand-crafted envelope's kind/subkind falls outside the wire vocabulary."""
@@ -318,6 +366,22 @@ def ping_of(content: dict[str, Any]) -> dict[str, Any] | None:
     if payload_type_of(content) != PING_PAYLOAD_TYPE:
         return None
     return payload_data_of(content)
+
+
+def notice_of(content: dict[str, Any]) -> dict[str, Any] | None:
+    """The board move a notice says, or ``None`` when this isn't one.
+
+    Its ``data``: ``subkind`` and the row's ``key`` always, then whichever of
+    ``title``, ``episode``, ``by``, ``kind``, ``for``, ``change`` and ``ref``
+    the move has.
+    """
+    if payload_type_of(content) != NOTICE_PAYLOAD_TYPE:
+        return None
+    data = payload_data_of(content)
+    key, subkind = data.get("key"), data.get("subkind")
+    if not (isinstance(key, str) and key and isinstance(subkind, str) and subkind):
+        return None
+    return data
 
 
 def _iter_text(value: Any) -> list[str]:

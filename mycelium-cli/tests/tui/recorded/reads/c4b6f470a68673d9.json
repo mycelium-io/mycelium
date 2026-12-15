@@ -1,0 +1,39 @@
+{
+ "body": [
+  {
+   "created_at": "2026-08-27T15:30:00.000Z",
+   "id": 1,
+   "is_persistent": true,
+   "is_public": true,
+   "mas_id": "mas_7c1e9a2b",
+   "name": "checkout"
+  },
+  {
+   "created_at": "2026-08-28T14:30:00.000Z",
+   "id": 2,
+   "is_persistent": true,
+   "is_public": true,
+   "mas_id": "mas_31ab77c0",
+   "name": "subscription-pricing"
+  },
+  {
+   "created_at": "2026-08-24T17:30:00.000Z",
+   "id": 4,
+   "is_persistent": true,
+   "is_public": true,
+   "mas_id": "mas_9f3c02de",
+   "name": "storefront"
+  },
+  {
+   "created_at": "2026-08-28T17:26:00.000Z",
+   "id": 3,
+   "is_persistent": true,
+   "is_public": false,
+   "mas_id": null,
+   "members": [],
+   "name": "scratch",
+   "owner": "operator"
+  }
+ ],
+ "status": 200
+}

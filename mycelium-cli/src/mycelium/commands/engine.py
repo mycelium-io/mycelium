@@ -20,10 +20,9 @@ import json as json_module
 
 import typer
 from pydantic import ValidationError
-from rich.console import Console
 from rich.table import Table
 
-from mycelium import agents, chat, identity
+from mycelium import agents, chat, identity, terminal
 from mycelium.cli_options import acts_as, emits_json, in_room
 from mycelium.commands.agent import (
     _persist_and_describe,
@@ -34,6 +33,7 @@ from mycelium.config import MyceliumConfig
 from mycelium.error_handler import print_error
 from mycelium.integrations import AddOptions, get_adapter
 from mycelium.protocol import ENGINE_KINDS, RETIRED_ENGINE_KINDS
+from mycelium.terminal import Console
 
 app = typer.Typer(help="Manage first-party Cognition Engines (conductor, …) as room citizens.")
 console = Console()
@@ -70,13 +70,13 @@ def engine_create(
     """
     try:
         if kind in RETIRED_ENGINE_KINDS:
-            typer.secho(RETIRED_ENGINE_KINDS[kind], fg=typer.colors.RED)
+            terminal.secho(RETIRED_ENGINE_KINDS[kind], fg=typer.colors.RED)
             raise typer.Exit(1)
         config = MyceliumConfig.load()
         handle_flag = identity.resolve_actor(config, override=handle_flag)
         if kind not in ENGINE_KINDS:
             known = ", ".join(sorted(ENGINE_KINDS))
-            typer.secho(f"Unknown engine kind '{kind}'. Known: {known}.", fg=typer.colors.RED)
+            terminal.secho(f"Unknown engine kind '{kind}'. Known: {known}.", fg=typer.colors.RED)
             raise typer.Exit(1)
 
         room_name = _resolve_room(config, room)
@@ -91,7 +91,7 @@ def engine_create(
                 allow_from=allow_list,
             )
         except ValidationError as exc:
-            typer.secho(f"Invalid engine manifest: {exc}", fg=typer.colors.RED)
+            terminal.secho(f"Invalid engine manifest: {exc}", fg=typer.colors.RED)
             raise typer.Exit(1) from exc
 
         _persist_and_describe(
@@ -125,7 +125,9 @@ def engine_ls(
         engines = [m for m in agents.room_manifests(room_name) if m.adapter == "engine"]
 
         if ctx.obj and ctx.obj.get("json"):
-            typer.echo(json_module.dumps([m.model_dump() for m in engines], indent=2, default=str))
+            terminal.echo(
+                json_module.dumps([m.model_dump() for m in engines], indent=2, default=str)
+            )
             return
 
         if not engines:
@@ -188,7 +190,7 @@ def engine_invoke(
                 )
                 raise typer.Exit(1)
             if manifest.kind in RETIRED_ENGINE_KINDS:
-                typer.secho(RETIRED_ENGINE_KINDS[manifest.kind], fg=typer.colors.RED)
+                terminal.secho(RETIRED_ENGINE_KINDS[manifest.kind], fg=typer.colors.RED)
                 raise typer.Exit(1)
 
             sender_handle = handle_flag or config.get_current_identity()

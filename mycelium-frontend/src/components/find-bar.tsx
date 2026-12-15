@@ -239,7 +239,7 @@ export function FindBar({
         </button>
       </div>
       {history && history.problems.length > 0 && (
-        <p className="px-4 pb-1.5 pl-[2.6rem] text-micro text-red">
+        <p className="px-4 pb-1.5 pl-10 text-micro text-red">
           Not understood: {history.problems.join(", ")}
         </p>
       )}

@@ -1,0 +1,5 @@
+{
+ "GET /api/rooms/checkout/agents": "19a1a41c24b3b1c6",
+ "GET /api/rooms/checkout/sessions/members": "e8352ff6b2d69ea0",
+ "GET /api/runners": "a239277c73eb4196"
+}

@@ -1,10 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Mycelium Contributors
 
+import { readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import type { MessageSearchHit } from "@/lib/message-search";
 import {
   NO_LINK_FILTER,
+  REF,
   addressesIn,
   bySchemes,
   filterLinks,
@@ -15,6 +19,17 @@ import {
 } from "@/lib/room-links";
 
 const THREAD = "urn:mycelium:episode:checkout:t1";
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const CONTRACT = JSON.parse(
+  readFileSync(resolve(HERE, "..", "..", "..", "contracts", "message-search.json"), "utf8"),
+);
+
+describe("a reference", () => {
+  it("is matched as the contract freezes it, the hub's own pattern", () => {
+    expect(REF.source).toBe(new RegExp(CONTRACT.reference).source);
+  });
+});
 
 function hit(id: string, content: string, at: string, opts: { by?: string; thread?: boolean } = {}): MessageSearchHit {
   return {

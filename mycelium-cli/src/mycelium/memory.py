@@ -28,6 +28,7 @@ if TYPE_CHECKING:
         MemoryLinksRead,
         MemoryRead,
         MemorySearchResult,
+        MemorySummaryRead,
         SubscriptionRead,
     )
 
@@ -234,6 +235,37 @@ def list_memories(
     return answered(
         list_api.sync_detailed(room_name=room, client=client, prefix=prefix, limit=limit), list
     )
+
+
+#: How many summaries one read asks for while paging through a room.
+SUMMARY_PAGE = 500
+
+
+def summaries(client: Client, room: str, prefix: str | None = None) -> list[MemorySummaryRead]:
+    """Every memory in the room as a list shows it: key, title (the hub's
+    ``memory_title``), episode, frontmatter and, for a thread started from a
+    message, what's been said in it. No text. Paged through to the end."""
+    from mycelium.client import answered
+    from mycelium_backend_client.api.memory import (
+        list_memory_summaries_api_rooms_room_name_memory_summaries_get as summaries_api,
+    )
+    from mycelium_backend_client.types import UNSET
+
+    found: list[MemorySummaryRead] = []
+    while True:
+        page = answered(
+            summaries_api.sync_detailed(
+                room,
+                client=client,
+                prefix=prefix if prefix is not None else UNSET,
+                limit=SUMMARY_PAGE,
+                offset=len(found),
+            ),
+            list,
+        )
+        found += page
+        if len(page) < SUMMARY_PAGE:
+            return found
 
 
 def changed_since(

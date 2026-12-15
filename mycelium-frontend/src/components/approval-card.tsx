@@ -268,7 +268,7 @@ export function AskCard({
                     onChange={() =>
                       setPicked((p) => (ask.multiple ? (p.includes(o.id) ? p.filter((x) => x !== o.id) : [...p, o.id]) : [o.id]))
                     }
-                    className="mt-[3px] size-3.5 flex-shrink-0 accent-[var(--accent)]"
+                    className="mt-0.5 size-3.5 flex-shrink-0 accent-[var(--accent)]"
                   />
                   {/* The option is one sentence, its number then its text,
                       wrapping as text. Under it, whether it's recommended and

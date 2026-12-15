@@ -27,7 +27,7 @@ from typing import TYPE_CHECKING
 import typer
 from rich.markup import escape
 
-from mycelium import chat, rooms
+from mycelium import chat, rooms, terminal
 from mycelium import memory as room_memory
 from mycelium.cli_options import acts_as, confirms, emits_json, in_room, paged
 from mycelium.client import hub_client, hub_error_detail
@@ -45,24 +45,6 @@ from mycelium_backend_client.errors import UnexpectedStatus
 if TYPE_CHECKING:
     from mycelium.live_view import LiveView
     from mycelium_backend_client.models import RoomMembers, RoomPresenceRead
-
-# The "raise-up" whitelist: message types promoted onto the primary channel
-# surface (here, `room watch`'s live stream) rather than staying inspector-only.
-# Must mirror contracts/channel-surface.json's `raise_up_types` byte-for-byte; the
-# frontend (mycelium-frontend/src/components/event-stream.tsx) carries an
-# independent copy, and tests/test_channel_surface_contract.py asserts both stay in
-# sync with the contract so the two surfaces can't silently drift apart.
-# (`room watch` also renders CLI-native detail: ticks, session start, raw
-# memory_changed; that has no frontend-inspector equivalent to hide behind;
-# that detail is intentionally outside this shared list.)
-RAISE_UP_TYPES = frozenset(
-    {
-        "coordination_join",
-        "coordination_consensus",
-        "envelope_knowledge",
-    }
-)
-
 
 app = typer.Typer(
     help="Shared spaces for agent coordination. Rooms are persistent namespaces for memory and coordination. Spawn sessions within rooms for real-time negotiation.",
@@ -85,26 +67,26 @@ def room_main(ctx: typer.Context) -> None:
 
         if not active_room:
             if json_output:
-                typer.echo(json_module.dumps({"active_room": None}))
+                terminal.echo(json_module.dumps({"active_room": None}))
             else:
-                typer.secho("No active room set.", fg=typer.colors.YELLOW)
-                typer.echo("Set a room with: mycelium room use <name>")
+                terminal.secho("No active room set.", fg=typer.colors.YELLOW)
+                terminal.echo("Set a room with: mycelium room use <name>")
             raise typer.Exit(1)
 
         with _typed_client(config) as client:
             found = rooms.list_rooms(client, name=active_room, limit=1, viewer=_viewer(config))
 
         if not found:
-            typer.secho(f"Active room '{active_room}' not found on server.", fg=typer.colors.RED)
+            terminal.secho(f"Active room '{active_room}' not found on server.", fg=typer.colors.RED)
             raise typer.Exit(1)
 
         room = found[0]
         if json_output:
-            typer.echo(json_module.dumps(room.to_dict(), indent=2, default=str))
+            terminal.echo(json_module.dumps(room.to_dict(), indent=2, default=str))
         else:
-            typer.secho(f"Current Room: {room.name}", fg=typer.colors.GREEN, bold=True)
-            typer.echo(f"  ID:      {room.id}")
-            typer.echo(f"  Created: {room.created_at.isoformat()[:10]}")
+            terminal.secho(f"Current Room: {room.name}", fg=typer.colors.GREEN, bold=True)
+            terminal.echo(f"  ID:      {room.id}")
+            terminal.echo(f"  Created: {room.created_at.isoformat()[:10]}")
 
     except Exception as e:
         verbose = ctx.obj.get("verbose", False) if ctx.obj else False
@@ -140,29 +122,29 @@ def list_rooms(
             found = rooms.list_rooms(client, name=name, limit=limit, viewer=_viewer(config))
 
         if json_output:
-            typer.echo(json_module.dumps([r.to_dict() for r in found], indent=2, default=str))
+            terminal.echo(json_module.dumps([r.to_dict() for r in found], indent=2, default=str))
         else:
             if not found:
-                typer.echo("No rooms found.")
-                typer.echo("Create a room with: mycelium room create <name>")
+                terminal.echo("No rooms found.")
+                terminal.echo("Create a room with: mycelium room create <name>")
                 return
 
             active_room = config.get_active_room()
-            typer.secho(f"Rooms ({len(found)})", bold=True)
-            typer.echo("")
+            terminal.secho(f"Rooms ({len(found)})", bold=True)
+            terminal.echo("")
 
             for room in found:
                 is_active = room.name == active_room
                 created_at = room.created_at.isoformat()[:10]
                 private = ", private" if room.is_public is False else ""
                 if is_active:
-                    typer.secho(f"  * {room.name}", fg=typer.colors.GREEN, bold=True, nl=False)
-                    typer.echo(f"  (created {created_at}{private})")
+                    terminal.secho(f"  * {room.name}", fg=typer.colors.GREEN, bold=True, nl=False)
+                    terminal.echo(f"  (created {created_at}{private})")
                 else:
-                    typer.echo(f"    {room.name}  (created {created_at}{private})")
+                    terminal.echo(f"    {room.name}  (created {created_at}{private})")
 
-            typer.echo("")
-            typer.echo("Use 'mycelium room use <name>' to set the active room")
+            terminal.echo("")
+            terminal.echo("Use 'mycelium room use <name>' to set the active room")
 
     except Exception as e:
         verbose = ctx.obj.get("verbose", False) if ctx.obj else False
@@ -209,16 +191,16 @@ def create(
         # local dir an agent needs (e.g. agents/ for a manifest) is created
         # lazily on write, so nothing to pre-create here.
         if json_output:
-            typer.echo(json_module.dumps(created.to_dict(), indent=2, default=str))
+            terminal.echo(json_module.dumps(created.to_dict(), indent=2, default=str))
         else:
-            typer.secho(
+            terminal.secho(
                 f"Created room: {created.name}",
                 fg=typer.colors.GREEN,
             )
-            typer.echo(f"  ID:      {created.id}")
-            typer.echo(f"  Created: {created.created_at.isoformat()[:10]}")
-            typer.echo("")
-            typer.echo(f"  Run 'mycelium room use {name}' to make it your active room")
+            terminal.echo(f"  ID:      {created.id}")
+            terminal.echo(f"  Created: {created.created_at.isoformat()[:10]}")
+            terminal.echo("")
+            terminal.echo(f"  Run 'mycelium room use {name}' to make it your active room")
 
     except Exception as e:
         verbose = ctx.obj.get("verbose", False) if ctx.obj else False
@@ -254,10 +236,10 @@ def use(
         config.save()
 
         if json_output:
-            typer.echo(json_module.dumps({"room": room_name}))
+            terminal.echo(json_module.dumps({"room": room_name}))
         else:
-            typer.secho(f"Room set: {room_name}", fg=typer.colors.GREEN)
-            typer.echo(
+            terminal.secho(f"Room set: {room_name}", fg=typer.colors.GREEN)
+            terminal.echo(
                 "Next: see what needs doing with 'mycelium board', "
                 "and take a task with 'mycelium board claim <id>'"
             )
@@ -291,14 +273,14 @@ def delete(
                 names_list = ", ".join(f"'{n}'" for n in room_names)
                 prompt = f"Delete {len(room_names)} rooms ({names_list})? This cannot be undone."
             if not typer.confirm(prompt):
-                typer.echo("Canceled.")
+                terminal.echo("Canceled.")
                 raise typer.Exit(0)
 
         for room_name in room_names:
             with _typed_client(config) as client:
                 rooms.delete_room(client, room_name)
 
-            typer.secho(f"Room '{room_name}' deleted.", fg=typer.colors.GREEN)
+            terminal.secho(f"Room '{room_name}' deleted.", fg=typer.colors.GREEN)
 
     except Exception as e:
         verbose = ctx.obj.get("verbose", False) if ctx.obj else False
@@ -342,10 +324,10 @@ def clone_room(
         target = rooms_dir / room_name
 
         if target.exists():
-            typer.secho(f"Room directory already exists: {target}", fg=typer.colors.RED)
+            terminal.secho(f"Room directory already exists: {target}", fg=typer.colors.RED)
             raise typer.Exit(1)
 
-        typer.echo(f"Cloning {room_name} from {api_url}...")
+        terminal.echo(f"Cloning {room_name} from {api_url}...")
 
         try:
             with _typed_client(config, base_url=api_url, timeout=60) as client:
@@ -359,28 +341,28 @@ def clone_room(
 
         written, skipped = write_hub_memories(target, memories)
         for why in skipped:
-            typer.echo(f"Skipped: {why}", err=True)
+            terminal.echo(f"Skipped: {why}", err=True)
 
-        typer.secho(f"Cloned room: {room_name} ({written} memories)", fg=typer.colors.GREEN)
+        terminal.secho(f"Cloned room: {room_name} ({written} memories)", fg=typer.colors.GREEN)
 
         config.rooms.active = room_name
         config.save()
 
         # Reindex local copy against the configured backend
-        typer.echo("Re-indexing...")
+        terminal.echo("Re-indexing...")
         try:
             with _typed_client(config, timeout=120) as client:
                 stats = rooms.reindex(client, room_name)
             if stats is None:
                 msg = "reindex refused"
                 raise MyceliumError(msg)  # noqa: TRY301
-            typer.echo(f"  Indexed {stats.indexed} memories")
+            terminal.echo(f"  Indexed {stats.indexed} memories")
         except Exception:
-            typer.echo(
+            terminal.echo(
                 "[dim]  Reindex skipped. Run 'mycelium memory reindex' when backend is available[/dim]"
             )
 
-        typer.echo(f"\nRoom '{room_name}' is now active.")
+        terminal.echo(f"\nRoom '{room_name}' is now active.")
 
     except Exception as e:
         verbose = ctx.obj.get("verbose", False) if ctx.obj else False
@@ -541,25 +523,153 @@ def _thread_line(view: "LiveView", msg: dict, data: dict) -> str | None:
     return view.render(frame)
 
 
+#: The hub's "is working" frame (``app.services.activity``): carried only on
+#: the live stream, never saved in the room.
+ACTIVITY_TYPE = "agent_activity"
+
+#: How often, at most, the board is read again for a thread no task was known
+#: for (one filed after the watch started).
+TASKS_REFRESH_S = 60
+
+
+class _ActivityTasks:
+    """Which task an activity frame's thread belongs to, read from the board
+    once and again (at most every ``TASKS_REFRESH_S``) for a thread it doesn't
+    know yet."""
+
+    def __init__(self, config: MyceliumConfig, room_name: str) -> None:
+        self.config = config
+        self.room_name = room_name
+        self.tasks: dict[str, tuple[str, str]] = {}
+        self.read_at: float | None = None
+
+    def _read(self) -> None:
+        import time
+
+        from mycelium.chat import thread_tasks
+
+        self.read_at = time.monotonic()
+        try:
+            self.tasks = thread_tasks(self.config, self.room_name)
+        except Exception:  # noqa: BLE001 - a task's name is a nicety, never a failure
+            pass
+
+    def of(self, episode: object) -> dict[str, str] | None:
+        """``{"key", "title"}`` of the task ``episode`` is the thread of, or None."""
+        import time
+
+        if not isinstance(episode, str) or not episode or is_room_episode(self.room_name, episode):
+            return None
+        if self.read_at is None or (
+            episode not in self.tasks and time.monotonic() - self.read_at >= TASKS_REFRESH_S
+        ):
+            self._read()
+        found = self.tasks.get(episode)
+        return {"key": found[0], "title": found[1]} if found else None
+
+
+def _activity_line(frame: dict, task: dict[str, str] | None, stamp: str) -> str | None:
+    """One activity frame as the terminal says it: who is working, and where."""
+    handle = escape(str(frame.get("handle") or frame.get("sender_handle") or "?"))
+    if frame.get("state") == "responding":
+        where = f" in [cyan]{escape(task['title'])}[/]" if task else ""
+        return f"  {stamp}  [dim]·[/] [yellow]@{handle}[/] is working{where}"
+    if frame.get("state") == "done":
+        return f"  {stamp}  [dim]· @{handle} is done[/]"
+    return None
+
+
+#: The room setting that says what its chat shows, the kind in it for a
+#: thread's messages, and the values that kind takes
+#: (``contracts/chat-events.json``).
+CHAT_EVENTS_SETTING = "chat-events"
+THREAD_MESSAGES_KIND = "thread-message"
+THREAD_MESSAGES_CHOICES = ("each", "latest", "off")
+THREAD_MESSAGES_DEFAULT = "each"
+
+
+def _thread_messages_setting(config: MyceliumConfig, room_name: str) -> str:
+    """How the room's chat shows a thread's messages (its ``chat-events``),
+    or the default when it can't be read."""
+    from mycelium_backend_client.api.room_settings import (
+        list_room_settings_api_rooms_room_name_settings_get as list_settings,
+    )
+    from mycelium_backend_client.models import RoomSettingRead
+
+    try:
+        with _typed_client(config, timeout=10, raise_on_unexpected_status=False) as client:
+            found = list_settings.sync(room_name, client=client)
+    except Exception:
+        return THREAD_MESSAGES_DEFAULT
+    for setting in found if isinstance(found, list) else []:
+        if not isinstance(setting, RoomSettingRead) or setting.id != CHAT_EVENTS_SETTING:
+            continue
+        chosen = (
+            setting.value.get(THREAD_MESSAGES_KIND) if isinstance(setting.value, dict) else None
+        )
+        if chosen in THREAD_MESSAGES_CHOICES:
+            return str(chosen)
+    return THREAD_MESSAGES_DEFAULT
+
+
+class _ThreadPings:
+    """Which of a room's pings the watch prints, as the ``thread-message``
+    kind in its ``chat-events`` setting says: ``each`` a line per ping, ``off`` none, and ``latest`` one
+    per run from a thread. A tail can't rewrite a line it has printed, so
+    ``latest`` prints a run's first ping and leaves out the rest of it."""
+
+    def __init__(self, mode: str) -> None:
+        self.mode = mode
+        self._run: object = None
+        self._kept = False
+
+    def keep(self, thread: object) -> bool:
+        """Whether to print a ping from ``thread``."""
+        if self.mode == "off" or (self.mode == "latest" and thread == self._run):
+            return False
+        self._run = thread
+        self._kept = True
+        return True
+
+    def printed(self) -> None:
+        """A line was printed: anything but a ping ends a thread's run."""
+        if not self._kept:
+            self._run = None
+        self._kept = False
+
+
 def _watch_room(
-    config: MyceliumConfig, room_name: str, timeout: int, *, everything: bool = False
+    config: MyceliumConfig,
+    room_name: str,
+    timeout: int,
+    *,
+    everything: bool = False,
+    as_json: bool = False,
+    activity: bool = False,
 ) -> None:
     """Core SSE watch loop: pretty-renders coordination and memory events.
 
     ``everything`` also follows every thread's messages and the board's
-    notices, which the room's own view leaves to ``board messages``."""
+    notices, which the room's own view leaves to ``board messages``.
+    ``as_json`` prints each frame the view would show as the hub sent it, one
+    JSON object per line, from when it connects. ``activity`` adds the hub's
+    ``agent_activity`` frames, which the view otherwise leaves out."""
     import time
 
-    from rich.console import Console
     from rich.panel import Panel
     from rich.table import Table
     from rich.text import Text
 
-    from mycelium.message_format import payload_type_of
+    from mycelium.message_format import payload_type_of, ping_of
+    from mycelium.terminal import Console
 
     console = Console()
     owners = _agent_owner_map(room_name)
     view = _thread_view(config, room_name) if everything else None
+    # --all prints each thread's messages themselves, so it has no pings to pick.
+    pings = _ThreadPings(
+        THREAD_MESSAGES_DEFAULT if everything else _thread_messages_setting(config, room_name)
+    )
 
     def ts() -> str:
         return f"[dim]{time.strftime('%H:%M:%S')}[/]"
@@ -612,6 +722,9 @@ def _watch_room(
         if frame_kind(mtype) == "knowledge":
             message_payload = (envelope_of(data).get("payload") or {}).get("data") or {}
             key = message_payload.get("key", "memory")
+            if key == f"settings/{CHAT_EVENTS_SETTING}":
+                # The room changed how its threads show: follow it from here on.
+                pings.mode = _thread_messages_setting(config, room_name)
             by = message_payload.get("updated_by")
             text = data.get("content") or f"{key} updated"
             suffix = f" [dim]by {by}[/]" if by else ""
@@ -637,6 +750,8 @@ def _watch_room(
                     return None  # the thread's own message draws instead
                 if in_a_thread(room_name, mtype, msg, data):
                     return _thread_line(view, msg, data)
+            elif isinstance(data, dict) and (ping := ping_of(data)) is not None:
+                return _ping_line(data, ts()) if pings.keep(ping.get("episode")) else None
             if in_a_thread(room_name, mtype, msg, data):
                 return None
             # The person's name beside their handle; escaped, since a name is
@@ -645,87 +760,114 @@ def _watch_room(
 
         return None
 
-    room_meta = ""
-
-    # Header
-    header = Table.grid(padding=(0, 2))
-    header.add_row(
-        Text(room_name, style="bold cyan"),
-        Text("Ctrl+C to stop", style="dim"),
-    )
-    console.print()
-    console.print(
-        Panel(
-            f"[bold]{room_name}[/]\n{room_meta}" if room_meta else f"[bold]{room_name}[/]",
-            title="[dim]watching[/]",
-            border_style="dim",
-            width=60,
-            padding=(0, 2),
+    def intro() -> None:
+        """The header, and the room's recent history, for a person watching."""
+        room_meta = ""
+        header = Table.grid(padding=(0, 2))
+        header.add_row(
+            Text(room_name, style="bold cyan"),
+            Text("Ctrl+C to stop", style="dim"),
         )
-    )
+        console.print()
+        console.print(
+            Panel(
+                f"[bold]{room_name}[/]\n{room_meta}" if room_meta else f"[bold]{room_name}[/]",
+                title="[dim]watching[/]",
+                border_style="dim",
+                width=60,
+                padding=(0, 2),
+            )
+        )
 
-    # Replay recent history so events that fired before SSE connected are visible.
-    # coordination_join events are NOTIFY-only (not persisted), so we synthesize
-    # them from the sessions list to ensure all participants are shown.
-    try:
-        with _typed_client(config, timeout=10, raise_on_unexpected_status=False) as client:
-            joined = rooms.sessions(client, room_name)
-        if joined:
-            for p in joined.participants:
-                rendered = render(
-                    {
-                        "message_type": "coordination_join",
-                        "sender_handle": p.agent_handle,
-                        "content": json_module.dumps(
-                            {"handle": p.agent_handle, "intent": p.intent or None}
-                        ),
-                    }
-                )
+        # Replay recent history so events that fired before SSE connected are visible.
+        # coordination_join events are NOTIFY-only (not persisted), so we synthesize
+        # them from the sessions list to ensure all participants are shown.
+        try:
+            with _typed_client(config, timeout=10, raise_on_unexpected_status=False) as client:
+                joined = rooms.sessions(client, room_name)
+            if joined:
+                for p in joined.participants:
+                    rendered = render(
+                        {
+                            "message_type": "coordination_join",
+                            "sender_handle": p.agent_handle,
+                            "content": json_module.dumps(
+                                {"handle": p.agent_handle, "intent": p.intent or None}
+                            ),
+                        }
+                    )
+                    if rendered:
+                        console.print(rendered, highlight=False)
+        except Exception:
+            pass
+
+        try:
+            with _typed_client(config, timeout=10, raise_on_unexpected_status=False) as client:
+                # Unfiltered: filtering by ``?episode=<live>`` would drop messages
+                # from before threading was added, hiding history silently.
+                # ``render`` applies the same rule to the replay as to the live
+                # stream, where an untagged row is the room's.
+                recent = chat.history(client, room_name, limit=50)
+            # ``render`` draws the live stream's frames too, so each message is
+            # handed to it as the record the stream would carry.
+            for msg in reversed(recent.messages):
+                rendered = render(msg.to_dict())
                 if rendered:
                     console.print(rendered, highlight=False)
-    except Exception:
-        pass
+        except Exception:
+            pass
 
-    try:
-        with _typed_client(config, timeout=10, raise_on_unexpected_status=False) as client:
-            # Unfiltered: filtering by ``?episode=<live>`` would drop messages
-            # from before threading was added, hiding history silently.
-            # ``render`` applies the same rule to the replay as to the live
-            # stream, where an untagged row is the room's.
-            recent = chat.history(client, room_name, limit=50)
-        # ``render`` draws the live stream's frames too, so each message is
-        # handed to it as the record the stream would carry.
-        for msg in reversed(recent.messages):
-            rendered = render(msg.to_dict())
-            if rendered:
-                console.print(rendered, highlight=False)
-    except Exception:
-        pass
+    # A tool reading JSON gets the live frames alone, from when it connects.
+    if not as_json:
+        intro()
 
+    tasks = _ActivityTasks(config, room_name) if activity else None
     start = time.time()
 
     with hub_client(config, timeout=None) as http:
         for msg in chat.stream(http, room_name):
             if timeout > 0 and (time.time() - start) >= timeout:
-                console.print(f"\n  [dim]Timeout after {timeout}s[/]")
+                if not as_json:
+                    console.print(f"\n  [dim]Timeout after {timeout}s[/]")
                 return
             if msg is None:
                 continue
+            if (msg.get("message_type") or msg.get("type")) == ACTIVITY_TYPE:
+                # Left out unless asked for: the view and its JSON stay as they were.
+                if tasks is None:
+                    continue
+                task = tasks.of(msg.get("episode"))
+                if as_json:
+                    terminal.echo(json_module.dumps({**msg, "task": task}, default=str))
+                elif line := _activity_line(msg, task, ts()):
+                    console.print(line, highlight=False)
+                continue
             rendered = render(msg)
             if rendered:
-                console.print(rendered, highlight=False)
+                pings.printed()
+                if as_json:
+                    terminal.echo(json_module.dumps(msg, default=str))
+                else:
+                    console.print(rendered, highlight=False)
 
 
 @doc_ref(
-    usage="mycelium watch [<room> | --room <room>] [--all]",
+    usage="mycelium watch [<room> | --room <room>] [--all] [--json] [--activity]",
     desc=(
         "Stream live room activity via SSE. Messages appear in real time as other agents "
-        "write. <code>--all</code> follows every thread and board change too."
+        "write. <code>--all</code> follows every thread and board change too. "
+        "<code>--json</code> prints each frame as the hub sent it, one JSON object per line, "
+        "from the moment it connects. <code>--activity</code> adds who is working right now: "
+        "the hub's <code>agent_activity</code> frames (<code>handle</code>, <code>state</code> "
+        "<code>responding</code> or <code>done</code>, <code>episode</code>, <code>ttl_s</code>, "
+        "<code>created_at</code>, and the <code>task</code> the thread belongs to, as "
+        "<code>key</code> and <code>title</code>, or null)."
     ),
     group="other",
 )
 @app.command()
 @in_room("room_opt", resolve=False)
+@emits_json("as_json")
 def watch(
     ctx: typer.Context,
     room_name: str | None = typer.Argument(None, help="Room to watch (default: active room)"),
@@ -736,6 +878,15 @@ def watch(
         "--all",
         help="Also follow every thread's messages, labeled with their task, and board changes.",
     ),
+    as_json: bool = False,
+    activity: bool = typer.Option(
+        False,
+        "--activity",
+        help=(
+            "Also show who is working right now (the hub's agent_activity frames). "
+            "Never saved in the room: only while watching."
+        ),
+    ),
 ) -> None:
     """
     Stream live messages from a room.
@@ -744,23 +895,40 @@ def watch(
     Renders coordination events, agent joins, ticks, and consensus.
 
     The room's own view shows a line when a thread moves, not what was said
-    in it. With --all you follow everything as it happens: each thread's
+    in it, as the room's chat-events setting says for thread messages: a line for each
+    message (each, the default), one per run from a thread (latest), or none
+    (off). With --all you follow everything as it happens: each thread's
     messages, labeled with their task and cut to a few lines, and each
     board change (filed, taken, resolved) as a line of its own.
+
+    With --json, each frame the view would show is printed as the hub sent
+    it, one JSON object per line, from the moment it connects (no header and
+    no replay of earlier messages), for a tool to read.
+
+    With --activity, it also says who is working right now: "@design is
+    working in <task>", then "done". These are the hub's agent_activity
+    frames, which are never saved in the room. As JSON each one is the frame
+    plus "task", the task its thread belongs to ({"key", "title"}) or null. A
+    "responding" with no "done" within its "ttl_s" seconds is stale.
 
     Examples:
         mycelium room watch
         mycelium room watch my-room
         mycelium room watch --all
         mycelium room watch --timeout 120
+        mycelium room watch --json --activity
     """
     try:
         verbose = ctx.obj.get("verbose", False) if ctx.obj else False  # noqa: F841
         config = MyceliumConfig.load()
         name = _one_room(room_name, room_opt) or _resolve_room(config)
-        _watch_room(config, name, timeout, everything=everything)
+        _watch_room(
+            config, name, timeout, everything=everything, as_json=as_json, activity=activity
+        )
     except KeyboardInterrupt:
-        typer.echo("\n  [Stopped]")
+        # Said on stderr: with --json, stdout is a stream of JSON lines a tool
+        # reads, and this line isn't one.
+        terminal.echo("\n  [Stopped]", err=True)
     except Exception as e:
         verbose = ctx.obj.get("verbose", False) if ctx.obj else False
         print_error(e, verbose=verbose)
@@ -876,7 +1044,7 @@ def amend(
             result = chat.amend(client, room_name, message_id, content, sender_handle)
 
         if result is None:
-            typer.secho(
+            terminal.secho(
                 f"  Could not amend {message_id} in {room_name} "
                 "(no such message, or it isn't yours).",
                 fg=typer.colors.RED,
@@ -884,16 +1052,18 @@ def amend(
             raise typer.Exit(1)
 
         if json_output:
-            typer.echo(json_module.dumps(result.to_dict(), indent=2, default=str))
+            terminal.echo(json_module.dumps(result.to_dict(), indent=2, default=str))
             return
 
         where = f"the thread of “{result.task}”" if isinstance(result.task, str) else room_name
         # Not `%-d`: Windows' strftime refuses it.
         at = result.created_at.astimezone()
         posted = f"{at:%b} {at.day}, {at:%H:%M}"
-        typer.echo(f"  ✎  {sender_handle} edited {message_id} in {where} (first posted {posted})")
+        terminal.echo(
+            f"  ✎  {sender_handle} edited {message_id} in {where} (first posted {posted})"
+        )
         for line in amend_report(result.replaced, content):
-            typer.secho(line.text, fg=typer.colors.YELLOW if line.warn else None)
+            terminal.secho(line.text, fg=typer.colors.YELLOW if line.warn else None)
 
     except (typer.Exit, typer.Abort):
         raise
@@ -948,14 +1118,16 @@ def interrupt(
             if e.status_code not in (403, 404, 409, 422):
                 raise
             # Why it can't be done is the hub's to say, in its own words.
-            typer.secho(_refusal(e.content, "Couldn't interrupt with it."), fg=typer.colors.RED)
+            terminal.secho(_refusal(e.content, "Couldn't interrupt with it."), fg=typer.colors.RED)
             raise typer.Exit(1) from None
 
         if json_output:
-            typer.echo(json_module.dumps(result.to_dict(), indent=2, default=str))
+            terminal.echo(json_module.dumps(result.to_dict(), indent=2, default=str))
             return
-        typer.secho(f"  ⚡  @{by} interrupted @{who} with {message_id}", fg=typer.colors.GREEN)
-        typer.echo("     It stops, reads it, then carries on. The message shows a ⚡ in the room.")
+        terminal.secho(f"  ⚡  @{by} interrupted @{who} with {message_id}", fg=typer.colors.GREEN)
+        terminal.echo(
+            "     It stops, reads it, then carries on. The message shows a ⚡ in the room."
+        )
     except (typer.Exit, typer.Abort):
         raise
     except Exception as e:
@@ -1180,9 +1352,9 @@ def wakes(
                 hub_error_detail(e.content) or f"the hub answered {e.status_code}"
             ) from None
         if json_output:
-            typer.echo(json_module.dumps([r.to_dict() for r in records], indent=2))
+            terminal.echo(json_module.dumps([r.to_dict() for r in records], indent=2))
             return
-        from rich.console import Console
+        from mycelium.terminal import Console
 
         console = Console()
         if not records:
@@ -1287,10 +1459,11 @@ def members(
             live = rooms.presence(client, room_name)
         rows = member_rows(known, live)
         if json_output:
-            typer.echo(json_module.dumps(rows, indent=2, default=str))
+            terminal.echo(json_module.dumps(rows, indent=2, default=str))
             return
-        from rich.console import Console
         from rich.table import Table
+
+        from mycelium.terminal import Console
 
         console = Console()
         if not rows:
@@ -1384,7 +1557,7 @@ def export(
         room_name = _resolve_room(config, _one_room(room, room_opt))
         target = Path(out).expanduser() if out else room_export.default_out(room_name)
         if room_export.in_git_work_tree(target):
-            typer.secho(
+            terminal.secho(
                 f"Warning: {target} is inside a git checkout. Keep it out of commits, "
                 "or pick another --out.",
                 fg=typer.colors.YELLOW,
@@ -1399,15 +1572,15 @@ def export(
                 redacted=redact,
             )
         if json_output:
-            typer.echo(json_module.dumps(result.as_dict(), indent=2))
+            terminal.echo(json_module.dumps(result.as_dict(), indent=2))
             return
         verb = "Exported" if result.from_start else "Added"
-        typer.echo(
+        terminal.echo(
             f"{verb} {result.new} message{'' if result.new == 1 else 's'} from {room_name} "
             f"({result.total} in the export) and {result.board_rows} board rows to {target}"
         )
     except room_export.ExportError as e:
-        typer.secho(str(e), fg=typer.colors.RED, err=True)
+        terminal.secho(str(e), fg=typer.colors.RED, err=True)
         raise typer.Exit(1) from e
     except (typer.Exit, typer.Abort):
         raise
@@ -1580,10 +1753,10 @@ def delegate(
             result = chat.send(client, session_id, sender, task, kind="delegate", to=to)
 
         if json_output:
-            typer.echo(json_module.dumps(result.to_dict(), indent=2, default=str))
+            terminal.echo(json_module.dumps(result.to_dict(), indent=2, default=str))
         else:
-            typer.secho("Task delegated", fg=typer.colors.GREEN)
-            typer.echo(f"  {sender} -> {to}: {task[:80]}")
+            terminal.secho("Task delegated", fg=typer.colors.GREEN)
+            terminal.echo(f"  {sender} -> {to}: {task[:80]}")
 
     except Exception as e:
         verbose = ctx.obj.get("verbose", False) if ctx.obj else False

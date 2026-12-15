@@ -19,6 +19,7 @@ from pathlib import Path
 
 import typer
 
+from mycelium import terminal
 from mycelium.cli_options import confirms, emits_json
 from mycelium.client import typed_client
 from mycelium.config import MyceliumConfig, ServerConfig
@@ -239,7 +240,7 @@ def _import_grafana_dashboard(grafana_port: str) -> None:
                 pass
 
     if dashboard_json is None:
-        typer.secho(
+        terminal.secho(
             "  ⚠  Grafana dashboard JSON not found — import it manually from "
             "docs/grafana-mycelium-performance.json via Dashboards → New → Import.",
             fg=typer.colors.YELLOW,
@@ -260,7 +261,7 @@ def _import_grafana_dashboard(grafana_port: str) -> None:
         time.sleep(2)
 
     if not ready:
-        typer.secho(
+        terminal.secho(
             f"  ⚠  Grafana not yet ready at {grafana_url} — import the dashboard manually "
             "via Dashboards → New → Import.",
             fg=typer.colors.YELLOW,
@@ -280,7 +281,7 @@ def _import_grafana_dashboard(grafana_port: str) -> None:
     )
     try:
         with urllib.request.urlopen(req, timeout=10):
-            typer.secho(
+            terminal.secho(
                 f"  ✓ Dashboard imported → {grafana_url}/d/{name}",
                 fg=typer.colors.GREEN,
             )
@@ -295,7 +296,7 @@ def _import_grafana_dashboard(grafana_port: str) -> None:
             )
             try:
                 with urllib.request.urlopen(req2, timeout=10):
-                    typer.secho(
+                    terminal.secho(
                         f"  ✓ Dashboard updated → {grafana_url}/d/{name}",
                         fg=typer.colors.GREEN,
                     )
@@ -303,13 +304,13 @@ def _import_grafana_dashboard(grafana_port: str) -> None:
             except Exception:
                 pass
         body = e.read().decode()[:200] if e.fp else ""
-        typer.secho(
+        terminal.secho(
             f"  ⚠  Dashboard import returned HTTP {e.code}: {body} — "
             "import manually via Dashboards → New → Import.",
             fg=typer.colors.YELLOW,
         )
     except Exception as exc:
-        typer.secho(
+        terminal.secho(
             f"  ⚠  Dashboard import failed ({exc}) — import manually via Dashboards → New → Import.",
             fg=typer.colors.YELLOW,
         )
@@ -331,12 +332,12 @@ def _announce_image_tag() -> None:
         pinned = read_pinned_image_tag(env_path)
 
     if pinned and pinned != "latest":
-        typer.secho(
+        terminal.secho(
             f"  → image tag: {pinned} (pinned via 'mycelium pull --version')",
             fg=typer.colors.CYAN,
         )
     else:
-        typer.secho(
+        terminal.secho(
             "  → image tag: latest (unpinned; run 'mycelium pull --version X' to pin)",
             fg=typer.colors.YELLOW,
         )
@@ -455,12 +456,12 @@ def init(
         config_path = MyceliumConfig.get_config_path()
 
         if config_path.exists() and not force:
-            typer.secho(
+            terminal.secho(
                 f"Configuration already exists at {config_path}",
                 fg=typer.colors.GREEN,
             )
-            typer.echo("")
-            typer.echo("Use --force to overwrite existing configuration")
+            terminal.echo("")
+            terminal.echo("Use --force to overwrite existing configuration")
             return
 
         if api_url is None:
@@ -497,20 +498,20 @@ def init(
         )
         config.save(config_path)
 
-        typer.secho(f"Created configuration at {config_path}", fg=typer.colors.GREEN)
-        typer.echo("")
-        typer.echo("Configuration:")
-        typer.echo(f"  API URL: {api_url}")
+        terminal.secho(f"Created configuration at {config_path}", fg=typer.colors.GREEN)
+        terminal.echo("")
+        terminal.echo("Configuration:")
+        terminal.echo(f"  API URL: {api_url}")
         if metrics_config.collector_url:
-            typer.echo(f"  Collector URL: {metrics_config.collector_url}  (hub-centric metrics)")
-        typer.echo("")
+            terminal.echo(f"  Collector URL: {metrics_config.collector_url}  (hub-centric metrics)")
+        terminal.echo("")
         if metrics_config.collector_url:
-            typer.echo("Next steps:")
-            typer.echo("  - Run 'mycelium metrics status' to verify collector connectivity")
+            terminal.echo("Next steps:")
+            terminal.echo("  - Run 'mycelium metrics status' to verify collector connectivity")
         else:
-            typer.echo("Next steps:")
-            typer.echo("  - Run 'mycelium install' to pull and start all services")
-            typer.echo("  - Run 'mycelium status' to check service health")
+            terminal.echo("Next steps:")
+            terminal.echo("  - Run 'mycelium install' to pull and start all services")
+            terminal.echo("  - Run 'mycelium status' to check service health")
 
     except Exception as e:
         verbose = ctx.obj.get("verbose", False) if ctx.obj else False
@@ -556,12 +557,12 @@ def start(
         compose_path = _get_compose_path()
 
         if not compose_path.exists():
-            typer.secho(f"Compose file not found at {compose_path}", fg=typer.colors.RED)
-            typer.echo("Run 'mycelium install' first.")
+            terminal.secho(f"Compose file not found at {compose_path}", fg=typer.colors.RED)
+            terminal.echo("Run 'mycelium install' first.")
             raise typer.Exit(1)
 
         if metrics and grafana:
-            typer.secho(
+            terminal.secho(
                 "  ⚠  Running both --metrics and --grafana: the collector writes "
                 "metrics.json, Grafana LGTM provides the browser UI. "
                 "To route telemetry to Grafana set "
@@ -611,7 +612,7 @@ def start(
                 repo_root = dev_compose.parent.parent.parent.parent.parent
                 build_env = {**__import__("os").environ, "MYCELIUM_REPO_ROOT": str(repo_root)}
             else:
-                typer.secho(
+                terminal.secho(
                     "  ⚠  --build requires an editable (development) install; "
                     "compose-dev.yml not found in the package source tree. "
                     "Falling back to pulling released images.",
@@ -619,7 +620,7 @@ def start(
                 )
             up_args.append("--build")
 
-        typer.echo("Starting Mycelium...")
+        terminal.echo("Starting Mycelium...")
 
         quiet_cmd = base[:2] + ["--progress=plain"] + base[2:] + up_args
         if build:
@@ -632,7 +633,7 @@ def start(
             if "is already in use by container" in output:
                 # Containers exist from a previous run (possibly a different
                 # compose project). Remove them and retry.
-                typer.secho(
+                terminal.secho(
                     "Existing containers detected from a previous run, recreating...",
                     fg=typer.colors.YELLOW,
                 )
@@ -643,16 +644,16 @@ def start(
             else:
                 # Show captured output on failure (only when captured)
                 if result.stdout:
-                    typer.echo(result.stdout)
+                    terminal.echo(result.stdout)
                 if result.stderr:
-                    typer.echo(result.stderr, err=True)
+                    terminal.echo(result.stderr, err=True)
                 raise typer.Exit(result.returncode)
         else:
             # Show captured output on success (only present when not --build)
             if result.stdout:
-                typer.echo(result.stdout)
+                terminal.echo(result.stdout)
             if result.stderr:
-                typer.echo(result.stderr, err=True)
+                terminal.echo(result.stderr, err=True)
 
         # Pull the configured ports from .env so the summary matches reality
         # (MYCELIUM_BACKEND_PORT / MYCELIUM_UI_PORT / MYCELIUM_METRICS_PORT are
@@ -673,17 +674,19 @@ def start(
             ui_port = vals.get("MYCELIUM_UI_PORT") or ui_port
             metrics_port = vals.get("MYCELIUM_METRICS_PORT") or metrics_port
 
-        typer.secho("Services started.", fg=typer.colors.GREEN)
+        terminal.secho("Services started.", fg=typer.colors.GREEN)
         _announce_image_tag()
-        typer.echo(f"  mycelium-backend    → http://localhost:{backend_port}")
-        typer.echo(f"  mycelium-frontend   → http://localhost:{ui_port}")
+        terminal.echo(f"  mycelium-backend    → http://localhost:{backend_port}")
+        terminal.echo(f"  mycelium-frontend   → http://localhost:{ui_port}")
         if metrics:
-            typer.echo(f"  mycelium-collector  → http://localhost:{metrics_port}")
+            terminal.echo(f"  mycelium-collector  → http://localhost:{metrics_port}")
         if grafana:
             grafana_port = "3001"
             if env_path and env_path.exists():
                 grafana_port = vals.get("MYCELIUM_GRAFANA_PORT") or grafana_port
-            typer.echo(f"  mycelium-grafana    → http://localhost:{grafana_port}  (admin / admin)")
+            terminal.echo(
+                f"  mycelium-grafana    → http://localhost:{grafana_port}  (admin / admin)"
+            )
             _import_grafana_dashboard(grafana_port)
 
     except typer.Exit:
@@ -716,7 +719,7 @@ def stop(
         compose_path = _get_compose_path()
 
         if not compose_path.exists():
-            typer.secho(f"Compose file not found at {compose_path}", fg=typer.colors.RED)
+            terminal.secho(f"Compose file not found at {compose_path}", fg=typer.colors.RED)
             raise typer.Exit(1)
 
         project = _detect_compose_project()
@@ -725,7 +728,7 @@ def stop(
         if volumes:
             down_args.append("-v")
 
-        typer.echo("Stopping Mycelium services...")
+        terminal.echo("Stopping Mycelium services...")
         result = subprocess.run(base + down_args, check=False)
 
         if result.returncode != 0:
@@ -735,7 +738,7 @@ def stop(
         # different project name or outside compose entirely).
         remaining = _find_managed_containers()
         if remaining:
-            typer.secho(
+            terminal.secho(
                 f"Cleaning up orphaned containers: {', '.join(remaining)}",
                 fg=typer.colors.YELLOW,
             )
@@ -746,7 +749,7 @@ def stop(
                 timeout=30,
             )
 
-        typer.secho("Services stopped.", fg=typer.colors.GREEN)
+        terminal.secho("Services stopped.", fg=typer.colors.GREEN)
 
     except typer.Exit:
         raise
@@ -847,7 +850,7 @@ def status(ctx: typer.Context) -> None:
                     "active_room": config.get_active_room(),
                 },
             }
-            typer.echo(json.dumps(output, indent=2))
+            terminal.echo(json.dumps(output, indent=2))
         else:
             backend_version = said.version
             version_line = f"CLI {cli_version}"
@@ -986,11 +989,11 @@ def status(ctx: typer.Context) -> None:
                 )
                 print_verdict("error", fail_msg)
                 if backend_error and ("HTTP 401" in backend_error or "HTTP 403" in backend_error):
-                    typer.echo(
+                    terminal.echo(
                         "  Check the backend URL (MYCELIUM_API_URL env var or server.api_url in ~/.mycelium/config.toml)"
                     )
                 elif backend_error and "Cannot connect" in backend_error:
-                    typer.echo(f"  To start services: {start_hub()}")
+                    terminal.echo(f"  To start services: {start_hub()}")
             elif overall_status == "degraded":
                 print_verdict("warning", "Backend running (degraded)")
             else:
@@ -1199,8 +1202,8 @@ def pull(
         compose_path = _get_compose_path()
 
         if not compose_path.exists():
-            typer.secho(f"Compose file not found at {compose_path}", fg=typer.colors.RED)
-            typer.echo("Run 'mycelium install' first.")
+            terminal.secho(f"Compose file not found at {compose_path}", fg=typer.colors.RED)
+            terminal.echo("Run 'mycelium install' first.")
             raise typer.Exit(1)
 
         env_path = _get_env_path()
@@ -1213,28 +1216,28 @@ def pull(
             normalized = target_version.lstrip("v") or "latest"
             _patch_env_image_tag(env_path, normalized)
             if normalized == "latest":
-                typer.echo("  ✓ Unpinned image tag (back to :latest)")
+                terminal.echo("  ✓ Unpinned image tag (back to :latest)")
             else:
-                typer.echo(f"  ✓ Pinned image tag to {normalized} (in {env_path})")
+                terminal.echo(f"  ✓ Pinned image tag to {normalized} (in {env_path})")
 
         base = _compose_base_cmd(compose_path, env_path)
 
         # Pull
-        typer.secho("Pulling latest images...", bold=True)
+        terminal.secho("Pulling latest images...", bold=True)
         pull_result = subprocess.run(base + ["pull"], text=True)
         if pull_result.returncode != 0:
-            typer.secho("Pull failed.", fg=typer.colors.RED)
+            terminal.secho("Pull failed.", fg=typer.colors.RED)
             raise typer.Exit(pull_result.returncode)
-        typer.secho("✓ Images pulled", fg=typer.colors.GREEN)
+        terminal.secho("✓ Images pulled", fg=typer.colors.GREEN)
 
         if no_restart:
-            typer.echo("")
-            typer.echo("Images updated. Run 'mycelium up' to restart with new images.")
+            terminal.echo("")
+            terminal.echo("Images updated. Run 'mycelium up' to restart with new images.")
             return
 
         # Restart
-        typer.echo("")
-        typer.secho("Restarting services...", bold=True)
+        terminal.echo("")
+        terminal.secho("Restarting services...", bold=True)
 
         up_args = ["up", "-d", "--force-recreate", "--remove-orphans"]
         up_cmd = base[:2] + ["--progress=plain"] + base[2:] + up_args
@@ -1249,12 +1252,12 @@ def pull(
                     raise typer.Exit(result.returncode)
             else:
                 if result.stdout:
-                    typer.echo(result.stdout)
+                    terminal.echo(result.stdout)
                 if result.stderr:
-                    typer.echo(result.stderr, err=True)
+                    terminal.echo(result.stderr, err=True)
                 raise typer.Exit(result.returncode)
 
-        typer.secho("✓ Services restarted", fg=typer.colors.GREEN)
+        terminal.secho("✓ Services restarted", fg=typer.colors.GREEN)
         if env_path is not None:
             _patch_env_build_mode(env_path, "")
 
@@ -1269,7 +1272,7 @@ def pull(
             port = vals.get("MYCELIUM_BACKEND_PORT", "8000")
             api_url = f"http://localhost:{port}"
 
-        typer.echo("  Waiting for health...")
+        terminal.echo("  Waiting for health...")
         deadline = time.time() + 60
         healthy = False
         from mycelium.hub_check import health
@@ -1282,12 +1285,12 @@ def pull(
             time.sleep(3)
 
         if healthy:
-            typer.secho("✓ Backend healthy", fg=typer.colors.GREEN)
+            terminal.secho("✓ Backend healthy", fg=typer.colors.GREEN)
         else:
-            typer.secho("⚠  Backend health check timed out", fg=typer.colors.YELLOW)
+            terminal.secho("⚠  Backend health check timed out", fg=typer.colors.YELLOW)
 
-        typer.echo("")
-        typer.secho("Done.", fg=typer.colors.GREEN, bold=True)
+        terminal.echo("")
+        terminal.secho("Done.", fg=typer.colors.GREEN, bold=True)
 
     except typer.Exit:
         raise

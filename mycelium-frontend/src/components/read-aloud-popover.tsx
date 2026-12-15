@@ -48,7 +48,7 @@ function Words({ blocks, state }: { blocks: Block[]; state: ReaderState }) {
             <pre
               key={b}
               data-lit={lit(start) || undefined}
-              className={`max-h-24 overflow-hidden whitespace-pre-wrap rounded-md border px-2 py-1 font-mono text-[11px] leading-snug ${
+              className={`max-h-24 overflow-hidden whitespace-pre-wrap rounded-md border px-2 py-1 font-mono text-micro leading-snug ${
                 lit(start) ? "border-accent/50 bg-accent-soft text-text" : "border-border text-muted-foreground"
               } ${unread(start) ? "opacity-60" : ""}`}
             >

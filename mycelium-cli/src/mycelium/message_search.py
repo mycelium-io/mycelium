@@ -17,13 +17,14 @@ from typing import TYPE_CHECKING, Any
 
 import typer
 
-from mycelium import search_grammar
+from mycelium import search_grammar, terminal
 from mycelium.client import typed_client as _typed_client
-from mycelium.exceptions import MyceliumError
+from mycelium.exceptions import HubError, MyceliumError
 from mycelium.names import who
 
 if TYPE_CHECKING:
     from mycelium.config import MyceliumConfig
+    from mycelium_backend_client import Client
 
 #: The facets worth a line in the terminal, in the order a reader narrows by.
 FACET_ORDER: tuple[str, ...] = (
@@ -84,6 +85,35 @@ def _needles(scope: dict[str, Any]) -> list[str]:
     return [*phrases, *words]
 
 
+def search(  # noqa: PLR0913 - every knob the read has
+    client: Client,
+    room: str,
+    query: str,
+    *,
+    limit: int,
+    cursor: str | None = None,
+    context: int = 0,
+) -> dict[str, Any]:
+    """One page of the room's messages matching ``query``, as the hub
+    answers it: ``hits``, ``next_cursor`` and the facets."""
+    from mycelium_backend_client.api.messages import (
+        search_messages_api_rooms_room_name_messages_search_get as search_api,
+    )
+    from mycelium_backend_client.types import UNSET
+
+    response = search_api.sync_detailed(
+        room_name=room,
+        client=client,
+        q=query,
+        limit=limit,
+        cursor=cursor or UNSET,
+        context=context,
+    )
+    if response.status_code != 200:  # noqa: PLR2004
+        raise HubError(response.status_code, response.content)
+    return json_module.loads(response.content)
+
+
 def run(  # noqa: PLR0913 — every knob the read has
     config: MyceliumConfig,
     room_name: str,
@@ -95,32 +125,29 @@ def run(  # noqa: PLR0913 — every knob the read has
     facets_only: bool,
     json_output: bool,
 ) -> None:
-    from mycelium_backend_client.api.messages import (
-        search_messages_api_rooms_room_name_messages_search_get as search_api,
-    )
-    from mycelium_backend_client.types import UNSET
-
     with _typed_client(config) as client:
-        response = search_api.sync_detailed(
-            room_name=room_name,
-            client=client,
-            q=query,
-            limit=1 if facets_only else limit,
-            cursor=cursor or UNSET,
-            context=context,
-        )
-    if response.status_code == 404:  # noqa: PLR2004
-        raise MyceliumError(
-            f"Room '{room_name}' not found", suggestion="List rooms with: mycelium room ls"
-        )
-    if response.status_code != 200:  # noqa: PLR2004
-        raise MyceliumError(f"Search failed ({response.status_code}): {response.content[:200]!r}")
-    body: dict[str, Any] = json_module.loads(response.content)
+        try:
+            body = search(
+                client,
+                room_name,
+                query,
+                limit=1 if facets_only else limit,
+                cursor=cursor,
+                context=context,
+            )
+        except HubError as err:
+            if err.status_code == 404:  # noqa: PLR2004
+                raise MyceliumError(
+                    f"Room '{room_name}' not found", suggestion="List rooms with: mycelium room ls"
+                ) from err
+            raise MyceliumError(
+                f"Search failed ({err.status_code}): {err.content[:200]!r}"
+            ) from err
 
     if json_output:
         if facets_only:
             body["hits"] = []
-        typer.echo(json_module.dumps(body, indent=2, default=str))
+        terminal.echo(json_module.dumps(body, indent=2, default=str))
         return
     render(room_name, query, body, limit=limit, facets_only=facets_only)
 
@@ -133,18 +160,18 @@ def render(  # noqa: C901, PLR0912 — one read-out, top to bottom
     total = body.get("total", 0)
     sort = scope.get("sort", "newest")
 
-    typer.secho(f"\n  {room_name}  ", fg=typer.colors.CYAN, bold=True, nl=False)
+    terminal.secho(f"\n  {room_name}  ", fg=typer.colors.CYAN, bold=True, nl=False)
     shown = f"{len(hits)} of {total}" if hits and total > len(hits) else str(total)
     noun = "match" if total == 1 else "matches"
-    typer.secho(
+    terminal.secho(
         f"{shown} {noun} · {sort} first · {body.get('scanned', 0)} messages read",
         fg=typer.colors.BRIGHT_BLACK,
     )
     if query:
-        typer.secho(f"  q: {query}", fg=typer.colors.BRIGHT_BLACK)
+        terminal.secho(f"  q: {query}", fg=typer.colors.BRIGHT_BLACK)
     for problem in scope.get("problems") or []:
-        typer.secho(f"  couldn't read {problem!r}: it was left out", fg=typer.colors.RED)
-    typer.echo()
+        terminal.secho(f"  couldn't read {problem!r}: it was left out", fg=typer.colors.RED)
+    terminal.echo()
 
     needles = _needles(scope)
     for hit in hits:
@@ -153,7 +180,7 @@ def render(  # noqa: C901, PLR0912 — one read-out, top to bottom
     facets = body.get("facets") or {}
     lines = [(name, facets[name]) for name in FACET_ORDER if facets.get(name)]
     if lines:
-        typer.secho("  narrow by", fg=typer.colors.BRIGHT_BLACK, bold=True)
+        terminal.secho("  narrow by", fg=typer.colors.BRIGHT_BLACK, bold=True)
         width = max(len(name) for name, _ in lines)
         for name, buckets in lines:
             cells = []
@@ -162,13 +189,13 @@ def render(  # noqa: C901, PLR0912 — one read-out, top to bottom
                 cells.append(f"{label} {typer.style(str(b['count']), bold=True)}")
             more = len(buckets) - FACET_WIDTH
             tail = typer.style(f" · +{more}", fg=typer.colors.BRIGHT_BLACK) if more > 0 else ""
-            typer.echo(f"    {name.ljust(width)}  " + " · ".join(cells) + tail)
-        typer.echo()
+            terminal.echo(f"    {name.ljust(width)}  " + " · ".join(cells) + tail)
+        terminal.echo()
 
     nxt = body.get("next_cursor")
     if nxt and not facets_only:
         quoted = f' "{query}"' if query else ""
-        typer.secho(
+        terminal.secho(
             f"  {total - len(hits)} more · mycelium room search{quoted} --room {room_name}"
             f" --limit {limit} --cursor '{nxt}'\n",
             fg=typer.colors.BRIGHT_BLACK,
@@ -191,7 +218,7 @@ def _print_hit(hit: dict[str, Any], needles: list[str]) -> None:
     if msg.get("edited_at"):
         extras.append("edited")
     tail = typer.style(f"  [{' · '.join(extras)}]", fg=typer.colors.BRIGHT_BLACK) if extras else ""
-    typer.echo(
+    terminal.echo(
         f"  {typer.style(stamp, fg=typer.colors.BRIGHT_BLACK)}  "
         f"{typer.style(who(msg['sender_handle']), bold=True)}  "
         f"{typer.style(where, fg=typer.colors.CYAN)}  "
@@ -199,18 +226,18 @@ def _print_hit(hit: dict[str, Any], needles: list[str]) -> None:
     )
     for before in hit.get("context_before") or []:
         _print_context(before)
-    typer.echo(f"      {_highlight(hit['snippet'], needles)}")
+    terminal.echo(f"      {_highlight(hit['snippet'], needles)}")
     for after in hit.get("context_after") or []:
         _print_context(after)
     if hit.get("task_key"):
-        typer.secho(
+        terminal.secho(
             f"      read the thread: mycelium board messages {hit['task_key']}",
             fg=typer.colors.BRIGHT_BLACK,
         )
-    typer.echo()
+    terminal.echo()
 
 
 def _print_context(msg: dict[str, Any]) -> None:
     flat = " ".join((msg.get("content") or "").split())
     flat = flat if len(flat) <= 120 else flat[:119] + "…"  # noqa: PLR2004
-    typer.secho(f"      │ {msg['sender_handle']}: {flat}", fg=typer.colors.BRIGHT_BLACK)
+    terminal.secho(f"      │ {msg['sender_handle']}: {flat}", fg=typer.colors.BRIGHT_BLACK)
