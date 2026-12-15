@@ -309,3 +309,9 @@ export function useNotificationsConnected(): boolean {
 export function useThemeFilesStream(handler: StreamHandler): void {
   useStream("themes", null, handler);
 }
+
+/** This machine's config.toml changed, so its UI settings may have
+ *  (`lib/ui-settings.ts`). Only the desktop app's server says so. */
+export function useUiSettingsStream(handler: StreamHandler): void {
+  useStream("ui-settings", null, handler);
+}

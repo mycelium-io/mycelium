@@ -75,9 +75,9 @@ function VerifierLine({
   return (
     <div
       data-verifier-flag={flag.flag_id}
-      className="mt-1.5 grid grid-cols-[14px_1fr] gap-x-2 text-micro leading-[18px] text-muted-foreground"
+      className="mt-1.5 grid grid-cols-[14px_1fr] gap-x-2 text-micro leading-4 text-muted-foreground"
     >
-      <CircleAlert aria-hidden className="mt-[2px] size-3.5 text-yellow" />
+      <CircleAlert aria-hidden className="mt-0.5 size-3.5 text-yellow" />
       <span className="min-w-0">
         <span className="font-medium text-yellow">{flag.by || "verifier"}</span>
         <span className="text-faint"> · </span>

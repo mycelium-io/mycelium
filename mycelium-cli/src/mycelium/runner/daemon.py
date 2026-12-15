@@ -59,7 +59,6 @@ from typing import Any
 from urllib.parse import urlparse
 
 import httpx
-from rich.console import Console
 
 from mycelium import __version__, agent_credentials
 from mycelium import machine as this_machine
@@ -88,6 +87,7 @@ from mycelium.runner.hosts import (
 )
 from mycelium.runner.log import failing, log, ms, open_log, recovered
 from mycelium.runner.usage import Usage, end_foreground, total_ram_mb, write_private
+from mycelium.terminal import Console
 from mycelium.utils.process import pid_alive
 from mycelium_backend_client import Client
 from mycelium_backend_client.api.auth import whoami_api_whoami_get as whoami_api

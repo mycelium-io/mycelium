@@ -97,7 +97,7 @@ function Chips({ roomName, messageId, reactions }: ChipsProps) {
                 : "border-border bg-surface text-muted-foreground hover:border-border2 hover:text-text",
             )}
           >
-            <span className="text-[14px] leading-none">{r.emoji}</span>
+            <span className="text-body leading-none">{r.emoji}</span>
             {r.by.length}
           </button>
         </Tooltip>
@@ -210,7 +210,7 @@ export function ReactionPicker({
                 title={`:${m.name}:`}
                 aria-label={m.name}
                 onClick={() => pick(m.emoji)}
-                className="flex size-8 items-center justify-center rounded-md text-[18px] leading-none transition-colors hover:bg-hairline focus-visible:bg-hairline focus-visible:outline-none"
+                className="flex size-8 items-center justify-center rounded-md text-title leading-none transition-colors hover:bg-hairline focus-visible:bg-hairline focus-visible:outline-none"
               >
                 {m.emoji}
               </button>

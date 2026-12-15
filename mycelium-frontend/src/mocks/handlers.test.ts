@@ -105,6 +105,17 @@ describe("mock links handlers", () => {
   });
 });
 
+describe("mock search", () => {
+  it("finds a memory write as the memory, never as a message titled with its envelope", async () => {
+    // The storefront's feed holds "memory updated → work/426-…" records.
+    const { body } = await mockGet("/api/search?q=%23storefront%20coffees&limit=50");
+    const hits = (body as { results: { type: string; title: string; kind: string | null }[] }).results;
+    expect(hits.some((h) => h.type === "memory")).toBe(true);
+    for (const hit of hits) expect(hit.title.trimStart().startsWith("{")).toBe(false);
+    expect(hits.filter((h) => h.type === "message" && h.kind?.startsWith("envelope_"))).toEqual([]);
+  });
+});
+
 describe("mock skills handler", () => {
   it("projects the room's skills/ memories into the skills list shape", async () => {
     // `useRoomSkills` runs on every room page; without this route the request

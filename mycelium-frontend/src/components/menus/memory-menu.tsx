@@ -39,11 +39,13 @@ import {
 } from "@/components/ui/dialog";
 import { memoryCommand, taskCommand } from "@/lib/agent-command";
 import { deleteMemory, type MemorySummary } from "@/lib/api";
-import { absoluteUrl, copyText } from "@/lib/clipboard";
+import { absoluteUrl, copyImage, copyText } from "@/lib/clipboard";
+import { isUploadKey } from "@/lib/uploads";
+import { CopyImageItem } from "@/components/uploads/image-menu";
 import { requestMemoryEdit } from "@/lib/memory-edit-request";
 import { kindOf, notEditable } from "@/lib/memory-kinds";
 import { memoryHref } from "@/lib/memory-routes";
-import { useRoomMemories, useRoomRevalidate } from "@/lib/room-data";
+import { useRoomMemories, useRoomRevalidate, useRoomUploads } from "@/lib/room-data";
 
 /**
  * A memory's right-click menu, the same wherever the memory appears: in the
@@ -79,6 +81,9 @@ export function MemoryMenu({
   const [deleting, setDeleting] = useState(false);
   const { memories } = useRoomMemories(memory ? "" : room);
   const summary = memory ?? memories.find((m) => m.key === memoryKey) ?? null;
+  // An image upload's record: its menu starts with Copy image, like the image's own.
+  const { uploads } = useRoomUploads(isUploadKey(memoryKey) ? room : "");
+  const image = uploads.find((u) => u.key === memoryKey && u.kind === "image");
   const href = memoryHref(room, memoryKey);
   // A memory with a thread is a task: an agent reads its conversation too.
   const command = summary?.episode ? taskCommand(room, memoryKey) : memoryCommand(room, memoryKey);
@@ -103,6 +108,7 @@ export function MemoryMenu({
             </>
           )}
           <ContextMenuGroups
+            first={image && <CopyImageItem onCopy={() => void copyImage(image.url).catch(() => {})} />}
             open={
               <>
                 {onOpen && (

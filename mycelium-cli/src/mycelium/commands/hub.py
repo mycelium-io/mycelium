@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 
 import typer
 
+from mycelium import terminal
 from mycelium.cli_options import emits_json
 from mycelium.doc_ref import doc_ref
 
@@ -71,18 +72,18 @@ def hub_settings(
         try:
             settings = hub_check.settings(client)
         except httpx.HTTPError as exc:
-            typer.secho(f"Couldn't reach the hub: {exc}", fg=typer.colors.RED, err=True)
+            terminal.secho(f"Couldn't reach the hub: {exc}", fg=typer.colors.RED, err=True)
             raise typer.Exit(1) from None
         except HubError as exc:
             if exc.status_code == 404:  # noqa: PLR2004
-                typer.secho("This hub is older and doesn't say what it's set up with.", err=True)
+                terminal.secho("This hub is older and doesn't say what it's set up with.", err=True)
             else:
                 said = hub_error_detail(exc.content)
-                typer.secho(f"The hub said no: {said}", fg=typer.colors.RED, err=True)
+                terminal.secho(f"The hub said no: {said}", fg=typer.colors.RED, err=True)
             raise typer.Exit(1) from None
     if json_output:
-        typer.echo(json.dumps(settings.to_dict()))
+        terminal.echo(json.dumps(settings.to_dict()))
         return
-    typer.echo(f"  {hub or client.get_httpx_client().base_url}")
+    terminal.echo(f"  {hub or client.get_httpx_client().base_url}")
     for line in _settings_lines(settings):
-        typer.echo(line)
+        terminal.echo(line)

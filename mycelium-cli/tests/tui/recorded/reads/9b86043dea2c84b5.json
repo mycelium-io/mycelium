@@ -1,0 +1,16 @@
+{
+ "body": {
+  "messages": [
+   {
+    "content": "@operator we agreed to refund double charges under $50 automatically and send the rest to support. Can I close this?",
+    "created_at": "2026-08-28T17:28:00.000Z",
+    "episode": "urn:mycelium:episode:checkout:a1c3e5",
+    "id": "6f008c8c-5be9-50a7-9521-9b312eca740d",
+    "message_type": "broadcast",
+    "sender_handle": "reviewer"
+   }
+  ],
+  "total": 1
+ },
+ "status": 200
+}

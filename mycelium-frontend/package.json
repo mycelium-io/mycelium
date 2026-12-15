@@ -11,6 +11,7 @@
     "test": "vitest run",
     "test:frame": "vitest run --config vitest.frame.config.ts",
     "screenshots": "node --experimental-strip-types screenshots/capture.ts",
+    "tui:shots": "node --experimental-strip-types screenshots/tui.ts",
     "optimize-png": "node --experimental-strip-types screenshots/optimize.ts"
   },
   "dependencies": {
@@ -58,6 +59,7 @@
     "remark-breaks": "^4.0.0",
     "remark-gfm": "^4.0.1",
     "shadcn": "^4.19.0",
+    "smol-toml": "1.9.1",
     "swr": "^2.5.1",
     "tailwind-merge": "^3.6.0",
     "three": "0.183.2",
@@ -68,6 +70,7 @@
     "vega-lite": "6.5.0"
   },
   "devDependencies": {
+    "@codemirror/lang-javascript": "^6.2.5",
     "@jsquash/oxipng": "^2.3.0",
     "@tailwindcss/postcss": "^4.3.3",
     "@testing-library/jest-dom": "^7.0.1",

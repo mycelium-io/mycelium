@@ -82,10 +82,17 @@ export function viewOf(meta: Record<string, unknown> | null | undefined, body: s
   if (!meta || String(meta.view ?? "").trim().toLowerCase() !== "html") return null;
   const match = FENCE.exec(body);
   if (!match) return null;
+  const description = (body.slice(0, match.index) + body.slice(match.index + match[0].length)).trim();
+  return { html: match[3], description, ...usesOf(meta.uses) };
+}
+
+/** The libraries a `uses:` names (a list, or text split on commas and
+ *  spaces): those the app has, each once in the order named, and the rest. */
+export function usesOf(raw: unknown): Pick<ViewSpec, "uses" | "unknown"> {
   const uses: ViewLibrary[] = [];
   const unknown: string[] = [];
-  for (const raw of namesOf(meta.uses)) {
-    const name = raw.trim().toLowerCase();
+  for (const item of namesOf(raw)) {
+    const name = item.trim().toLowerCase();
     if (!name) continue;
     if (name in VIEW_LIBRARIES) {
       if (!uses.includes(name as ViewLibrary)) uses.push(name as ViewLibrary);
@@ -93,8 +100,7 @@ export function viewOf(meta: Record<string, unknown> | null | undefined, body: s
       unknown.push(name);
     }
   }
-  const description = (body.slice(0, match.index) + body.slice(match.index + match[0].length)).trim();
-  return { html: match[3], description, uses, unknown };
+  return { uses, unknown };
 }
 
 /** The assets a page's libraries need, each once, in load order. */
@@ -165,8 +171,55 @@ function webrtcLockdown(): string {
 }`;
 }
 
+/** The tallest a page's frame grows; a page taller than this scrolls inside it. */
+export const FRAME_MAX = 2400;
+
+/** Below this width a page's frame is `narrow`, as in a chat column; below
+ *  `PAGE_WIDE` it's `medium`, and `wide` above. In px of the frame, not the window. */
+export const PAGE_NARROW = 480;
+export const PAGE_WIDE = 768;
+
+/** Ready-made layout every page has, for the frame's width: a grid that fits
+ *  as many columns as there's room for, a row that wraps, a table that scrolls
+ *  sideways rather than squash, and a way to drop something when narrow. */
+const LAYOUT_STYLE = `
+.m-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr)); }
+.m-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 16px; }
+.m-table { display: block; max-width: 100%; overflow-x: auto; }
+.m-table > table { min-width: 100%; }
+.narrow .m-hide-narrow { display: none !important; }
+.narrow .m-grid { grid-template-columns: 1fr; }`;
+
+/** The app's own look for plain html, the way a message's prose is set
+ *  (`.markdown-body` in globals.css): headings on the chat's small scale, and
+ *  paragraphs, lists, tables, code, links and buttons on the tokens. Inside
+ *  `:where()`, so it weighs nothing and any style the page sets wins. */
+const ELEMENT_STYLE = `
+:where(h1, h2, h3, h4, h5, h6) { margin: 0.9em 0 0.4em; color: var(--color-text); font-weight: 700; line-height: 1.35; }
+:where(h1) { font-size: 1.2em; } :where(h2) { font-size: 1.1em; } :where(h3) { font-size: 1.05em; } :where(h4, h5, h6) { font-size: 1em; }
+:where(body > :first-child, .m-grid > *, .m-row > *) { margin-top: 0; }
+:where(p) { margin: 0.5em 0; line-height: 1.55; color: var(--color-prose); }
+:where(ul, ol) { margin: 0.5em 0; padding-left: 1.4em; }
+:where(li) { margin: 0.15em 0; line-height: 1.55; color: var(--color-prose); }
+:where(a) { color: var(--color-accent); text-decoration: underline; text-underline-offset: 2px; }
+:where(code, kbd) { font-family: var(--font-mono); font-size: 0.9em; padding: 1px 4px; border: 1px solid var(--color-border); border-radius: 4px; background: var(--color-surface); }
+:where(pre) { font-family: var(--font-mono); font-size: 12px; line-height: 1.5; padding: 8px 10px; border: 1px solid var(--color-border); border-radius: 6px; background: var(--color-surface); overflow-x: auto; }
+:where(pre code) { padding: 0; border: 0; background: none; font-size: inherit; }
+:where(table) { border-collapse: collapse; font-size: 13px; }
+:where(th) { text-align: left; font-weight: 500; color: var(--color-muted-foreground); padding: 4px 10px; border-bottom: 1px solid var(--color-border); }
+:where(td) { padding: 4px 10px; border-bottom: 1px solid var(--color-border); color: var(--color-prose); }
+:where(hr) { border: 0; border-top: 1px solid var(--color-border); margin: 0.8em 0; }
+:where(button) { font: inherit; font-size: 13px; color: var(--color-text); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 6px; padding: 3px 10px; cursor: pointer; }
+:where(button:hover) { background: var(--color-elevated); }`;
+
+/** A page in a message, held to the chat's look: its base font and size are
+ *  the chat's whatever it sets, and no heading grows past the chat's own. */
+const IN_MESSAGE_STYLE = `
+html, body { font-family: var(--font-sans) !important; font-size: 14px !important; background: transparent !important; }
+h1 { font-size: 1.2em !important; } h2 { font-size: 1.1em !important; } h3, h4, h5, h6 { font-size: 1.05em !important; }`;
+
 /** The `mycelium` helper every page gets, before its libraries and its own code. */
-function helperSource(theme: ViewTheme): string {
+export function helperSource(theme: ViewTheme): string {
   return `(() => {
   ${webrtcLockdown()}
   const host = window.parent;
@@ -174,8 +227,23 @@ function helperSource(theme: ViewTheme): string {
   let resolve;
   const data = new Promise((r) => { resolve = r; });
   let last = 0;
+  // How wide the frame is, as a class on <html>: narrow (a chat column),
+  // medium or wide. A page styles by it with no breakpoints of its own.
+  const width = () => {
+    const w = document.documentElement.clientWidth;
+    const now = w < ${PAGE_NARROW} ? "narrow" : w < ${PAGE_WIDE} ? "medium" : "wide";
+    const html = document.documentElement.classList;
+    for (const c of ["narrow", "medium", "wide"]) html.toggle(c, c === now);
+  };
+  width();
+  window.addEventListener("resize", width);
   const size = () => {
     const h = Math.ceil(document.documentElement.getBoundingClientRect().height);
+    // The frame grows to the page, so the page scrolls itself only past the
+    // frame's cap. Below it, no scrollbar: one shown in the moment the frame
+    // is shorter than the page would narrow it, rewrap a line and change its
+    // height again, and the page would shake until it settled.
+    document.documentElement.style.overflowY = h > ${FRAME_MAX} ? "auto" : "hidden";
     if (h !== last) { last = h; host.postMessage({ type: "mycelium:size", height: h }, "*"); }
   };
   window.addEventListener("message", (e) => {
@@ -188,6 +256,8 @@ function helperSource(theme: ViewTheme): string {
     size,
     open: (key) => host.postMessage({ type: "mycelium:open", key: String(key) }, "*"),
   });
+  // Hidden from the start, until the first measure says the page is past the cap.
+  document.documentElement.style.overflowY = "hidden";
   new ResizeObserver(size).observe(document.documentElement);
   window.addEventListener("load", size);
   host.postMessage({ type: "mycelium:ready" }, "*");
@@ -736,7 +806,55 @@ code[class*="language-"], pre[class*="language-"] { font-family: var(--font-mono
 .token.function, .token.class-name { color: var(--color-text); font-weight: 600; }
 .token.operator, .token.punctuation { color: var(--color-muted-foreground); }
 .token.deleted, .token.regex { color: var(--color-red); }
-.token.tag, .token.property, .token.selector { color: var(--color-accent); }`;
+.token.tag, .token.property, .token.selector { color: var(--color-accent); }
+.mycelium-code { position: relative; }
+.mycelium-code > pre[data-wrap], .mycelium-code > pre[data-wrap] code { white-space: pre-wrap; overflow-wrap: anywhere; }
+.mycelium-wrap { position: absolute; top: 4px; right: 4px; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; padding: 0; border: 1px solid var(--color-border); border-radius: 6px; background: var(--color-surface); color: var(--color-muted-foreground); cursor: pointer; opacity: 0; transition: opacity .12s ease; }
+.mycelium-code:hover .mycelium-wrap, .mycelium-wrap:focus-visible { opacity: 1; }
+.mycelium-wrap:hover, .mycelium-wrap[aria-pressed="true"] { color: var(--color-text); }`;
+
+/**
+ * A wrap button on each code block of a page that uses Prism, as every code
+ * block in the app has. It starts from the reader's `code.wrap` and flips
+ * that block alone. Each `<pre>` is put in a frame for the button to sit in,
+ * including any the page adds later, so an agent's page gets it without
+ * writing one.
+ */
+export function prismSetup(wrap: boolean): string {
+  // Lucide's wrap-text, drawn the way the app's button draws it.
+  const icon =
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 16-2 2 2 2"/><path d="M3 12h15a3 3 0 1 1 0 6h-4"/><path d="M3 18h7"/><path d="M3 6h18"/></svg>';
+  return `(() => {
+  const WRAP = ${JSON.stringify(wrap)};
+  const ICON = ${JSON.stringify(icon)};
+  function decorate(pre) {
+    if (!pre.parentNode || pre.closest(".mycelium-code")) return;
+    const box = document.createElement("div");
+    box.className = "mycelium-code";
+    pre.parentNode.insertBefore(box, pre);
+    box.appendChild(pre);
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "mycelium-wrap";
+    button.title = "Wrap long lines";
+    button.setAttribute("aria-label", "Wrap long lines");
+    button.innerHTML = ICON;
+    const set = (on) => { pre.toggleAttribute("data-wrap", on); button.setAttribute("aria-pressed", String(on)); };
+    set(WRAP);
+    button.addEventListener("click", () => set(!pre.hasAttribute("data-wrap")));
+    box.appendChild(button);
+  }
+  const scan = (root) => { if (root.nodeName === "PRE") decorate(root); else if (root.querySelectorAll) root.querySelectorAll("pre").forEach(decorate); };
+  const start = () => {
+    scan(document.body);
+    // One watcher a document, should this ever run twice.
+    window.__myceliumCode?.disconnect();
+    window.__myceliumCode = new MutationObserver((changes) => changes.forEach((c) => c.addedNodes.forEach(scan)));
+    window.__myceliumCode.observe(document.body, { childList: true, subtree: true });
+  };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
+})();`;
+}
 
 /**
  * Vega's expression interpreter ships only as an ES module that imports three
@@ -769,6 +887,9 @@ export function buildViewDocument(
   spec: Pick<ViewSpec, "html" | "uses">,
   theme: ViewTheme,
   assets: Partial<Record<ViewAsset, string>>,
+  /** `codeWrap` is the reader's `code.wrap`, for a page's code blocks.
+   *  `inMessage` holds the page to the chat's look (`IN_MESSAGE_STYLE`). */
+  { codeWrap = true, inMessage = false }: { codeWrap?: boolean; inMessage?: boolean } = {},
 ): string {
   const scripts = assetsFor(spec.uses)
     .map((name) => {
@@ -787,6 +908,7 @@ export function buildViewDocument(
   if (spec.uses.includes("vega-lite")) setup.push(vegaSetup(theme));
   if (spec.uses.includes("katex")) setup.push(KATEX_SETUP);
   if (spec.uses.includes("lucide")) setup.push(LUCIDE_SETUP);
+  if (spec.uses.includes("prism")) setup.push(prismSetup(codeWrap));
   return `<!doctype html>
 <html class="${theme.mode}" style="color-scheme: ${theme.mode}">
 <head>
@@ -798,9 +920,12 @@ export function buildViewDocument(
 :root { ${cssVars(theme)} }
 html, body { margin: 0; background: transparent; color: var(--color-text); font-family: var(--font-sans); font-size: 14px; line-height: 1.5; }
 body { padding: 1px 0; }
+${ELEMENT_STYLE}
+${LAYOUT_STYLE}
 </style>
 ${spec.uses.includes("tailwind") ? `<style type="text/tailwindcss">${tailwindTheme(theme)}</style>` : ""}
 ${spec.uses.includes("prism") ? `<style>${PRISM_STYLE}</style>` : ""}
+${inMessage ? `<style>${IN_MESSAGE_STYLE}</style>` : ""}
 <script>${scriptText(helperSource(theme))}</script>
 ${scripts.join("\n")}
 ${setup.length ? `<script>${setup.join("\n")}</script>` : ""}
@@ -840,5 +965,5 @@ export function readViewMessage(data: unknown): ViewMessage | null {
 
 /** The frame's height for what the page asked: never collapsed, never runaway. */
 export function frameHeight(asked: number): number {
-  return Math.min(Math.max(Math.round(asked), 48), 2400);
+  return Math.min(Math.max(Math.round(asked), 48), FRAME_MAX);
 }

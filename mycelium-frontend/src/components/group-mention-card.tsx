@@ -93,7 +93,7 @@ export function GroupMentionCard({
             <Monogram
               handle={m.handle}
               kind={m.kind}
-              className="size-5 text-[9px]"
+              className="size-5 text-tiny"
               presence={m.kind === "agent" ? "herdr" : undefined}
               status={m.status ?? undefined}
               mutePresence
@@ -117,11 +117,11 @@ export function GroupMentionCard({
               <div className="mt-1 flex -space-x-1.5">
                 {g.list.slice(0, FACES).map((m) => (
                   <div key={m.handle} className="rounded-full ring-2 ring-elevated">
-                    <Monogram handle={m.handle} kind={g.kind} className="size-6 text-[9px]" />
+                    <Monogram handle={m.handle} kind={g.kind} className="size-6 text-tiny" />
                   </div>
                 ))}
                 {g.list.length > FACES && (
-                  <span className="z-10 flex size-6 items-center justify-center rounded-full bg-hairline text-[9px] text-muted-foreground ring-2 ring-elevated">
+                  <span className="z-10 flex size-6 items-center justify-center rounded-full bg-hairline text-tiny text-muted-foreground ring-2 ring-elevated">
                     +{g.list.length - FACES}
                   </span>
                 )}

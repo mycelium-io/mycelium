@@ -241,7 +241,7 @@ export function IntentDialog({
 
       <div className="flex items-center gap-3 border-t border-border px-4 py-2">
         {/* The summon it sends: learnable, never required. */}
-        <code className="min-w-0 flex-1 truncate font-mono text-[11px] text-faint" title={preview || undefined}>
+        <code className="min-w-0 flex-1 truncate font-mono text-micro text-faint" title={preview || undefined}>
           {preview}
         </code>
         <span className="flex items-center gap-1 text-micro text-faint">
@@ -326,13 +326,13 @@ function AgentPicker({
         {!multiple &&
           selected.map(h => (
             <span key={h} className="flex h-6 items-center gap-1.5 px-1 text-label text-text">
-              <Monogram handle={h} className="size-4 text-[7px]" />
+              <Monogram handle={h} className="size-4 text-tiny" />
               <span className="font-mono">{h}</span>
             </span>
           ))}
         {multiple && selected.map(h => (
           <span key={h} className="flex h-6 items-center gap-1.5 rounded bg-hairline pl-1 pr-1.5 text-label text-text">
-            <Monogram handle={h} className="size-4 text-[7px]" />
+            <Monogram handle={h} className="size-4 text-tiny" />
             <span className="font-mono">{h}</span>
             <button
               type="button"
@@ -406,7 +406,7 @@ function AgentPicker({
                           <span className="size-1.5 rounded-full bg-bg" />
                         ))}
                     </span>
-                    <Monogram handle={h} className="size-4 text-[7px]" />
+                    <Monogram handle={h} className="size-4 text-tiny" />
                     <span className="min-w-0 flex-1 truncate font-mono">{h}</span>
                     {live && <span className="text-micro text-green">here</span>}
                   </button>
