@@ -966,7 +966,7 @@ def bus_frame(room: str, record: TranscriptRecord) -> dict[str, Any]:
     """
     header = message_format.envelope_of(record.content).get("header") or {}
     episode = (header.get("message") or {}).get("episode")
-    return {
+    frame = {
         "id": record.message_id,
         # The id the room's history read gives the same message, so a client
         # holding both copies can tell they're one.
@@ -978,6 +978,14 @@ def bus_frame(room: str, record: TranscriptRecord) -> dict[str, Any]:
         "room_name": room,
         "episode": episode if isinstance(episode, str) else None,
     }
+    # An amendment names what it revises by its wire id (the envelope's parent),
+    # which a client knows only for a message it saw arrive live. One read from
+    # history knows it by its read id, so the frame names that too, and the
+    # revision folds into the original however the client came to hold it.
+    target = amended_target(record.subkind, (header.get("message") or {}).get("parents"))
+    if target is not None:
+        frame["amends_read_id"] = str(read_id_of(target))
+    return frame
 
 
 def wire_history(

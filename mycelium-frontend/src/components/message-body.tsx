@@ -11,7 +11,7 @@ import { AttachmentStrip } from "@/components/uploads/attachment-strip";
 import { UploadPreviewDialog } from "@/components/uploads/upload-preview";
 import type { Upload } from "@/lib/api";
 import { useLocalPaths } from "@/lib/local-paths";
-import { useRoomUploads } from "@/lib/room-data";
+import { useRoomMemories, useRoomUploads } from "@/lib/room-data";
 import { isUploadKey, uploadKeysIn, withoutTrailingUploadLinks } from "@/lib/uploads";
 
 /** How tall a message's prose gets before it clamps behind a "Show more" —
@@ -105,6 +105,10 @@ function MessageBodyImpl({
     [hit, claimKey],
   );
   const localPaths = useLocalPaths(roomName, sender);
+  // A memory key reads like a path (`releases/v3.2.2`), so a message with a
+  // `/` in it knows the room's keys, and draws one it names as the memory.
+  const { memories } = useRoomMemories(roomName && content.includes("/") ? roomName : "");
+  const memoryKeys = useMemo(() => new Set(memories.map((m) => m.key)), [memories]);
   const ref = useRef<HTMLDivElement>(null);
   const [overflows, setOverflows] = useState(false);
   const [expanded, setExpanded] = useState(false);
@@ -197,6 +201,7 @@ function MessageBodyImpl({
           linkStatus={linkStatus}
           room={roomName ?? undefined}
           localPaths={localPaths}
+          memoryKeys={memoryKeys}
         >
           {prose}
         </MarkdownContent>

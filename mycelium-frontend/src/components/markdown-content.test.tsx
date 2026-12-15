@@ -565,3 +565,58 @@ describe("<MarkdownContent /> file paths", () => {
     expect(screen.getByText("/deploy")).toBeInTheDocument();
   });
 });
+
+describe("<MarkdownContent /> memory keys that look like paths", () => {
+  const here = (path: string) => (/^[/~]/.test(path) ? path : `/home/me/claude/${path}`);
+
+  it("opens a memory named in a code span, not a folder", async () => {
+    const onLinkClick = vi.fn();
+    const keys = new Set(["releases/v3.2.2"]);
+    render(
+      <MarkdownContent localPaths={here} memoryKeys={keys} onLinkClick={onLinkClick}>
+        {"Notes are in `releases/v3.2.2`."}
+      </MarkdownContent>,
+    );
+    expect(screen.queryByRole("button", { name: /\/home\/me/ })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "releases/v3.2.2" }));
+    expect(onLinkClick).toHaveBeenCalledWith("releases/v3.2.2");
+  });
+
+  it("opens a memory named bare in prose", async () => {
+    const onLinkClick = vi.fn();
+    render(
+      <MarkdownContent localPaths={here} memoryKeys={new Set(["notes/2026.12"])} onLinkClick={onLinkClick}>
+        {"See notes/2026.12 for it."}
+      </MarkdownContent>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "notes/2026.12" }));
+    expect(onLinkClick).toHaveBeenCalledWith("notes/2026.12");
+  });
+
+  it("takes the memory over a path when a key has a real extension", async () => {
+    const onLinkClick = vi.fn();
+    render(
+      <MarkdownContent localPaths={here} memoryKeys={new Set(["views/report.html"])} onLinkClick={onLinkClick}>
+        {"It's in `views/report.html`."}
+      </MarkdownContent>,
+    );
+    expect(screen.queryByRole("button", { name: "/home/me/claude/views/report.html" })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "views/report.html" }));
+    expect(onLinkClick).toHaveBeenCalledWith("views/report.html");
+  });
+
+  it("leaves a version-named key that isn't a memory as text", () => {
+    render(<MarkdownContent localPaths={here} memoryKeys={new Set()}>{"Notes are in `releases/v3.2.2`."}</MarkdownContent>);
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it("still shows a real path that isn't a memory in its folder", () => {
+    render(
+      <MarkdownContent localPaths={here} memoryKeys={new Set(["releases/v3.2.2"])}>
+        {"Built `build/gallery/index.html` and ~/code/x."}
+      </MarkdownContent>,
+    );
+    expect(screen.getByRole("button", { name: "/home/me/claude/build/gallery/index.html" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "~/code/x" })).toBeInTheDocument();
+  });
+});

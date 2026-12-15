@@ -464,13 +464,18 @@ function oldestAt(page: Event[]): string | null {
  *
  *  The backend folds a cold read; the live stream carries the amendment as the
  *  message it is, so the open tab has to fold it too or it reads as the sender
- *  repeating themselves. An amendment that matches nothing here (its target
- *  scrolled out of this window, or came from someone else) stays visible rather
- *  than being dropped — the same rule the read path follows. */
-function foldAmendment(events: Event[], amendment: Event): Event[] {
+ *  repeating themselves. The amendment names its target by wire id, which a
+ *  row knows only if it arrived live, and by its read id, which every row
+ *  knows, so a message read from history (a reload, a catch-up) folds too.
+ *  An amendment that matches nothing here (its target scrolled out of this
+ *  window, or came from someone else) stays visible rather than being
+ *  dropped — the same rule the read path follows. */
+export function foldAmendment(events: Event[], amendment: Event): Event[] {
   const target = events.findIndex(
     (e) =>
-      (e.messageId === amendment.amends || (e.wireId !== null && e.wireId === amendment.amends)) &&
+      (e.messageId === amendment.amends ||
+        (e.wireId !== null && e.wireId === amendment.amends) ||
+        (!!amendment.amendsRead && e.messageId === amendment.amendsRead)) &&
       e.sender === amendment.sender &&
       e.amends === null,
   );

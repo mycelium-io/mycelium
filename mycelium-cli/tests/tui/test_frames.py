@@ -78,6 +78,10 @@ def test_a_reaction_and_an_edit_are_events_not_rows() -> None:
         exchange({"type": "message"}, subkind="amend", content={"content": "new"}), ROOM, T0
     )
     assert edit == ev.Amended("w0", Handle("ana"), "new")
+    # The hub names the revised message's read id beside its wire id.
+    raw = exchange({"type": "message"}, subkind="amend", content={"content": "new"})
+    edit = frames.frame({**raw, "amends_read_id": "r0"}, ROOM, T0)
+    assert edit == ev.Amended("w0", Handle("ana"), "new", "r0")
 
 
 def test_coordination_and_activity() -> None:
