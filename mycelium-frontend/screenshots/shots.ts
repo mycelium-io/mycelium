@@ -120,15 +120,15 @@ const BASE: Shot[] = [
       // The composer's + opens a menu of what a room holds (#1044).
       'click:button[aria-label="Add to the room"]',
       'click:css=button:has-text("Task or flow…")',
-      'click:[role="dialog"] button[aria-pressed]:has-text("Review")',
-      'click:[role="dialog"] input',
+      'click:css=dialog button[aria-pressed]:has-text("Review")',
+      'click:css=dialog input',
       "typekeys:Switch the departures build to npm ci",
-      'click:[role="dialog"] textarea',
+      'click:css=dialog textarea',
       "typekeys:The same change as the exporter's nightly build. Install only what the lockfile names.",
       "click:text=Choose one agent",
-      'click:[role="dialog"] li button:has-text("updater")',
+      'click:css=dialog li button:has-text("updater")',
       "click:text=Choose one agent",
-      'click:[role="dialog"] li button:has-text("reviewer")',
+      'click:css=dialog li button:has-text("reviewer")',
       "sleep:400",
     ],
     caption: "Starting work from the room: a task, and the flow to run on it, picked by what you want.",
@@ -214,7 +214,7 @@ const BASE: Shot[] = [
     viewport: "desktop",
     fresh: true,
     waitFor: "text=What should we call you?",
-    actions: ['click:[role="dialog"] input', "typekeys:Beth Mercer", "sleep:300"],
+    actions: ['click:css=dialog input', "typekeys:Beth Mercer", "sleep:300"],
     caption: "The first thing the app asks: your name.",
   },
   {
@@ -225,7 +225,7 @@ const BASE: Shot[] = [
     actions: [
       // The rail stacks Members over Memory, each with an Add; Members' is first.
       'click:role=button[name="Add"] >> nth=0',
-      'click:[role="dialog"] button:has-text("implementer")',
+      'click:css=:is(dialog, [role="dialog"]) button:has-text("implementer")',
       "fill:#member-handle=builder",
       "sleep:400",
     ],

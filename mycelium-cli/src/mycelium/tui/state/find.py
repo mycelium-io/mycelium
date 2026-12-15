@@ -24,7 +24,7 @@ class Matches:
     total: int = 0
     #: Newest first.
     found: tuple[Said, ...] = ()
-    #: The clauses the hub read in the query, as typed: ``from:ada``, ``-is:edited``.
+    #: The clauses the hub read in the query, as typed: ``from:carol``, ``-is:edited``.
     scope: tuple[str, ...] = ()
     #: What it couldn't read in the query, in the hub's words.
     problems: tuple[str, ...] = ()
