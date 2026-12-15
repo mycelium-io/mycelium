@@ -20,7 +20,6 @@ from mycelium.tui.state.model import (
     MessageThread,
     Raised,
     RoomSettings,
-    ThreadMessages,
 )
 from mycelium.tui.state.room import RoomState, reduce
 from tests.tui.conftest import ROOM, at, notice, ping, said
@@ -56,7 +55,7 @@ def test_with_latest_a_run_of_pings_is_one_line_quoting_the_newest_message() -> 
         said("m2", 2, sender="cy", text="\nsecond\nmore", episode=THREAD),
         ping("p1", 1, THREAD, "m1"),
         ping("p2", 2, THREAD, "m2"),
-        settings=RoomSettings(thread_messages=ThreadMessages.LATEST),
+        settings=RoomSettings({"thread-message": "latest"}),
     )
     (line,) = drawn
     assert isinstance(line, timeline.PingRow)
@@ -79,7 +78,7 @@ def test_a_message_threads_pings_hang_under_the_message_instead() -> None:
 def test_board_moves_shown_are_the_rooms_choice() -> None:
     entries = (notice("f", 1, "filed"), notice("c", 2, "claimed"), notice("r", 3, "resolved"))
     assert [r.id for r in rows(*entries)] == ["f", "r"]
-    chosen = RoomSettings(board_moves=frozenset({"claimed"}))
+    chosen = RoomSettings({"filed": "off", "claimed": "on", "resolved": "off"})
     assert [r.id for r in rows(*entries, settings=chosen)] == ["c"]
 
 
@@ -90,7 +89,7 @@ def test_a_pull_request_shows_only_opened_merged_and_ci_red_by_default() -> None
 
 
 def test_the_verifiers_check_is_never_a_row() -> None:
-    everything = RoomSettings(board_moves=frozenset({"check", "filed"}))
+    everything = RoomSettings({"check": "on", "filed": "on"})
     assert rows(notice("v", 1, "check"), settings=everything) == []
 
 

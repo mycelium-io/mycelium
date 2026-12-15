@@ -14,9 +14,13 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import datetime
 from enum import StrEnum
-from typing import NewType
+from typing import TYPE_CHECKING, NewType
 
 from mycelium.message_context import Context
+from mycelium.tui.state.chat_events import kinds as chat_kinds
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
 
 RoomName = NewType("RoomName", str)
 #: A thread's id, ``urn:mycelium:episode:{room}:{id}``, as the hub gave it.
@@ -65,6 +69,8 @@ class Said:
     edited: bool = False
     #: A conductor post's structured line, said in a few words, when it has one.
     conductor: str | None = None
+    #: Whether it's the line a conductor run opens with.
+    opens_run: bool = False
     #: The id the wire knows it by, when it arrived live (an edit names that one).
     wire_id: str | None = None
 
@@ -120,13 +126,19 @@ class Raised:
 @dataclass(frozen=True)
 class Saved:
     """A memory was written: the hub records every write on the room's wire.
-    It's never in the chat; the stream shows it."""
+    The stream shows each; the chat, those of a kind the room has on."""
 
     id: MessageId
     at: datetime
     key: MemoryKey
     #: Who wrote it, when the write says; None for the hub's own.
     by: Handle | None = None
+    #: Whether the memory didn't exist before it.
+    created: bool = False
+    #: Its version after the write, when the write says.
+    version: int | None = None
+    #: Its first line, which the hub takes for its title.
+    title: str | None = None
 
 
 #: Something that happened in a room, as it arrives: said in its channel or a
@@ -192,16 +204,24 @@ class ThreadMessages(StrEnum):
 
 @dataclass(frozen=True)
 class RoomSettings:
-    """What the room's chat shows besides what's said in it, from the room's
-    ``chat-events`` (``contracts/chat-events.json``); each default is the
-    contract's."""
+    """What the room's chat shows besides what's said in it: the room's
+    ``chat-events``, a value for each kind of event (:mod:`.chat_events`)."""
 
-    #: Which board moves the chat shows, by notice subkind.
-    board_moves: frozenset[str] = frozenset({"filed", "resolved"})
-    #: How its threads' messages show.
-    thread_messages: ThreadMessages = ThreadMessages.EACH
-    #: Which pull request changes show, by change.
-    pr_changes: frozenset[str] = frozenset({"opened", "merged", "ci_failed"})
+    #: The kinds the room set, to a value the kind takes. Any other kind is
+    #: at its default.
+    chosen: Mapping[str, str] = field(default_factory=dict, hash=False)
+
+    def value(self, kind: str) -> str:
+        """What the room shows of ``kind``: ``on`` or ``off``, or how a
+        thread's messages show."""
+        return self.chosen.get(kind) or chat_kinds.DEFAULTS[kind]
+
+    def shows(self, kind: str) -> bool:
+        return self.value(kind) != "off"
+
+    @property
+    def thread_messages(self) -> ThreadMessages:
+        return ThreadMessages(self.value("thread-message"))
 
 
 @dataclass(frozen=True)

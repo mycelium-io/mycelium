@@ -22,7 +22,15 @@ from textual.widgets import Static
 from mycelium.tui import keymap
 from mycelium.tui.render import rows
 from mycelium.tui.render.pieces import height
-from mycelium.tui.state.timeline import DayRow, MessageRow, NoticeRow, PingRow, RaisedRow, Row
+from mycelium.tui.state.timeline import (
+    DayRow,
+    MessageRow,
+    NoticeRow,
+    PingRow,
+    RaisedRow,
+    Row,
+    SavedRow,
+)
 from mycelium.tui.ui import intents
 
 if TYPE_CHECKING:
@@ -175,7 +183,7 @@ class Timeline(VerticalScroll, can_focus=True):
             self.post_message(
                 intents.OpenMessageMenu(row, folded=(not view.open) if view.folds() else None)
             )
-        elif isinstance(row, NoticeRow | RaisedRow):
+        elif isinstance(row, NoticeRow | RaisedRow | SavedRow):
             self.post_message(intents.OpenStatusMenu(row))
 
     def fold(self, message: MessageId, *, open_: bool) -> None:

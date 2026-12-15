@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING, Any
 
 from mycelium import message_context
 from mycelium.message_format import frame_kind
-from mycelium.tui.data.frames import CHAT_TYPES, conductor_line, episode_in
+from mycelium.tui.data.frames import CHAT_TYPES, conductor_line, episode_in, opens_run
 from mycelium.tui.render.markdown import first_line
 from mycelium.tui.state.board import (
     Board,
@@ -27,6 +27,7 @@ from mycelium.tui.state.board import (
     Waiting,
     WaitingKind,
 )
+from mycelium.tui.state.chat_events import kinds as chat_kinds
 from mycelium.tui.state.model import (
     Episode,
     Handle,
@@ -41,7 +42,6 @@ from mycelium.tui.state.model import (
     RoomName,
     RoomSettings,
     Said,
-    ThreadMessages,
     ThreadName,
 )
 from mycelium.tui.state.search import Found, Hit, HitKind
@@ -64,35 +64,6 @@ if TYPE_CHECKING:
 
 #: Where a thread started from a message keeps its memory.
 MESSAGE_THREAD_PREFIX = "threads/"
-#: The room setting saying what the chat shows besides what's said in it: a
-#: map from each kind of event to its value (``contracts/chat-events.json``).
-CHAT_EVENTS_SETTING = "chat-events"
-THREAD_MESSAGES_KIND = "thread-message"
-#: The board kinds the chat follows: a board notice's subkind, by its own name.
-BOARD_KINDS = frozenset(
-    {
-        "filed",
-        "claimed",
-        "released",
-        "resolved",
-        "blocked",
-        "unblocked",
-        "expired",
-        "quiet",
-        "floor",
-    }
-)
-#: A pull request change's kind, by the change's own name.
-PR_KINDS = {
-    "opened": "pr-opened",
-    "review_requested": "pr-review-requested",
-    "approved": "pr-approved",
-    "changes_requested": "pr-changes-requested",
-    "ci_failed": "pr-ci-failed",
-    "ci_passed": "pr-ci-passed",
-    "merged": "pr-merged",
-    "closed": "pr-closed",
-}
 #: Where the room's settings are kept as memories: a write there changes one.
 SETTINGS_PREFIX = "settings/"
 
@@ -133,6 +104,7 @@ def said(message: MessageRead, room: str) -> Said:
         ),
         edited=unset(message.edited_at) is not None,
         conductor=conductor_line(metadata.get("conductor")),
+        opens_run=opens_run(metadata.get("conductor")),
     )
 
 
@@ -213,33 +185,18 @@ def _aware(at: datetime | None) -> datetime | None:
 
 
 def settings(rows: list[RoomSettingRead]) -> RoomSettings:
-    """The parts of the room's ``chat-events`` the chat follows: board moves,
-    thread messages and pull request changes. A kind the hub gave a value it
-    doesn't take keeps its default."""
-    value = next((row.value for row in rows if row.id == CHAT_EVENTS_SETTING), None)
-    default = RoomSettings()
+    """The room's ``chat-events``: each kind the TUI knows, at the value the
+    hub gave it. A kind given a value it doesn't take keeps its default."""
+    value = next((row.value for row in rows if row.id == chat_kinds.SETTING), None)
     if not isinstance(value, dict):
-        return default
-    chosen = {str(k): v for k, v in value.items()}
-    threads = chosen.get(THREAD_MESSAGES_KIND)
+        return RoomSettings()
     return RoomSettings(
-        board_moves=_on(chosen, {k: k for k in BOARD_KINDS}, default.board_moves),
-        thread_messages=(
-            ThreadMessages(threads) if threads in set(ThreadMessages) else default.thread_messages
-        ),
-        pr_changes=_on(chosen, PR_KINDS, default.pr_changes),
+        {
+            kind: chosen
+            for kind, takes in chat_kinds.VALUES.items()
+            if (chosen := value.get(kind)) in takes
+        }
     )
-
-
-def _on(chosen: dict[str, Any], kinds: dict[str, str], default: frozenset[str]) -> frozenset[str]:
-    """The names whose kind is on: a kind set to anything but on or off keeps
-    its default."""
-    out = set()
-    for name, kind in kinds.items():
-        value = chosen.get(kind)
-        if value == "on" or (value not in ("on", "off") and name in default):
-            out.add(name)
-    return frozenset(out)
 
 
 def _dict(model: Any) -> dict[str, Any]:

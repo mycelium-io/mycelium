@@ -16,13 +16,13 @@ a room reads the same in both:
   with nothing loaded to quote draws nothing. A thread started from a message
   draws no pings at all; the line under that message says what's been said
   in it.
-- **Board notices** the room has on in its ``chat-events`` (by default a
-  task's arrival and its finish), and the pull request changes it has on (by
-  default its opening, its merge and CI going red). The verifier's ``check``
-  notice is never a row.
-- **What coordination raises** into the chat (``contracts/channel-surface.json``):
-  a join and an agreement. A memory written is the room's activity, not its
-  chat, and stays out.
+- **Every other kind of event the room has on** in its ``chat-events``
+  (:mod:`.chat_events`): board moves (by default a task's arrival and its
+  finish), pull request changes (by default its opening, its merge and CI
+  going red), memories saved (by default a new memory and a file added),
+  members joining and leaving (by default joining), and a run starting and
+  ending. The verifier's ``check`` notice is never a row, nor a save to a
+  board row, a manifest, a run's log or a message's thread.
 
 A thread's own view is its messages, oldest first.
 
@@ -37,6 +37,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from datetime import date, datetime
 
+from mycelium.tui.state.chat_events.shown import in_chat, kind_of
 from mycelium.tui.state.model import (
     Entry,
     Episode,
@@ -47,6 +48,7 @@ from mycelium.tui.state.model import (
     Ping,
     Raised,
     Said,
+    Saved,
     ThreadMessages,
 )
 from mycelium.tui.state.room import RoomState
@@ -108,6 +110,24 @@ class RaisedRow:
 
 
 @dataclass(frozen=True)
+class SavedRow:
+    """A memory saved, as the room's ``chat-events`` shows it: a new memory,
+    a new version, a setting changed or a file added."""
+
+    saved: Saved
+    #: Which of those it is: its kind (:mod:`.chat_events.kinds`).
+    kind: str
+
+    @property
+    def id(self) -> MessageId:
+        return self.saved.id
+
+    @property
+    def at(self) -> datetime:
+        return self.saved.at
+
+
+@dataclass(frozen=True)
 class DayRow:
     """The day the rows under it were said, in the person's own zone. A line
     to read, not to stand on: the chat's cursor passes over it."""
@@ -119,7 +139,7 @@ class DayRow:
         return MessageId(f"day:{self.day.isoformat()}")
 
 
-Row = MessageRow | PingRow | NoticeRow | RaisedRow | DayRow
+Row = MessageRow | PingRow | NoticeRow | RaisedRow | SavedRow | DayRow
 
 
 def day_of(at: datetime) -> date:
@@ -188,18 +208,11 @@ def _thread_rows(state: RoomState, episode: Episode) -> list[Row]:
 
 
 def _in_chat(entry: Entry, state: RoomState) -> bool:
-    if isinstance(entry, Said):
-        return entry.episode is None
-    if isinstance(entry, Ping):
-        shown = state.settings.thread_messages is not ThreadMessages.OFF
-        return shown and entry.episode not in state.message_threads
-    if isinstance(entry, Notice):
-        if entry.subkind == "check":
-            return False
-        if entry.subkind == "upstream":
-            return entry.change in state.settings.pr_changes
-        return entry.subkind in state.settings.board_moves
-    return isinstance(entry, Raised)
+    if isinstance(entry, Said) and entry.episode is not None:
+        return False
+    if isinstance(entry, Ping) and entry.episode in state.message_threads:
+        return False
+    return in_chat(entry, state.settings)
 
 
 def _row(entry: Entry, state: RoomState, above: Row | None) -> Row:
@@ -213,6 +226,10 @@ def _row(entry: Entry, state: RoomState, above: Row | None) -> Row:
         return MessageRow(entry, state.thread_of(entry.id), continued=continued)
     if isinstance(entry, Notice):
         return NoticeRow(entry)
+    if isinstance(entry, Saved):
+        kind = kind_of(entry)
+        assert kind is not None  # noqa: S101 - _in_chat let only a kind through
+        return SavedRow(entry, kind)
     assert isinstance(entry, Raised)  # noqa: S101 - pings are folded by the caller
     return RaisedRow(entry)
 

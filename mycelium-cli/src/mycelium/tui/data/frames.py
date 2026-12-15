@@ -12,6 +12,7 @@ here raises on a frame it can't read: it gives None, and the frame isn't drawn.
 from __future__ import annotations
 
 import json
+import re
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -57,6 +58,9 @@ SAVED_TEXT = "memory updated → "
 #: The frame the hub raises when a memory is written: a board row among them.
 MEMORY_CHANGED_TYPE = "memory_changed"
 
+#: The frame the hub raises when a member leaves (``routes/sessions.py``).
+LEAVE_TYPE = "coordination_leave"
+
 
 def frame(raw: dict[str, Any], room: str, now: datetime) -> Framed | None:
     """One frame off the wire or the live stream, or None for one the TUI
@@ -85,6 +89,10 @@ def frame(raw: dict[str, Any], room: str, now: datetime) -> Framed | None:
         intent = content.get("intent")
         text = f"{who} joined" + (f": {intent}" if intent else "")
         return Raised(ident, at, mtype, sender, text, _episode(room, raw, content))
+    if mtype == LEAVE_TYPE:
+        # The hub raises a leave on the live stream alone, with no content.
+        who = _handle(raw.get("agent_handle"))
+        return Raised(ident, at, mtype, sender, f"{who} left") if who else None
     if mtype == "coordination_consensus" and content is not None:
         return Raised(ident, at, mtype, sender, _agreed(content), _episode(room, raw, content))
     if mtype in CHAT_TYPES and isinstance(raw.get("content"), str):
@@ -161,6 +169,7 @@ def _exchange(  # noqa: PLR0913 - one frame's parts, read once by frame()
         return None
     split = message_context.split(text)
     episode = _episode(room, raw, content)
+    conductor = payload_data_of(content).get("conductor")
     return Said(
         ident,
         sender,
@@ -169,7 +178,8 @@ def _exchange(  # noqa: PLR0913 - one frame's parts, read once by frame()
         episode,
         "direct" if raw.get("recipient_handle") else "broadcast",
         split.context,
-        conductor=conductor_line(payload_data_of(content).get("conductor")),
+        conductor=conductor_line(conductor),
+        opens_run=opens_run(conductor),
         wire_id=raw.get("id"),
     )
 
@@ -187,7 +197,8 @@ def _text_of(content: dict[str, Any]) -> str:
 
 def _saved(content: dict[str, Any], ident: MessageId, sender: Handle, at: datetime) -> Saved | None:
     """A memory write the hub recorded (``routes/memory.py``): the key it
-    carries, else the one its text names, and who wrote it."""
+    carries, else the one its text names, and who wrote it. A write made over
+    no version (``base_version`` null) made the memory."""
     data = payload_data_of(content)
     key = data.get("key")
     if not isinstance(key, str) or not key:
@@ -197,7 +208,30 @@ def _saved(content: dict[str, Any], ident: MessageId, sender: Handle, at: dateti
     if not key:
         return None
     by = _handle(data.get("updated_by")) or _handle(data.get("created_by"))
-    return Saved(ident, at, MemoryKey(key), by or (None if sender == "system" else sender))
+    version = data.get("version")
+    body = data.get("content")
+    return Saved(
+        ident,
+        at,
+        MemoryKey(key),
+        by or (None if sender == "system" else sender),
+        created="base_version" in data and data["base_version"] is None,
+        version=version if isinstance(version, int) else None,
+        title=title_of(body) if isinstance(body, str) else None,
+    )
+
+
+#: The most of a memory's first line its title takes, in characters
+#: (``max_chars`` in ``contracts/memory-title.json``).
+TITLE_MOST = 120
+
+
+def title_of(text: str) -> str | None:
+    """What a memory's text calls it, as the hub names it
+    (``contracts/memory-title.json``): its first line that isn't blank or
+    ``---``, less a heading's ``#``s, cut at :data:`TITLE_MOST` characters."""
+    line = next((line.strip() for line in text.splitlines() if line.strip() not in {"", "---"}), "")
+    return re.sub(r"^#+\s*", "", line)[:TITLE_MOST] or None
 
 
 def _notice(data: dict[str, Any], ident: MessageId, at: datetime) -> Notice:
@@ -277,6 +311,11 @@ def episode_in(room: str, episode: Any) -> Episode | None:
 
 def conductor_line(line: Any) -> str | None:
     return describe_line(line) if isinstance(line, dict) and line.get("event") else None
+
+
+def opens_run(line: Any) -> bool:
+    """Whether a conductor post's line is the one its run opens with."""
+    return isinstance(line, dict) and line.get("event") == "open"
 
 
 def _handle(value: Any) -> Handle | None:

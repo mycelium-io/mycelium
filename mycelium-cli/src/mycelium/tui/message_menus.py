@@ -36,8 +36,9 @@ from mycelium.tui.state.notice_menu import (
     notice_targets,
     raised_actions,
     raised_targets,
+    saved_targets,
 )
-from mycelium.tui.state.timeline import NoticeRow
+from mycelium.tui.state.timeline import NoticeRow, SavedRow
 from mycelium.tui.ui import intents
 from mycelium.tui.ui.screens.message import MessageScreen
 
@@ -90,6 +91,11 @@ class MessageMenus(PageBlocks):
             title = f"{labels.label(notice)} · {notice.title or notice.key}"
             found, offered = notice_targets(notice), notice_actions(notice)
             episode, link = notice.episode, notice.url
+        elif isinstance(row, SavedRow):
+            saved = row.saved
+            title = saved.title or saved.key
+            found, offered = saved_targets(saved), []
+            episode, link = None, None
         else:
             raised = row.raised
             title = raised.text
