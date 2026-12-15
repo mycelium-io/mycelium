@@ -32,10 +32,10 @@ from contextlib import contextmanager
 from typing import TYPE_CHECKING, Any, NamedTuple
 
 import typer
-from rich.console import Console
 from rich.markup import escape
 from rich.table import Table
 
+from mycelium import terminal
 from mycelium.cli_options import emits_json, in_room
 from mycelium.config import MyceliumConfig
 from mycelium.doc_ref import doc_ref
@@ -53,6 +53,7 @@ from mycelium.integrations.herdr import (
 )
 from mycelium.protocol import AgentManifest
 from mycelium.runner.log import failing, ms, recovered, slow
+from mycelium.terminal import Console
 from mycelium_backend_client.errors import UnexpectedStatus
 
 if TYPE_CHECKING:
@@ -456,7 +457,7 @@ def herdr_ls(
 
         if not mappings:
             if as_json:
-                typer.echo("[]")
+                terminal.echo("[]")
                 return
             console.print(
                 "[dim]No herdr mappings. Bind one with `mycelium herdr map <handle> <pane>`.[/dim]"
@@ -496,7 +497,7 @@ def herdr_ls(
                         "verdict": _reconcile_note(myc_kind, herdr_state)[0],
                     }
                 )
-            typer.echo(json.dumps(rows, indent=2, default=str))
+            terminal.echo(json.dumps(rows, indent=2, default=str))
             return
 
         table = Table(title="herdr ↔ mycelium reconciliation", show_lines=False)
@@ -857,7 +858,7 @@ def herdr_status(ctx: typer.Context) -> None:
             "live_agents": agents,
             "bindings": bindings,
         }
-        typer.echo(json.dumps(state, indent=2))
+        terminal.echo(json.dumps(state, indent=2))
 
     try:
         bridge = _bridge()

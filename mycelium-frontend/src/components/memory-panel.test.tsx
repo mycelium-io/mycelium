@@ -99,15 +99,35 @@ describe("<MemoryPanel /> opening a memory", () => {
     renderWithSWR(<MemoryPanel roomName="demo" onOpenMemory={onOpenMemory} />);
     await expandDecisions();
 
-    fireEvent.click(await screen.findByText("ship-it.md"));
+    fireEvent.click(await screen.findByText("Ship it"));
 
     expect(onOpenMemory).toHaveBeenCalledWith("decisions/ship-it");
+  });
+
+  it("names a memory by its title, with its key in the same row for hover and focus", async () => {
+    renderWithSWR(<MemoryPanel roomName="demo" onOpenMemory={vi.fn()} />);
+    await expandDecisions();
+    const title = await screen.findByText("Ship it");
+    const row = title.closest<HTMLElement>("[style]")!;
+    // The key is what [[ inserts; it takes the title's place on hover or focus.
+    expect(row).toHaveTextContent("decisions/ship-it");
+    expect(row.style.height).toBe("22px");
+  });
+
+  it("keeps the view switch above the list, so scrolling the list never hides it", async () => {
+    renderWithSWR(<MemoryPanel roomName="demo" onOpenMemory={vi.fn()} />);
+    await expandDecisions();
+    const recent = screen.getByRole("button", { name: "Recent" });
+    // The list is the box that scrolls (FadeScroll's `overflow-y-auto`).
+    const list = (await screen.findByText("Ship it")).closest(".overflow-y-auto");
+    expect(list).not.toBeNull();
+    expect(list!.contains(recent)).toBe(false);
   });
 
   it("skips drawing a row off screen, holding its 22px so the scrollbar stays put", async () => {
     renderWithSWR(<MemoryPanel roomName="demo" onOpenMemory={vi.fn()} />);
     await expandDecisions();
-    const row = (await screen.findByText("ship-it.md")).closest<HTMLElement>("[style]")!;
+    const row = (await screen.findByText("Ship it")).closest<HTMLElement>("[style]")!;
     expect(row.style.height).toBe("22px");
     expect(row).toHaveClass("[content-visibility:auto]", "[contain-intrinsic-block-size:auto_22px]");
   });
@@ -135,7 +155,7 @@ describe("<MemoryPanel /> opening a memory", () => {
     const { rerender } = renderWithSWR(<MemoryPanel roomName="demo" onOpenMemory={onOpenMemory} />);
     // The tree opens folded to its namespaces.
     await screen.findByText("decisions");
-    expect(screen.queryByText("ship-it.md")).not.toBeInTheDocument();
+    expect(screen.queryByText("Ship it")).not.toBeInTheDocument();
 
     rerender(
       <MemoryPanel
@@ -146,7 +166,7 @@ describe("<MemoryPanel /> opening a memory", () => {
       />,
     );
 
-    expect(await screen.findByText("ship-it.md")).toBeInTheDocument();
+    expect(await screen.findByText("Ship it")).toBeInTheDocument();
     expect(onOpenMemory).not.toHaveBeenCalled();
   });
 });
@@ -163,7 +183,7 @@ describe("<MemoryPanel /> preview hovercard", () => {
 
   const hoverRow = async () => {
     await expandDecisions();
-    const row = (await screen.findByText("ship-it.md")).closest("div")!;
+    const row = (await screen.findByText("Ship it")).closest("div")!;
     fireEvent.mouseEnter(row);
     return row;
   };
@@ -210,7 +230,9 @@ describe("<MemoryPanel /> preview hovercard", () => {
     await hoverRow();
     await act(async () => { vi.advanceTimersByTime(400); });
 
-    fireEvent.click(screen.getByText("ship-it.md"));
+    // The card shows the title too; click the row's.
+    const inRow = screen.getAllByText("Ship it").find((el) => !el.closest('[data-testid="memory-preview-card"]'))!;
+    fireEvent.click(inRow);
     expect(onOpenMemory).toHaveBeenCalledWith("decisions/ship-it");
     expect(screen.queryByTestId("memory-preview-card")).toBeNull();
   });
@@ -225,7 +247,7 @@ describe("<MemoryPanel /> right-click", () => {
 
   const openMenu = async () => {
     await expandDecisions();
-    fireEvent.contextMenu(await screen.findByText("ship-it.md"));
+    fireEvent.contextMenu(await screen.findByText("Ship it"));
   };
 
   it("copies the command an agent runs to read the memory", async () => {

@@ -28,6 +28,7 @@ from urllib.parse import urlparse
 
 import typer
 
+from mycelium import terminal
 from mycelium.doc_ref import doc_ref
 from mycelium.error_handler import print_error
 from mycelium.ui_status import (
@@ -776,7 +777,7 @@ def doctor(
         elif mode == "spoke":
             local = False
         else:
-            typer.secho(
+            terminal.secho(
                 f"Unknown --mode '{mode}'. Use auto, hub, spoke, or desktop.", fg=typer.colors.RED
             )
             raise typer.Exit(1)
@@ -848,7 +849,7 @@ def doctor(
                     for r in checks
                 ],
             }
-            typer.echo(json.dumps(output, indent=2))
+            terminal.echo(json.dumps(output, indent=2))
             return
 
         parsed_host = urlparse(api_url).hostname or api_url
@@ -882,23 +883,23 @@ def doctor(
 
         # Offer to fix
         if fixable:
-            typer.echo("")
+            terminal.echo("")
             for result in fixable:
                 if fix:
-                    typer.echo(f"  Fixing: {result.fix_label}")
+                    terminal.echo(f"  Fixing: {result.fix_label}")
                     assert result.fix_fn is not None
                     result.fix_fn()
                 else:
                     try:
                         answer = input(f"  {result.fix_label}? [Y/n] ").strip()
                     except (EOFError, KeyboardInterrupt):
-                        typer.echo("\n  Skipped.")
+                        terminal.echo("\n  Skipped.")
                         continue
                     if answer.lower() in ("y", "yes", ""):
                         assert result.fix_fn is not None
                         result.fix_fn()
                     else:
-                        typer.echo("  Skipped.")
+                        terminal.echo("  Skipped.")
 
         # Exit code: hard errors (and backend-classified hard failures) are
         # fatal so CI/scripts can rely on a non-zero exit. Warnings don't

@@ -44,6 +44,14 @@ describe("MemoryDetail", () => {
     });
   });
 
+  it("reads in the prose layout only when the memory asks for it with view: prose", async () => {
+    const { container, rerender } = render(<MemoryDetail memory={memory} roomName="demo" variant="page" />);
+    await screen.findByText(/See/);
+    expect(container.querySelector(".prose-reading")).toBeNull();
+    rerender(<MemoryDetail memory={{ ...memory, meta: { view: "prose" } }} roomName="demo" variant="page" />);
+    expect(container.querySelector(".markdown-body.prose-reading")).not.toBeNull();
+  });
+
   it.each([
     ["its own page", { showKey: true }],
     ["a tab, which names it already", { showKey: true, named: true }],

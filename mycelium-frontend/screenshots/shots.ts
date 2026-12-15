@@ -150,6 +150,22 @@ const BASE: Shot[] = [
     caption: "The memory rail: namespaced markdown files with versions and contributors.",
   },
   {
+    id: "room-pages",
+    route: "/room/release-week",
+    theme: "dark",
+    viewport: "desktop",
+    // The pages' own words are inside their frames, out of wait-text's reach:
+    // wait for the frames, then for what they draw.
+    // The pointer leaves the last message so its hover bar isn't in the shot.
+    actions: [
+      "wait:[data-page-frame] iframe",
+      "sleep:2500",
+      'hover:role=button[name="Collapse Members"]',
+      "sleep:400",
+    ],
+    caption: "Pages in messages: a status grid, a chart, a table, a timeline, a diagram, an embedded page memory and a checklist, each in its card on the chat's own type.",
+  },
+  {
     id: "room-stream",
     route: "/room/checkout",
     theme: "dark",
@@ -346,13 +362,13 @@ export const SHOTS: Shot[] = [
     [
       // From the role picker down: the role, the handle, its notes, and the
       // machine, agent CLI and folder it starts with.
-      ["home-add-agent", "walk-add-agent", { x: 383, y: 284, width: 674, height: 489 }],
+      ["home-add-agent", "walk-add-agent", { x: 384, y: 205, width: 672, height: 570 }],
       ["home-room", "room-channel", { x: 237, y: 425, width: 863, height: 445 }],
       // Ends before the thread's last message, which carries a verifier line.
       // Starts just inside the pane, past its accent edge and the tab's underline.
-      ["home-thread", "walk-thread", { x: 670, y: 68, width: 430, height: 538 }],
+      ["home-thread", "walk-thread", { x: 712, y: 101, width: 388, height: 499 }],
       // The @ list and the message under it, short of the channel behind.
-      ["home-mention", "mention", { x: 245, y: 579, width: 458, height: 251 }],
+      ["home-mention", "mention", { x: 257, y: 528, width: 450, height: 300 }],
     ] as const
   ).map(([id, from, crop]) => {
     const base = BASE.find((s) => s.id === from);
@@ -365,10 +381,40 @@ export const SHOTS: Shot[] = [
     theme: "dark",
     viewport: "desktop",
     actions: ["click:text=context >> nth=0", "sleep:500", "click:text=briefing", "sleep:1200"],
-    // The memory as it reads, with what it links to: header, text and links.
-    crop: { x: 229, y: 68, width: 582, height: 320 },
+    // The memory as it reads in its pane, with what it links to: its key, its
+    // text and its links.
+    crop: { x: 712, y: 68, width: 388, height: 380 },
     caption: "One of the room's memories, rendered, with the memories it links to.",
   },
+  // ── The README's feature table ───────────────────────────────────────────
+  // Each sits in half the page's width, so it's cropped to the one part its
+  // row is about.
+  {
+    id: "readme-memory",
+    route: "/room/checkout",
+    theme: "dark",
+    viewport: "desktop",
+    actions: ["click:text=context >> nth=0", "sleep:500", "click:text=briefing", "sleep:1200"],
+    // The memory's pane: its key, its text and what it links to.
+    crop: { x: 711, y: 36, width: 389, height: 412 },
+    caption: "One of the room's memories, rendered, with the memories it links to.",
+  },
+  ...(
+    [
+      // The @ list over a message to the room, down to the composer's hints.
+      ["readme-mention", "mention", { x: 257, y: 528, width: 822, height: 343 }],
+      // Waiting on you, then a task split into steps.
+      ["readme-board", "room-board", { x: 237, y: 36, width: 863, height: 494 }],
+      // A task's thread with its flow on top: the steps, the turns and the floor.
+      ["readme-flow", "thread-flow", { x: 711, y: 36, width: 389, height: 600 }],
+      // The agents on one computer, below the list of what to fix.
+      ["readme-machines", "machines", { x: 405, y: 515, width: 866, height: 300 }],
+    ] as const
+  ).map(([id, from, crop]) => {
+    const base = BASE.find((s) => s.id === from);
+    if (!base) throw new Error(`README shot ${id} crops ${from}, which isn't a shot`);
+    return { ...base, id, crop };
+  }),
   // ── The themes repo: the room's channel in each of its themes ────────────
   ...themeFiles().map(
     ({ file, theme }): Shot => ({

@@ -385,6 +385,25 @@ def test_an_ask_past_the_cap_ends_on_how_to_read_the_rest():
     assert last.endswith("which goes on")
 
 
+def test_a_cut_ask_keeps_its_context_block_whole():
+    text = "\n".join(f"line {n} of the pasted log, which goes on" for n in range(400))
+    block = (
+        "```mycelium-context\n"
+        "ref: geumul:furniture-studio/scene/kitchen\n"
+        "label: Kitchen scene\n"
+        "agents: run geumul ref on this ref\n"
+        "```"
+    )
+    # The block sits past the cap, where a plain cut would drop it.
+    records = [_said(1, "hay", f"@builder {text}\n\n{block}", 1)]
+    digest = wake_digest.build(ROOM, {"handle": "builder", "from": "hay"}, records, NOW)
+    body = "\n".join(ln[2:] for ln in digest.splitlines() if ln.startswith("│ "))
+    assert block in body
+    close = next(ln for ln in digest.splitlines() if ln.startswith("└"))
+    shown = int(close.split("cut at ")[1].split(" of ")[0].replace(",", ""))
+    assert shown <= wake_digest.LATEST_CHARS
+
+
 def _named_block(digest: str) -> list[str]:
     lines = digest.splitlines()
     if not any(ln.startswith("Mentioned:") for ln in lines):

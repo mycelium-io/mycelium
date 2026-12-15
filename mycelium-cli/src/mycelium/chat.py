@@ -23,13 +23,14 @@ from typing import TYPE_CHECKING, Any
 
 import typer
 
+from mycelium import terminal
 from mycelium.client import answered
 from mycelium.client import typed_client as _typed_client
 from mycelium.message_format import envelope_of, frame_kind
 from mycelium.names import who
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Callable, Iterator
 
     from mycelium.config import MyceliumConfig
     from mycelium_backend_client import Client
@@ -37,6 +38,7 @@ if TYPE_CHECKING:
         AskCreate,
         AskPosted,
         AwaitTurn,
+        MemoryRead,
         MessageAmended,
         MessageInterrupted,
         MessageListResponse,
@@ -81,11 +83,11 @@ def post(
         )
 
     if json_output:
-        typer.echo(json_module.dumps(result.to_dict(), indent=2, default=str))
+        terminal.echo(json_module.dumps(result.to_dict(), indent=2, default=str))
         return
 
     preview = content[:80] + ("…" if len(content) > 80 else "")
-    typer.echo(f"  ↑  {sender_handle} → {destination or room_name}: {preview}")
+    terminal.echo(f"  ↑  {sender_handle} → {destination or room_name}: {preview}")
 
 
 def reply(
@@ -192,27 +194,79 @@ def send(
     return answered(send_api.sync_detailed(room_name=room, client=client, body=body), MessageRead)
 
 
-def history(client: Client, room: str, limit: int = 50) -> MessageListResponse:
-    """The room's newest messages, every thread's included."""
+def history(
+    client: Client,
+    room: str,
+    limit: int = 50,
+    *,
+    episode: str | None = None,
+    before: datetime | None = None,
+) -> MessageListResponse:
+    """The room's newest messages, every thread's included; with ``episode``,
+    one thread's. ``before`` reads back from that time."""
+    from mycelium_backend_client.api.messages import (
+        list_messages_api_rooms_room_name_messages_get as messages_api,
+    )
+    from mycelium_backend_client.models import MessageListResponse
+    from mycelium_backend_client.types import UNSET
+
+    resp = messages_api.sync_detailed(
+        room,
+        client=client,
+        limit=limit,
+        episode=episode if episode is not None else UNSET,
+        before=before if before is not None else UNSET,
+    )
+    return answered(resp, MessageListResponse)
+
+
+def message(client: Client, room: str, message_id: str) -> MessageRead | None:
+    """One message by its id, the full one or its first eight characters as
+    ``room messages --id`` takes it; None when the room has no such message."""
     from mycelium_backend_client.api.messages import (
         list_messages_api_rooms_room_name_messages_get as messages_api,
     )
     from mycelium_backend_client.models import MessageListResponse
 
-    return answered(
-        messages_api.sync_detailed(room, client=client, limit=limit), MessageListResponse
+    resp = messages_api.sync_detailed(room, client=client, limit=1, id=message_id)
+    found = answered(resp, MessageListResponse).messages
+    return found[0] if found else None
+
+
+def wire(
+    client: Client, room: str, limit: int = 200, *, before: datetime | None = None
+) -> list[dict[str, Any]]:
+    """The room's wire, replayed from its transcript, oldest first: what was
+    said and every frame the room raised about it (pings, board notices,
+    coordination). Each frame as the hub sent it."""
+    from mycelium_backend_client.api.messages import (
+        list_wire_api_rooms_room_name_messages_wire_get as wire_api,
     )
+    from mycelium_backend_client.types import UNSET
+
+    resp = wire_api.sync_detailed(
+        room, client=client, limit=limit, before=before if before is not None else UNSET
+    )
+    return [item.to_dict() for item in answered(resp, list)]
 
 
-def stream(http: Any, room: str) -> Iterator[dict[str, Any] | None]:
+def stream(
+    http: Any,  # noqa: ANN401 - a raw httpx client
+    room: str,
+    opened: Callable[[Any], None] | None = None,
+) -> Iterator[dict[str, Any] | None]:
     """The room's messages as they arrive, through a raw ``httpx`` client.
 
     Each item is one message, or ``None`` for a line that carried none (a
     keep-alive), so a caller can check a deadline between messages.
+    ``opened`` is handed the response once it's open, so a caller can end a
+    read that's waiting on a quiet room (``tui.data.feed.hang_up``).
     """
     from urllib.parse import quote
 
     with http.stream("GET", f"/api/rooms/{quote(room, safe='')}/messages/stream") as response:
+        if opened is not None:
+            opened(response)
         for raw in response.iter_lines():
             line = raw.strip()
             if not line.startswith("data:"):
@@ -270,6 +324,20 @@ def ask(client: Client, room: str, body: AskCreate) -> AskPosted:
     return answered(
         create_ask_api_rooms_room_name_asks_post.sync_detailed(room, client=client, body=body),
         AskPosted,
+    )
+
+
+def thread_from(client: Client, room: str, message_id: str, by: str) -> MemoryRead:
+    """Start a thread from a message in the room's channel; the hub names it
+    after the message's first line, and answers with its task."""
+    from mycelium_backend_client.api.threads import (
+        start_thread_api_rooms_room_name_threads_post as start,
+    )
+    from mycelium_backend_client.models import MemoryRead, ThreadCreate
+
+    return answered(
+        start.sync_detailed(room, client=client, body=ThreadCreate(from_=message_id, handle=by)),
+        MemoryRead,
     )
 
 
@@ -390,9 +458,9 @@ def thread_tasks(config: MyceliumConfig, room_name: str) -> dict[str, tuple[str,
 SAID_TYPES = frozenset({"broadcast", "direct", "announce", "delegate"})
 
 
-#: Control characters, C0 and C1, except the tab: an escape in a message
-#: would move the cursor back over the gutter in a terminal.
-_CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f]")
+#: Control characters, C0 and C1, except the tab and newline: an escape in a
+#: message would move the cursor back over the gutter in a terminal.
+_CONTROL = terminal.CONTROL
 
 
 def plain(text: str) -> str:
@@ -496,12 +564,12 @@ def read(
     if json_output:
         payload: dict[str, Any] = listed.to_dict()
         payload["older_before"] = older_before
-        typer.echo(json_module.dumps(payload, indent=2, default=str))
+        terminal.echo(json_module.dumps(payload, indent=2, default=str))
         return
 
     where = label or room_name
     if not msgs:
-        typer.echo(f"  {where}: {empty_note or 'no messages'}")
+        terminal.echo(f"  {where}: {empty_note or 'no messages'}")
         return
 
     plural = "message" if len(msgs) == 1 else "messages"
@@ -515,8 +583,8 @@ def read(
     )
     tasks = thread_tasks(config, room_name) if threaded else {}
     checks = _checks(config, room_name, since=msgs[-1].created_at)
-    typer.secho(f"\n  {where}  ", fg=typer.colors.CYAN, bold=True, nl=False)
-    typer.secho(f"({len(msgs)} {plural}, newest first)\n", fg=typer.colors.BRIGHT_BLACK)
+    terminal.secho(f"\n  {where}  ", fg=typer.colors.CYAN, bold=True, nl=False)
+    terminal.secho(f"({len(msgs)} {plural}, newest first)\n", fg=typer.colors.BRIGHT_BLACK)
     for m in msgs:
         stamp = m.created_at.strftime("%H:%M")
         rid = str(m.id)[:8]
@@ -527,7 +595,7 @@ def read(
             # A memory saved, a negotiation ended: one quiet line, never a box,
             # so it can't be taken for something somebody said.
             first = next((ln for ln in text.splitlines() if ln.strip()), "")
-            typer.secho(f"  · {stamp}  {first}  {rid}\n", fg=typer.colors.BRIGHT_BLACK)
+            terminal.secho(f"  · {stamp}  {first}  {rid}\n", fg=typer.colors.BRIGHT_BLACK)
             continue
         owner = owners.get(m.sender_handle)
         name = who(m.sender_handle)
@@ -550,17 +618,17 @@ def read(
         if getattr(m, "edited_at", None):
             header += " · edited"
         lines = box(header, text)
-        typer.echo("\n".join(f"  {line}" for line in lines))
+        terminal.echo("\n".join(f"  {line}" for line in lines))
         reacted = reactions_line(getattr(m, "reactions", None))
         if reacted:
-            typer.echo(f"    {reacted}")
+            terminal.echo(f"    {reacted}")
         for line in checks.get(str(m.id), []):
-            typer.secho(f"    ⚠ verifier: {line}", fg=typer.colors.YELLOW)
-        typer.echo()
+            terminal.secho(f"    ⚠ verifier: {line}", fg=typer.colors.YELLOW)
+        terminal.echo()
     if older_before and older_with:
         remaining = total - len(msgs)
-        typer.secho(
+        terminal.secho(
             f"\n  {remaining} older · {older_with} --before {older_before}",
             fg=typer.colors.BRIGHT_BLACK,
         )
-    typer.echo()
+    terminal.echo()

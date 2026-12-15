@@ -6,8 +6,10 @@ describe("agentLabel", () => {
     expect(agentLabel({ adapter: "claude_code", kind: null, framework: "codex" })).toBe("codex");
   });
 
-  it("falls back to the adapter when nothing recorded the CLI", () => {
-    expect(agentLabel({ adapter: "claude_code", kind: null })).toBe("claude_code");
+  it("says agent when nothing recorded the CLI, as the name's tag does, never the adapter", () => {
+    const unrecorded = { adapter: "claude_code", kind: null, framework: null };
+    expect(agentLabel(unrecorded)).toBe("agent");
+    expect(agentLabel(unrecorded)).toBe(agentTag(unrecorded));
     expect(agentLabel({ adapter: "a2a", kind: null, framework: null })).toBe("a2a");
   });
 

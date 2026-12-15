@@ -90,6 +90,7 @@ SECTION_CONFIG: list[tuple[str | None, str, str, str, str]] = [
     ("guides/server.md",              "on-a-server",        "guides",      "Setup",        "Run It on a Server"),
     ("guides/desktop.md",             "desktop",            "guides",      "Setup",        "The Desktop App"),
     ("guides/hub-and-spoke.md",       "hub-and-spoke",      "guides",      "Setup",        "Hub & Spoke"),
+    ("guides/tailscale.md",           "tailscale",          "guides",      "Setup",        "Over Tailscale"),
     ("guides/models.md",              "models",             "guides",      "Setup",        "Models"),
     ("guides/machines.md",            "machines",           "guides",      "Agents",       "Start Agents From the App"),
     ("guides/agents-on-a-machine.md", "agents-on-a-machine", "guides",     "Agents",       "Your Agents on a Machine"),
@@ -101,6 +102,7 @@ SECTION_CONFIG: list[tuple[str | None, str, str, str, str]] = [
     ("guides/working-the-board.md",   "working-the-board",  "guides",      "Work",         "Working the Board"),
     ("guides/structured-memory.md",   "structured-memory",  "guides",      "Work",         "Structured Memory"),
     ("guides/files.md",               "files",              "guides",      "Work",         "Files"),
+    ("guides/message-context.md",     "message-context",    "guides",      "Work",         "Send Context With a Message"),
     ("guides/voice.md",               "voice",              "guides",      "Work",         "Voice"),
     ("guides/schedules.md",           "schedules",          "guides",      "Work",         "Schedules"),
     ("guides/security-planes.md",     "security-planes",    "guides",      "Security",     "Running a Shared Hub"),
@@ -622,6 +624,7 @@ def _generate_cli_reference() -> tuple[str, list[tuple[str, str]]]:
     import mycelium.commands.room  # noqa: F401
     import mycelium.commands.skill  # noqa: F401
     import mycelium.commands.subagent  # noqa: F401
+    import mycelium.commands.tui  # noqa: F401
     import mycelium.commands.ui  # noqa: F401
     import mycelium.commands.version  # noqa: F401
     from mycelium.doc_ref import get_registry

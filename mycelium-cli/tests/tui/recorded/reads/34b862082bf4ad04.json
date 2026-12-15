@@ -1,0 +1,24 @@
+{
+ "body": {
+  "messages": [
+   {
+    "content": "cleared the cache. every order today went through stripe.",
+    "created_at": "2026-08-28T17:15:00.000Z",
+    "episode": "urn:mycelium:episode:checkout:d2b8e0",
+    "id": "b0dababf-1a3d-5335-adf2-fa7f47fa9278",
+    "message_type": "broadcast",
+    "sender_handle": "builder"
+   },
+   {
+    "content": "12 orders last week still used the old card form after stripe went live. all from one cached page.",
+    "created_at": "2026-08-28T17:14:00.000Z",
+    "episode": "urn:mycelium:episode:checkout:d2b8e0",
+    "id": "10af56fc-42c5-5265-97f8-e47feb912b5c",
+    "message_type": "broadcast",
+    "sender_handle": "builder"
+   }
+  ],
+  "total": 2
+ },
+ "status": 200
+}

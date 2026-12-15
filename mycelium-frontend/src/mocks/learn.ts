@@ -22,6 +22,7 @@ import type { UpstreamRef } from "@/lib/board/upstream";
 import type { UPSTREAM_CHANGES } from "@/lib/threads";
 import { Director, once, sleep, titleOf } from "./director";
 import type { MockMemory, MockMessage, RoomFixture } from "./fixtures";
+import { mockId } from "./ids";
 
 export const LEARN_TAKES = [
   "pair-idea",
@@ -98,7 +99,7 @@ function row(
 }
 
 const msg = (id: string, who: string, content: string, mins: number, episode: string | null = null): MockMessage => ({
-  id,
+  id: mockId(id),
   sender_handle: who,
   message_type: "broadcast",
   content,

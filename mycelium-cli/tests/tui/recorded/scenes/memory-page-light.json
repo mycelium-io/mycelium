@@ -1,0 +1,4 @@
+{
+ "GET /api/rooms/checkout/links?key=decisions%2Fapple-pay-launch": "70ed4f04b106710c",
+ "GET /api/rooms/checkout/memory/decisions/apple-pay-launch": "4706ab089fd9edaa"
+}

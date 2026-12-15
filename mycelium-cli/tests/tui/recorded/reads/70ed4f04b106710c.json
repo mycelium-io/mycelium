@@ -1,0 +1,54 @@
+{
+ "body": {
+  "backlinks": [
+   {
+    "anchor": null,
+    "error": null,
+    "kind": "wikilink",
+    "label": null,
+    "raw": "[[decisions/apple-pay-launch]]",
+    "relation": null,
+    "resolved": true,
+    "source": "context/briefing",
+    "target": "decisions/apple-pay-launch"
+   },
+   {
+    "anchor": null,
+    "error": null,
+    "kind": "wikilink",
+    "label": null,
+    "raw": "[[decisions/apple-pay-launch]]",
+    "relation": null,
+    "resolved": true,
+    "source": "status/this-week",
+    "target": "decisions/apple-pay-launch"
+   }
+  ],
+  "key": "decisions/apple-pay-launch",
+  "outbound": [
+   {
+    "anchor": null,
+    "error": null,
+    "kind": "relation",
+    "label": null,
+    "raw": "depends-on: [[context/goal]]",
+    "relation": "depends-on",
+    "resolved": true,
+    "source": null,
+    "target": "context/goal"
+   },
+   {
+    "anchor": null,
+    "error": "not_found",
+    "kind": "wikilink",
+    "label": null,
+    "raw": "[[work/launch-checklist]]",
+    "relation": null,
+    "resolved": false,
+    "source": null,
+    "target": "work/launch-checklist"
+   }
+  ]
+ },
+ "status": 200
+}

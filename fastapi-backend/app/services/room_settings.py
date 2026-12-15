@@ -23,6 +23,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from app.config import settings as hub_settings
+from app.services import chat_events
 from app.services.filesystem import get_room_dir, read_memory_file
 
 NAMESPACE = "settings/"
@@ -34,21 +35,26 @@ class Spec:
     """One row of the table: what a room setting is and which values it takes."""
 
     id: str
-    kind: str  # "bool" | "int" | "set"
+    # "bool" | "int" | "set" (any of its options) | "choice" (exactly one) |
+    # "events" (a map from each kind in its catalog to one of its values)
+    kind: str
     options: tuple[str, ...] = ()
     default: Any = None
     min: int | None = None
     inherits: str | None = None
     at_most_hub: bool = False
+    catalog: str | None = None
+    retired: tuple[str, ...] = ()
 
 
 #: The room settings, frozen in ``contracts/room-settings.json``.
 TABLE: tuple[Spec, ...] = (
+    # Which kinds of event the room's chat shows (app/services/chat_events.py).
     Spec(
-        id="chat-board-moves",
-        kind="set",
-        options=("filed", "claimed", "released", "blocked", "unblocked", "expired", "resolved"),
-        default=("filed", "resolved"),
+        id=chat_events.SETTING,
+        kind="events",
+        catalog="chat-events.json",
+        retired=chat_events.RETIRED,
     ),
     Spec(id="dependency-gate", kind="bool", inherits="board.dependency_gate"),
     Spec(
@@ -85,6 +91,8 @@ def hub_value(spec: Spec) -> Any:
     """The hub's value for an inherited setting, else the table's default."""
     if spec.inherits:
         return _HUB_VALUE[spec.inherits]()
+    if spec.kind == "events":
+        return chat_events.defaults()
     return list(spec.default) if spec.kind == "set" else spec.default
 
 
@@ -94,11 +102,18 @@ def _allowed(spec: Spec) -> str:
     if spec.kind == "int":
         top = f" and at most the hub's {hub_value(spec)}" if spec.at_most_hub else ""
         return f"a whole number of at least {spec.min}{top}"
+    if spec.kind == "choice":
+        return f"one of {', '.join(spec.options)}"
     return f"a list drawn from {', '.join(spec.options)}"
 
 
 def validate(spec: Spec, value: Any) -> Any:
     """``value`` as the setting stores it, or :class:`RoomSettingError` saying what's allowed."""
+    if spec.kind == "events":
+        try:
+            return chat_events.normalize(value)
+        except chat_events.ChatEventsError as e:
+            raise RoomSettingError(str(e)) from e
     if spec.kind == "bool":
         if isinstance(value, bool):
             return value
@@ -109,6 +124,9 @@ def validate(spec: Spec, value: Any) -> Any:
                 ok = ok and value <= hub_value(spec)
             if ok:
                 return value
+    elif spec.kind == "choice":
+        if isinstance(value, str) and value in spec.options:
+            return value
     elif isinstance(value, list) and all(isinstance(v, str) for v in value):
         unknown = [v for v in value if v not in spec.options]
         if not unknown:
@@ -127,6 +145,10 @@ def check_write(key: str, meta: dict[str, Any] | None, existing_meta: dict[str, 
     """
     setting_id = key[len(NAMESPACE) :]
     spec = BY_ID.get(setting_id)
+    replaced_by = next((s.id for s in TABLE if setting_id in s.retired), None)
+    if spec is None and replaced_by:
+        msg = f"settings/{setting_id} is now part of settings/{replaced_by}; set it there"
+        raise UnknownSetting(msg)
     if spec is None:
         known = ", ".join(s.id for s in TABLE)
         msg = f"there is no room setting '{setting_id}'; a room has {known}"
@@ -139,11 +161,25 @@ def check_write(key: str, meta: dict[str, Any] | None, existing_meta: dict[str, 
     raise RoomSettingError(msg)
 
 
-def _stored(room: str, spec: Spec) -> tuple[dict[str, Any], str] | None:
-    found = read_memory_file(get_room_dir(room), f"{NAMESPACE}{spec.id}")
+def _stored_at(room: str, setting_id: str) -> tuple[dict[str, Any], str] | None:
+    found = read_memory_file(get_room_dir(room), f"{NAMESPACE}{setting_id}")
     if found is None or VALUE_FIELD not in found[0]:
         return None
     return found
+
+
+def _stored(room: str, spec: Spec) -> tuple[dict[str, Any], str] | None:
+    return _stored_at(room, spec.id)
+
+
+def _retired_choice(room: str, spec: Spec) -> dict[str, str] | None:
+    """What a room chose with the settings ``spec`` replaced, if it set any."""
+    stored = {}
+    for setting_id in spec.retired:
+        found = _stored_at(room, setting_id)
+        if found is not None:
+            stored[setting_id] = found[0][VALUE_FIELD]
+    return chat_events.from_retired(stored)
 
 
 def value(room: str, setting_id: str) -> Any:
@@ -152,6 +188,8 @@ def value(room: str, setting_id: str) -> Any:
     hub = hub_value(spec)
     found = _stored(room, spec)
     if found is None:
+        if spec.kind == "events":
+            return _retired_choice(room, spec) or hub
         return hub
     try:
         own = validate(spec, found[0][VALUE_FIELD])
@@ -163,6 +201,9 @@ def value(room: str, setting_id: str) -> Any:
         if spec.at_most_hub and isinstance(stored, int) and not isinstance(stored, bool):
             return max(spec.min or 0, min(stored, hub))
         return hub
+    if spec.kind == "events":
+        # Only what the room set is stored; every other kind is its default.
+        return chat_events.over_defaults(own)
     return own
 
 
@@ -172,13 +213,16 @@ def describe(room: str) -> list[dict[str, Any]]:
     for spec in TABLE:
         found = _stored(room, spec)
         meta, body = found if found else ({}, "")
+        # A choice made with a setting this one replaced is the room's own.
+        retired = spec.kind == "events" and not found and _retired_choice(room, spec) is not None
+        options = [k.id for k in chat_events.KINDS] if spec.kind == "events" else spec.options
         entry: dict[str, Any] = {
             "id": spec.id,
             "kind": spec.kind,
             "value": value(room, spec.id),
-            "source": "room" if found else ("hub" if spec.inherits else "default"),
+            "source": "room" if found or retired else ("hub" if spec.inherits else "default"),
             "hub_value": hub_value(spec),
-            "options": list(spec.options),
+            "options": list(options),
             "min": spec.min,
             "max": hub_value(spec) if spec.at_most_hub else None,
             "inherits": spec.inherits,
