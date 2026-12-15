@@ -120,7 +120,7 @@ describe("contracts/render-blocks.json", () => {
 
   it("links nothing from a hand-edited repository or commit id that isn't shaped like one", () => {
     const head = "d9bc9671e2b04c55a0f3c1f5e8a9b7d6c4e3f2a1";
-    for (const repo of ["o/r/../../evil", "o", "o/..", "-o/r", "o/r?x=1", "o/r#x", "evil.com/o/r", "o/r name"]) {
+    for (const repo of ["o/r/../../evil", "o", "o/..", "-o/r", "o/r?x=1", "o/r#x", "evil.com/o/r", "o/r name", "o/r\n"]) {
       expect(githubLinks({ repo, head }).commit(head), repo).toBeNull();
     }
     expect(githubLinks({ repo: "o/r", head }).commit("../../pulls")).toBeNull();
