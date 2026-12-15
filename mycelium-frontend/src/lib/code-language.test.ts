@@ -2,7 +2,7 @@
 // Copyright 2026 Mycelium Contributors
 
 import { describe, expect, it } from "vitest";
-import { LANGUAGES, fenceLanguage, fileLanguage, inferLanguage } from "@/lib/code-language";
+import { LANGUAGES, fenceLanguage, fileLanguage, inferLanguage, tooLongToColor } from "@/lib/code-language";
 
 const SAMPLES: Record<string, string[]> = {
   json: ['{"order": 1042, "refunded": true}', '[\n  {"id": 1},\n  {"id": 2}\n]'],
@@ -60,6 +60,15 @@ describe("inferLanguage", () => {
   it("only guesses languages the app highlights", () => {
     const ids = new Set(LANGUAGES.map((l) => l.id));
     for (const samples of Object.values(SAMPLES)) for (const s of samples) expect(ids.has(inferLanguage(s)!)).toBe(true);
+  });
+});
+
+describe("tooLongToColor", () => {
+  it("is true past 50,000 characters or 2,000 lines, and false up to them", () => {
+    expect(tooLongToColor("a".repeat(50_000))).toBe(false);
+    expect(tooLongToColor("a".repeat(50_001))).toBe(true);
+    expect(tooLongToColor("a\n".repeat(1_999) + "a")).toBe(false);
+    expect(tooLongToColor("a\n".repeat(2_000) + "a")).toBe(true);
   });
 });
 

@@ -304,12 +304,12 @@ function TestRun({ data, block }: { data: TestRunData; block: FrozenBlock }) {
  */
 function useLineColors(lines: readonly string[], path: string, box: RefObject<HTMLElement | null>) {
   const text = useMemo(() => lines.join("\n"), [lines]);
-  const { language, prism, pick } = useBlockLanguage(text, null, path, box);
+  const { language, prism, pick, tooLong } = useBlockLanguage(text, null, path, box);
   const drawn = useMemo(
     () => lines.map((line) => (prism && language.id ? highlight(prism, line, language.id) : line)),
     [lines, prism, language.id],
   );
-  return { drawn, language: { current: language, onPick: pick } };
+  return { drawn, language: { current: language, onPick: pick, tooLong } };
 }
 
 /** Line numbers' column: old and new for a diff, one for an excerpt. */

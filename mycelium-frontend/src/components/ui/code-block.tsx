@@ -26,7 +26,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Tooltip } from "@/components/ui/tooltip";
 import { useClientSetting } from "@/lib/client-settings";
 import { highlight, usePrism } from "@/lib/code-highlight";
-import { LANGUAGES, PLAIN, blockKey, blockLanguage, type BlockLanguage } from "@/lib/code-language";
+import { LANGUAGES, PLAIN, blockKey, blockLanguage, tooLongToColor, type BlockLanguage } from "@/lib/code-language";
 import { cn } from "@/lib/utils";
 
 /** The classes that wrap a `<pre>`'s lines, or keep them whole and scroll. */
@@ -73,7 +73,9 @@ export function useBlockLanguage(
   // A long channel stays as fast as it was: a block is colored only once it
   // comes near the view, and stays colored after.
   const near = useNear(box, true, { once: true });
-  const prism = usePrism(near && language.id !== null);
+  // A long paste (a log) stays plain whatever its language; the picker still shows it.
+  const tooLong = useMemo(() => tooLongToColor(text), [text]);
+  const prism = usePrism(near && !tooLong && language.id !== null);
   const pick = (id: string) => {
     try {
       window.localStorage.setItem(key, id);
@@ -82,14 +84,23 @@ export function useBlockLanguage(
     }
     setPicked({ key, id });
   };
-  return { language, prism, pick };
+  return { language, prism: tooLong ? null : prism, pick, tooLong };
 }
 
 const pickItem =
   "flex w-full items-center gap-2 rounded px-2 py-1 text-left text-label text-text transition-colors hover:bg-hairline";
 
 /** The block's language, and a short list to draw it as another. */
-export function LanguagePicker({ language, onPick }: { language: BlockLanguage; onPick: (id: string) => void }) {
+export function LanguagePicker({
+  language,
+  onPick,
+  tooLong = false,
+}: {
+  language: BlockLanguage;
+  onPick: (id: string) => void;
+  /** The block is past the length that's colored, so it stays plain. */
+  tooLong?: boolean;
+}) {
   const [open, setOpen] = useState(false);
   const choose = (id: string) => {
     onPick(id);
@@ -97,7 +108,7 @@ export function LanguagePicker({ language, onPick }: { language: BlockLanguage; 
   };
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <Tooltip content={language.guessed ? "Guessed language" : "Language"}>
+      <Tooltip content={tooLong ? "Too long to color" : language.guessed ? "Guessed language" : "Language"}>
         <PopoverTrigger
           aria-label={`Language: ${language.label}`}
           className={cn(
@@ -140,7 +151,7 @@ export function CodeTools({
   /** False where the block's frame already has a Copy of its own. */
   copy?: boolean;
   /** The block's language and how to change it, for a block of code. */
-  language?: { current: BlockLanguage; onPick: (id: string) => void };
+  language?: { current: BlockLanguage; onPick: (id: string) => void; tooLong?: boolean };
   className?: string;
 }) {
   const [copied, setCopied] = useState(false);
@@ -157,7 +168,7 @@ export function CodeTools({
         className,
       )}
     >
-      {language && <LanguagePicker language={language.current} onPick={language.onPick} />}
+      {language && <LanguagePicker language={language.current} onPick={language.onPick} tooLong={language.tooLong} />}
       <IconButton size="xs" label="Wrap long lines" pressed={wrap} onClick={onWrap}>
         <WrapText />
       </IconButton>
@@ -225,7 +236,7 @@ function HighlightedBlock({
   onWrap: () => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
-  const { language, prism, pick } = useBlockLanguage(text, fence, null, box);
+  const { language, prism, pick, tooLong } = useBlockLanguage(text, fence, null, box);
   // Tokenized once per text and language, so a redraw doesn't do it again.
   const drawn = useMemo(() => (prism && language.id ? highlight(prism, text, language.id) : text), [prism, text, language.id]);
   return (
@@ -233,7 +244,7 @@ function HighlightedBlock({
       <pre className={cn(className, wrapClass(wrap))} data-wrap={wrap || undefined}>
         <code>{drawn}</code>
       </pre>
-      <CodeTools text={text} wrap={wrap} onWrap={onWrap} copy={copy} language={{ current: language, onPick: pick }} />
+      <CodeTools text={text} wrap={wrap} onWrap={onWrap} copy={copy} language={{ current: language, onPick: pick, tooLong }} />
     </div>
   );
 }

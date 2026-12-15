@@ -96,6 +96,23 @@ describe("<CodeBlock code /> its language", () => {
     expect(container.querySelector(".token")).toBeNull();
   });
 
+  it("leaves a long paste plain, past the length or the lines that are colored, with the picker still there", async () => {
+    const long = `${PY}\n${"x = 1\n".repeat(2_001)}`;
+    const wide = `${PY}\n${"#".repeat(50_001)}`;
+    const { container } = draw(
+      <>
+        <CodeBlock code fence="python" text={long} />
+        <CodeBlock code fence="python" text={wide} />
+        <CodeBlock code fence="python" text={PY} />
+      </>,
+    );
+    expect(screen.getAllByRole("button", { name: "Language: Python" })).toHaveLength(3);
+    // The short one colors, so Prism has loaded; the long ones stay plain.
+    await waitFor(() => expect(container.querySelectorAll("pre")[2].querySelector(".token")).not.toBeNull());
+    expect(container.querySelectorAll("pre")[0].querySelector(".token")).toBeNull();
+    expect(container.querySelectorAll("pre")[1].querySelector(".token")).toBeNull();
+  });
+
   it("draws a block as the language picked, for this reader, and keeps it after a reload", async () => {
     const first = draw(<CodeBlock code fence="python" text={PY} />);
     await userEvent.click(screen.getByRole("button", { name: "Language: Python" }));

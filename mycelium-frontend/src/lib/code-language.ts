@@ -86,6 +86,19 @@ export interface BlockLanguage {
 
 export const PLAIN = "Plain text";
 
+/** Past these, a block stays plain: Prism on a long pasted log takes over a
+ *  hundred milliseconds before a span is drawn, and stalls the chat. */
+export const COLOR_MAX_CHARS = 50_000;
+export const COLOR_MAX_LINES = 2_000;
+
+/** Whether a block is too long to color. */
+export function tooLongToColor(text: string): boolean {
+  if (text.length > COLOR_MAX_CHARS) return true;
+  let lines = 1;
+  for (let i = text.indexOf("\n"); i !== -1; i = text.indexOf("\n", i + 1)) if (++lines > COLOR_MAX_LINES) return true;
+  return false;
+}
+
 /**
  * A block's language. The reader's own pick wins, then the fence's name, then
  * the file it shows, then the guess. A fence naming a language we don't
