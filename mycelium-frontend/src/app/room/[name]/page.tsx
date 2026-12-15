@@ -505,7 +505,7 @@ function RoomWorkspace() {
         </ResizablePanelGroup>
 
         {!inspectorInPanel && (
-          <div className="flex w-12 flex-none border-l border-border">
+          <div className="flex w-10 flex-none border-l border-border">
             {/* A toggle rather than "expand": while the sheet is open the strip
                 is still on screen behind it, and the control that opened it is
                 the one a reader reaches for to put it away. */}
