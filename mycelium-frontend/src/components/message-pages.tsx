@@ -28,14 +28,7 @@ export function InlinePage({ source }: { source: string }) {
   const data = useMemo(() => ({ memory: { text: block.html }, links: [] }), [block.html]);
   return (
     <div className="my-2">
-      <PageFrame
-        title={block.alt ?? "A page in a message"}
-        alt={pageAlt(block)}
-        spec={block}
-        data={data}
-        onOpen={onOpen}
-        inMessage
-      />
+      <PageFrame title={pageAlt(block)} spec={block} data={data} onOpen={onOpen} inMessage />
     </div>
   );
 }

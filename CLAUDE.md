@@ -220,8 +220,7 @@ module; read it before changing what a rule protects.
 - **Links are derived** (`.link-index.jsonl`, `app/services/links.py`);
   `![[key]]` embeds only a memory marked `expandable: true`, one level deep.
   The one exception is a `view: html` memory alone on a line in a message: its
-  page draws in place without it, sandboxed and waiting for Run
-  (`components/message-pages.tsx`).
+  page draws in place without it, sandboxed (`components/message-pages.tsx`).
 - **Skills and uploads are memories, promoted.** No separate store, and no
   skills rail in the app. An upload's type comes from the service's table,
   never the record, and text is always served as `text/plain`

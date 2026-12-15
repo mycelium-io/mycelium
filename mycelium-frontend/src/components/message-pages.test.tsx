@@ -30,21 +30,13 @@ function fromFrame(title: string, data: unknown) {
   return frame;
 }
 
-/** Runs the page waiting in a message, and gives its frame. */
+/** The frame of the page titled `title`, once it's drawn. A page in a message
+ *  starts by itself. */
 async function run(title: string) {
-  await userEvent.click(await screen.findByRole("button", { name: "Run" }));
   return (await screen.findByTitle(title)) as HTMLIFrameElement;
 }
 
 describe("a page written in a message", () => {
-  it("waits for a click to run, showing its alt line until then", async () => {
-    renderWithSWR(<MarkdownContent room="checkout">{page("alt: Open PRs by status.\n<table></table>")}</MarkdownContent>);
-    expect(await screen.findByText("Open PRs by status.")).toBeInTheDocument();
-    expect(screen.queryByTitle("Open PRs by status.")).toBeNull();
-    await run("Open PRs by status.");
-    expect(screen.queryByRole("button", { name: "Run" })).toBeNull();
-  });
-
   it("is held to the chat's look: its font, size and headings are the chat's", async () => {
     renderWithSWR(<MarkdownContent room="checkout">{page("alt: Big heading.\n<h1 style=\"font-size:60px\">Hi</h1>")}</MarkdownContent>);
     const frame = await run("Big heading.");
@@ -106,8 +98,6 @@ describe("a page memory embedded in a message", () => {
         {"Here's where they stand:\n\n![[views/open-prs]]"}
       </MarkdownContent>,
     );
-    // Until it runs, it reads as its description's first line.
-    expect(await screen.findByText("Open PRs.")).toBeInTheDocument();
     const frame = await run("views/open-prs, a page");
     expect(frame.getAttribute("srcdoc")).toContain('<ul id="prs"></ul>');
     // A tall one is capped, and Show all opens the memory in its tab.

@@ -19,7 +19,7 @@
  */
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ChevronDown, Play } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { loadViewAsset } from "@/lib/view-assets";
 import {
@@ -101,12 +101,9 @@ export function PageFrame({
   onOpen,
   inMessage = false,
   onShowAll,
-  alt,
 }: {
   /** The frame's accessible name. */
   title: string;
-  /** In a message, the line shown in the page's place until Run starts it. */
-  alt?: string;
   spec: Pick<ViewSpec, "html" | "uses">;
   /** What `mycelium.data()` gives the page; null while it's gathered. */
   data: unknown;
@@ -126,10 +123,6 @@ export function PageFrame({
   const [height, setHeight] = useState(160);
   const [uncapped, setUncapped] = useState(false);
   const [asked, setAsked] = useState<string | null>(null);
-  // A page in a message waits for a click before its script runs: any
-  // member's page would otherwise run for every reader the moment it scrolls
-  // near, and a page busy in a loop costs each of them their machine.
-  const [running, setRunning] = useState(!inMessage);
   const ready = useRef(false);
 
   // A page's code blocks start wrapped or not as the reader's code blocks do.
@@ -221,21 +214,6 @@ export function PageFrame({
   // In a message, a page sits in a quiet card, so it reads as one thing set in
   // the prose rather than a second app pasted into it.
   const card = inMessage ? "rounded-lg border border-border bg-surface/40 p-2.5" : "";
-  if (!running) {
-    return (
-      <div ref={box} className={cn("flex min-w-0 items-center gap-3", card)}>
-        <span className="min-w-0 flex-1 text-label text-muted-foreground">{alt ?? "A page"}</span>
-        <button
-          type="button"
-          onClick={() => setRunning(true)}
-          className="inline-flex shrink-0 items-center gap-1 rounded-md border border-border bg-surface px-2.5 py-1 text-micro font-medium text-text transition-colors hover:bg-hairline"
-        >
-          <Play className="size-3" />
-          Run
-        </button>
-      </div>
-    );
-  }
   return (
     // `data-page-frame`: a message's fold leaves a page whole (`message-body.tsx`).
     <div ref={box} className={cn("min-w-0", card)} data-page-frame={inMessage || undefined}>
