@@ -44,7 +44,7 @@ function frame(text: string, opts: { id: string; readId: string; amends?: { wire
     read_id: opts.readId,
     ...(opts.amends ? { amends_read_id: opts.amends.read } : {}),
     message_type: "envelope_exchange",
-    sender_handle: "avery",
+    sender_handle: "dan",
     created_at: CREATED,
     content: JSON.stringify({
       content: text,
@@ -53,7 +53,7 @@ function frame(text: string, opts: { id: string; readId: string; amends?: { wire
           kind: "exchange",
           ...(opts.amends ? { subkind: "amend" } : {}),
           message: { id: opts.id, parents: opts.amends ? [opts.amends.wire] : [] },
-          participants: { actors: [{ id: "avery", role: "human" }] },
+          participants: { actors: [{ id: "dan", role: "human" }] },
         },
         payload: { type: "message", data: {} },
       },
@@ -101,7 +101,7 @@ describe("<EventStream /> amendments", () => {
     // As the history read gives it: its read id, and nothing of its wire id.
     history.mockResolvedValue({
       messages: [
-        { id: READ, message_type: "broadcast", sender_handle: "avery", created_at: CREATED, content: "the cache TTL is 30s" },
+        { id: READ, message_type: "broadcast", sender_handle: "dan", created_at: CREATED, content: "the cache TTL is 30s" },
       ],
     });
     const es = await open();
