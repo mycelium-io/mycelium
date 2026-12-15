@@ -40,7 +40,7 @@ export function ThreadReplies({
         {repliers.length > 0 && (
           <span className="flex flex-shrink-0 gap-0.5">
             {repliers.map((h) => (
-              <Monogram key={h} handle={h} className="size-[18px] text-[8px]" />
+              <Monogram key={h} handle={h} className="size-[18px] text-tiny" />
             ))}
           </span>
         )}

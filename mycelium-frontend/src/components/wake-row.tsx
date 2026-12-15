@@ -14,6 +14,7 @@ import { useState } from "react";
 import { Bell, ChevronRight } from "lucide-react";
 import { parseWake, wakeField, type Wake, type WakeMessage } from "@/lib/wake-digest";
 import { MarkdownContent } from "@/components/markdown-content";
+import { CodeBlock } from "@/components/ui/code-block";
 import { Monogram } from "@/components/ui/monogram";
 import { cn } from "@/lib/utils";
 
@@ -44,7 +45,7 @@ export function WakeRow({ text }: { text: string }) {
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
-        className="flex min-h-7 items-start gap-2 py-[5px] text-left text-micro text-muted-foreground hover:text-text"
+        className="flex min-h-7 items-start gap-2 py-1 text-left text-micro text-muted-foreground hover:text-text"
       >
         {/* An interrupt's reason runs several lines: the bell and the chevron
             sit on its first line, each in a box one line tall. */}
@@ -56,7 +57,7 @@ export function WakeRow({ text }: { text: string }) {
           <ChevronRight className={cn("size-3 transition-transform", open && "rotate-90")} aria-hidden />
         </span>
       </button>
-      <div className="ml-[7px] border-l border-border pl-[14px]">
+      <div className="ml-under-icon border-l border-border pl-3.5">
         {woke && <Quote message={woke} clamp={!open} />}
         {open && (
           <div className="space-y-3 pt-2 pb-1">
@@ -95,7 +96,7 @@ export function WakeRow({ text }: { text: string }) {
             >
               {raw ? "Hide the wake as sent" : "Show the wake as sent"}
             </button>
-            {raw && <pre className="text-micro whitespace-pre-wrap text-muted-foreground">{text}</pre>}
+            {raw && <CodeBlock text={text} className="text-micro text-muted-foreground" />}
           </div>
         )}
       </div>
@@ -108,7 +109,7 @@ function Quote({ message: m, clamp }: { message: WakeMessage; clamp: boolean }) 
   return (
     <div className="py-1">
       <div className="flex items-center gap-1.5 text-micro">
-        <Monogram handle={m.sender} className="size-4 text-[8px]" />
+        <Monogram handle={m.sender} className="size-4 text-tiny" />
         <span className="font-medium text-text">@{m.sender}</span>
         <span className="text-faint">
           {m.place} · {m.age}
@@ -116,13 +117,13 @@ function Quote({ message: m, clamp }: { message: WakeMessage; clamp: boolean }) 
       </div>
       <div
         className={cn(
-          "mt-0.5 pl-[22px] text-label text-text [&_p]:my-0.5",
+          "mt-0.5 pl-past-icon text-label text-text [&_p]:my-0.5",
           clamp && "line-clamp-3",
         )}
       >
         <MarkdownContent imagesAsLinks>{m.body}</MarkdownContent>
       </div>
-      {m.note && <p className="pl-[22px] text-micro text-faint">{m.note}</p>}
+      {m.note && <p className="pl-past-icon text-micro text-faint">{m.note}</p>}
     </div>
   );
 }
@@ -173,7 +174,7 @@ function MemberRow({ state, text }: { state: string; text: string }) {
       <span className="w-14 flex-shrink-0 text-faint">{state}</span>
       <span className="flex -space-x-1">
         {handles.map((h) => (
-          <Monogram key={h} handle={h} kind="agent" className="size-4 text-[8px] ring-1 ring-bg" />
+          <Monogram key={h} handle={h} kind="agent" className="size-4 text-tiny ring-1 ring-bg" />
         ))}
       </span>
       <span className="truncate text-muted-foreground">
@@ -201,7 +202,7 @@ function PlainWake({ text }: { text: string }) {
         <ChevronRight className={cn("size-3 transition-transform", open && "rotate-90")} aria-hidden />
       </button>
       {open && (
-        <p className="mt-0.5 mb-1 ml-[7px] border-l border-border pl-[14px] font-mono text-micro whitespace-pre-wrap text-muted-foreground">
+        <p className="mt-0.5 mb-1 ml-under-icon border-l border-border pl-3.5 font-mono text-micro whitespace-pre-wrap text-muted-foreground">
           {text}
         </p>
       )}

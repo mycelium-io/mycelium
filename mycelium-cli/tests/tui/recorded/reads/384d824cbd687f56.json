@@ -1,0 +1,15 @@
+{
+ "body": {
+  "content_text": "Make checkout faster and stop double charges before the spring sale.",
+  "created_at": "2026-08-27T16:30:00.000Z",
+  "created_by": "operator",
+  "episode": "urn:mycelium:episode:checkout:f7b9d1",
+  "id": "212c974d-e6dc-42cd-6a1f-df3d22139fac",
+  "key": "context/goal",
+  "room_name": "checkout",
+  "updated_at": "2026-08-27T16:30:00.000Z",
+  "value": "Make checkout faster and stop double charges before the spring sale.",
+  "version": 1
+ },
+ "status": 200
+}

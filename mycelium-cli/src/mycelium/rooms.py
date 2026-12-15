@@ -18,11 +18,13 @@ if TYPE_CHECKING:
     from mycelium_backend_client import Client
     from mycelium_backend_client.models import (
         A2ABridgeState,
+        MentionGroups,
         ParticipantListResponse,
         RoomMembers,
         RoomPresenceRead,
         RoomRead,
         RoomReindexRead,
+        RoomSettingRead,
         WakeOutcome,
         WakeRecord,
     )
@@ -93,6 +95,28 @@ def members(client: Client, room: str) -> RoomMembers:
     return answered(members_api.sync_detailed(room, client=client), RoomMembers)
 
 
+def remove_person(client: Client, room: str, handle: str) -> None:
+    """Take a person out of the room. In a room anyone can post in, they
+    come back the next time they post."""
+    from mycelium_backend_client.api.members import (
+        remove_person_api_rooms_room_name_members_handle_delete as remove_api,
+    )
+
+    resp = remove_api.sync_detailed(room, handle.removeprefix("@"), client=client)
+    if resp.status_code >= 400:  # noqa: PLR2004
+        raise HubError(resp.status_code, resp.content)
+
+
+def settings(client: Client, room: str) -> list[RoomSettingRead]:
+    """The room's settings, each with its value and where that came from."""
+    from mycelium.client import answered
+    from mycelium_backend_client.api.room_settings import (
+        list_room_settings_api_rooms_room_name_settings_get as settings_api,
+    )
+
+    return answered(settings_api.sync_detailed(room, client=client), list)
+
+
 def presence(client: Client, room: str) -> RoomPresenceRead:
     """Who is present in the room now, and the floors held in its threads."""
     from mycelium.client import answered
@@ -102,6 +126,24 @@ def presence(client: Client, room: str) -> RoomPresenceRead:
     from mycelium_backend_client.models import RoomPresenceRead
 
     return answered(presence_api.sync_detailed(room, client=client), RoomPresenceRead)
+
+
+def mention_groups(
+    client: Client, room: str, *, episode: str | None, sender: str | None
+) -> MentionGroups:
+    """Who ``@here`` and ``@all`` reach for ``sender`` writing in ``episode``
+    (the room's channel without one): the same answer a sent message's groups
+    are resolved to, so who it counts is who is woken."""
+    from mycelium.client import answered
+    from mycelium_backend_client.api.messages import (
+        mention_groups_api_rooms_room_name_mentions_groups_get as groups_api,
+    )
+    from mycelium_backend_client.models import MentionGroups
+
+    return answered(
+        groups_api.sync_detailed(room, client=client, episode=episode, sender=sender),
+        MentionGroups,
+    )
 
 
 def sessions(client: Client, room: str) -> ParticipantListResponse:

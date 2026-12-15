@@ -68,7 +68,7 @@ export function KeyBadge({ action, chord: chordProp, overlay = false }: Props) {
             data-key-badge={key}
             aria-hidden
             style={{ top: Math.max(0, corner.top), right: Math.max(0, corner.right) }}
-            className="pointer-events-none fixed z-[100] rounded bg-yellow px-1 font-mono text-[10px] font-bold leading-[1.4] text-bg shadow-sm motion-safe:animate-in motion-safe:fade-in-0"
+            className="pointer-events-none fixed z-[100] rounded bg-yellow px-1 font-mono text-tiny font-bold leading-4 text-bg shadow-sm motion-safe:animate-in motion-safe:fade-in-0"
           >
             {key}
           </span>,

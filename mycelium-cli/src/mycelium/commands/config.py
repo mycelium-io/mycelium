@@ -9,7 +9,9 @@ import sys
 from pathlib import Path
 
 import typer
+from rich.table import Table
 
+from mycelium import terminal, ui_settings
 from mycelium.cli_options import emits_json
 from mycelium.config import MyceliumConfig
 from mycelium.doc_ref import doc_ref
@@ -27,6 +29,29 @@ ENVIRONMENTS = {
 }
 
 
+def _ui_id(key: str) -> bool:
+    """Whether ``key`` names a UI setting (``ui.<group>.<name>``) rather than a
+    plain ``[ui]`` field like ``ui.public_host``."""
+    return key.startswith("ui.") and key.count(".") >= 2  # noqa: PLR2004
+
+
+def _set_ui(key: str, value: str | None, *, reset: bool) -> None:
+    """``config set ui.<id>``: checked against the UI settings' table."""
+    setting = key.removeprefix("ui.")
+    if (value is None) == (not reset):
+        terminal.secho(
+            "Error: Give a value, or --reset to put the setting back to its default.",
+            fg=typer.colors.RED,
+        )
+        raise typer.Exit(2)
+    config = MyceliumConfig.load()
+    new = None if reset else ui_settings.parse(setting, value or "")
+    ui_settings.write(config, setting, new)
+    config.save()
+    now = ui_settings.read(config)[setting]
+    terminal.secho(f"Set {key} = {ui_settings.shown(setting, now)}", fg=typer.colors.GREEN)
+
+
 @doc_ref(
     usage="mycelium config show",
     desc="Print current configuration (API URL, identity, active room).",
@@ -41,27 +66,27 @@ def show(ctx: typer.Context) -> None:
         config = MyceliumConfig.load()
 
         if json_output:
-            typer.echo(
+            terminal.echo(
                 json_module.dumps(
                     config.model_dump(mode="json", exclude_none=True),
                     indent=2,
                 )
             )
         else:
-            typer.secho("Current configuration:", bold=True)
-            typer.echo(f"  API URL:      {config.server.api_url}")
+            terminal.secho("Current configuration:", bold=True)
+            terminal.echo(f"  API URL:      {config.server.api_url}")
             if config.identity.name:
-                typer.echo(f"  Identity:     {config.identity.name}")
+                terminal.echo(f"  Identity:     {config.identity.name}")
             if config.rooms.active:
-                typer.echo(f"  Active Room:  {config.rooms.active}")
+                terminal.echo(f"  Active Room:  {config.rooms.active}")
             if config.llm.model:
-                typer.echo(f"  LLM Model:    {config.llm.model}")
+                terminal.echo(f"  LLM Model:    {config.llm.model}")
             if config.llm.base_url:
-                typer.echo(f"  LLM Base URL: {config.llm.base_url}")
+                terminal.echo(f"  LLM Base URL: {config.llm.base_url}")
             if config.llm.api_key:
                 masked = config.llm.api_key[:8] + "..." if len(config.llm.api_key) > 8 else "***"
-                typer.echo(f"  LLM API Key:  {masked}")
-            typer.echo(f"  Backend Port: {config.runtime.backend_port}")
+                terminal.echo(f"  LLM API Key:  {masked}")
+            terminal.echo(f"  Backend Port: {config.runtime.backend_port}")
 
     except Exception as e:
         verbose = ctx.obj.get("verbose", False) if ctx.obj else False
@@ -82,18 +107,29 @@ def set_config(
         None, help="Config value, or - to read it from stdin (empty clears it)"
     ),
     env: str = typer.Option(None, "--env", "-e", help="Apply environment preset (local)"),
+    reset: bool = typer.Option(
+        False, "--reset", help="Put a UI setting (ui.<id>) back to its default."
+    ),
 ) -> None:
     """
     Set a configuration value or switch environment.
 
     Examples:
         mycelium config set server.api_url http://myhost:8000
+        mycelium config set ui.composer.auto-pair off
+        mycelium config set ui.code.wrap --reset
         mycelium config set --env local
     """
     try:
+        if key and _ui_id(key):
+            _set_ui(key, value, reset=reset)
+            return
+        if reset:
+            terminal.secho("Error: --reset is for UI settings (ui.<id>)", fg=typer.colors.RED)
+            raise typer.Exit(1)
         if env:
             if env not in ENVIRONMENTS:
-                typer.secho(
+                terminal.secho(
                     f"Error: Unknown environment '{env}'. Valid: {', '.join(ENVIRONMENTS.keys())}",
                     fg=typer.colors.RED,
                 )
@@ -102,11 +138,11 @@ def set_config(
             config = MyceliumConfig.load()
             config.server.api_url = env_vals["api_url"]
             config.save()
-            typer.secho(f"Switched to {env}", fg=typer.colors.GREEN)
+            terminal.secho(f"Switched to {env}", fg=typer.colors.GREEN)
             return
 
         if not key or not value:
-            typer.secho("Error: Provide key and value, or use --env", fg=typer.colors.RED)
+            terminal.secho("Error: Provide key and value, or use --env", fg=typer.colors.RED)
             raise typer.Exit(1)
 
         # `-` reads the value from stdin, so a key never shows in the process
@@ -134,7 +170,7 @@ def set_config(
             raise ValueError(f"Unsupported key format: {key}")
 
         config.save()
-        typer.secho(
+        terminal.secho(
             # A value from stdin may be a key, so it isn't echoed.
             f"Set {key}"
             if from_stdin
@@ -146,6 +182,45 @@ def set_config(
         verbose = ctx.obj.get("verbose", False) if ctx.obj else False
         print_error(e, verbose=verbose)
         raise typer.Exit(1) from None
+
+
+@doc_ref(
+    usage="mycelium config ui",
+    desc="List this machine's UI settings, shared by the app and the TUI, with their values.",
+    group="config",
+)
+@app.command("ui")
+@emits_json()
+def ui_config(ctx: typer.Context) -> None:
+    """List the UI settings the app and the TUI share, with each one's value.
+
+    Change one with `mycelium config set ui.<setting> <value>`.
+    """
+    try:
+        values = ui_settings.read(MyceliumConfig.load())
+    except Exception as e:  # noqa: BLE001
+        print_error(e, verbose=bool(ctx.obj and ctx.obj.get("verbose")))
+        raise typer.Exit(1) from None
+    if ctx.obj and ctx.obj.get("json", False):
+        entries = [{**s, "value": values[s["id"]]} for s in ui_settings.SETTINGS]
+        terminal.echo(json_module.dumps(entries, indent=2))
+        return
+    table = Table(show_lines=False, box=None, pad_edge=False)
+    table.add_column("Setting", style="cyan", no_wrap=True)
+    table.add_column("Value")
+    table.add_column("Applies to", style="dim")
+    table.add_column("", style="dim")
+    where = {"all": "the app and the TUI", "app": "the app", "tui": "the TUI"}
+    for spec in ui_settings.SETTINGS:
+        sid, value = spec["id"], values[spec["id"]]
+        changed = value != spec["default"]
+        table.add_row(
+            f"ui.{sid}",
+            ui_settings.shown(sid, value),
+            where[spec["where"]],
+            f"default {ui_settings.shown(sid, spec['default'])}" if changed else "",
+        )
+    terminal.Console().print(table)
 
 
 @doc_ref(
@@ -162,6 +237,16 @@ def get_config(
     """Get a configuration value."""
     try:
         config = MyceliumConfig.load()
+        if _ui_id(key):
+            setting = key.removeprefix("ui.")
+            if setting not in ui_settings.BY_ID:
+                raise ui_settings.SettingRefused(ui_settings.refusal(setting, None) or "")
+            ui_value = ui_settings.read(config)[setting]
+            if ctx.obj and ctx.obj.get("json", False):
+                terminal.echo(json_module.dumps({"key": key, "value": ui_value}, indent=2))
+            else:
+                terminal.echo(ui_settings.shown(setting, ui_value))
+            return
         parts = key.split(".")
         value = config
         for part in parts:
@@ -174,9 +259,9 @@ def get_config(
         if ctx.obj and ctx.obj.get("json", False):
             if hasattr(value, "model_dump"):
                 value = value.model_dump(mode="json")
-            typer.echo(json_module.dumps({"key": key, "value": value}, indent=2, default=str))
+            terminal.echo(json_module.dumps({"key": key, "value": value}, indent=2, default=str))
         else:
-            typer.echo(value)
+            terminal.echo(value)
 
     except Exception as e:
         verbose = ctx.obj.get("verbose", False) if ctx.obj else False
@@ -226,10 +311,10 @@ def apply_config(
         from mycelium.docker_utils import write_env_file
 
         env_path = write_env_file(config)
-        typer.secho(f"  ✓ Wrote {env_path}", fg=typer.colors.GREEN)
+        terminal.secho(f"  ✓ Wrote {env_path}", fg=typer.colors.GREEN)
 
         if restart:
-            typer.echo("  Restarting containers...")
+            terminal.echo("  Restarting containers...")
             restart_containers(env_path)
 
     except typer.Exit:
@@ -247,7 +332,7 @@ def restart_containers(env_path: Path, services: list[str] | None = None) -> Non
     """
     compose_path = _find_compose_path()
     if not compose_path:
-        typer.secho("  ✗ Could not find compose.yml", fg=typer.colors.RED)
+        terminal.secho("  ✗ Could not find compose.yml", fg=typer.colors.RED)
         raise typer.Exit(1)
 
     from mycelium.docker_utils import read_build_mode
@@ -287,9 +372,9 @@ def restart_containers(env_path: Path, services: list[str] | None = None) -> Non
     ]
     result = subprocess.run(cmd, text=True, env=restart_env, check=False)
     if result.returncode == 0:
-        typer.secho("  ✓ Containers restarted", fg=typer.colors.GREEN)
+        terminal.secho("  ✓ Containers restarted", fg=typer.colors.GREEN)
     else:
-        typer.secho("  ✗ Restart failed", fg=typer.colors.RED)
+        terminal.secho("  ✗ Restart failed", fg=typer.colors.RED)
         raise typer.Exit(1)
 
 
@@ -352,7 +437,7 @@ def _migrate_env_to_config(config: "MyceliumConfig") -> None:
     env_path = config.get_global_config_dir() / ".env"
     env = _parse_env_file(env_path)
     if not env:
-        typer.secho("  ⚠ No .env found to migrate", fg=typer.colors.YELLOW)
+        terminal.secho("  ⚠ No .env found to migrate", fg=typer.colors.YELLOW)
         return
 
     changed = False
@@ -389,6 +474,6 @@ def _migrate_env_to_config(config: "MyceliumConfig") -> None:
 
     if changed:
         config.save()
-        typer.secho("  ✓ Migrated .env settings into config.toml", fg=typer.colors.GREEN)
+        terminal.secho("  ✓ Migrated .env settings into config.toml", fg=typer.colors.GREEN)
     else:
-        typer.echo("  ℹ config.toml already has all settings, nothing to migrate")
+        terminal.echo("  ℹ config.toml already has all settings, nothing to migrate")

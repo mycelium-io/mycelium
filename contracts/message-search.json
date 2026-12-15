@@ -46,5 +46,7 @@
     "is": ["edited", "conductor"],
     "has": ["mention", "link", "ref", "memory", "code"],
     "stance": ["accept", "reject"]
-  }
+  },
+  "_reference": "The pattern a `scheme:id[@version]` reference is matched by: `has:ref` and `ref:` on the hub, the app's Links view (mycelium-frontend/src/lib/room-links.ts) and the TUI's (mycelium-cli/src/mycelium/tui/state/links.py).",
+  "reference": "(?<![\\w:/.@-])([A-Za-z][\\w-]*:[A-Za-z0-9](?:[\\w./-]*[A-Za-z0-9])?(?:@[\\w.-]*[A-Za-z0-9])?)(?![\\w:/@-])"
 }

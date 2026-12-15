@@ -870,6 +870,13 @@ class Supervisor:
             hub_env_vars["ALIGNER_PI_BINARY"] = pi
         return hub_env_vars
 
+    @staticmethod
+    def _config_file() -> Path:
+        """This machine's config.toml, whose [ui] section is its UI settings."""
+        from mycelium.config import MyceliumConfig
+
+        return MyceliumConfig.get_global_config_path()
+
     def _ui(self) -> Component:
         """The app's own UI server, talking to the hub this app uses.
 
@@ -891,6 +898,10 @@ class Supervisor:
             # follows. Only a UI the desktop app runs for its own person reads
             # them; one serving many people never gets this.
             "MYCELIUM_THEMES_DIR": str(themes.folder()),
+            # This machine's config.toml, whose [ui] section the app reads and
+            # writes (`/api/ui-settings`), as the TUI and `mycelium config` do.
+            # Likewise only for a UI the desktop app runs for its own person.
+            "MYCELIUM_CONFIG_FILE": str(self._config_file()),
             **self._login_env(),
         }
         if self.ui_token:
@@ -1252,11 +1263,10 @@ class Supervisor:
     # ── the runner ───────────────────────────────────────────────────────────
 
     def _start_runner(self) -> None:
-        from rich.console import Console
-
         from mycelium.config import MyceliumConfig
         from mycelium.runner.approvals import requests_dir
         from mycelium.runner.daemon import APP, Runner, registered
+        from mycelium.terminal import Console
 
         # One machine runs one runner. One started in a terminal keeps the
         # machine, and the app's starts once that one stops (this is asked

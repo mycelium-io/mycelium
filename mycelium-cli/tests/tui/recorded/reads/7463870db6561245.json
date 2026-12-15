@@ -1,0 +1,151 @@
+{
+ "body": {
+  "facets": {
+   "day": [
+    {
+     "count": 2,
+     "label": "2026-08-26",
+     "value": "2026-08-26"
+    }
+   ],
+   "from": [
+    {
+     "count": 1,
+     "label": "builder",
+     "value": "builder"
+    },
+    {
+     "count": 1,
+     "label": "reviewer",
+     "value": "reviewer"
+    }
+   ],
+   "has": [
+    {
+     "count": 6,
+     "label": "mention",
+     "value": "mention"
+    },
+    {
+     "count": 3,
+     "label": "ref",
+     "value": "ref"
+    },
+    {
+     "count": 2,
+     "label": "link",
+     "value": "link"
+    },
+    {
+     "count": 1,
+     "label": "code",
+     "value": "code"
+    }
+   ],
+   "in": [
+    {
+     "count": 2,
+     "label": "channel",
+     "value": "channel"
+    }
+   ],
+   "ref": [
+    {
+     "count": 1,
+     "label": "tracker:1229",
+     "value": "tracker:1229"
+    }
+   ],
+   "type": [
+    {
+     "count": 2,
+     "label": "broadcast",
+     "value": "broadcast"
+    }
+   ]
+  },
+  "fields": [
+   "from",
+   "to",
+   "mentions",
+   "task",
+   "in",
+   "type",
+   "kind",
+   "status",
+   "stance",
+   "step",
+   "is",
+   "has",
+   "day",
+   "thread"
+  ],
+  "hits": [
+   {
+    "context_after": [],
+    "context_before": [],
+    "mentions": [],
+    "message": {
+     "content": "double charges look like tracker:1229. same cause as [Retry captures with the same key](https://github.com/acme/payments/pull/412).",
+     "created_at": "2026-08-26T17:30:00.000Z",
+     "episode": null,
+     "id": "57973e82-341c-50f3-9ac7-d681208dd686",
+     "message_type": "broadcast",
+     "metadata": null,
+     "recipient_handle": null,
+     "room_name": "checkout",
+     "sender_handle": "builder"
+    },
+    "recipients": [],
+    "score": 0,
+    "snippet": "double charges look like tracker:1229. same cause as [Retry captures with the same key](https://github.com/acme/payments/pull/412).",
+    "stance": null,
+    "task_key": null,
+    "task_title": null,
+    "thread": null
+   },
+   {
+    "context_after": [],
+    "context_before": [],
+    "mentions": [],
+    "message": {
+     "content": "reading before we start: [Idempotent requests](https://docs.stripe.com/api/idempotent_requests) and https://developer.apple.com/apple-pay/planning/",
+     "created_at": "2026-08-26T15:30:00.000Z",
+     "episode": null,
+     "id": "97102008-6f29-5455-a4d5-c6342fb84a43",
+     "message_type": "broadcast",
+     "metadata": null,
+     "recipient_handle": null,
+     "room_name": "checkout",
+     "sender_handle": "reviewer"
+    },
+    "recipients": [],
+    "score": 0,
+    "snippet": "reading before we start: [Idempotent requests](https://docs.stripe.com/api/idempotent_requests) and https://developer.apple.com/apple-pay/planning/",
+    "stance": null,
+    "task_key": null,
+    "task_title": null,
+    "thread": null
+   }
+  ],
+  "next_cursor": null,
+  "query": "has:link",
+  "scanned": 50,
+  "scope": {
+   "after": null,
+   "before": null,
+   "clauses": [
+    {
+     "field": "has",
+     "negate": false,
+     "value": "link"
+    }
+   ],
+   "problems": [],
+   "sort": "newest",
+   "text": ""
+  },
+  "total": 2
+ },
+ "status": 200
+}

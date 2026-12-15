@@ -23,6 +23,7 @@ from typing import TYPE_CHECKING
 import httpx
 import typer
 
+from mycelium import terminal
 from mycelium.client import typed_client
 from mycelium.config import MyceliumConfig
 from mycelium.doc_ref import doc_ref
@@ -65,14 +66,14 @@ def _clip(text: str | None, width: int = 60) -> str:
 
 def _print_a2a(room: str, state: dict) -> None:
     """One room's bridge block: bridged agents, the room's exposure, last calls."""
-    typer.secho(f"  A2A bridge · {room}", fg=typer.colors.BRIGHT_BLACK)
-    typer.echo("    bridged agents are proxied by the hub over HTTP: not members of the")
-    typer.echo("    room, and the hub sees their traffic in plaintext")
+    terminal.secho(f"  A2A bridge · {room}", fg=typer.colors.BRIGHT_BLACK)
+    terminal.echo("    bridged agents are proxied by the hub over HTTP: not members of the")
+    terminal.echo("    room, and the hub sees their traffic in plaintext")
 
     agents = state.get("agents") or []
     if agents:
         name_w = max(len("AGENT"), *(len(a.get("handle", "")) + 1 for a in agents))
-        typer.secho(
+        terminal.secho(
             f"    {'AGENT':<{name_w}}  {'ENDPOINT':<40}  CALLS      SKILLS",
             fg=typer.colors.BRIGHT_BLACK,
         )
@@ -80,7 +81,7 @@ def _print_a2a(room: str, state: dict) -> None:
             calls = f"{agent.get('calls_ok', 0)}✓/{agent.get('calls_failed', 0)}✗"
             skills = ", ".join(agent.get("skills") or []) or "-"
             endpoint = agent.get("endpoint") or agent.get("card") or "-"
-            typer.echo(
+            terminal.echo(
                 f"    {'@' + agent.get('handle', ''):<{name_w}}  "
                 f"{endpoint:<40}  {calls:<9}  {skills}"
             )
@@ -89,7 +90,7 @@ def _print_a2a(room: str, state: dict) -> None:
     if exposure.get("card_url"):
         fetches = exposure.get("card_fetches", 0)
         messages = exposure.get("messages", 0)
-        typer.echo(
+        terminal.echo(
             f"    inbound: card at {exposure['card_url']}  "
             f"({fetches} fetch{'' if fetches == 1 else 'es'}, "
             f"{messages} message{'' if messages == 1 else 's'})"
@@ -105,8 +106,8 @@ def _print_a2a(room: str, state: dict) -> None:
             f"    {arrow} @{exchange.get('handle', '')} "
             f"{'ok' if ok else 'failed'}{took}  {_clip(detail)}"
         )
-        typer.secho(line, fg=None if ok else typer.colors.RED)
-    typer.echo()
+        terminal.secho(line, fg=None if ok else typer.colors.RED)
+    terminal.echo()
 
 
 def _fetch_rooms(client: Client) -> list[str]:
@@ -174,22 +175,22 @@ def network(
             # `a2a` is null for a room with no bridge and no inbound traffic:
             # the same rooms the rendered view leaves undecorated.
             rooms = [{"room": n, "members": m, "a2a": a2a.get(n)} for n, m in present.items()]
-            typer.echo(json_module.dumps({"rooms": rooms}, indent=2, default=str))
+            terminal.echo(json_module.dumps({"rooms": rooms}, indent=2, default=str))
             return
 
         print_title("Mycelium Network", subtitle=config.server.api_url)
 
         if not present:
             suffix = f" matching '{room}'" if room else ""
-            typer.echo(f"  no rooms{suffix}")
+            terminal.echo(f"  no rooms{suffix}")
             return
 
         name_w = max(len("ROOM"), *(len(n) for n in present))
-        typer.secho(f"  {'ROOM':<{name_w}}  MEMBERS", fg=typer.colors.BRIGHT_BLACK)
+        terminal.secho(f"  {'ROOM':<{name_w}}  MEMBERS", fg=typer.colors.BRIGHT_BLACK)
         for name, members in present.items():
             listed = ", ".join(f"{m['handle']} ({m['kind']})" for m in members)
-            typer.echo(f"  {name:<{name_w}}  {listed or '-'}")
-        typer.echo()
+            terminal.echo(f"  {name:<{name_w}}  {listed or '-'}")
+        terminal.echo()
 
         for name in sorted(a2a):
             _print_a2a(name, a2a[name])

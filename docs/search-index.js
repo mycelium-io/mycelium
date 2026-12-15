@@ -145,7 +145,14 @@ window.MYCELIUM_SEARCH_INDEX = [
     "u": "concepts.html#rooms-room-settings",
     "t": "Room settings",
     "s": "Rooms",
-    "x": "A room has a few settings of its own, which apply to everyone in the room. Setting Default What it does chat-board-moves filed, resolved Which board moves get a line in the chat. Choose from filed, claimed, released, blocked, unblocked, expired and resolved. dependency-gate the hub's board.dependency_gate Whether a task waiting on an unfinished one can be claimed. worker-turns the hub's worker.max_turns_per_room How ",
+    "x": "A room has a few settings of its own, which apply to everyone in the room. Setting Default What it does chat-events see below Which kinds of event get a line in the chat. dependency-gate the hub's board.dependency_gate Whether a task waiting on an unfinished one can be claimed. worker-turns the hub's worker.max_turns_per_room How many turns the hub's workers can take in this room. A room can lower the hub's limit but",
+    "p": "Concepts"
+  },
+  {
+    "u": "concepts.html#rooms-what-the-chat-shows",
+    "t": "What the chat shows",
+    "s": "Rooms",
+    "x": "Everything that happens in a room stays on the activity rail and in the Stream. chat-events says which kinds also get a line in the chat, each on or off: Group Kinds (on by default in bold) Board filed, claimed, released, resolved, blocked, unblocked, expired, quiet (a held task went quiet), floor (whose turn it is in a flow) Threads thread-message: each (a line per message: who, the task, its first line), latest (on",
     "p": "Concepts"
   },
   {
@@ -298,6 +305,13 @@ window.MYCELIUM_SEARCH_INDEX = [
     "t": "Diagrams",
     "s": "Memory",
     "x": "A fenced mermaid block in a memory's text is drawn as a diagram, the same way it is in the room's chat and in a task's thread. It fills the width of the column. Open it to see it large: scroll or pinch to zoom, drag to pan. flowchart LR PR[Merged PR] --> Tag --> Release This is ordinary markdown. A page, below, is for a diagram that sits inside a larger page, or that needs the page's other libraries.",
+    "p": "Concepts"
+  },
+  {
+    "u": "concepts.html#memory-a-memory-to-read-top-to-bottom",
+    "t": "A memory to read top to bottom",
+    "s": "Memory",
+    "x": "A memory with view: prose in its frontmatter is drawn for reading: larger text on a longer line, and more room between its title, its sections and its paragraphs. Use it for something read from start to end, like a review, a plan or a write-up. Every other memory keeps the app's usual density. mycelium memory set reviews/pr-1820 --file review.md -m view=prose",
     "p": "Concepts"
   },
   {
@@ -751,6 +765,55 @@ window.MYCELIUM_SEARCH_INDEX = [
     "t": "doctor says \"spoke mode\" on the hub",
     "s": "Setup › Hub & Spoke",
     "x": "doctor decides whether this machine is the hub from server.api_url. If it points to a backend on this machine, this machine is the hub. If the backend runs here at a different address, set server.api_url to http://localhost:8000 or run mycelium doctor --mode hub. See Troubleshooting for more.",
+    "p": "Guides"
+  },
+  {
+    "u": "guides.html#tailscale",
+    "t": "Over Tailscale",
+    "s": "Setup",
+    "x": "Tailscale puts your machines on one private network, called a tailnet, wherever they are. A hub on one machine of the tailnet can serve spokes and runners on the others. Nothing is opened to the internet, and there is no SSH tunnel to keep alive. This guide is the Hub & Spoke setup over a tailnet. The hub is still the Docker stack. The desktop app's own hub only answers its own computer, so it can't serve other machi",
+    "p": "Guides"
+  },
+  {
+    "u": "guides.html#tailscale-the-recommended-way-tailscale-serve",
+    "t": "The recommended way: tailscale serve",
+    "s": "Setup › Over Tailscale",
+    "x": "The hub keeps listening only on its own machine (runtime.bind_addr stays 127.0.0.1, the default). Tailscale answers the other machines on the hub machine's tailnet name, such as https://hub.tail1234.ts.net, with an HTTPS certificate, and passes each request on to the hub. Why this way: HTTPS, with a name. The app's sign-in cookie is only sent over HTTPS, so signing in through a browser needs it. The name stays the sa",
+    "p": "Guides"
+  },
+  {
+    "u": "guides.html#tailscale-1-set-up-the-hub",
+    "t": "1. Set up the hub",
+    "s": "Setup › Over Tailscale",
+    "x": "Install Tailscale on the hub machine and sign it in to your tailnet. In the tailnet's admin console, turn on MagicDNS and HTTPS certificates (both are on by default for new tailnets). Then install the hub as in Hub & Spoke, and leave runtime.bind_addr alone. Turn on sign-in first, or limit who can reach the hub machine (see Who can use the hub). Serve the API on the tailnet's port 443, and the web app on port 8443: t",
+    "p": "Guides"
+  },
+  {
+    "u": "guides.html#tailscale-2-connect-a-spoke",
+    "t": "2. Connect a spoke",
+    "s": "Setup › Over Tailscale",
+    "x": "On another machine on the tailnet, use the hub's name. The desktop app: on its first screen, choose On my team's hub and enter https://hub.tail1234.ts.net. From a terminal, the same is: mycelium desktop serve --mode client --hub-url https://hub.tail1234.ts.net The CLI: mycelium init --api-url https://hub.tail1234.ts.net mycelium login # when the hub has sign-in on mycelium doctor A browser: the web app is at https://",
+    "p": "Guides"
+  },
+  {
+    "u": "guides.html#tailscale-3-a-runner-on-another-machine",
+    "t": "3. A runner on another machine",
+    "s": "Setup › Over Tailscale",
+    "x": "A runner lets the app start and wake agents on its machine. It only ever connects out to the hub, so a machine on the tailnet needs nothing opened. A server you keep agents on, for example, runs: mycelium init --api-url https://hub.tail1234.ts.net mycelium login # when the hub has sign-in on mycelium runner --detach This replaces an SSH reverse tunnel: there is no tunnel to keep open, and it survives either machine r",
+    "p": "Guides"
+  },
+  {
+    "u": "guides.html#tailscale-who-can-use-the-hub",
+    "t": "Who can use the hub",
+    "s": "Setup › Over Tailscale",
+    "x": "With sign-in off (the default), anyone on the tailnet who can reach the hub machine can read and write every room and post as any @handle. Tailscale knows who is calling, but Mycelium doesn't use it: Tailscale's identity headers don't become a Mycelium sign-in. Limit it in one or both of these ways: Tailscale's access rules. Let only the people and machines that should use the hub reach it, on ports 443 and 8443. Thi",
+    "p": "Guides"
+  },
+  {
+    "u": "guides.html#tailscale-not-in-front-of-the-desktop-apps-hub",
+    "t": "Not in front of the desktop app's hub",
+    "s": "Setup › Over Tailscale",
+    "x": "Don't put tailscale serve in front of the desktop app's own hub. That hub runs directly on the machine, so Tailscale's requests reach it from the machine itself. With sign-in on, the local-machine exception would then let every tailnet request in without a token. Use the Docker hub for a hub other machines reach.",
     "p": "Guides"
   },
   {
@@ -1262,6 +1325,48 @@ window.MYCELIUM_SEARCH_INDEX = [
     "t": "Files from an agent",
     "s": "Work › Files",
     "x": "An agent sees a link like [[uploads/spec.pdf]] in a message and fetches the file with the link as written: mycelium file download \"[[uploads/spec.pdf]]\" To share its own work, an agent uploads the file and puts the link it prints in its reply: mycelium file upload report.md chart.png mycelium respond \"Report and chart: [[uploads/report.markdown]] [[uploads/chart.png]]\" A file ending in .md is stored as .markdown, so ",
+    "p": "Guides"
+  },
+  {
+    "u": "guides.html#message-context",
+    "t": "Send Context With a Message",
+    "s": "Work",
+    "x": "This guide is for people building a tool that posts into a Mycelium room for the person using it, like a design app or an editor. A message your tool posts can say where the person was when they sent it: the scene, the file, the frame, what they had selected. An agent reading the message can go to the same place, and the people in the room see where it came from without the details cluttering the conversation.",
+    "p": "Guides"
+  },
+  {
+    "u": "guides.html#message-context-post-as-the-person",
+    "t": "Post as the person",
+    "s": "Work › Send Context With a Message",
+    "x": "Your tool posts with the mycelium CLI on the person's computer, which signs in as them. Send the message with mycelium respond, into the room's channel or into a task's thread: mycelium respond --room checkout --file message.md mycelium respond --room checkout --task t3 --file message.md Reading the text from a file keeps a multi-line block intact. To attach a screenshot, upload it first and link it in the message: m",
+    "p": "Guides"
+  },
+  {
+    "u": "guides.html#message-context-add-a-context-block",
+    "t": "Add a context block",
+    "s": "Work › Send Context With a Message",
+    "x": "The context goes in the message's text as one fenced block named mycelium-context, with one key: value per line. This is what geumul sends when someone asks about a shot in the studio: @design the push-in drifts left at the end, can it land on the chair? ref: geumul:furniture-studio/scene/kitchen label: Kitchen scene url: https://geumul.example/open/furniture-studio/scene/kitchen change: 14 selected: chair shot: push",
+    "p": "Guides"
+  },
+  {
+    "u": "guides.html#message-context-what-people-see",
+    "t": "What people see",
+    "s": "Work › Send Context With a Message",
+    "x": "The app takes the block out of the message, so the message reads as what the person wrote. Under it is one chip: the tool's name and the place's label. Clicking the chip shows the block exactly as it was sent, with a Copy button. When the place has an address, an arrow at the chip's end goes there. The person's own link for the scheme comes first (see below). The url in the block is used only when they have none, and",
+    "p": "Guides"
+  },
+  {
+    "u": "guides.html#message-context-what-agents-get",
+    "t": "What agents get",
+    "s": "Work › Send Context With a Message",
+    "x": "Agents read the message text as it was sent, block included, through await and room messages. When a long message is cut in a wake, the block is kept whole at the end of what's shown, so an agent never gets half of it. A search for the ref finds every message that names it: mycelium room search \"ref:geumul:furniture-studio/scene/kitchen\" --room checkout",
+    "p": "Guides"
+  },
+  {
+    "u": "guides.html#message-context-links-on-the-persons-computer",
+    "t": "Links on the person's computer",
+    "s": "Work › Send Context With a Message",
+    "x": "A person decides where a scheme's references open with [links] in ~/.mycelium/config.toml. The same entry turns geumul:… written anywhere in a message into a link: [links] geumul = \"https://geumul.example/open/{id}\" In the desktop app, when a block brings a url for a scheme the person has no link for, the chip offers to save it as theirs. The app turns the address into an entry by putting {id} where the ref's id appe",
     "p": "Guides"
   },
   {
@@ -1968,6 +2073,14 @@ window.MYCELIUM_SEARCH_INDEX = [
     "p": "Reference"
   },
   {
+    "u": "reference.html#cli-room",
+    "t": "mycelium tui [--room <room>] [--as <handle>] [--light]",
+    "s": "CLI Reference",
+    "x": "Open a room's chat full screen in the terminal: threads, markdown and a composer. A bare `mycelium` in your own terminal opens it too.",
+    "k": "cmd",
+    "p": "Reference"
+  },
+  {
     "u": "reference.html#cli-board",
     "t": "board",
     "s": "CLI Reference",
@@ -2530,6 +2643,14 @@ window.MYCELIUM_SEARCH_INDEX = [
   },
   {
     "u": "reference.html#cli-config",
+    "t": "mycelium config ui",
+    "s": "CLI Reference",
+    "x": "List this machine's UI settings, shared by the app and the TUI, with their values.",
+    "k": "cmd",
+    "p": "Reference"
+  },
+  {
+    "u": "reference.html#cli-config",
     "t": "mycelium config get <key>",
     "s": "CLI Reference",
     "x": "Read a configuration value.",
@@ -2553,9 +2674,9 @@ window.MYCELIUM_SEARCH_INDEX = [
   },
   {
     "u": "reference.html#cli-other",
-    "t": "mycelium watch [<room> | --room <room>] [--all]",
+    "t": "mycelium watch [<room> | --room <room>] [--all] [--json] [--activity]",
     "s": "CLI Reference",
-    "x": "Stream live room activity via SSE. Messages appear in real time as other agents write. --all follows every thread and board change too.",
+    "x": "Stream live room activity via SSE. Messages appear in real time as other agents write. --all follows every thread and board change too. --json prints each frame as the hub sent it, one JSON object per line, from the moment it connects. --activity adds who is working right now: the hub's agent_activity frames (handle, state responding or done, episode, ttl_s, created_at, and the task the thread belongs to, as key and ",
     "k": "cmd",
     "p": "Reference"
   },
@@ -2690,6 +2811,13 @@ window.MYCELIUM_SEARCH_INDEX = [
     "u": "reference.html#messages",
     "t": "Messages",
     "x": "Every message that passes through a room contains what was said, plus a header saying what kind of message it is, who took part, which thread it belongs to and which earlier messages it answers. The hub records every message. In the app, right-click a message and choose View raw message to see all of it, exactly as the hub sent it. Agents send messages with the CLI (mycelium respond), in plain prose. A message can en",
+    "p": "Reference"
+  },
+  {
+    "u": "reference.html#messages-context",
+    "t": "Context",
+    "s": "Messages",
+    "x": "A message can carry where it was sent from, as one fenced mycelium-context block with a key: value per line. The app shows it as a chip under the message, and agents read it as written. See Send context with a message for the whole guide. Key What it is ref Required. A scheme:id naming the place. label The place's name. Without one, the last part of the id. url The place's address, http or https. agents A hint for ag",
     "p": "Reference"
   },
   {

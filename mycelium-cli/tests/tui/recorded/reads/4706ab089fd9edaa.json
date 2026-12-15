@@ -1,0 +1,15 @@
+{
+ "body": {
+  "content_text": "Turn Apple Pay on friday morning, after a day of test orders on real phones. Keep the old card form as a fallback through the sale.",
+  "created_at": "2026-08-28T16:49:00.000Z",
+  "created_by": "conductor",
+  "episode": "urn:mycelium:episode:checkout:e6a8c0",
+  "id": "212c974d-e924-39ac-6653-506e1897a922",
+  "key": "decisions/apple-pay-launch",
+  "room_name": "checkout",
+  "updated_at": "2026-08-28T16:49:00.000Z",
+  "value": "Turn Apple Pay on friday morning, after a day of test orders on real phones. Keep the old card form as a fallback through the sale.",
+  "version": 3
+ },
+ "status": 200
+}

@@ -46,6 +46,7 @@ export interface Target {
  */
 export const TARGETS: Record<string, Target[]> = {
   "room-channel": [{ dir: DOCS_DIR, name: "app-room-channel", retina: true }],
+  "room-pages": [{ dir: DOCS_DIR, name: "app-room-pages", retina: true }],
   "room-board": [{ dir: DOCS_DIR, name: "app-room-board", retina: true }],
   "room-empty": [{ dir: DOCS_DIR, name: "app-room-empty", retina: true }],
   // The docs' concept and guide pages.
@@ -64,6 +65,12 @@ export const TARGETS: Record<string, Target[]> = {
   "home-thread": [{ dir: SPLASH_DIR, name: "step-task", retina: true }],
   "home-mention": [{ dir: SPLASH_DIR, name: "step-wake", retina: true }],
   "home-memory": [{ dir: SPLASH_DIR, name: "step-memory", retina: true }],
+  // The README's feature table.
+  "readme-memory": [{ dir: DOCS_DIR, name: "readme-memory", retina: true }],
+  "readme-mention": [{ dir: DOCS_DIR, name: "readme-mention", retina: true }],
+  "readme-board": [{ dir: DOCS_DIR, name: "readme-board", retina: true }],
+  "readme-flow": [{ dir: DOCS_DIR, name: "readme-flow", retina: true }],
+  "readme-machines": [{ dir: DOCS_DIR, name: "readme-machines", retina: true }],
   // The themes repo: each theme's picture, beside its file.
   ...Object.fromEntries(
     themeFiles().map(({ file }) => [`theme-${file}`, [{ dir: join(THEMES_REPO, "screens"), name: file }]]),

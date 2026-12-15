@@ -128,6 +128,7 @@
           <a href="guides.html#on-a-server" class="nav-link sub">Run It on a Server</a>
           <a href="guides.html#desktop" class="nav-link sub">The Desktop App</a>
           <a href="guides.html#hub-and-spoke" class="nav-link sub">Hub &amp; Spoke</a>
+          <a href="guides.html#tailscale" class="nav-link sub">Over Tailscale</a>
           <a href="guides.html#models" class="nav-link sub">Models</a>
         </div>
       </div>
@@ -149,6 +150,7 @@
           <a href="guides.html#working-the-board" class="nav-link sub">Working the Board</a>
           <a href="guides.html#structured-memory" class="nav-link sub">Structured Memory</a>
           <a href="guides.html#files" class="nav-link sub">Files</a>
+          <a href="guides.html#message-context" class="nav-link sub">Send Context With a Message</a>
           <a href="guides.html#voice" class="nav-link sub">Voice</a>
           <a href="guides.html#schedules" class="nav-link sub">Schedules</a>
         </div>
@@ -288,9 +290,9 @@
           </thead>
           <tbody>
             <tr>
-              <td><code>chat-board-moves</code></td>
-              <td><code>filed</code>, <code>resolved</code></td>
-              <td>Which board moves get a line in the chat. Choose from <code>filed</code>, <code>claimed</code>, <code>released</code>, <code>blocked</code>, <code>unblocked</code>, <code>expired</code> and <code>resolved</code>.</td>
+              <td><code>chat-events</code></td>
+              <td>see below</td>
+              <td>Which kinds of event get a line in the chat.</td>
             </tr>
             <tr>
               <td><code>dependency-gate</code></td>
@@ -308,6 +310,48 @@
       <p>In the app, open <strong>Room settings</strong> from the room&#x27;s <code>…</code> menu. Each setting is a memory under <code>settings/</code>, with the value in its frontmatter and the reason in its body. That way it keeps a history and has its own thread. From the CLI:</p>
       <pre><code><span class="bin">mycelium</span> <span class="cmd">memory</span> <span class="cmd">set</span> settings/worker-turns <span class="str">&quot;Keep workers here short.&quot;</span> <span class="flag">--meta</span> setting=20</code></pre>
       <p>The hub refuses a value the setting doesn&#x27;t take. Deleting the memory goes back to the hub&#x27;s value or the default.</p>
+      <h3 id="rooms-what-the-chat-shows">What the chat shows</h3>
+      <p>Everything that happens in a room stays on the activity rail and in the Stream. <code>chat-events</code> says which kinds also get a line in the chat, each <code>on</code> or <code>off</code>:</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Group</th>
+              <th>Kinds (on by default in bold)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Board</td>
+              <td><strong><code>filed</code></strong>, <code>claimed</code>, <code>released</code>, <strong><code>resolved</code></strong>, <code>blocked</code>, <code>unblocked</code>, <code>expired</code>, <code>quiet</code> (a held task went quiet), <code>floor</code> (whose turn it is in a flow)</td>
+            </tr>
+            <tr>
+              <td>Threads</td>
+              <td><code>thread-message</code>: <strong><code>each</code></strong> (a line per message: who, the task, its first line), <code>latest</code> (one line per thread), or <code>off</code></td>
+            </tr>
+            <tr>
+              <td>Pull requests</td>
+              <td><strong><code>pr-opened</code></strong>, <code>pr-review-requested</code>, <code>pr-approved</code>, <code>pr-changes-requested</code>, <strong><code>pr-ci-failed</code></strong>, <code>pr-ci-passed</code>, <strong><code>pr-merged</code></strong>, <code>pr-closed</code></td>
+            </tr>
+            <tr>
+              <td>Memories</td>
+              <td><strong><code>memory-created</code></strong>, <code>memory-updated</code>, <code>setting-changed</code>, <strong><code>file-uploaded</code></strong></td>
+            </tr>
+            <tr>
+              <td>Members</td>
+              <td><strong><code>member-joined</code></strong>, <code>member-left</code></td>
+            </tr>
+            <tr>
+              <td>Runs</td>
+              <td><strong><code>run-started</code></strong> (a flow starting), <strong><code>run-finished</code></strong> (a run&#x27;s outcome)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>A board row&#x27;s saves, a member&#x27;s manifest, a run&#x27;s record and a thread started from a message never get a memory line: the board&#x27;s notices, the members list, the run&#x27;s own lines and the line under that message say them. Set only the kinds you want to change; the rest follow their defaults, even if a default changes later:</p>
+      <pre><code><span class="bin">mycelium</span> <span class="cmd">memory</span> <span class="cmd">set</span> settings/chat-events <span class="str">&quot;Quieter while we ship.&quot;</span> \
+  <span class="flag">--meta</span> &#x27;setting={<span class="str">&quot;member-joined&quot;</span>: <span class="str">&quot;off&quot;</span>, <span class="str">&quot;thread-message&quot;</span>: <span class="str">&quot;latest&quot;</span>}&#x27;</code></pre>
+      <p><code>mycelium room watch</code> follows <code>thread-message</code> too.</p>
       <h2 id="rooms-what-a-room-is-on-disk">What a room is on disk</h2>
       <p>Each room is a folder on the hub at <code>~/.mycelium/rooms/&lt;room&gt;/</code>. Every memory is a markdown file in it, and each task is a file under <code>work/</code>. Other machines keep no copy. See <a href="#memory">memory</a> for what goes where and how to work with the files if you run the hub.</p>
       <p>To copy a room from a hub into local files, for a backup or to read offline, use <code>mycelium room clone</code>:</p>
@@ -589,6 +633,9 @@ We chose Postgres because of myc://context/stack.</code></pre>
       <pre><code>flowchart LR
   PR[Merged PR] --&gt; Tag --&gt; Release</code></pre>
       <p>This is ordinary markdown. A page, below, is for a diagram that sits inside a larger page, or that needs the page&#x27;s other libraries.</p>
+      <h2 id="memory-a-memory-to-read-top-to-bottom">A memory to read top to bottom</h2>
+      <p>A memory with <code>view: prose</code> in its frontmatter is drawn for reading: larger text on a longer line, and more room between its title, its sections and its paragraphs. Use it for something read from start to end, like a review, a plan or a write-up. Every other memory keeps the app&#x27;s usual density.</p>
+      <pre><code><span class="bin">mycelium</span> <span class="cmd">memory</span> <span class="cmd">set</span> reviews/pr-1820 <span class="flag">--file</span> review.md <span class="flag">-m</span> view=prose</code></pre>
       <h2 id="memory-pages">Pages</h2>
       <p>A memory can be a small interactive page: a diagram, a chart, a status board or a little tool. The app draws it in place of the text, and everyone in the room sees the same page. It&#x27;s still an ordinary memory, so search, links, versions and <code>memory get</code> work as usual.</p>
       <p>A page is a memory with <code>view: html</code> in its frontmatter. Its body is a line or two of description, which is what search finds, then the page in a fenced code block marked <code>html</code>. For example, a <code>page.md</code> that starts with &quot;How a release moves from a merged PR to an installed app.&quot; and then has this block:</p>

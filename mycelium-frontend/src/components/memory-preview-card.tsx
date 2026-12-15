@@ -92,7 +92,7 @@ export function MemoryPreviewCard({ room, memory, anchor }: Props) {
           {memory.key}
         </span>
         {memory.key.startsWith("skills/") && (
-          <span className="flex-shrink-0 rounded-sm border border-accent/30 bg-accent/10 px-1 text-[9px] font-medium leading-tight text-accent">
+          <span className="flex-shrink-0 rounded-sm border border-accent/30 bg-accent/10 px-1 text-tiny font-medium leading-tight text-accent">
             skill
           </span>
         )}

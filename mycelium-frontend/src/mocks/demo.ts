@@ -30,6 +30,7 @@ import type { MockMemory, MockMessage, RoomFixture } from "./fixtures";
 import { Director, once, sleep } from "./director";
 import { liveEpisode, memoryChangedFrame, publish, respondingFrame } from "./live";
 import { addUpload } from "./uploads";
+import { mockId } from "./ids";
 
 export function isDemoScenario(): boolean {
   return (process.env.MYCELIUM_UI_MOCK_SCENARIO ?? "").toLowerCase() === "demo";
@@ -149,7 +150,7 @@ export function demoCheckout(): RoomFixture {
 
   const messages: MockMessage[] = [
     {
-      id: "d1",
+      id: mockId("d1"),
       sender_handle: "operator",
       message_type: "broadcast",
       content: "Morning! Spring sale is in two weeks. Apple Pay first, then whatever is still making checkout flaky.",
@@ -157,7 +158,7 @@ export function demoCheckout(): RoomFixture {
       episode: null,
     },
     {
-      id: "d2",
+      id: mockId("d2"),
       sender_handle: "reviewer",
       message_type: "broadcast",
       content: "Apple Pay is up for review on #502. I'll place test orders on real phones thursday.",
@@ -165,7 +166,7 @@ export function demoCheckout(): RoomFixture {
       episode: null,
     },
     {
-      id: "d3",
+      id: mockId("d3"),
       sender_handle: "operator",
       message_type: "broadcast",
       content: "Two customers wrote in this morning: they were charged twice when they double-clicked Pay. Both on phones, both on a slow connection.",
@@ -491,7 +492,7 @@ export function demoBusy(fx: RoomFixture): void {
   // An hour of conversation already in the threads, so each one opens lived in.
   for (const [i, m] of TEAM.entries()) {
     fx.messages.push({
-      id: `busy-earlier-${i}`,
+      id: mockId(`busy-earlier-${i}`),
       sender_handle: m.handle,
       message_type: "broadcast",
       content: `Picked this up: ${m.title.charAt(0).toLowerCase()}${m.title.slice(1)}.`,

@@ -109,7 +109,7 @@ export function AgentCard({
         <Monogram
           handle={lc}
           kind={kind}
-          className="mt-0.5 size-7 text-[11px]"
+          className="mt-0.5 size-7 text-micro"
           presence={p?.kind}
           status={p?.status}
           mutePresence

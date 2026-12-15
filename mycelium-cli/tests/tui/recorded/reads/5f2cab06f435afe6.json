@@ -1,0 +1,32 @@
+{
+ "body": {
+  "messages": [
+   {
+    "content": "good. send it to the room and to my phone, not email.",
+    "created_at": "2026-08-28T16:20:00.000Z",
+    "episode": "urn:mycelium:episode:checkout:e7a1c3",
+    "id": "68b34195-3b50-5412-93f2-cd87f1866c9a",
+    "message_type": "broadcast",
+    "sender_handle": "operator"
+   },
+   {
+    "content": "more than 5% of payments failing over ten minutes. one bad card won't trip it.",
+    "created_at": "2026-08-28T16:10:00.000Z",
+    "episode": "urn:mycelium:episode:checkout:e7a1c3",
+    "id": "4f64a2ff-d987-5c19-a543-69b266204a77",
+    "message_type": "broadcast",
+    "sender_handle": "builder"
+   },
+   {
+    "content": "what counts as failing? a single declined card is normal.",
+    "created_at": "2026-08-28T16:00:00.000Z",
+    "episode": "urn:mycelium:episode:checkout:e7a1c3",
+    "id": "8f0c4d6f-32a6-5136-acab-178aea9bf268",
+    "message_type": "broadcast",
+    "sender_handle": "reviewer"
+   }
+  ],
+  "total": 3
+ },
+ "status": 200
+}
