@@ -22,6 +22,7 @@ import sys
 
 import typer
 
+from mycelium import terminal
 from mycelium.cli_options import acts_as, emits_json, in_room
 from mycelium.client import typed_client
 from mycelium.config import MyceliumConfig
@@ -148,7 +149,7 @@ def ask(
     """
     kinds = [k for k, on in zip(KINDS, (approve, choose, open_question), strict=True) if on]
     if len(kinds) != 1:
-        typer.secho(
+        terminal.secho(
             "Say what kind of ask it is: one of --approve, --choose or --question.",
             fg=typer.colors.RED,
         )
@@ -187,11 +188,11 @@ def ask(
         sys.stdout.write(json.dumps(posted.to_dict(), indent=2) + "\n")
         return
     where = f"{room_name}/{posted.task}" if posted.task else f"{room_name}'s channel"
-    typer.secho(
+    terminal.secho(
         f"  ⟫  asked @{posted.ask.to} to {_ASKED_TO[kind]}, in {where} (ask {posted.ask.id})",
         fg=typer.colors.GREEN,
     )
-    typer.secho(
+    terminal.secho(
         "     The answer wakes you, and await gives it as answer.* values.",
         fg=typer.colors.BRIGHT_BLACK,
     )

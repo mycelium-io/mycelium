@@ -28,12 +28,12 @@ from typing import TYPE_CHECKING, Any
 
 import httpx
 import typer
-from rich.console import Console, Group, RenderableType
+from rich.console import Group, RenderableType
 from rich.live import Live
 from rich.table import Table
 from rich.text import Text
 
-from mycelium import chat
+from mycelium import chat, terminal
 from mycelium import memory as room_memory
 from mycelium.board import LiveItem, assignment, attach_upstream, infer_schema, project_items, tasks
 from mycelium.board import fields as board_fields
@@ -66,6 +66,7 @@ from mycelium.commands.room import _resolve_room
 from mycelium.config import MyceliumConfig
 from mycelium.doc_ref import doc_ref
 from mycelium.protocol import RETIRED_ENGINE_KINDS
+from mycelium.terminal import Console
 from mycelium.text_input import takes_text
 from mycelium_backend_client.errors import UnexpectedStatus
 
@@ -963,7 +964,7 @@ def board_new(
         console.print(f"[red]✗[/red] could not create the task: {text}")
         raise typer.Exit(1) from e
     if _json_wanted(ctx):
-        typer.echo(json.dumps(task.to_dict(), indent=2, default=str))
+        terminal.echo(json.dumps(task.to_dict(), indent=2, default=str))
         return
     thread = str(task.episode or "").rsplit(":", 1)[-1]
     console.print(
@@ -1207,7 +1208,7 @@ def board_log(
     json_output = _json_wanted(ctx)
     if not events and not health.reachable:
         if json_output:
-            typer.echo(json.dumps({"room": name, "error": health.note, "events": []}, indent=2))
+            terminal.echo(json.dumps({"room": name, "error": health.note, "events": []}, indent=2))
             return
         console.print(Text(f"  {health.note}. No log to draw for {name}.", style="red"))
         return
@@ -1248,7 +1249,7 @@ def board_log(
             "incomplete": health.note,
             "events": [asdict(e) for e in summary.events],
         }
-        typer.echo(json.dumps(out, indent=2, default=str))
+        terminal.echo(json.dumps(out, indent=2, default=str))
         return
 
     console.print()
@@ -1394,7 +1395,7 @@ def credential_set(
         hub, reads = _credential_hub()
 
         if json_output:
-            typer.echo(
+            terminal.echo(
                 json.dumps(
                     {
                         "name": name,
@@ -1444,7 +1445,7 @@ def credential_ls(ctx: typer.Context) -> None:
 
         if json_output:
             payload = {"credentials": names, "hub": hub, "hub_reads_it": reads}
-            typer.echo(json.dumps(payload, indent=2, sort_keys=True))
+            terminal.echo(json.dumps(payload, indent=2, sort_keys=True))
             return
 
         if not reads:
@@ -1483,7 +1484,7 @@ def credential_rm(
         existed = status_credentials.remove_credential(name)
         json_output = ctx.obj.get("json", False) if ctx.obj else False
         if json_output:
-            typer.echo(json.dumps({"removed": existed}))
+            terminal.echo(json.dumps({"removed": existed}))
             return
         if existed:
             console.print(f"[green]Removed[/green] [cyan]{name}[/cyan].")

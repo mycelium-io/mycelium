@@ -1,0 +1,57 @@
+{
+  "_comment": [
+    "Frozen contract for a page inside a message. A message shows a page two",
+    "ways: a `mycelium-html` fenced block in its text, or `![[key]]` alone on a",
+    "line, naming a `view: html` memory (embeddable without `expandable`). The",
+    "block's leading `key: value` lines, each one of `keys`, say what it needs;",
+    "the first line that isn't one starts the html. `uses` names the page's",
+    "libraries (as a memory's `uses` does); `alt` is one line shown wherever a",
+    "page can't draw (a notification, the room list, read aloud, the TUI), and",
+    "`alt_default` when there's none. In the app a page in a message draws at",
+    "most `cap_px` tall until Show all. `blocks` are worked reads of a fence's",
+    "body; `texts` are a message's text with each page swapped for its alt.",
+    "The app's copy is mycelium-frontend/src/lib/page-blocks.ts."
+  ],
+  "version": 1,
+  "fence": "mycelium-html",
+  "keys": ["uses", "alt"],
+  "cap_px": 480,
+  "alt_default": "A page",
+  "blocks": [
+    {
+      "body": "uses: plot\nalt: Open tasks by holder, as a bar chart.\n<div id=\"chart\"></div>",
+      "uses": ["plot"],
+      "unknown": [],
+      "alt": "Open tasks by holder, as a bar chart.",
+      "html": "<div id=\"chart\"></div>"
+    },
+    {
+      "body": "<p>No keys, just html.</p>\n<p>alt: this line is html, not a key.</p>",
+      "uses": [],
+      "unknown": [],
+      "alt": null,
+      "html": "<p>No keys, just html.</p>\n<p>alt: this line is html, not a key.</p>"
+    },
+    {
+      "body": "uses: prism, sparkles\n<pre>x</pre>",
+      "uses": ["prism"],
+      "unknown": ["sparkles"],
+      "alt": null,
+      "html": "<pre>x</pre>"
+    }
+  ],
+  "texts": [
+    {
+      "text": "Here's the board:\n\n```mycelium-html\nalt: Open PRs by status.\n<table></table>\n```\n\nMerge the green ones.",
+      "plain": "Here's the board:\n\nOpen PRs by status.\n\nMerge the green ones."
+    },
+    {
+      "text": "```mycelium-html\n<div>no alt</div>\n```",
+      "plain": "A page"
+    },
+    {
+      "text": "An ordinary ```html\n<b>block</b>\n``` stays as it is.",
+      "plain": "An ordinary ```html\n<b>block</b>\n``` stays as it is."
+    }
+  ]
+}

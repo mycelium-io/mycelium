@@ -317,7 +317,7 @@ function NewMemoryForm({
             }}
             placeholder="What's this about?"
             aria-label="Title"
-            className="w-full bg-transparent text-[1.35rem] font-semibold leading-tight text-text placeholder:text-faint focus:outline-none"
+            className="w-full bg-transparent text-title font-semibold leading-tight text-text placeholder:text-faint focus:outline-none"
           />
 
           {/* Where it goes: a folder, then its name. */}
@@ -497,7 +497,7 @@ function TreePreview({ roomName, slice, version }: { roomName: string; slice: Tr
             <FolderPlus className="size-3.5 shrink-0 text-accent" />
           )}
           <span className="truncate">{segment}/</span>
-          {!slice.existing[i] && <span className="rounded bg-accent-soft px-1 text-[10px] text-accent">new folder</span>}
+          {!slice.existing[i] && <span className="rounded bg-accent-soft px-1 text-tiny text-accent">new folder</span>}
         </div>
       ))}
       {slice.folders.map((f) => (
@@ -522,7 +522,7 @@ function TreePreview({ roomName, slice, version }: { roomName: string; slice: Tr
         <span className="min-w-0 truncate">{slice.name || "name"}</span>
         <span
           className={cn(
-            "ml-auto shrink-0 rounded px-1 text-[10px]",
+            "ml-auto shrink-0 rounded px-1 text-tiny",
             slice.exists ? "bg-yellow/15 text-yellow" : "bg-accent-soft text-accent",
           )}
         >

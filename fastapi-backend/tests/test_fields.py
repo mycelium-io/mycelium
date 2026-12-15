@@ -127,6 +127,91 @@ class TestWrite:
 
         assert frontmatter("fw5", "work/spike")["version"] == before + 1
 
+    async def test_a_tick_lands_only_on_the_version_it_read(self, client: AsyncClient):
+        # How a reader ticks a check in a review (contracts/render-blocks.json):
+        # the blocks' state merged onto the memory, at the version they read,
+        # leaving the frozen output and the prose as they were.
+        await make_room(client, "fw7")
+        frozen = [{"source": "type: git-log\nrange: a..b", "type": "git-log"}]
+        await make_memory(client, "fw7", "reviews/refunds", **{"mycelium-render": frozen})
+        seen = frontmatter("fw7", "reviews/refunds")["version"]
+        tick = [
+            {"source": "type: check\nfor: julia\ntext: Reads right.", "checked": {"by": "julia"}}
+        ]
+
+        resp = await client.post(
+            "/api/rooms/fw7/fields",
+            json={
+                "key": "reviews/refunds",
+                "handle": "julia",
+                "fields": {"mycelium-blocks": tick},
+                "base_version": seen,
+            },
+        )
+        assert resp.status_code == 200, resp.text
+        meta = frontmatter("fw7", "reviews/refunds")
+        assert meta["mycelium-blocks"] == tick
+        assert meta["mycelium-render"] == frozen
+        assert meta["version"] == seen + 1
+
+        # A second reader who read the same version is refused, not laid over it.
+        stale = await client.post(
+            "/api/rooms/fw7/fields",
+            json={
+                "key": "reviews/refunds",
+                "handle": "avery",
+                "fields": {"mycelium-blocks": []},
+                "base_version": seen,
+            },
+        )
+        assert stale.status_code == 409
+        assert frontmatter("fw7", "reviews/refunds")["mycelium-blocks"] == tick
+
+    async def test_a_stale_write_moves_no_assignee(self, client: AsyncClient):
+        await make_room(client, "fw8")
+        await make_memory(client, "fw8", "work/spike")
+        seen = frontmatter("fw8", "work/spike")["version"]
+        await client.post(
+            "/api/rooms/fw8/fields",
+            json={"key": "work/spike", "handle": "julia", "fields": {"priority": "low"}},
+        )
+
+        stale = await client.post(
+            "/api/rooms/fw8/fields",
+            json={
+                "key": "work/spike",
+                "handle": "julia",
+                "fields": {"assignee": "dana", "priority": "high"},
+                "base_version": seen,
+            },
+        )
+
+        assert stale.status_code == 409
+        meta = frontmatter("fw8", "work/spike")
+        assert not meta.get("assignee"), "a refused write moved the assignee"
+        assert meta["priority"] == "low"
+
+    async def test_a_current_write_moves_the_assignee_and_lands_the_rest(self, client: AsyncClient):
+        await make_room(client, "fw9")
+        await make_memory(client, "fw9", "work/spike")
+        seen = frontmatter("fw9", "work/spike")["version"]
+
+        resp = await client.post(
+            "/api/rooms/fw9/fields",
+            json={
+                "key": "work/spike",
+                "handle": "julia",
+                "fields": {"assignee": "dana", "priority": "high"},
+                "base_version": seen,
+            },
+        )
+
+        assert resp.status_code == 200, resp.text
+        meta = frontmatter("fw9", "work/spike")
+        # The assignee moved in a version of its own, and the rest still landed.
+        assert str(meta["assignee"]).lstrip("@") == "dana"
+        assert meta["priority"] == "high"
+
     async def test_it_leaves_the_prose_alone(self, client: AsyncClient):
         await make_room(client, "fw6")
         await make_memory(client, "fw6", "work/spike")

@@ -10,6 +10,8 @@
 // shows (the words as written, markup aside) beside the text it says, so what
 // is lit is exactly what is heard.
 
+import { withPageAlts } from "@/lib/page-blocks";
+
 export interface Sentence {
   /** The words as the popover shows them. */
   show: string;
@@ -119,7 +121,8 @@ function textBlock(kind: BlockKind, line: string): Block | null {
 /** A message's markdown as blocks of sentences, in order. */
 export function speakable(markdown: string): Block[] {
   const blocks: Block[] = [];
-  const lines = markdown.replace(/\r\n?/g, "\n").split("\n");
+  // A page in the message is read as its alt line, not named as code.
+  const lines = withPageAlts(markdown.replace(/\r\n?/g, "\n")).split("\n");
   let paragraph: string[] = [];
   const flush = () => {
     if (paragraph.length) {

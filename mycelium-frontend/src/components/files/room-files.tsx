@@ -354,7 +354,7 @@ function FileCard({
               handle={posterOf(upload)}
               color={byAgent ? undefined : "var(--avatar-neutral)"}
               kind={byAgent ? "agent" : "person"}
-              className="size-4 text-[8px]"
+              className="size-4 text-tiny"
             />
             <span className="truncate">{posterOf(upload)}</span>
           </span>

@@ -82,6 +82,9 @@ from app.services.tasks import is_board_row, mint_episode_urn
 
 logger = logging.getLogger(__name__)
 
+#: The frame that tells open views a memory changed (contracts/chat-events.json).
+MEMORY_CHANGED_TYPE = "memory_changed"
+
 router = APIRouter(prefix="/rooms/{room_name}/memory", tags=["memory"])
 
 
@@ -214,7 +217,7 @@ def memory_title(key: str, value: Any, content: str | None) -> str:
 def _notify_change(room_name: str, key: str, updated_by: str, version: int) -> None:
     """Publish a memory-change event to the room channel and matching subscribers."""
     payload = {
-        "type": "memory_changed",
+        "type": MEMORY_CHANGED_TYPE,
         "room_name": room_name,
         "key": key,
         "version": version,

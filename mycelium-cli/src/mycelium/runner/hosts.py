@@ -27,7 +27,6 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Protocol
 
 import httpx
-from rich.console import Console
 
 from mycelium.integrations.herdr import (
     PANES_PER_TAB,
@@ -36,6 +35,7 @@ from mycelium.integrations.herdr import (
     HerdrPaneMapping,
 )
 from mycelium.runner.log import ms
+from mycelium.terminal import Console
 
 if TYPE_CHECKING:
     from mycelium.config import MyceliumConfig

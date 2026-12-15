@@ -1,0 +1,3 @@
+{
+ "GET /api/rooms?include_sessions=false&skip=0&viewer=operator": "c4b6f470a68673d9"
+}

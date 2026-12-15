@@ -4,18 +4,18 @@
 // Contract drift guard for room settings (frontend side). The hub checks every
 // write to settings/ against contracts/room-settings.json; the settings page
 // draws its controls from this copy, so a setting the hub added, renamed or
-// gave new choices to would otherwise show the wrong control or none.
+// gave new choices to would otherwise show the wrong control or none. The
+// kinds of event in `chat-events` are guarded by chat-events.contract.test.ts.
 
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import type { RoomSetting } from "@/lib/api";
-import { boardMovesInChat, ROOM_SETTINGS } from "@/lib/room-settings";
+import { ROOM_SETTINGS } from "@/lib/room-settings";
 
 const CONTRACT_PATH = path.resolve(__dirname, "../../../contracts/room-settings.json");
 
 const contract = JSON.parse(readFileSync(CONTRACT_PATH, "utf-8")) as {
-  settings: { id: string; kind: string; options?: string[]; default?: string[] }[];
+  settings: { id: string; kind: string; options?: string[]; default?: string[] | string; catalog?: string }[];
 };
 
 describe("room settings contract", () => {
@@ -32,20 +32,14 @@ describe("room settings contract", () => {
     }
   });
 
-  it("labels every choice of a set", () => {
+  it("labels every choice of a set or a choice", () => {
     for (const s of ROOM_SETTINGS) {
       for (const option of s.options ?? []) expect(s.optionLabels?.[option]).toBeTruthy();
     }
   });
-});
 
-describe("boardMovesInChat", () => {
-  it("is the default before the settings load", () => {
-    expect([...boardMovesInChat([])]).toEqual(["filed", "resolved"]);
-  });
-
-  it("is the room's choice once they have", () => {
-    const setting = { id: "chat-board-moves", value: ["claimed", "blocked"] } as RoomSetting;
-    expect([...boardMovesInChat([setting])]).toEqual(["claimed", "blocked"]);
+  it("draws the events setting from the chat events catalog", () => {
+    const events = contract.settings.find((s) => s.kind === "events")!;
+    expect(events.catalog).toBe("chat-events.json");
   });
 });
