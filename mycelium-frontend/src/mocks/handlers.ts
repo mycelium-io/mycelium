@@ -12,6 +12,7 @@
 
 import {
   BACKEND_METRICS,
+  MOCK_NOW,
   ROOMS,
   ROOM_FIXTURES,
   USAGE_KPIS,
@@ -45,6 +46,7 @@ import { mockKnowledgeWire } from "./knowledge";
 import { mockAgentsRunning, mockRunningControl } from "./agent-usage";
 import { memoryChangedFrame, noticeFrame, publish } from "./live";
 import { mockMessageSearch } from "./message-search";
+import { mockStream } from "./stream";
 import { PATTERN_ROOMS, fromExplorer, patternList, patternRead } from "./patterns";
 import {
   hubSettingsRead,
@@ -71,8 +73,9 @@ import type {
 } from "@/lib/api";
 import { memorySummaryOf } from "@/lib/memory-preview";
 import { kindOf } from "@/lib/memory-kinds";
-import { withReaction } from "@/lib/room-events";
+import { CHAT_TYPES, withReaction } from "@/lib/room-events";
 import type { SearchHit, SearchResultType } from "@/lib/search";
+import { mockId } from "./ids";
 
 /** One item of a POST /memory batch, as the editor sends it. */
 interface MockMemoryWrite {
@@ -215,12 +218,23 @@ function stableUuid(seed: string): string {
 }
 
 /**
+ * A fixture's time, moved up so the fixtures' now (`MOCK_NOW`) is the real
+ * one, as the board's times are (`board.ts`). A time after `MOCK_NOW` was
+ * written live in this session and stays as it is.
+ */
+function movedToToday(at: string): string {
+  const ms = Date.parse(at);
+  if (Number.isNaN(ms) || ms > MOCK_NOW) return at;
+  return new Date(ms + (Date.now() - MOCK_NOW)).toISOString();
+}
+
+/**
  * A fixture memory in the backend's `MemoryRead` shape. `id`, `room_name` and
  * `created_at` are required by the spec and derived here rather than repeated
  * across every fixture, the same way the real store derives them.
  */
 function memoryRead(room: string, memory: MockMemory): Record<string, unknown> {
-  const updated = memory.updated_at ?? MOCK_EPOCH;
+  const updated = memory.updated_at ? movedToToday(memory.updated_at) : MOCK_EPOCH;
   return {
     ...memory,
     id: stableUuid(`${room}/${memory.key}`),
@@ -717,10 +731,19 @@ export async function handleMock(req: Request): Promise<Response | null> {
             content_text: item.content_text ?? text,
             version: (idx >= 0 ? fx.memories[idx].version : 0) + 1,
             updated_at: now,
-            // tags and expandable are replaced on every write, not merged —
-            // the real store treats both as managed frontmatter.
+            // tags are replaced on every write, not merged: the real store
+            // treats them as managed frontmatter.
             tags: item.tags,
-            expandable: Boolean(item.meta?.expandable),
+            // Frontmatter the store doesn't own is carried forward, and what a
+            // write sends is merged over it, as the real store does. A write
+            // that leaves `expandable` out keeps it.
+            meta: { ...(idx >= 0 ? (fx.memories[idx].meta ?? {}) : {}), ...(item.meta ?? {}) },
+            expandable:
+              item.meta && "expandable" in item.meta
+                ? Boolean(item.meta.expandable)
+                : idx >= 0
+                  ? fx.memories[idx].expandable
+                  : false,
           };
           if (idx >= 0) fx.memories[idx] = next; else fx.memories.push(next);
           written.push(next);
@@ -829,6 +852,10 @@ export async function handleMock(req: Request): Promise<Response | null> {
       // of the channel's feed that carries pings and board notices. Oldest
       // first, the last `limit` of what is older than the cursor — the shape
       // the backend's transcript replay serves.
+      // GET /messages/stream — the hub's own per-room SSE, for clients that
+      // follow a room directly rather than through the app's `/api/stream`
+      // (the CLI's `room watch`, the TUI): the same frames, one feed.
+      if (sub[1] === "stream" && method === "GET") return mockStream(roomName);
       // GET /messages/search — the find bar's History.
       if (sub[1] === "search" && method === "GET") {
         return json(mockMessageSearch(fx, searchParams.get("q") ?? "", Number(searchParams.get("limit") ?? "20")));
@@ -850,7 +877,7 @@ export async function handleMock(req: Request): Promise<Response | null> {
         if (!emoji || /[\x20-\x7e]/.test(emoji)) return json({ detail: `'${emoji}' isn't an emoji` }, 422);
         message.reactions = withReaction(message.reactions ?? [], emoji, who, on);
         publish(roomName, {
-          id: `r-${Date.now()}`,
+          id: mockId(`r-${Date.now()}`),
           sender_handle: who,
           message_type: "broadcast",
           content: on && who !== message.sender_handle ? `@~${message.sender_handle} ${emoji}` : emoji,
@@ -926,7 +953,7 @@ export async function handleMock(req: Request): Promise<Response | null> {
         // appends what arrives live, and a thread refetches when its episode moves.
         const body = await readJson(req);
         const msg: MockMessage = {
-          id: `sent-${fx.messages.length + 1}`,
+          id: mockId(`sent-${fx.messages.length + 1}`),
           sender_handle: String(body.sender_handle ?? "operator"),
           message_type: String(body.message_type ?? "broadcast"),
           content: String(body.content ?? ""),
@@ -992,7 +1019,7 @@ export async function handleMock(req: Request): Promise<Response | null> {
           ...(kind === "question" && text("suggest") ? { suggest: text("suggest") } : {}),
         };
         const msg: MockMessage = {
-          id: `ask-${id}`,
+          id: mockId(`ask-${id}`),
           sender_handle: handle,
           recipient_handle: to,
           message_type: "broadcast",
@@ -1061,7 +1088,7 @@ export async function handleMock(req: Request): Promise<Response | null> {
         };
         ask.answer = answer;
         const reply: MockMessage = {
-          id: `answer-${askId}`,
+          id: mockId(`answer-${askId}`),
           sender_handle: by,
           recipient_handle: asked.sender_handle,
           message_type: "broadcast",
@@ -1184,6 +1211,11 @@ export async function handleMock(req: Request): Promise<Response | null> {
       if (!row) return notFound(`memory ${key} not found (mock)`);
       const fields = (body.fields ?? {}) as Record<string, unknown>;
       const by = String(body.handle ?? "user");
+      // A write made at a version that's no longer current is refused, as
+      // the hub's is: the writer re-reads and looks again.
+      if (typeof body.base_version === "number" && body.base_version !== row.version) {
+        return json({ detail: `memory ${key} is at version ${row.version}, not ${body.base_version}` }, 409);
+      }
       row.meta = { ...(row.meta ?? {}), ...fields };
       row.version += 1;
       row.updated_at = new Date().toISOString();
@@ -1809,6 +1841,9 @@ function mockSearch(raw: string, limit: number) {
 
     if (wants("message")) {
       for (const msg of fx.messages) {
+        // Only what was said, as on the hub: a memory write or a consensus is
+        // a record whose content is an envelope, never a message hit.
+        if (!CHAT_TYPES.has(msg.message_type)) continue;
         if (!byActor(msg.sender_handle, msg.recipient_handle)) continue;
         if (kinds.length && !kinds.includes(msg.message_type.toLowerCase())) continue;
         push({ type: "message", room, id: msg.id, title: msg.content.slice(0, 160),

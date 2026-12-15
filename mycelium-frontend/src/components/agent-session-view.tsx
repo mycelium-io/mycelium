@@ -59,6 +59,7 @@ import {
   type Unavailable,
 } from "@/lib/agent-session";
 import { MarkdownContent } from "@/components/markdown-content";
+import { CodeBlock, CodeTools, useCodeWrap } from "@/components/ui/code-block";
 import { WakeRow } from "@/components/wake-row";
 import { cn } from "@/lib/utils";
 
@@ -371,7 +372,7 @@ function Fold({
         // Its rule runs down from the icon, and its text lines up with the label.
         <p
           className={cn(
-            "mt-0.5 mb-1 ml-[7px] border-l border-border pl-[14px] text-micro whitespace-pre-wrap text-muted-foreground",
+            "mt-0.5 mb-1 ml-under-icon border-l border-border pl-3.5 text-micro whitespace-pre-wrap text-muted-foreground",
             mono && "font-mono",
             italic && "italic",
           )}
@@ -390,7 +391,7 @@ function PlanView({ plan }: { plan: Plan }) {
   const done = plan.entries.filter((e) => e.status === "completed").length;
   return (
     // Its box (border and padding) reaches past the left edge, so its icons start on it.
-    <div className="-mx-[13px] rounded-lg border border-border px-3 py-2">
+    <div className="-mx-3 rounded-lg border border-border px-3 py-2">
       <p className="mb-1 flex items-center gap-2 text-micro text-faint">
         <ListChecks className="size-3.5" aria-hidden />
         <span className="tabular">
@@ -472,7 +473,7 @@ function ToolRow({ call }: { call: ToolCall }) {
   return (
     // Its hover and its open card (border and padding) reach past the left
     // edge, so its icon starts on it.
-    <div className={cn("-mx-[9px] rounded-md border", open ? "border-border" : "border-transparent")}>
+    <div className={cn("-mx-2 rounded-md border", open ? "border-border" : "border-transparent")}>
       <button
         type="button"
         aria-expanded={open}
@@ -504,7 +505,7 @@ function ToolRow({ call }: { call: ToolCall }) {
           {sub ? (
             // The sub-agent's own rows, spaced as the list is, under a rule
             // from the call's icon.
-            <div className="ml-[6px] border-l border-border pl-[14px]">
+            <div className="ml-under-icon border-l border-border pl-3.5">
               {rowsOf(sub.entries).map((row, i, rows) => (
                 <div key={row._meta.id} className={gapBefore(row, rows[i - 1])}>
                   <RowView row={row} nested />
@@ -513,24 +514,13 @@ function ToolRow({ call }: { call: ToolCall }) {
             </div>
           ) : null}
           {diffs.map((d) => (
-            <pre key={d.path} className="max-h-56 overflow-auto rounded bg-bg px-2 py-1.5 font-mono text-micro leading-snug">
-              {d.lines.map((line, i) => (
-                <div
-                  key={i}
-                  className={cn(
-                    "whitespace-pre",
-                    line.startsWith("+") ? "bg-green/10 text-green" : line.startsWith("-") ? "bg-red/10 text-red" : "text-faint",
-                  )}
-                >
-                  {line}
-                </div>
-              ))}
-            </pre>
+            <EditDiff key={d.path} lines={d.lines} />
           ))}
           {result && (
-            <pre className="max-h-56 overflow-auto rounded bg-bg px-2 py-1.5 font-mono text-micro leading-snug whitespace-pre-wrap text-muted-foreground">
-              {result}
-            </pre>
+            <CodeBlock
+              text={result}
+              className="max-h-56 overflow-y-auto rounded bg-bg px-2 py-1.5 font-mono text-micro leading-snug text-muted-foreground"
+            />
           )}
           {(call.rawInput !== undefined || call.rawOutput !== undefined) && (
             <button
@@ -544,12 +534,36 @@ function ToolRow({ call }: { call: ToolCall }) {
             </button>
           )}
           {json && (
-            <pre className="max-h-64 overflow-auto rounded bg-bg px-2 py-1.5 font-mono text-[11px] leading-snug text-muted-foreground">
+            <pre className="max-h-64 overflow-auto rounded bg-bg px-2 py-1.5 font-mono text-micro leading-snug text-muted-foreground">
               {JSON.stringify({ input: call.rawInput, output: call.rawOutput }, null, 2)}
             </pre>
           )}
         </div>
       )}
+    </div>
+  );
+}
+
+/** An edit's lines, green for added and red for removed. They wrap or scroll
+ *  as the reader's code blocks do, with the same buttons. */
+function EditDiff({ lines }: { lines: string[] }) {
+  const [wrap, flip] = useCodeWrap();
+  return (
+    <div className="group/code relative">
+      <pre className={cn("max-h-56 overflow-y-auto rounded bg-bg px-2 py-1.5 font-mono text-micro leading-snug", !wrap && "overflow-x-auto")}>
+        {lines.map((line, i) => (
+          <div
+            key={i}
+            className={cn(
+              wrap ? "whitespace-pre-wrap break-words" : "whitespace-pre",
+              line.startsWith("+") ? "bg-green/10 text-green" : line.startsWith("-") ? "bg-red/10 text-red" : "text-faint",
+            )}
+          >
+            {line}
+          </div>
+        ))}
+      </pre>
+      <CodeTools text={lines.join("\n")} wrap={wrap} onWrap={flip} />
     </div>
   );
 }
@@ -570,7 +584,7 @@ function ReadsRow({ calls }: { calls: ToolCall[] }) {
       </button>
       {open && (
         // Each read's icon lines up with the label above it.
-        <div className="mt-1 space-y-1 pl-[22px]">
+        <div className="mt-1 space-y-1 pl-past-icon">
           {calls.map((c) => (
             <ToolRow key={c._meta.id} call={c} />
           ))}

@@ -1,0 +1,4 @@
+{
+ "GET /api/rooms/checkout/links?key=reviews%2Fapple-pay-sheet": "e00334dcdf852001",
+ "GET /api/rooms/checkout/memory/reviews/apple-pay-sheet": "fd9d27a18da583da"
+}

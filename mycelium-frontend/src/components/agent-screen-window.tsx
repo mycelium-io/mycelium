@@ -159,7 +159,7 @@ function AgentList({
               folded ? "relative size-8 justify-center" : cn("h-8 gap-2 px-2", sub && "ml-4"),
             )}
           >
-            <Monogram handle={handle} kind="agent" className={cn(sub ? "size-4 text-[8px]" : "size-5 text-[9px]")} />
+            <Monogram handle={handle} kind="agent" className={cn(sub ? "size-4 text-tiny" : "size-5 text-tiny")} />
             {folded ? (
               <span
                 aria-hidden
@@ -317,7 +317,7 @@ export function AgentScreenWindow({
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           {/* The agent shown, named over its own pane, with how to show it. */}
           <div className="flex h-10 flex-none items-center gap-2 border-b border-border px-3">
-            <Monogram handle={handle} kind="agent" className="size-5 text-[9px]" />
+            <Monogram handle={handle} kind="agent" className="size-5 text-tiny" />
             <span className="truncate text-label font-medium text-text">@{handle}</span>
             {rendered && (
               <div role="radiogroup" aria-label="Show" className="ml-auto flex flex-none rounded-md border border-border p-0.5">

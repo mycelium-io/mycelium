@@ -10,6 +10,13 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/room-data", () => ({
   useRoomMemories: () => ({ memories: [], loading: false, refresh: () => {} }),
   useRoomRevalidate: () => () => {},
+  // One image the room keeps, for an upload's record in the rail.
+  useRoomUploads: (room: string) => ({
+    uploads: room
+      ? [{ key: "uploads/shot.png", kind: "image", url: "/api/rooms/checkout/uploads/shot.png/raw", sha256: "a" }]
+      : [],
+    loading: false,
+  }),
 }));
 
 import { MarkdownContent } from "@/components/markdown-content";
@@ -81,5 +88,24 @@ describe("a memory's menu", () => {
     const items = await itemsOn(screen.getByText("launch tab"));
     expect(items.slice(0, 3)).toEqual(["Close", "—", "Open full page"]);
     expect(within(screen.getByRole("menu")).getByRole("menuitem", { name: "Delete…" })).toBeInTheDocument();
+  });
+
+  it("starts with Copy image for an image the room keeps, and only for an image", async () => {
+    const { unmount } = render(
+      <MemoryMenu room="checkout" memoryKey="uploads/shot.png" onOpen={() => {}}>
+        <div>shot row</div>
+      </MemoryMenu>,
+    );
+    const items = await itemsOn(screen.getByText("shot row"));
+    expect(items[0]?.replace(/⌘C|Ctrl\+C/, "")).toBe("Copy image");
+    expect(items[1]).toBe("—");
+    unmount();
+
+    render(
+      <MemoryMenu room="checkout" memoryKey="decisions/launch" onOpen={() => {}}>
+        <div>launch row</div>
+      </MemoryMenu>,
+    );
+    expect((await itemsOn(screen.getByText("launch row")))[0]).toBe("Open");
   });
 });

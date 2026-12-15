@@ -334,7 +334,7 @@ function HeatGrid({
 
   return (
     <div className="flex gap-1.5 overflow-x-auto pb-1">
-      <div className="flex shrink-0 flex-col gap-[3px] pr-1 pt-[1px]">
+      <div className="flex shrink-0 flex-col gap-0.5 pr-1 pt-px">
         {WEEKDAYS.map((label, i) => (
           <span key={i} className="flex h-3 items-center font-mono text-micro leading-none text-faint">
             {i % 2 === 1 ? label : ""}
@@ -342,7 +342,7 @@ function HeatGrid({
         ))}
       </div>
       {weeks.map((week, w) => (
-        <div key={w} className="flex shrink-0 flex-col gap-[3px]">
+        <div key={w} className="flex shrink-0 flex-col gap-0.5">
           {Array.from({ length: 7 }, (_, d) => {
             const key = week[d];
             if (!key) return <span key={d} className="size-3" />;
@@ -407,7 +407,7 @@ function ActorLane({
         </span>
         <span className="rounded bg-hairline px-1.5 text-micro text-faint">{actorKind}</span>
         <span className="tabular text-micro text-muted-foreground">{events.length} logged</span>
-        <span className="ml-auto flex items-end gap-[2px]" aria-hidden>
+        <span className="ml-auto flex items-end gap-0.5" aria-hidden>
           {spark.map((count, i) => (
             <span
               key={i}

@@ -6,9 +6,10 @@
 
 The library is the CLI's own package (``from mycelium import Room``), so this
 builds ``mycelium-cli`` under the name ``mycelium-io`` and without the
-``mycelium`` command. Everything else (version, dependencies, package data)
-is read from ``mycelium-cli/pyproject.toml`` as it stands, so the two can't
-drift. Run it after the OpenAPI client is generated into
+``mycelium`` command or the terminal app it opens (``mycelium/tui``, and its
+Textual dependency): a library shouldn't bring a UI toolkit into everyone's
+install. Everything else (version, dependencies, package data) is read from
+``mycelium-cli/pyproject.toml`` as it stands, so the two can't drift. Run it after the OpenAPI client is generated into
 ``mycelium-cli/src/mycelium_backend_client``, as the CLI's wheel is.
 
 Usage:
@@ -124,8 +125,15 @@ Requires Python 3.12 or newer.
 """
 
 
+#: What the library leaves out of the CLI's package: the terminal app.
+LEFT_OUT = ("tui",)
+#: The dependency only the terminal app needs, with the comment above it.
+TUI_DEPENDENCY = re.compile(r'(?m)^(?:[ \t]*#.*\n)*[ \t]*"textual[^"]*",\n')
+
+
 def as_library(pyproject: str) -> str:
-    """The CLI's ``pyproject.toml`` with the library's name and no console script."""
+    """The CLI's ``pyproject.toml`` with the library's name, no console script
+    and no dependency on Textual."""
     text, renamed = re.subn(r'(?m)^name = "mycelium-cli"$', f'name = "{NAME}"', pyproject)
     if renamed != 1:
         sys.exit('mycelium-cli/pyproject.toml has no `name = "mycelium-cli"` line to rename.')
@@ -134,6 +142,9 @@ def as_library(pyproject: str) -> str:
     text, dropped = re.subn(r"(?ms)^\[project\.scripts\]\n.*?(?=^\[)", "", text)
     if dropped != 1:
         sys.exit("mycelium-cli/pyproject.toml has no [project.scripts] table to drop.")
+    text, dropped = TUI_DEPENDENCY.subn("", text)
+    if dropped != 1:
+        sys.exit("mycelium-cli/pyproject.toml has no Textual dependency to drop.")
     return text
 
 
@@ -153,6 +164,8 @@ def main() -> int:
             build / "src",
             ignore=shutil.ignore_patterns("__pycache__", "*.egg-info"),
         )
+        for left_out in LEFT_OUT:
+            shutil.rmtree(build / "src" / "mycelium" / left_out)
         (build / "README.md").write_text(README)
         (build / "pyproject.toml").write_text(as_library((CLI / "pyproject.toml").read_text()))
         out.mkdir(parents=True, exist_ok=True)

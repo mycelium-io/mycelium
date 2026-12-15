@@ -50,6 +50,11 @@ LOCAL_ONLY_FIELDS: dict[str, str] = {
     # ── Desktop app only: run on this computer, never by the hub ────────────
     "statusline.widget": "the desktop app's own widgets, run on this computer only",
     "links": "the desktop app's own links in messages, read on this computer only",
+    "ui.general": "UI settings, read by the app's own server and the TUI on this computer",
+    "ui.composer": "UI settings, read by the app's own server and the TUI on this computer",
+    "ui.code": "UI settings, read by the app's own server and the TUI on this computer",
+    "ui.keys": "UI settings, read by the app's own server and the TUI on this computer",
+    "ui.notifications": "UI settings, read by the app's own server and the TUI on this computer",
     # ── CLI-side only: never leaves the host ────────────────────────────────
     "identity.name": "the operator's local display name",
     "identity.machine_id": "local machine affinity UUID",

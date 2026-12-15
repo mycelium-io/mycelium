@@ -4,6 +4,7 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
+import { windowHidden } from "@/lib/window-hidden";
 
 /** A spore's life, one glyph a frame: a dot that swells to a ring, bursts into
  *  a star, and settles back to a dot. */
@@ -12,18 +13,31 @@ export const SPORE_FRAMES = ["·", "∙", "•", "∘", "○", "◌", "◍", "�
 /** What a spore shows when motion is reduced. */
 export const SPORE_STILL = "•";
 
-const FRAME_MS = 110;
+/** How long each glyph shows. */
+export const SPORE_FRAME_MS = 110;
 
 // Every spore on screen steps from one timer, which runs only while one is
-// mounted, and writes its glyph straight to the element: several agents
-// responding at once costs one interval and no React renders.
+// mounted and the window can be seen, and writes its glyph straight to the
+// element: several agents responding at once costs one interval and no React
+// renders. A hidden window stops it (`lib/window-hidden.ts`).
 const spores = new Set<{ el: HTMLElement; offset: number }>();
 let timer: ReturnType<typeof setInterval> | null = null;
 let step = 0;
+let watchingVisibility = false;
 
 function tick() {
   step += 1;
   for (const s of spores) s.el.textContent = SPORE_FRAMES[(step + s.offset) % SPORE_FRAMES.length];
+}
+
+/** Runs the timer when there's a spore to step and the window can be seen, and only then. */
+function syncTimer() {
+  const run = spores.size > 0 && !windowHidden();
+  if (run && !timer) timer = setInterval(tick, SPORE_FRAME_MS);
+  if (!run && timer) {
+    clearInterval(timer);
+    timer = null;
+  }
 }
 
 function reducedMotion(): boolean {
@@ -41,13 +55,14 @@ export function SporeMark({ offset = 0 }: { offset?: number }) {
     const entry = { el, offset };
     spores.add(entry);
     el.textContent = SPORE_FRAMES[(step + offset) % SPORE_FRAMES.length];
-    if (!timer) timer = setInterval(tick, FRAME_MS);
+    if (!watchingVisibility) {
+      watchingVisibility = true;
+      document.addEventListener("visibilitychange", syncTimer);
+    }
+    syncTimer();
     return () => {
       spores.delete(entry);
-      if (spores.size === 0 && timer) {
-        clearInterval(timer);
-        timer = null;
-      }
+      syncTimer();
     };
   }, [offset]);
   return (
@@ -57,7 +72,7 @@ export function SporeMark({ offset = 0 }: { offset?: number }) {
       data-testid="spore-mark"
       // Lifted a pixel so the glyphs sit on the middle of the words' lowercase
       // letters rather than just below it.
-      className="inline-block w-3.5 flex-shrink-0 -translate-y-px text-center font-mono text-[13px] leading-none"
+      className="inline-block w-3.5 flex-shrink-0 -translate-y-px text-center font-mono text-label leading-none"
       style={{ color: "var(--accent)" }}
     >
       {SPORE_STILL}

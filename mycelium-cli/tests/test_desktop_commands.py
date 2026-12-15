@@ -56,11 +56,21 @@ OWN_UI |= {
     "open_widgets_config",
     # A message draws the person's own scheme:id links from [links].
     "links",
+    # Saving an address a message's context brought to [links], after a yes
+    # on the machine (confirmed_here).
+    "save_link",
+    # The title bar and window background follow the UI's resolved theme.
+    "set_window_theme",
+    # A sign-in to the hub is starting: the window may load the identity
+    # provider's pages until it's back on the UI (navigation.rs).
+    "expect_sign_in",
     # Copy path and Show in Finder for a memory or upload on a hub on this
     # computer, only inside its data folder.
     "hub_files",
     "hub_file_path",
     "reveal_hub_file",
+    # Show in folder for a file path a message names: shown, never opened.
+    "reveal_path",
     "get_model",
     "save_model",
     "get_experiences",
@@ -72,7 +82,9 @@ OWN_UI |= {
     "switch_version",
 }
 #: Of those, the ones that ask on the machine before they act from the UI.
-ASKS_FIRST = {"start", "save_model", "switch_version"}
+# save_link saves an address someone in a room wrote, so the person sees it in
+# full and says yes on the machine, where no page can answer for them.
+ASKS_FIRST = {"start", "save_model", "switch_version", "save_link"}
 
 _COMMAND = re.compile(r"#\[tauri::command\]\s*(?:pub\s+)?(?:async\s+)?fn\s+(\w+)")
 

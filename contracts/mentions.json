@@ -32,8 +32,9 @@
     "",
     "The backend (fastapi-backend/app/services/persister.py: parse_mentions,",
     "parse_silent_mentions, parse_interrupt_mentions), the frontend",
-    "(mycelium-frontend/src/lib/mentions.ts) and the CLI's room export",
-    "(mycelium-cli/src/mycelium/room_export.py: mentions) each parse it; all",
+    "(mycelium-frontend/src/lib/mentions.ts) and the CLI",
+    "(mycelium-cli/src/mycelium/mentions.py, read by room export and the TUI)",
+    "each parse it; all",
     "three assert every case below: fastapi-backend/tests/test_mentions_contract.py,",
     "mycelium-frontend/src/lib/mentions.contract.test.ts and",
     "mycelium-cli/tests/test_mentions_contract.py."
@@ -43,6 +44,21 @@
     "mention": "@",
     "silent": "@~",
     "interrupt": "@!"
+  },
+  "pick_keys": {
+    "_comment": [
+      "While a composer's @ list is open, the key that accepts the highlighted",
+      "member or group picks the form it's written in. Enter and Tab keep the",
+      "sigil that was typed (`typed`); Shift+Enter writes it as an interrupt",
+      "and Mod+Enter as a silent mention, whatever was typed. `mod` is Cmd on a",
+      "Mac and Ctrl elsewhere; a terminal, which seldom sees Cmd, takes Ctrl",
+      "on every platform (and Cmd too when it's reported). With the list closed",
+      "these keys do what they always do (a new line, or send)."
+    ],
+    "enter": "typed",
+    "tab": "typed",
+    "shift+enter": "interrupt",
+    "mod+enter": "silent"
   },
   "group_names": ["here", "all"],
   "cases": [

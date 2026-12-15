@@ -358,7 +358,7 @@ export function ScreenLines({ room, handle, onOpen }: { room: string; handle: st
       onClick={onOpen}
       aria-label={`Open @${handle}'s terminal`}
       data-testid="agent-card-screen"
-      className="block w-full overflow-hidden rounded-md border border-border bg-bg px-2.5 py-2 text-left font-mono text-[11px] leading-[1.45] text-text transition-colors hover:border-border2"
+      className="block w-full overflow-hidden rounded-md border border-border bg-bg px-2.5 py-2 text-left font-mono text-micro leading-4 text-text transition-colors hover:border-border2"
     >
       {lines.map((runs, i) => (
         <span key={i} className="block truncate whitespace-pre">

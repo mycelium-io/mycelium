@@ -14,12 +14,12 @@ from __future__ import annotations
 import json
 
 import typer
-from rich.console import Console
 
-from mycelium import openshell
+from mycelium import openshell, terminal
 from mycelium.cli_options import confirms, emits_json
 from mycelium.config import MyceliumConfig
 from mycelium.error_handler import print_error
+from mycelium.terminal import Console
 
 app = typer.Typer(help="Install + run the OpenShell sandbox gateway for Pi engines.")
 console = Console()
@@ -109,7 +109,7 @@ def status(ctx: typer.Context) -> None:
                 "gateway_container": openshell.GATEWAY_CONTAINER,
                 "metrics_wired": wired,
             }
-            typer.echo(json.dumps(state, indent=2))
+            terminal.echo(json.dumps(state, indent=2))
             return
         console.print(
             f"  openshell CLI: {'[green]installed[/green]' if cli else '[red]missing[/red]'}"

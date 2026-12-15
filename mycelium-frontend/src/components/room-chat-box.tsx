@@ -35,6 +35,7 @@ import type { MentionGroupMember } from "@/lib/api";
 import { useKeyAction } from "@/components/keymap-provider";
 import { useCurrentUser } from "@/components/current-user";
 import { useClientSetting } from "@/lib/client-settings";
+import { carriesLink, droppedLink, insertLink } from "@/lib/dropped-link";
 import { Kbd, KbdChord } from "@/components/ui/kbd";
 import { IntentDialog } from "@/components/intent-dialog";
 import { NewMemoryDialog } from "@/components/new-memory-dialog";
@@ -43,6 +44,9 @@ import { expandPath, handleValid, normHandle, tildePath } from "@/components/lau
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   INTERRUPT_MENTION_SIGIL,
+  heldSigil,
+  pickedSigil,
+  withSigil,
   MENTION_GROUPS,
   MENTION_SIGIL,
   NOT_INTERRUPTIBLE,
@@ -58,6 +62,7 @@ import { SENT_TO_WORKING_MS, SentToWorking } from "@/components/messages/mention
 import { RECENT_MENTIONS_CHANGED, readRecentMentions, recordMentions } from "@/lib/recent-mentions";
 import { composerMentions, type ComposerMentionKind } from "@/lib/composer-mentions";
 import { MentionLayer } from "@/components/mention-layer";
+import { ghostOf } from "@/lib/composer-ghost";
 import { mentionRank, nameOf, useNames } from "@/lib/people";
 import { draftKey, loadDraft, loadSent, rememberSent, saveDraft } from "@/lib/drafts";
 import { sendPending } from "@/lib/pending-messages";
@@ -360,6 +365,8 @@ export function RoomChatBox({
   const bigSend = asked && asked.text === content ? asked : null;
   const [trigger, setTrigger] = useState<Trigger | null>(null);
   const [highlight, setHighlight] = useState(0);
+  // The sigil a held modifier would make Enter write in the `@` list.
+  const [held, setHeld] = useState<string | null>(null);
   // A schedule being made, as `/schedule` or the + filled it in, while its dialog is open.
   const [scheduling, setScheduling] = useState<ScheduleDraft | null>(null);
   const [starting, setStarting] = useState(false);
@@ -729,7 +736,8 @@ export function RoomChatBox({
         id: memoryKey(m),
         insert: `[[${memoryKey(m)}]]`,
         primary: `[[${memoryKey(m)}]]`,
-        secondary: "memory",
+        // A page draws in the message when it's written `![[key]]`.
+        secondary: String(m.meta?.view ?? "").toLowerCase() === "html" ? "page" : "memory",
         tertiary: `v${m.version} · ${m.created_by}`,
       }));
     }
@@ -1051,6 +1059,25 @@ export function RoomChatBox({
     });
   };
   const carriesFiles = (e: React.DragEvent) => Array.from(e.dataTransfer.types).includes("Files");
+  const carriesALink = (e: React.DragEvent) => carriesLink(Array.from(e.dataTransfer.types));
+  // A link dropped on the composer goes in as text where the caret is, never
+  // loaded in place of the app.
+  const dropLink = (e: React.DragEvent) => {
+    const link = droppedLink(e.dataTransfer);
+    if (!link) return;
+    const node = inputRef.current;
+    const start = node?.selectionStart ?? content.length;
+    const end = node?.selectionEnd ?? start;
+    const { text: next, caret } = insertLink(content, start, end, link);
+    setContent(next);
+    setCursor(caret);
+    requestAnimationFrame(() => {
+      const el = inputRef.current;
+      if (!el || el.value !== next) return;
+      el.focus();
+      el.setSelectionRange(caret, caret);
+    });
+  };
 
   // Where this lands is the one thing the composer must never be coy about: the
   // same box writes to the room and into a thread, and the difference is whether
@@ -1087,6 +1114,7 @@ export function RoomChatBox({
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    setHeld(heldSigil(e, isMacPlatform()));
     if (bigSend) {
       if (e.key === "Enter" && !e.shiftKey) {
         e.preventDefault();
@@ -1112,9 +1140,13 @@ export function RoomChatBox({
       }
       // Enter picks the lit row; with none lit (an optional argument offering
       // itself) it sends. Tab always completes, to the first row if none is lit.
+      // In the `@` list, the key picks the mention's form too: Shift+Enter an
+      // interrupt, Mod+Enter a silent one (contracts/mentions.json `pick_keys`).
       if (e.key === "Tab" || (e.key === "Enter" && highlight >= 0)) {
         e.preventDefault();
-        accept(candidates[Math.max(0, highlight)]);
+        const row = candidates[Math.max(0, highlight)];
+        const sigil = trigger.kind === "agent" ? pickedSigil(e, isMacPlatform()) : null;
+        accept(sigil ? { ...row, insert: withSigil(row.insert, sigil) } : row);
         return;
       }
       if (e.key === "Escape") {
@@ -1190,10 +1222,16 @@ export function RoomChatBox({
 
   const showCandidates = trigger !== null && candidates.length > 0;
   // `@!` and `@~` say what they'll do, over the list and to a screen reader.
-  const mode = trigger?.kind === "agent" ? mentionMode(trigger.sigil) : null;
+  // A held Shift or Mod says what Enter will write instead, before it's pressed.
+  const mode = trigger?.kind === "agent" ? mentionMode(held ?? trigger.sigil) : null;
   // Who a group reaches: the lit row's, while the `@` list is open, or the
   // one the cursor is on, in what's already written.
   const lit = showCandidates ? candidates[highlight] : undefined;
+  // The rest of the lit row, faint after the cursor, while the list is open.
+  const ghost = showCandidates ? ghostOf(content, cursor, trigger, lit) : "";
+  // The layer under the textarea draws the text whenever it has something to
+  // add to it: a colored mention or the ghost.
+  const layered = typedMentions.length > 0 || ghost !== "";
   const litGroup = lit?.id.startsWith("group:")
     ? {
         name: lit.id.slice("group:".length) as MentionGroupName,
@@ -1378,7 +1416,7 @@ export function RoomChatBox({
             if (carriesFiles(e)) setDragging(true);
           }}
           onDragOver={(e) => {
-            if (!carriesFiles(e)) return;
+            if (!carriesFiles(e) && !carriesALink(e)) return;
             e.preventDefault();
             e.dataTransfer.dropEffect = "copy";
           }}
@@ -1386,6 +1424,11 @@ export function RoomChatBox({
             if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragging(false);
           }}
           onDrop={(e) => {
+            if (carriesALink(e)) {
+              e.preventDefault();
+              dropLink(e);
+              return;
+            }
             if (!carriesFiles(e)) return;
             e.preventDefault();
             setDragging(false);
@@ -1398,14 +1441,16 @@ export function RoomChatBox({
             </div>
           )}
           <PendingAttachments items={attachments.items} onRemove={attachments.remove} />
-          {/* Mentions are colored by a layer under the textarea, which then
-              draws its own text transparent; with none, it draws as usual. */}
+          {/* Mentions are colored, and a completion's ghost drawn, by a layer
+              under the textarea, which then draws its own text transparent;
+              with neither, it draws as usual. */}
           <div className="relative">
-            {typedMentions.length > 0 && (
+            {layered && (
               <MentionLayer
                 ref={mentionLayer}
                 text={content}
                 mentions={typedMentions}
+                ghost={ghost}
                 scrolls={scrolls}
                 className={cn(COMPOSER_TEXT, "text-text")}
               />
@@ -1418,6 +1463,8 @@ export function RoomChatBox({
                 if (mentionLayer.current) mentionLayer.current.scrollTop = e.currentTarget.scrollTop;
               }}
               onKeyDown={handleKeyDown}
+              onKeyUp={(e) => setHeld(heldSigil(e, isMacPlatform()))}
+              onBlur={() => setHeld(null)}
               onPaste={(e) => {
                 // A pasted screenshot or copied file attaches, and so does a
                 // very long text; shorter text stays text.
@@ -1455,7 +1502,7 @@ export function RoomChatBox({
                 // textarea's own text (which lands exactly on the layer's) on a
                 // translucent wash, the same with mentions or without.
                 "selection:bg-accent/30 selection:text-text",
-                typedMentions.length > 0 ? "text-transparent caret-text" : "text-text",
+                layered ? "text-transparent caret-text" : "text-text",
               )}
               disabled={sending}
             />

@@ -261,7 +261,7 @@ export function AgentMetricsView({ roomName }: { roomName: string }) {
                               )}
                               aria-hidden
                             />
-                            <Monogram handle={a.handle} kind="agent" className={cn("size-5 text-[9px]", stopped && "opacity-50")} />
+                            <Monogram handle={a.handle} kind="agent" className={cn("size-5 text-tiny", stopped && "opacity-50")} />
                             <span className={stopped ? "text-muted-foreground" : "text-text"}>{a.handle}</span>
                             <StatusDot tone={STATE[a.state].tone} />
                             <span className="text-micro text-muted-foreground">{STATE[a.state].word}</span>
@@ -332,8 +332,8 @@ export function AgentMetricsView({ roomName }: { roomName: string }) {
                               <ul className="flex flex-col">
                                 {used.processes.map((p, i) => (
                                   <li key={`${p.name}-${i}`} className="flex items-baseline gap-3 py-1">
-                                    <span className="w-28 flex-shrink-0 truncate font-mono text-[12px] text-text">{p.name}</span>
-                                    <span className="min-w-0 flex-1 truncate font-mono text-[11px] text-faint">{p.command}</span>
+                                    <span className="w-28 flex-shrink-0 truncate font-mono text-micro text-text">{p.name}</span>
+                                    <span className="min-w-0 flex-1 truncate font-mono text-micro text-faint">{p.command}</span>
                                     <span className="tabular text-muted-foreground">{ram(p.ram_mb)}</span>
                                   </li>
                                 ))}

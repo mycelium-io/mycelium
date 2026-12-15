@@ -11,15 +11,15 @@ Reads and writes resolve against the hub over HTTP; the hub owns the one store
 import json
 from collections.abc import Iterator
 from contextlib import contextmanager
+from pathlib import Path
 from typing import Any
 
 import httpx
 import typer
-from rich.console import Console
 from rich.markup import escape
 from rich.table import Table
 
-from mycelium import identity, rooms
+from mycelium import identity, rooms, terminal
 from mycelium import memory as room_memory
 from mycelium.cli_options import acts_as, confirms, emits_json, in_room, paged, room_or_exit
 from mycelium.client import hub_error_detail, typed_client
@@ -30,6 +30,9 @@ from mycelium.filesystem import (
     serialize_memory,
     write_hub_memories,
 )
+from mycelium.render import blocks as render_blocks
+from mycelium.render import run as render_run
+from mycelium.terminal import Console
 from mycelium.text_input import takes_text
 from mycelium_backend_client.errors import UnexpectedStatus
 from mycelium_backend_client.models import (
@@ -142,7 +145,7 @@ def _get_active_room(room: str | None) -> str:
 
 def _echo_json(data: Any) -> None:
     """Print ``data`` as JSON and nothing else, for ``--json``."""
-    typer.echo(json.dumps(data, indent=2, default=str))
+    terminal.echo(json.dumps(data, indent=2, default=str))
 
 
 @doc_ref(
@@ -189,6 +192,16 @@ def memory_set(
     still_open: bool = typer.Option(
         False, "--open", help="Still being worked on; settle it with `mycelium memory settle`"
     ),
+    dry_run: bool = typer.Option(
+        False,
+        "--dry-run",
+        help="Run the memory's mycelium-render blocks and show each one's size; save nothing",
+    ),
+    rerun: bool = typer.Option(
+        False,
+        "--rerun",
+        help="Run every mycelium-render block again, including ones whose text didn't change",
+    ),
 ) -> None:
     """Write a memory to a room's persistent namespace (upsert).
 
@@ -202,6 +215,16 @@ def memory_set(
     value is recorded with when it was written.
 
     Always upserts; the backend handles versioning.
+
+    A mycelium-render block in the value runs once, here, in this checkout,
+    and what it made is saved beside the text with the facts of the run
+    (branch, HEAD, uncommitted changes, exit code, time, handle). A block
+    whose text is unchanged from the memory's last version keeps what it
+    made then and runs nothing, so editing someone's review never runs their
+    commands; --rerun runs every block again. The save prints what each block
+    made, to check your prose against. --dry-run runs the blocks and shows
+    each one's size without saving; a block over the size limit stops the
+    save and says which.
 
     Examples:
         mycelium memory set status/deploy ACTIVE
@@ -231,6 +254,17 @@ def memory_set(
     # What the team learned (the hub checks these, and refuses a bad one).
     derived = [k.strip() for k in derived_from.split(",") if k.strip()] if derived_from else None
     frontmatter |= room_memory.learned(kind, task, derived, still_open=still_open)
+
+    blocks, rendered = _render_blocks(value, handle, room_name, key, rerun=rerun)
+    if dry_run:
+        _say_sizes(blocks, rendered)
+    _check_limits(rendered)
+    if dry_run:
+        terminal.echo("Nothing saved (--dry-run).")
+        return
+    if rendered:
+        frontmatter[render_blocks.FROZEN_KEY] = [r.entry for r in rendered]
+
     item = room_memory.memory_item(
         key,
         # The newline a file ends with isn't part of the memory: the hub drops
@@ -256,8 +290,59 @@ def memory_set(
             console.print(f"[red]Error:[/red] the hub didn't save {room_name}/{key}: {said}")
             raise typer.Exit(1) from e
         console.print(f"[green]Memory set:[/green] {room_name}/{key} (v{saved.version})")
+    if blocks:
+        # What was frozen, as text, so the agent checks its prose against it.
+        terminal.echo(render_run.digest(blocks, rendered))
     if kind:
         _say_learned(room_name, key)
+
+
+def _render_blocks(
+    value: str, handle: str, room_name: str, key: str, *, rerun: bool
+) -> tuple[list[Any], list[Any]]:
+    """The value's structured blocks, and its render blocks frozen: kept from
+    the memory's last version where unchanged, else run once here. A block
+    the save can't use stops it before anything runs."""
+    try:
+        blocks = render_run.check_blocks(value)
+    except render_blocks.BlockError as e:
+        console.print(f"[red]Error:[/red] {escape(str(e))}")
+        raise typer.Exit(1) from e
+    if not any(not b.interactive for b in blocks):
+        return blocks, []
+    kept = {} if rerun else _stored_entries(room_name, key)
+    return blocks, render_run.render(blocks, Path.cwd(), handle, kept=kept)
+
+
+def _stored_entries(room_name: str, key: str) -> dict[str, dict[str, Any]]:
+    """What the memory's last version froze, by source; nothing for a new memory."""
+    with _hub_session() as client:
+        try:
+            stored = room_memory.read_memory(client, room_name, key)
+        except UnexpectedStatus as e:
+            if e.status_code == 404:  # noqa: PLR2004
+                return {}
+            raise
+    return render_run.kept_entries(_meta_dict(stored.meta).get(render_blocks.FROZEN_KEY))
+
+
+def _check_limits(rendered: list[Any]) -> None:
+    """Stop the save when what the blocks froze is over the limit, naming the block."""
+    try:
+        render_run.check_limits(rendered)
+    except render_blocks.BlockError as e:
+        console.print(f"[red]Error:[/red] {escape(str(e))}")
+        raise typer.Exit(1) from e
+
+
+def _say_sizes(blocks: list[Any], rendered: list[Any]) -> None:
+    """``--dry-run``: each render block's size, before the limit is checked."""
+    if not rendered:
+        found = f"{len(blocks)} block(s) to act on, none to run" if blocks else "no blocks"
+        terminal.echo(f"Nothing to run: {found}.")
+        return
+    for line in render_run.sizes(rendered):
+        terminal.echo(line)
 
 
 def _knowledge(room_name: str, task: str | None = None) -> dict[str, Any]:
@@ -419,7 +504,7 @@ def memory_get(
     if body:
         # Plain stdout, not Rich: no markup, no wrapping, nothing added. A value
         # saved before `set` dropped a file's last newline still carries it.
-        typer.echo(content.rstrip("\n"))
+        terminal.echo(content.rstrip("\n"))
         return
 
     if raw:
