@@ -118,6 +118,17 @@ describe("contracts/render-blocks.json", () => {
     expect(githubLinks({ repo: "o/r", branch: "HEAD" }).branch()).toBeNull();
   });
 
+  it("links nothing from a hand-edited repository or commit id that isn't shaped like one", () => {
+    const head = "d9bc9671e2b04c55a0f3c1f5e8a9b7d6c4e3f2a1";
+    for (const repo of ["o/r/../../evil", "o", "o/..", "-o/r", "o/r?x=1", "o/r#x", "evil.com/o/r", "o/r name"]) {
+      expect(githubLinks({ repo, head }).commit(head), repo).toBeNull();
+    }
+    expect(githubLinks({ repo: "o/r", head }).commit("../../pulls")).toBeNull();
+    expect(githubLinks({ repo: "o/r", head }).commit("d9bc967")).toBe("https://github.com/o/r/commit/d9bc967");
+    expect(githubLinks({ repo: "o/r", head: "../../x" }).file("a.ts")).toBeNull();
+    expect(githubLinks({ repo: "my-org/repo.name_2", head }).file("a.ts")).toBe(`https://github.com/my-org/repo.name_2/blob/${head}/a.ts`);
+  });
+
   it("reads each interactive example's fields and the state recorded on it", () => {
     for (const example of contract.interactive.examples) {
       const block = interactiveOf(example.source);

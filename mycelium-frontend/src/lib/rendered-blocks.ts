@@ -47,14 +47,23 @@ export function encodeSegments(value: string): string {
     .join("/");
 }
 
+/** `owner/name` as the CLI records one (`render/facts.py`, `github_repo`): a
+ *  name of only dots is a path step, not a repository. */
+const REPO = /^[A-Za-z0-9][A-Za-z0-9-]*\/(?!\.+$)[A-Za-z0-9._-]+$/;
+/** A commit id: hex, short or whole, SHA-1 or SHA-256. */
+const SHA = /^[0-9a-f]{4,64}$/i;
+
 /** The GitHub links a block can give, from `contracts/render-blocks.json`'s
- *  `links`. Each is null when the block has no repository to link into. */
+ *  `links`. Each is null when the block has no repository to link into. Any
+ *  member can edit a block's facts by hand, so a repository or a commit id
+ *  that isn't shaped like one links nothing: a link always goes where its
+ *  label says. */
 export function githubLinks(facts: RenderFacts) {
-  const repo = typeof facts.repo === "string" && facts.repo ? facts.repo : null;
+  const repo = typeof facts.repo === "string" && REPO.test(facts.repo) ? facts.repo : null;
   const base = repo ? `https://github.com/${repo}` : null;
-  const head = facts.head ?? null;
+  const head = typeof facts.head === "string" && SHA.test(facts.head) ? facts.head : null;
   return {
-    commit: (sha: string) => (base ? `${base}/commit/${sha}` : null),
+    commit: (sha: string) => (base && SHA.test(sha) ? `${base}/commit/${sha}` : null),
     file: (path: string, line?: number | null) =>
       base && head ? `${base}/blob/${head}/${encodeSegments(path)}${line ? `#L${line}` : ""}` : null,
     /** A range `a..b` or `a...b`: GitHub's compare view. */
