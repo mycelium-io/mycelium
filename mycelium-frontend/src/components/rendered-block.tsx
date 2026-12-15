@@ -23,7 +23,8 @@
  * columns fixed so rows line up whatever a name's or a bar's length.
  */
 
-import { createContext, useContext, useState, type ReactNode } from "react";
+import { createContext, useContext, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
+import { highlight } from "@/lib/code-highlight";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { usePrincipal } from "@/components/current-user";
 import { ApiError, createTask, writeFields } from "@/lib/api";
@@ -63,7 +64,7 @@ import { useRoomRevalidate } from "@/lib/room-data";
 import { cn } from "@/lib/utils";
 import { Tooltip } from "@/components/ui/tooltip";
 import { AgentTag } from "@/components/agent-opener";
-import { CodeTools, useCodeWrap } from "@/components/ui/code-block";
+import { CodeTools, useBlockLanguage, useCodeWrap } from "@/components/ui/code-block";
 
 /** The memory a check is ticked in or a follow-up filed from. */
 export interface BlocksMemory {
@@ -295,6 +296,22 @@ function TestRun({ data, block }: { data: TestRunData; block: FrozenBlock }) {
   );
 }
 
+/**
+ * A file's lines in its language's colors, one line at a time, as the block
+ * draws them beside their numbers. The language comes from the file's name,
+ * and the block's picker changes it for this reader. A construct that spans
+ * lines (a long string or comment) may color only its first line.
+ */
+function useLineColors(lines: readonly string[], path: string, box: RefObject<HTMLElement | null>) {
+  const text = useMemo(() => lines.join("\n"), [lines]);
+  const { language, prism, pick } = useBlockLanguage(text, null, path, box);
+  const drawn = useMemo(
+    () => lines.map((line) => (prism && language.id ? highlight(prism, line, language.id) : line)),
+    [lines, prism, language.id],
+  );
+  return { drawn, language: { current: language, onPick: pick } };
+}
+
 /** Line numbers' column: old and new for a diff, one for an excerpt. */
 const NUM = "w-9 shrink-0 select-none pr-2 text-right text-faint";
 
@@ -310,8 +327,13 @@ function DiffFileRows({ file, startOpen }: { file: DiffFile; startOpen: boolean 
   const [open, setOpen] = useState(startOpen);
   const [wrap, flip] = useCodeWrap();
   const sign = (kind: string) => (kind === "add" ? "+" : kind === "del" ? "-" : " ");
+  const box = useRef<HTMLDivElement>(null);
+  // Every line of every hunk, in order, colored as the file's language.
+  const texts = useMemo(() => file.hunks.flatMap((h) => h.lines.map((l) => l.text)), [file.hunks]);
+  const { drawn, language } = useLineColors(texts, file.path, box);
+  const starts = file.hunks.reduce<number[]>((at, h, i) => [...at, i ? at[i - 1] + file.hunks[i - 1].lines.length : 0], []);
   return (
-    <div className="border-b border-border last:border-b-0">
+    <div ref={box} className="border-b border-border last:border-b-0">
       <button
         type="button"
         aria-expanded={open}
@@ -353,7 +375,7 @@ function DiffFileRows({ file, startOpen }: { file: DiffFile; startOpen: boolean 
                   <span className={NUM}>{l.old ?? ""}</span>
                   <span className={NUM}>{l.new ?? ""}</span>
                   <span className="w-3 shrink-0 select-none">{l.kind === "add" ? "+" : l.kind === "del" ? "−" : " "}</span>
-                  <span className={codeText(wrap)}>{l.text}</span>
+                  <span className={codeText(wrap)}>{drawn[starts[i] + j]}</span>
                 </div>
               ))}
             </div>
@@ -363,6 +385,7 @@ function DiffFileRows({ file, startOpen }: { file: DiffFile; startOpen: boolean 
             text={file.hunks.map((h) => [h.header, ...h.lines.map((l) => sign(l.kind) + l.text)].join("\n")).join("\n")}
             wrap={wrap}
             onWrap={flip}
+            language={language}
           />
         </div>
       )}
@@ -390,18 +413,21 @@ function GitShow({ data, block }: { data: GitShowData; block: FrozenBlock }) {
   const shown = open ? data.lines : data.lines.slice(0, FOLD_AT.excerpt);
   const hidden = data.lines.length - FOLD_AT.excerpt;
   const [wrap, flip] = useCodeWrap();
+  const box = useRef<HTMLDivElement>(null);
+  const texts = useMemo(() => data.lines.map((l) => l.text), [data.lines]);
+  const { drawn, language } = useLineColors(texts, data.path, box);
   return (
     <>
       {/* The commit and the lines are in the details; the numbers down the side say which lines. */}
       <Label block={block}>{data.path}</Label>
-      <div className={cn(codeArea(wrap), "py-1 font-mono text-micro leading-5 text-muted-foreground")}>
-        {shown.map((l) => (
+      <div ref={box} className={cn(codeArea(wrap), "py-1 font-mono text-micro leading-5 text-muted-foreground")}>
+        {shown.map((l, i) => (
           <div key={l.n} className={codeRow(wrap)}>
             <span className={NUM}>{l.n}</span>
-            <span className={codeText(wrap)}>{l.text}</span>
+            <span className={codeText(wrap)}>{drawn[i]}</span>
           </div>
         ))}
-        <CodeTools text={data.lines.map((l) => l.text).join("\n")} wrap={wrap} onWrap={flip} />
+        <CodeTools text={texts.join("\n")} wrap={wrap} onWrap={flip} language={language} />
       </div>
       {hidden > 0 && <More hidden={hidden} open={open} onToggle={() => setOpen((v) => !v)} />}
       <Foot block={block} age={false} />

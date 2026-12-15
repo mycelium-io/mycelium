@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Mycelium Contributors
 
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CodeBlock } from "@/components/ui/code-block";
@@ -66,5 +66,44 @@ describe("<CodeBlock />", () => {
     draw(<CodeBlock text={LONG} copy={false} />);
     expect(screen.queryByRole("button", { name: "Copy" })).toBeNull();
     expect(screen.getByRole("button", { name: "Wrap long lines" })).toBeInTheDocument();
+  });
+});
+
+describe("<CodeBlock code /> its language", () => {
+  const PY = "def refund(order):\n    return None";
+
+  it("draws a fence's language in its colors, with the language beside wrap", async () => {
+    const { container } = draw(<CodeBlock code fence="py" text={PY} />);
+    expect(screen.getByRole("button", { name: "Language: Python" })).not.toHaveClass("italic");
+    await waitFor(() => expect(container.querySelector(".token.keyword")).toHaveTextContent("def"));
+    expect(pre(container)).toHaveTextContent(PY.replace(/\s+/g, " "), { normalizeWhitespace: true });
+  });
+
+  it("shows a guess as a guess, and a block with no clear answer as plain text", () => {
+    draw(
+      <>
+        <CodeBlock code text={PY} />
+        <CodeBlock code text="refund tests pass on staging" />
+      </>,
+    );
+    expect(screen.getByRole("button", { name: "Language: Python" })).toHaveClass("italic");
+    expect(screen.getByRole("button", { name: "Language: Plain text" })).toBeInTheDocument();
+  });
+
+  it("keeps a fence's own name it doesn't highlight, drawn plain", () => {
+    const { container } = draw(<CodeBlock code fence="cobol" text={PY} />);
+    expect(screen.getByRole("button", { name: "Language: cobol" })).toBeInTheDocument();
+    expect(container.querySelector(".token")).toBeNull();
+  });
+
+  it("draws a block as the language picked, for this reader, and keeps it after a reload", async () => {
+    const first = draw(<CodeBlock code fence="python" text={PY} />);
+    await userEvent.click(screen.getByRole("button", { name: "Language: Python" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Plain text" }));
+    expect(screen.getByRole("button", { name: "Language: Plain text" })).toBeInTheDocument();
+    expect(first.container.querySelector(".token")).toBeNull();
+    first.unmount();
+    draw(<CodeBlock code fence="python" text={PY} />);
+    expect(await screen.findByRole("button", { name: "Language: Plain text" })).toBeInTheDocument();
   });
 });

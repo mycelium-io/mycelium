@@ -858,6 +858,16 @@ html[data-reduce-motion] .responding-shimmer {
  * from the block, not from here. */
 .markdown-body .code-block { margin: 0.5em 0; }
 .markdown-body .code-block > pre { margin: 0; }
+/* Code in its language's colors (`lib/code-highlight.tsx`), from the app's
+ * tokens, as pages' Prism colors are (`lib/view-page.ts`). */
+.token.comment, .token.prolog, .token.doctype { color: var(--color-faint); }
+.token.keyword, .token.boolean, .token.atrule, .token.important { color: var(--color-accent); }
+.token.string, .token.char, .token.inserted, .token.attr-value { color: var(--color-green); }
+.token.number, .token.constant, .token.symbol { color: var(--color-yellow); }
+.token.function, .token.class-name { font-weight: 600; }
+.token.operator, .token.punctuation { color: var(--color-muted-foreground); }
+.token.deleted, .token.regex { color: var(--color-red); }
+.token.tag, .token.property, .token.selector { color: var(--color-accent); }
 .markdown-body pre code {
   background: none;
   border: none;

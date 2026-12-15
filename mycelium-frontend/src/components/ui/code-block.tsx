@@ -18,10 +18,15 @@
  * its line numbers) uses `useCodeWrap` and `CodeTools` instead.
  */
 
-import { useEffect, useState, type ReactNode } from "react";
-import { Check, Copy, WrapText } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useNear } from "@/lib/use-near";
+import { Check, ChevronDown, Copy, WrapText } from "lucide-react";
 import { IconButton } from "@/components/ui/icon-button";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Tooltip } from "@/components/ui/tooltip";
 import { useClientSetting } from "@/lib/client-settings";
+import { highlight, usePrism } from "@/lib/code-highlight";
+import { LANGUAGES, PLAIN, blockKey, blockLanguage, type BlockLanguage } from "@/lib/code-language";
 import { cn } from "@/lib/utils";
 
 /** The classes that wrap a `<pre>`'s lines, or keep them whole and scroll. */
@@ -37,6 +42,88 @@ export function useCodeWrap(): [boolean, () => void] {
   return [wrap, () => setMine(!wrap)];
 }
 
+function readPick(key: string): string | null {
+  try {
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * A block's language and the reader's way to change it. A pick is for this
+ * reader only, kept in the browser under the block's text, so a reload (or
+ * the same block shown elsewhere) keeps it. It never changes the message or
+ * memory the block is in.
+ */
+export function useBlockLanguage(
+  text: string,
+  fence: string | null | undefined,
+  file: string | null | undefined,
+  box: RefObject<HTMLElement | null>,
+) {
+  const key = useMemo(() => blockKey(text), [text]);
+  const [picked, setPicked] = useState<{ key: string; id: string | null }>(() => ({ key, id: null }));
+  // Read after mount: the server has no browser storage to draw the first frame from.
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- browser storage, read once it exists
+  useEffect(() => setPicked({ key, id: readPick(key) }), [key]);
+  const pickedId = picked.key === key ? picked.id : null;
+  // The guess reads the text once, not on every redraw of the message around it.
+  const language = useMemo(() => blockLanguage({ text, fence, file, picked: pickedId }), [text, fence, file, pickedId]);
+  // A long channel stays as fast as it was: a block is colored only once it
+  // comes near the view, and stays colored after.
+  const near = useNear(box, true, { once: true });
+  const prism = usePrism(near && language.id !== null);
+  const pick = (id: string) => {
+    try {
+      window.localStorage.setItem(key, id);
+    } catch {
+      // A browser that keeps nothing still shows the pick until the page goes.
+    }
+    setPicked({ key, id });
+  };
+  return { language, prism, pick };
+}
+
+const pickItem =
+  "flex w-full items-center gap-2 rounded px-2 py-1 text-left text-label text-text transition-colors hover:bg-hairline";
+
+/** The block's language, and a short list to draw it as another. */
+export function LanguagePicker({ language, onPick }: { language: BlockLanguage; onPick: (id: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const choose = (id: string) => {
+    onPick(id);
+    setOpen(false);
+  };
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <Tooltip content={language.guessed ? "Guessed language" : "Language"}>
+        <PopoverTrigger
+          aria-label={`Language: ${language.label}`}
+          className={cn(
+            "flex h-5 items-center gap-0.5 rounded px-1.5 font-mono text-micro text-muted-foreground transition-colors hover:bg-hairline hover:text-text",
+            language.guessed && "italic",
+          )}
+        >
+          {language.label}
+          <ChevronDown aria-hidden className="size-3" />
+        </PopoverTrigger>
+      </Tooltip>
+      <PopoverContent align="end" sideOffset={4} className="max-h-72 w-40 overflow-y-auto p-1">
+        {[{ id: "", label: PLAIN }, ...LANGUAGES].map((l) => {
+          const current = (language.id ?? "") === l.id && (l.id !== "" || language.label === PLAIN);
+          return (
+            <button key={l.id || "plain"} type="button" className={pickItem} onClick={() => choose(l.id)}>
+              <Check aria-hidden className={cn("size-3", !current && "invisible")} />
+              {l.label}
+            </button>
+          );
+        })}
+      </PopoverContent>
+    </Popover>
+  );
+}
+
 /** The wrap and copy buttons for a block's top corner. Its parent is a
  *  `group/code` with `position: relative`, so they show on its hover. */
 export function CodeTools({
@@ -44,6 +131,7 @@ export function CodeTools({
   wrap,
   onWrap,
   copy = true,
+  language,
   className,
 }: {
   text: string;
@@ -51,6 +139,8 @@ export function CodeTools({
   onWrap: () => void;
   /** False where the block's frame already has a Copy of its own. */
   copy?: boolean;
+  /** The block's language and how to change it, for a block of code. */
+  language?: { current: BlockLanguage; onPick: (id: string) => void };
   className?: string;
 }) {
   const [copied, setCopied] = useState(false);
@@ -67,6 +157,7 @@ export function CodeTools({
         className,
       )}
     >
+      {language && <LanguagePicker language={language.current} onPick={language.onPick} />}
       <IconButton size="xs" label="Wrap long lines" pressed={wrap} onClick={onWrap}>
         <WrapText />
       </IconButton>
@@ -88,6 +179,8 @@ export function CodeBlock({
   children,
   className,
   copy = true,
+  code = false,
+  fence,
 }: {
   /** What Copy copies, and what the block shows when it has no children. */
   text: string;
@@ -97,8 +190,13 @@ export function CodeBlock({
   className?: string;
   /** False where the block's frame already has a Copy of its own. */
   copy?: boolean;
+  /** A block of code in prose (a fence): it's highlighted and has the language picker. */
+  code?: boolean;
+  /** The language its fence names, if any. */
+  fence?: string | null;
 }) {
   const [wrap, flip] = useCodeWrap();
+  if (code) return <HighlightedBlock text={text} fence={fence} className={className} copy={copy} wrap={wrap} onWrap={flip} />;
   return (
     // `code-block` lets a Markdown body keep its spacing around the whole
     // block, so the buttons sit inside the `<pre>`'s corner.
@@ -107,6 +205,35 @@ export function CodeBlock({
         {children ?? text}
       </pre>
       <CodeTools text={text} wrap={wrap} onWrap={flip} copy={copy} />
+    </div>
+  );
+}
+
+function HighlightedBlock({
+  text,
+  fence,
+  className,
+  copy,
+  wrap,
+  onWrap,
+}: {
+  text: string;
+  fence?: string | null;
+  className?: string;
+  copy: boolean;
+  wrap: boolean;
+  onWrap: () => void;
+}) {
+  const box = useRef<HTMLDivElement>(null);
+  const { language, prism, pick } = useBlockLanguage(text, fence, null, box);
+  // Tokenized once per text and language, so a redraw doesn't do it again.
+  const drawn = useMemo(() => (prism && language.id ? highlight(prism, text, language.id) : text), [prism, text, language.id]);
+  return (
+    <div ref={box} className="code-block group/code relative">
+      <pre className={cn(className, wrapClass(wrap))} data-wrap={wrap || undefined}>
+        <code>{drawn}</code>
+      </pre>
+      <CodeTools text={text} wrap={wrap} onWrap={onWrap} copy={copy} language={{ current: language, onPick: pick }} />
     </div>
   );
 }
