@@ -1,7 +1,7 @@
 {
  "body": {
   "content_text": "The nightly build runs npm ci behind a switch. The old npm install step stays as the fallback until the dry run passes.\n\n```mycelium-render\ntype: git-tree\nrange: 3f9c2e1..8b41d07\n```\n\n```mycelium-render\ntype: test-run\nrun: npm test -- ci/nightly\n```",
-  "created_at": "2026-12-14T21:13:47.111Z",
+  "created_at": "2026-12-14T22:34:08.651Z",
   "created_by": "updater",
   "id": "3f7ddc50-1924-d6fe-5902-30225b80db45",
   "key": "reviews/npm-ci-switch",
@@ -112,7 +112,7 @@
    ]
   },
   "room_name": "dependencies",
-  "updated_at": "2026-12-14T21:13:47.111Z",
+  "updated_at": "2026-12-14T22:34:08.651Z",
   "value": "The nightly build runs npm ci behind a switch. The old npm install step stays as the fallback until the dry run passes.\n\n```mycelium-render\ntype: git-tree\nrange: 3f9c2e1..8b41d07\n```\n\n```mycelium-render\ntype: test-run\nrun: npm test -- ci/nightly\n```",
   "version": 1
  },

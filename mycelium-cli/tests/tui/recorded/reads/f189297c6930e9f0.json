@@ -57,7 +57,7 @@
     "score": 0.3333333333333333,
     "snippet": "```mycelium-html\nalt: Release checklist with 4 of 6 done. The status page entry and the rider notice are left.\n<style>\n.meter { height: 6px; border-radius: 3px;",
     "subtitle": "release-week \u00b7 @updater",
-    "timestamp": "2026-12-15T19:04:19.042Z",
+    "timestamp": "2026-12-15T20:24:40.147Z",
     "title": "```mycelium-html\nalt: Release checklist with 4 of 6 done. The status page entry and the rider notice are left.\n<style>\n.meter { height: 6px; border-radius: 3px;",
     "type": "message"
    },
@@ -68,7 +68,7 @@
     "score": 0.3333333333333333,
     "snippet": "Open incidents, oldest last.\n\n```mycelium-html\nalt: Three open incidents: one paging, two watched.\n<style>\n.chip { display: inline-block; padding: 0 6px; border",
     "subtitle": "release-week \u00b7 @ops",
-    "timestamp": "2026-12-15T18:08:19.042Z",
+    "timestamp": "2026-12-15T19:28:40.147Z",
     "title": "Open incidents, oldest last.\n\n```mycelium-html\nalt: Three open incidents: one paging, two watched.\n<style>\n.chip { display: inline-block; padding: 0 6px; border",
     "type": "message"
    },

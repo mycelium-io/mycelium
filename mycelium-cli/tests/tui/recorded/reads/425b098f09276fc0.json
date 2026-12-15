@@ -1,13 +1,13 @@
 {
  "body": {
   "content_text": "Hold new releases for seven days unless an advisory names the fix. Pin strcase-utils to 4.1.2 until then, and rotate the CI tokens tonight at 22:00.",
-  "created_at": "2026-12-15T18:32:45.586Z",
+  "created_at": "2026-12-15T19:53:07.148Z",
   "created_by": "conductor",
   "episode": "urn:mycelium:episode:dependencies:e6a8c0",
   "id": "3f7ddc50-1924-d455-4019-1ba9cbc0dd20",
   "key": "decisions/release-cooldown",
   "room_name": "dependencies",
-  "updated_at": "2026-12-15T18:32:45.586Z",
+  "updated_at": "2026-12-15T19:53:07.148Z",
   "value": "Hold new releases for seven days unless an advisory names the fix. Pin strcase-utils to 4.1.2 until then, and rotate the CI tokens tonight at 22:00.",
   "version": 3
  },

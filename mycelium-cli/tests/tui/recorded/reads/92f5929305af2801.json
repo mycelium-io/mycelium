@@ -16,7 +16,7 @@
     "score": 0.2,
     "snippet": "```mycelium-html\nalt: Release checklist with 4 of 6 done. The status page entry and the rider notice are left.\n<style>\n.meter { height: 6px; border-radius: 3px;",
     "subtitle": "release-week \u00b7 @updater",
-    "timestamp": "2026-12-15T19:04:19.042Z",
+    "timestamp": "2026-12-15T20:24:40.147Z",
     "title": "```mycelium-html\nalt: Release checklist with 4 of 6 done. The status page entry and the rider notice are left.\n<style>\n.meter { height: 6px; border-radius: 3px;",
     "type": "message"
    },
@@ -27,7 +27,7 @@
     "score": 0.2,
     "snippet": "Who holds what.\n\n![[views/release-board]]",
     "subtitle": "release-week \u00b7 @lead",
-    "timestamp": "2026-12-15T18:50:19.042Z",
+    "timestamp": "2026-12-15T20:10:40.147Z",
     "title": "Who holds what.\n\n![[views/release-board]]",
     "type": "message"
    },
@@ -38,7 +38,7 @@
     "score": 0.2,
     "snippet": "How a new package version moves now. This is for the ops team.\n\n```mycelium-html\nuses: mermaid\nalt: How a new package version moves. It's published, held seven ",
     "subtitle": "release-week \u00b7 @reviewer",
-    "timestamp": "2026-12-15T18:36:19.042Z",
+    "timestamp": "2026-12-15T19:56:40.147Z",
     "title": "How a new package version moves now. This is for the ops team.\n\n```mycelium-html\nuses: mermaid\nalt: How a new package version moves. It's published, held seven ",
     "type": "message"
    },
@@ -49,7 +49,7 @@
     "score": 0.2,
     "snippet": "Who holds what in release week, from the board.\n\n```html\n<style>\n.card { border: 1px solid var(--color-border); border-radius: 8px; padding: 10px 12px; backgrou",
     "subtitle": "release-week \u00b7 views",
-    "timestamp": "2026-12-15T18:32:19.042Z",
+    "timestamp": "2026-12-15T19:52:40.147Z",
     "title": "views/release-board",
     "type": "memory"
    },
@@ -60,7 +60,7 @@
     "score": 0.2,
     "snippet": "The release so far.\n\n```mycelium-html\nalt: The release so far as a timeline. Production goes out Thursday at 14:00.\n<style>\nol.tl { list-style: none; padding: 0",
     "subtitle": "release-week \u00b7 @lead",
-    "timestamp": "2026-12-15T18:22:19.042Z",
+    "timestamp": "2026-12-15T19:42:40.147Z",
     "title": "The release so far.\n\n```mycelium-html\nalt: The release so far as a timeline. Production goes out Thursday at 14:00.\n<style>\nol.tl { list-style: none; padding: 0",
     "type": "message"
    },
@@ -71,7 +71,7 @@
     "score": 0.2,
     "snippet": "Open incidents, oldest last.\n\n```mycelium-html\nalt: Three open incidents: one paging, two watched.\n<style>\n.chip { display: inline-block; padding: 0 6px; border",
     "subtitle": "release-week \u00b7 @ops",
-    "timestamp": "2026-12-15T18:08:19.042Z",
+    "timestamp": "2026-12-15T19:28:40.147Z",
     "title": "Open incidents, oldest last.\n\n```mycelium-html\nalt: Three open incidents: one paging, two watched.\n<style>\n.chip { display: inline-block; padding: 0 6px; border",
     "type": "message"
    },
@@ -82,7 +82,7 @@
     "score": 0.2,
     "snippet": "The allow list refused the most on Thursday. It settled after that.\n\n```mycelium-html\nalt: Packages refused by the allow list each day this week, as bars. Thurs",
     "subtitle": "release-week \u00b7 @updater",
-    "timestamp": "2026-12-15T17:52:19.042Z",
+    "timestamp": "2026-12-15T19:12:40.147Z",
     "title": "The allow list refused the most on Thursday. It settled after that.\n\n```mycelium-html\nalt: Packages refused by the allow list each day this week, as bars. Thurs",
     "type": "message"
    },
@@ -93,7 +93,7 @@
     "score": 0.2,
     "snippet": "Morning. Here's where the exporter stands going into release day.\n\n```mycelium-html\nalt: The exporter's builds this week. It shows builds, installs from the loc",
     "subtitle": "release-week \u00b7 @lead",
-    "timestamp": "2026-12-15T17:37:19.042Z",
+    "timestamp": "2026-12-15T18:57:40.147Z",
     "title": "Morning. Here's where the exporter stands going into release day.\n\n```mycelium-html\nalt: The exporter's builds this week. It shows builds, installs from the loc",
     "type": "message"
    },
@@ -104,7 +104,7 @@
     "score": 0.2,
     "snippet": "",
     "subtitle": "",
-    "timestamp": "2026-12-12T19:12:19.042Z",
+    "timestamp": "2026-12-12T20:32:40.147Z",
     "title": "release-week",
     "type": "room"
    },

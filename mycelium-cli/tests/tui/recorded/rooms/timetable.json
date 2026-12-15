@@ -168,7 +168,7 @@
  "GET /api/rooms/timetable/memory/summaries?limit=500&offset=0": {
   "body": [
    {
-    "created_at": "2026-12-15T18:09:20.263Z",
+    "created_at": "2026-12-15T19:29:41.295Z",
     "created_by": "fix-412",
     "episode": "urn:mycelium:episode:timetable:t412",
     "expandable": false,
@@ -183,12 +183,12 @@
     "structured": false,
     "tags": null,
     "title": "412: stop times show in UTC on the departures board",
-    "updated_at": "2026-12-15T18:09:20.263Z",
+    "updated_at": "2026-12-15T19:29:41.295Z",
     "updated_by": null,
     "version": 3
    },
    {
-    "created_at": "2026-12-15T18:10:20.263Z",
+    "created_at": "2026-12-15T19:30:41.295Z",
     "created_by": "task-418",
     "episode": "urn:mycelium:episode:timetable:t418",
     "expandable": false,
@@ -203,12 +203,12 @@
     "structured": false,
     "tags": null,
     "title": "418: route 14's detour isn't in the feed",
-    "updated_at": "2026-12-15T18:10:20.263Z",
+    "updated_at": "2026-12-15T19:30:41.295Z",
     "updated_by": null,
     "version": 3
    },
    {
-    "created_at": "2026-12-15T18:04:20.263Z",
+    "created_at": "2026-12-15T19:24:41.295Z",
     "created_by": "fix-421",
     "episode": "urn:mycelium:episode:timetable:t421",
     "expandable": false,
@@ -223,12 +223,12 @@
     "structured": false,
     "tags": null,
     "title": "421: Sunday service is missing from trip planners",
-    "updated_at": "2026-12-15T18:04:20.263Z",
+    "updated_at": "2026-12-15T19:24:41.295Z",
     "updated_by": null,
     "version": 3
    },
    {
-    "created_at": "2026-12-15T18:05:20.263Z",
+    "created_at": "2026-12-15T19:25:41.295Z",
     "created_by": "task-426",
     "episode": "urn:mycelium:episode:timetable:t426",
     "expandable": false,
@@ -243,12 +243,12 @@
     "structured": false,
     "tags": null,
     "title": "426: show which stops are closed for roadworks",
-    "updated_at": "2026-12-15T18:05:20.263Z",
+    "updated_at": "2026-12-15T19:25:41.295Z",
     "updated_by": null,
     "version": 3
    },
    {
-    "created_at": "2026-12-15T18:12:20.263Z",
+    "created_at": "2026-12-15T19:32:41.295Z",
     "created_by": "task-427",
     "episode": "urn:mycelium:episode:timetable:t427",
     "expandable": false,
@@ -263,12 +263,12 @@
     "structured": false,
     "tags": null,
     "title": "427: trip search doesn't find stops by their old names",
-    "updated_at": "2026-12-15T18:12:20.263Z",
+    "updated_at": "2026-12-15T19:32:41.295Z",
     "updated_by": null,
     "version": 3
    },
    {
-    "created_at": "2026-12-15T19:06:20.263Z",
+    "created_at": "2026-12-15T20:26:41.295Z",
     "created_by": "task-428",
     "episode": "urn:mycelium:episode:timetable:t428",
     "expandable": false,
@@ -283,12 +283,12 @@
     "structured": false,
     "tags": null,
     "title": "428: the Westbank boards show stale arrivals",
-    "updated_at": "2026-12-15T19:06:20.263Z",
+    "updated_at": "2026-12-15T20:26:41.295Z",
     "updated_by": null,
     "version": 3
    },
    {
-    "created_at": "2026-12-15T18:09:20.263Z",
+    "created_at": "2026-12-15T19:29:41.295Z",
     "created_by": "task-429",
     "episode": "urn:mycelium:episode:timetable:t429",
     "expandable": false,
@@ -303,12 +303,12 @@
     "structured": false,
     "tags": null,
     "title": "429: route 9's map shows the old terminus",
-    "updated_at": "2026-12-15T18:09:20.263Z",
+    "updated_at": "2026-12-15T19:29:41.295Z",
     "updated_by": null,
     "version": 3
    },
    {
-    "created_at": "2026-12-15T17:57:20.263Z",
+    "created_at": "2026-12-15T19:17:41.295Z",
     "created_by": "claude-web",
     "episode": "urn:mycelium:episode:timetable:a412ff",
     "expandable": false,
@@ -317,12 +317,12 @@
     "structured": false,
     "tags": null,
     "title": "adapter: claude_code",
-    "updated_at": "2026-12-15T17:57:20.263Z",
+    "updated_at": "2026-12-15T19:17:41.295Z",
     "updated_by": null,
     "version": 1
    },
    {
-    "created_at": "2026-12-15T17:53:20.263Z",
+    "created_at": "2026-12-15T19:13:41.295Z",
     "created_by": "claude-web",
     "episode": "urn:mycelium:episode:timetable:a418ff",
     "expandable": false,
@@ -331,12 +331,12 @@
     "structured": false,
     "tags": null,
     "title": "adapter: claude_code",
-    "updated_at": "2026-12-15T17:53:20.263Z",
+    "updated_at": "2026-12-15T19:13:41.295Z",
     "updated_by": null,
     "version": 1
    },
    {
-    "created_at": "2026-12-15T17:46:20.263Z",
+    "created_at": "2026-12-15T19:06:41.295Z",
     "created_by": "claude-web",
     "episode": "urn:mycelium:episode:timetable:a426ff",
     "expandable": false,
@@ -345,12 +345,12 @@
     "structured": false,
     "tags": null,
     "title": "adapter: claude_code",
-    "updated_at": "2026-12-15T17:46:20.263Z",
+    "updated_at": "2026-12-15T19:06:41.295Z",
     "updated_by": null,
     "version": 1
    },
    {
-    "created_at": "2026-12-15T17:51:20.263Z",
+    "created_at": "2026-12-15T19:11:41.295Z",
     "created_by": "claude-web",
     "episode": "urn:mycelium:episode:timetable:a427ff",
     "expandable": false,
@@ -359,12 +359,12 @@
     "structured": false,
     "tags": null,
     "title": "adapter: claude_code",
-    "updated_at": "2026-12-15T17:51:20.263Z",
+    "updated_at": "2026-12-15T19:11:41.295Z",
     "updated_by": null,
     "version": 1
    },
    {
-    "created_at": "2026-12-15T17:52:20.263Z",
+    "created_at": "2026-12-15T19:12:41.295Z",
     "created_by": "claude-web",
     "episode": "urn:mycelium:episode:timetable:a428ff",
     "expandable": false,
@@ -373,12 +373,12 @@
     "structured": false,
     "tags": null,
     "title": "adapter: claude_code",
-    "updated_at": "2026-12-15T17:52:20.263Z",
+    "updated_at": "2026-12-15T19:12:41.295Z",
     "updated_by": null,
     "version": 1
    },
    {
-    "created_at": "2026-12-15T17:52:20.263Z",
+    "created_at": "2026-12-15T19:12:41.296Z",
     "created_by": "claude-web",
     "episode": "urn:mycelium:episode:timetable:a429ff",
     "expandable": false,
@@ -387,12 +387,12 @@
     "structured": false,
     "tags": null,
     "title": "adapter: claude_code",
-    "updated_at": "2026-12-15T17:52:20.263Z",
+    "updated_at": "2026-12-15T19:12:41.296Z",
     "updated_by": null,
     "version": 1
    },
    {
-    "created_at": "2026-12-15T17:50:20.263Z",
+    "created_at": "2026-12-15T19:10:41.296Z",
     "created_by": "claude-web",
     "episode": "urn:mycelium:episode:timetable:xfix-421",
     "expandable": false,
@@ -401,12 +401,12 @@
     "structured": false,
     "tags": null,
     "title": "adapter: claude_code",
-    "updated_at": "2026-12-15T17:50:20.263Z",
+    "updated_at": "2026-12-15T19:10:41.296Z",
     "updated_by": null,
     "version": 1
    },
    {
-    "created_at": "2026-12-15T14:12:20.263Z",
+    "created_at": "2026-12-15T15:32:41.296Z",
     "created_by": "claude-web",
     "episode": "urn:mycelium:episode:timetable:xfeed-builder",
     "expandable": false,
@@ -415,12 +415,12 @@
     "structured": false,
     "tags": null,
     "title": "adapter: claude_code",
-    "updated_at": "2026-12-15T14:12:20.263Z",
+    "updated_at": "2026-12-15T15:32:41.296Z",
     "updated_by": null,
     "version": 1
    },
    {
-    "created_at": "2026-12-15T08:52:20.263Z",
+    "created_at": "2026-12-15T10:12:41.296Z",
     "created_by": "claude-web",
     "episode": "urn:mycelium:episode:timetable:xmobile-menu-fix",
     "expandable": false,
@@ -429,12 +429,12 @@
     "structured": false,
     "tags": null,
     "title": "adapter: claude_code",
-    "updated_at": "2026-12-15T08:52:20.263Z",
+    "updated_at": "2026-12-15T10:12:41.296Z",
     "updated_by": null,
     "version": 1
    },
    {
-    "created_at": "2026-12-15T12:22:20.263Z",
+    "created_at": "2026-12-15T13:42:41.296Z",
     "created_by": "claude-web",
     "episode": "urn:mycelium:episode:timetable:xremove-popup",
     "expandable": false,
@@ -443,12 +443,12 @@
     "structured": false,
     "tags": null,
     "title": "adapter: claude_code",
-    "updated_at": "2026-12-15T12:22:20.263Z",
+    "updated_at": "2026-12-15T13:42:41.296Z",
     "updated_by": null,
     "version": 1
    },
    {
-    "created_at": "2026-12-15T13:17:20.263Z",
+    "created_at": "2026-12-15T14:37:41.296Z",
     "created_by": "claude-web",
     "episode": "urn:mycelium:episode:timetable:xvalidator",
     "expandable": false,
@@ -457,12 +457,12 @@
     "structured": false,
     "tags": null,
     "title": "adapter: claude_code",
-    "updated_at": "2026-12-15T13:17:20.263Z",
+    "updated_at": "2026-12-15T14:37:41.296Z",
     "updated_by": null,
     "version": 1
    },
    {
-    "created_at": "2026-12-15T15:12:20.263Z",
+    "created_at": "2026-12-15T16:32:41.296Z",
     "created_by": "claude-web",
     "episode": "urn:mycelium:episode:timetable:xfares-faq",
     "expandable": false,
@@ -471,12 +471,12 @@
     "structured": false,
     "tags": null,
     "title": "adapter: claude_code",
-    "updated_at": "2026-12-15T15:12:20.263Z",
+    "updated_at": "2026-12-15T16:32:41.296Z",
     "updated_by": null,
     "version": 1
    },
    {
-    "created_at": "2026-12-15T16:02:20.263Z",
+    "created_at": "2026-12-15T17:22:41.296Z",
     "created_by": "claude-web",
     "episode": "urn:mycelium:episode:timetable:xfix-431",
     "expandable": false,
@@ -485,12 +485,12 @@
     "structured": false,
     "tags": null,
     "title": "adapter: claude_code",
-    "updated_at": "2026-12-15T16:02:20.263Z",
+    "updated_at": "2026-12-15T17:22:41.296Z",
     "updated_by": null,
     "version": 1
    },
    {
-    "created_at": "2026-12-15T16:17:20.263Z",
+    "created_at": "2026-12-15T17:37:41.296Z",
     "created_by": "claude-web",
     "episode": "urn:mycelium:episode:timetable:xfix-433",
     "expandable": false,
@@ -499,12 +499,12 @@
     "structured": false,
     "tags": null,
     "title": "adapter: claude_code",
-    "updated_at": "2026-12-15T16:17:20.263Z",
+    "updated_at": "2026-12-15T17:37:41.296Z",
     "updated_by": null,
     "version": 1
    },
    {
-    "created_at": "2026-12-15T16:32:20.263Z",
+    "created_at": "2026-12-15T17:52:41.296Z",
     "created_by": "claude-web",
     "episode": "urn:mycelium:episode:timetable:xfix-435",
     "expandable": false,
@@ -513,12 +513,12 @@
     "structured": false,
     "tags": null,
     "title": "adapter: claude_code",
-    "updated_at": "2026-12-15T16:32:20.263Z",
+    "updated_at": "2026-12-15T17:52:41.296Z",
     "updated_by": null,
     "version": 1
    },
    {
-    "created_at": "2026-12-15T16:47:20.263Z",
+    "created_at": "2026-12-15T18:07:41.296Z",
     "created_by": "claude-web",
     "episode": "urn:mycelium:episode:timetable:xtask-436",
     "expandable": false,
@@ -527,12 +527,12 @@
     "structured": false,
     "tags": null,
     "title": "adapter: claude_code",
-    "updated_at": "2026-12-15T16:47:20.263Z",
+    "updated_at": "2026-12-15T18:07:41.296Z",
     "updated_by": null,
     "version": 1
    },
    {
-    "created_at": "2026-12-15T17:02:20.263Z",
+    "created_at": "2026-12-15T18:22:41.296Z",
     "created_by": "claude-web",
     "episode": "urn:mycelium:episode:timetable:xtask-437",
     "expandable": false,
@@ -541,12 +541,12 @@
     "structured": false,
     "tags": null,
     "title": "adapter: claude_code",
-    "updated_at": "2026-12-15T17:02:20.263Z",
+    "updated_at": "2026-12-15T18:22:41.296Z",
     "updated_by": null,
     "version": 1
    },
    {
-    "created_at": "2026-12-15T17:12:20.263Z",
+    "created_at": "2026-12-15T18:32:41.296Z",
     "created_by": "claude-web",
     "episode": "urn:mycelium:episode:timetable:xtask-439",
     "expandable": false,
@@ -555,12 +555,12 @@
     "structured": false,
     "tags": null,
     "title": "adapter: claude_code",
-    "updated_at": "2026-12-15T17:12:20.263Z",
+    "updated_at": "2026-12-15T18:32:41.296Z",
     "updated_by": null,
     "version": 1
    },
    {
-    "created_at": "2026-12-15T17:22:20.263Z",
+    "created_at": "2026-12-15T18:42:41.296Z",
     "created_by": "claude-web",
     "episode": "urn:mycelium:episode:timetable:xtask-440",
     "expandable": false,
@@ -569,12 +569,12 @@
     "structured": false,
     "tags": null,
     "title": "adapter: claude_code",
-    "updated_at": "2026-12-15T17:22:20.263Z",
+    "updated_at": "2026-12-15T18:42:41.296Z",
     "updated_by": null,
     "version": 1
    },
    {
-    "created_at": "2026-12-15T17:37:20.263Z",
+    "created_at": "2026-12-15T18:57:41.296Z",
     "created_by": "claude-web",
     "episode": "urn:mycelium:episode:timetable:xtask-442",
     "expandable": false,
@@ -583,12 +583,12 @@
     "structured": false,
     "tags": null,
     "title": "adapter: claude_code",
-    "updated_at": "2026-12-15T17:37:20.263Z",
+    "updated_at": "2026-12-15T18:57:41.296Z",
     "updated_by": null,
     "version": 1
    },
    {
-    "created_at": "2026-12-15T17:44:20.263Z",
+    "created_at": "2026-12-15T19:04:41.296Z",
     "created_by": "claude-web",
     "episode": "urn:mycelium:episode:timetable:xtask-443",
     "expandable": false,
@@ -597,12 +597,12 @@
     "structured": false,
     "tags": null,
     "title": "adapter: claude_code",
-    "updated_at": "2026-12-15T17:44:20.263Z",
+    "updated_at": "2026-12-15T19:04:41.296Z",
     "updated_by": null,
     "version": 1
    },
    {
-    "created_at": "2026-12-15T17:48:20.263Z",
+    "created_at": "2026-12-15T19:08:41.296Z",
     "created_by": "claude-web",
     "episode": "urn:mycelium:episode:timetable:xtask-445",
     "expandable": false,
@@ -611,12 +611,12 @@
     "structured": false,
     "tags": null,
     "title": "adapter: claude_code",
-    "updated_at": "2026-12-15T17:48:20.263Z",
+    "updated_at": "2026-12-15T19:08:41.296Z",
     "updated_by": null,
     "version": 1
    },
    {
-    "created_at": "2026-12-15T18:00:20.263Z",
+    "created_at": "2026-12-15T19:20:41.296Z",
     "created_by": "claude-web",
     "episode": "urn:mycelium:episode:timetable:xtask-446",
     "expandable": false,
@@ -625,12 +625,12 @@
     "structured": false,
     "tags": null,
     "title": "adapter: claude_code",
-    "updated_at": "2026-12-15T18:00:20.263Z",
+    "updated_at": "2026-12-15T19:20:41.296Z",
     "updated_by": null,
     "version": 1
    },
    {
-    "created_at": "2026-12-15T18:06:20.263Z",
+    "created_at": "2026-12-15T19:26:41.296Z",
     "created_by": "claude-web",
     "episode": "urn:mycelium:episode:timetable:xtask-448",
     "expandable": false,
@@ -639,12 +639,12 @@
     "structured": false,
     "tags": null,
     "title": "adapter: claude_code",
-    "updated_at": "2026-12-15T18:06:20.263Z",
+    "updated_at": "2026-12-15T19:26:41.296Z",
     "updated_by": null,
     "version": 1
    },
    {
-    "created_at": "2026-12-15T18:14:20.263Z",
+    "created_at": "2026-12-15T19:34:41.296Z",
     "created_by": "claude-web",
     "episode": "urn:mycelium:episode:timetable:xtask-449",
     "expandable": false,
@@ -653,12 +653,12 @@
     "structured": false,
     "tags": null,
     "title": "adapter: claude_code",
-    "updated_at": "2026-12-15T18:14:20.263Z",
+    "updated_at": "2026-12-15T19:34:41.296Z",
     "updated_by": null,
     "version": 1
    },
    {
-    "created_at": "2026-12-15T18:28:20.263Z",
+    "created_at": "2026-12-15T19:48:41.296Z",
     "created_by": "claude-web",
     "episode": "urn:mycelium:episode:timetable:xtask-451",
     "expandable": false,
@@ -667,12 +667,12 @@
     "structured": false,
     "tags": null,
     "title": "adapter: claude_code",
-    "updated_at": "2026-12-15T18:28:20.263Z",
+    "updated_at": "2026-12-15T19:48:41.296Z",
     "updated_by": null,
     "version": 1
    },
    {
-    "created_at": "2026-12-15T18:39:20.263Z",
+    "created_at": "2026-12-15T19:59:41.296Z",
     "created_by": "claude-web",
     "episode": "urn:mycelium:episode:timetable:xtask-452",
     "expandable": false,
@@ -681,12 +681,12 @@
     "structured": false,
     "tags": null,
     "title": "adapter: claude_code",
-    "updated_at": "2026-12-15T18:39:20.263Z",
+    "updated_at": "2026-12-15T19:59:41.296Z",
     "updated_by": null,
     "version": 1
    },
    {
-    "created_at": "2026-12-15T18:51:20.263Z",
+    "created_at": "2026-12-15T20:11:41.296Z",
     "created_by": "claude-web",
     "episode": "urn:mycelium:episode:timetable:xtask-454",
     "expandable": false,
@@ -695,12 +695,12 @@
     "structured": false,
     "tags": null,
     "title": "adapter: claude_code",
-    "updated_at": "2026-12-15T18:51:20.263Z",
+    "updated_at": "2026-12-15T20:11:41.296Z",
     "updated_by": null,
     "version": 1
    },
    {
-    "created_at": "2026-12-15T18:58:20.263Z",
+    "created_at": "2026-12-15T20:18:41.296Z",
     "created_by": "claude-web",
     "episode": "urn:mycelium:episode:timetable:xfix-455",
     "expandable": false,
@@ -709,12 +709,12 @@
     "structured": false,
     "tags": null,
     "title": "adapter: claude_code",
-    "updated_at": "2026-12-15T18:58:20.263Z",
+    "updated_at": "2026-12-15T20:18:41.296Z",
     "updated_by": null,
     "version": 1
    },
    {
-    "created_at": "2026-12-15T19:03:20.263Z",
+    "created_at": "2026-12-15T20:23:41.296Z",
     "created_by": "claude-web",
     "episode": "urn:mycelium:episode:timetable:xfix-456",
     "expandable": false,
@@ -723,12 +723,12 @@
     "structured": false,
     "tags": null,
     "title": "adapter: claude_code",
-    "updated_at": "2026-12-15T19:03:20.263Z",
+    "updated_at": "2026-12-15T20:23:41.296Z",
     "updated_by": null,
     "version": 1
    },
    {
-    "created_at": "2026-12-15T19:06:20.263Z",
+    "created_at": "2026-12-15T20:26:41.296Z",
     "created_by": "claude-web",
     "episode": "urn:mycelium:episode:timetable:xtask-458",
     "expandable": false,
@@ -737,12 +737,12 @@
     "structured": false,
     "tags": null,
     "title": "adapter: claude_code",
-    "updated_at": "2026-12-15T19:06:20.263Z",
+    "updated_at": "2026-12-15T20:26:41.296Z",
     "updated_by": null,
     "version": 1
    },
    {
-    "created_at": "2026-12-15T19:08:20.263Z",
+    "created_at": "2026-12-15T20:28:41.296Z",
     "created_by": "claude-web",
     "episode": "urn:mycelium:episode:timetable:xtask-459",
     "expandable": false,
@@ -751,12 +751,12 @@
     "structured": false,
     "tags": null,
     "title": "adapter: claude_code",
-    "updated_at": "2026-12-15T19:08:20.263Z",
+    "updated_at": "2026-12-15T20:28:41.296Z",
     "updated_by": null,
     "version": 1
    },
    {
-    "created_at": "2026-12-15T19:09:20.263Z",
+    "created_at": "2026-12-15T20:29:41.296Z",
     "created_by": "claude-web",
     "episode": "urn:mycelium:episode:timetable:xtask-461",
     "expandable": false,
@@ -765,12 +765,12 @@
     "structured": false,
     "tags": null,
     "title": "adapter: claude_code",
-    "updated_at": "2026-12-15T19:09:20.263Z",
+    "updated_at": "2026-12-15T20:29:41.296Z",
     "updated_by": null,
     "version": 1
    },
    {
-    "created_at": "2026-12-15T19:10:20.263Z",
+    "created_at": "2026-12-15T20:30:41.296Z",
     "created_by": "claude-web",
     "episode": "urn:mycelium:episode:timetable:xtask-462",
     "expandable": false,
@@ -779,12 +779,12 @@
     "structured": false,
     "tags": null,
     "title": "adapter: claude_code",
-    "updated_at": "2026-12-15T19:10:20.263Z",
+    "updated_at": "2026-12-15T20:30:41.296Z",
     "updated_by": null,
     "version": 1
    },
    {
-    "created_at": "2026-12-15T10:52:20.263Z",
+    "created_at": "2026-12-15T12:12:41.296Z",
     "created_by": "operator",
     "episode": "urn:mycelium:episode:timetable:xconductor",
     "expandable": false,
@@ -793,12 +793,12 @@
     "structured": false,
     "tags": null,
     "title": "adapter: engine",
-    "updated_at": "2026-12-15T10:52:20.263Z",
+    "updated_at": "2026-12-15T12:12:41.296Z",
     "updated_by": null,
     "version": 1
    },
    {
-    "created_at": "2026-12-15T07:32:20.263Z",
+    "created_at": "2026-12-15T08:52:41.296Z",
     "created_by": "operator",
     "episode": "urn:mycelium:episode:timetable:xroads",
     "expandable": false,
@@ -807,12 +807,12 @@
     "structured": false,
     "tags": null,
     "title": "adapter: a2a",
-    "updated_at": "2026-12-15T07:32:20.263Z",
+    "updated_at": "2026-12-15T08:52:41.296Z",
     "updated_by": null,
     "version": 1
    },
    {
-    "created_at": "2026-12-12T01:12:20.263Z",
+    "created_at": "2026-12-12T02:32:41.296Z",
     "created_by": "operator",
     "episode": "urn:mycelium:episode:timetable:cgoal",
     "expandable": false,
@@ -821,12 +821,12 @@
     "structured": false,
     "tags": null,
     "title": "Get the feed and the boards right before the September timetable change.",
-    "updated_at": "2026-12-12T01:12:20.263Z",
+    "updated_at": "2026-12-12T02:32:41.296Z",
     "updated_by": null,
     "version": 1
    },
    {
-    "created_at": "2026-12-14T03:12:20.263Z",
+    "created_at": "2026-12-14T04:32:41.296Z",
     "created_by": "operator",
     "episode": "urn:mycelium:episode:timetable:cstyle",
     "expandable": false,
@@ -835,12 +835,12 @@
     "structured": false,
     "tags": null,
     "title": "Write the way we talk to riders. Use short sentences and no jargon. Every stop photo gets alt text.",
-    "updated_at": "2026-12-14T03:12:20.263Z",
+    "updated_at": "2026-12-14T04:32:41.296Z",
     "updated_by": null,
     "version": 4
    },
    {
-    "created_at": "2026-12-15T18:32:20.263Z",
+    "created_at": "2026-12-15T19:52:41.296Z",
     "created_by": "operator",
     "episode": "urn:mycelium:episode:timetable:cbrief",
     "expandable": false,
@@ -849,12 +849,12 @@
     "structured": false,
     "tags": null,
     "title": "Where the timetable stands",
-    "updated_at": "2026-12-15T18:32:20.263Z",
+    "updated_at": "2026-12-15T19:52:41.296Z",
     "updated_by": null,
     "version": 1
    },
    {
-    "created_at": "2026-12-15T17:04:20.263Z",
+    "created_at": "2026-12-15T18:24:41.296Z",
     "created_by": "operator",
     "episode": "urn:mycelium:episode:timetable:dbanner",
     "expandable": false,
@@ -863,12 +863,12 @@
     "structured": false,
     "tags": null,
     "title": "The service-change banner goes on the home page only, not on every page.",
-    "updated_at": "2026-12-15T17:04:20.263Z",
+    "updated_at": "2026-12-15T18:24:41.296Z",
     "updated_by": null,
     "version": 1
    },
    {
-    "created_at": "2026-12-15T17:14:20.263Z",
+    "created_at": "2026-12-15T18:34:41.296Z",
     "created_by": "operator",
     "episode": "urn:mycelium:episode:timetable:dholiday",
     "expandable": false,
@@ -877,12 +877,12 @@
     "structured": false,
     "tags": null,
     "title": "Holidays run the Sunday timetable, and the feed says so for each date.",
-    "updated_at": "2026-12-15T17:14:20.263Z",
+    "updated_at": "2026-12-15T18:34:41.296Z",
     "updated_by": null,
     "version": 1
    },
    {
-    "created_at": "2026-12-15T17:20:20.263Z",
+    "created_at": "2026-12-15T18:40:41.296Z",
     "created_by": "operator",
     "episode": "urn:mycelium:episode:timetable:dpopup",
     "expandable": false,
@@ -891,12 +891,12 @@
     "structured": false,
     "tags": null,
     "title": "No popups in the rider app during the timetable change. The banner is enough.",
-    "updated_at": "2026-12-15T17:20:20.263Z",
+    "updated_at": "2026-12-15T18:40:41.296Z",
     "updated_by": null,
     "version": 1
    },
    {
-    "created_at": "2026-12-15T19:04:20.263Z",
+    "created_at": "2026-12-15T20:24:41.296Z",
     "created_by": "operator@example.com",
     "episode": "urn:mycelium:episode:timetable:sweek",
     "expandable": false,
@@ -905,12 +905,12 @@
     "structured": false,
     "tags": null,
     "title": "Working through the September list. Trip search (427) matters most. Riders still search for stops by their old names.",
-    "updated_at": "2026-12-15T19:04:20.263Z",
+    "updated_at": "2026-12-15T20:24:41.296Z",
     "updated_by": null,
     "version": 6
    },
    {
-    "created_at": "2026-12-14T13:12:20.263Z",
+    "created_at": "2026-12-14T14:32:41.296Z",
     "created_by": "operator",
     "episode": "urn:mycelium:episode:timetable:sktask",
     "expandable": false,
@@ -919,12 +919,12 @@
     "structured": false,
     "tags": null,
     "title": "description: Take a task off the board, work it in its own thread, resolve it.",
-    "updated_at": "2026-12-14T13:12:20.263Z",
+    "updated_at": "2026-12-14T14:32:41.296Z",
     "updated_by": null,
     "version": 2
    },
    {
-    "created_at": "2026-12-14T15:12:20.263Z",
+    "created_at": "2026-12-14T16:32:41.296Z",
     "created_by": "operator",
     "episode": "urn:mycelium:episode:timetable:skphoto",
     "expandable": false,
@@ -933,12 +933,12 @@
     "structured": false,
     "tags": null,
     "title": "description: Get a stop photo ready for the rider app.",
-    "updated_at": "2026-12-14T15:12:20.263Z",
+    "updated_at": "2026-12-14T16:32:41.296Z",
     "updated_by": null,
     "version": 1
    },
    {
-    "created_at": "2026-12-15T18:02:20.263Z",
+    "created_at": "2026-12-15T19:22:41.296Z",
     "created_by": "task-427",
     "episode": "urn:mycelium:episode:timetable:fsearch",
     "expandable": false,
@@ -954,7 +954,7 @@
     "structured": false,
     "tags": null,
     "title": "The first try at fixing trip search matched \"Mill Road\" to every stop on route 6. Parked until 427 lands.",
-    "updated_at": "2026-12-15T18:02:20.263Z",
+    "updated_at": "2026-12-15T19:22:41.296Z",
     "updated_by": null,
     "version": 1
    }

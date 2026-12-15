@@ -1,7 +1,7 @@
 {
  "body": {
   "content_text": "The install-script fix keeps scripts off for every package not on the allow list. Two tests still fail on a package added later.\n\n```mycelium-render\ntype: test-run\nrun: npm test -- ci/install\n```\n\nThe file tree goes here once it runs:\n\n```mycelium-render\ntype: git-tree\nbase: main\n```",
-  "created_at": "2026-12-14T20:13:48.460Z",
+  "created_at": "2026-12-14T21:34:10.019Z",
   "created_by": "updater",
   "id": "3f7ddc50-1924-d6fe-5902-37e12bcc9b1b",
   "key": "reviews/ignore-scripts-fix",
@@ -31,7 +31,7 @@
    ]
   },
   "room_name": "dependencies",
-  "updated_at": "2026-12-14T20:13:48.460Z",
+  "updated_at": "2026-12-14T21:34:10.019Z",
   "value": "The install-script fix keeps scripts off for every package not on the allow list. Two tests still fail on a package added later.\n\n```mycelium-render\ntype: test-run\nrun: npm test -- ci/install\n```\n\nThe file tree goes here once it runs:\n\n```mycelium-render\ntype: git-tree\nbase: main\n```",
   "version": 1
  },

@@ -1,6 +1,6 @@
 {
  "body": {
-  "created_at": "2026-12-15T18:51:44.524Z",
+  "created_at": "2026-12-15T20:12:06.170Z",
   "created_by": "updater",
   "id": "3f7ddc50-1924-dd96-bb73-0ba8f8d010da",
   "key": "uploads/token-rotation-plan.markdown",
@@ -8,7 +8,7 @@
    "filename": "token-rotation-plan.md"
   },
   "room_name": "dependencies",
-  "updated_at": "2026-12-15T18:51:44.524Z",
+  "updated_at": "2026-12-15T20:12:06.170Z",
   "value": "# Token rotation plan\n\n- Revoke NPM_TOKEN and issue a new one with publish rights only.\n- Replace the GitHub token the nightly build uses.\n- Replace the feed upload key and check trip planners still pull the feed.\n",
   "version": 1
  },

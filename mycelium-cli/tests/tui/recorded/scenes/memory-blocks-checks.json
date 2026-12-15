@@ -1,4 +1,4 @@
 {
  "GET /api/rooms/dependencies/links?key=reviews%2Ftoken-rotation": "e6852044a3b2640c",
- "GET /api/rooms/dependencies/memory/reviews/token-rotation": "79663a4f9892a4f4"
+ "GET /api/rooms/dependencies/memory/reviews/token-rotation": "9e7c04471c3fb371"
 }

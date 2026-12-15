@@ -1163,7 +1163,7 @@ const dependencies: RoomFixture = {
             "- 212 builds, none fetched a version the lockfile doesn't name\n" +
             "- the dry run passed on the build server",
           happens: "The `npm_ci` switch goes on for every nightly build, and `npm install` stops running in CI.",
-          undo: "Turn `npm_ci` off. See [[work/rotate-ci-tokens]] for the steps.",
+          undo: "Turn `npm_ci` off. See [[work/npm-ci-nightly]] for the steps.",
           recommend: "approve",
         },
       },

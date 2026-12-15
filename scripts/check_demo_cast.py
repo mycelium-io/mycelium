@@ -25,7 +25,7 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
-BANNED_WORDS = ["Avery", "avery", "Quinn", "Priya"]
+BANNED_WORDS = ["Avery", "avery", "Quinn", "Priya", "Marcus"]
 
 BANNED_PHRASES = [
     "Morgan Reyes",
