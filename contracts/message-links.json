@@ -1,0 +1,101 @@
+{
+  "_comment": [
+    "What a message's text links to: each case's text, what the room knows",
+    "(its memory keys, its thread ids, the person's own scheme:id addresses),",
+    "and exactly the spans it must produce, as [kind, text], in order.",
+    "",
+    "Kinds: wikilink ([[key]], ![[key]], [[key|label]]), myc (myc://key), url",
+    "(http, https, www.), email, file-url, ref (scheme:id, scheme:id@version),",
+    "mention (@name, @~name, @!name, a subagent's @a:b, an address @a@b.c),",
+    "skill (/name), thread (8 hex the room has), memory-key (a key the room has,",
+    "with a slash), path (rooted, or ending in an extension with a letter).",
+    "",
+    "One rule for every kind: a span starts at the text's start or after",
+    "whitespace, an opening bracket or a quote (a mention only after",
+    "whitespace, ( or <, as contracts/mentions.json says), and never ends right",
+    "before a letter, digit or underscore, or before one of ./:@#~- or a",
+    "backslash that a word follows. Where kinds overlap, the first tier wins:",
+    "explicit syntax, then mentions, then skills and thread ids, then a memory",
+    "key, then a path. Anything else is prose.",
+    "",
+    "code_spans: a code span links only when the whole span is exactly one",
+    "memory key, path or thread id; `link` is that span, or null.",
+    "",
+    "Read by mycelium-frontend/src/lib/message-links.test.ts and by the TUI."
+  ],
+  "version": 1,
+  "cases": [
+    { "text": "Sure lets do an orb/bead whatever", "spans": [] },
+    { "text": "and/or", "spans": [] },
+    { "text": "i/o is slow", "spans": [] },
+    { "text": "read/write access", "spans": [] },
+    { "text": "and/or/maybe", "spans": [] },
+    { "text": "1/2 of the tests", "spans": [] },
+    { "text": "v3.2.2 shipped on 2026/12/15", "spans": [] },
+    {
+      "text": "Notes are in releases/v3.2.2.",
+      "memory_keys": ["releases/v3.2.2"],
+      "spans": [["memory-key", "releases/v3.2.2"]]
+    },
+    { "text": "Notes are in releases/v3.2.2.", "spans": [] },
+    {
+      "text": "The report is views/report.html",
+      "memory_keys": ["views/report.html"],
+      "spans": [["memory-key", "views/report.html"]]
+    },
+    { "text": "It's at build/gallery/index.html.", "spans": [["path", "build/gallery/index.html"]] },
+    { "text": "see ~/code/x and /etc/hosts", "spans": [["path", "~/code/x"], ["path", "/etc/hosts"]] },
+    { "text": "It's at \"build/x.html\" now", "spans": [["path", "build/x.html"]] },
+    { "text": "x.html.bak and src/app.ts", "spans": [["path", "src/app.ts"]] },
+    { "text": "run /task now", "spans": [["skill", "/task"]] },
+    { "text": "a/task", "spans": [] },
+    {
+      "text": "See https://github.com/o/r/pull/7, then www.example.com.",
+      "spans": [["url", "https://github.com/o/r/pull/7"], ["url", "www.example.com"]]
+    },
+    {
+      "text": "(see https://en.wikipedia.org/wiki/Foo_(bar))",
+      "spans": [["url", "https://en.wikipedia.org/wiki/Foo_(bar)"]]
+    },
+    {
+      "text": "on https://hub.example/releases/v3.2.2",
+      "memory_keys": ["releases/v3.2.2"],
+      "spans": [["url", "https://hub.example/releases/v3.2.2"]]
+    },
+    { "text": "mail julia@example.com", "spans": [["email", "julia@example.com"]] },
+    {
+      "text": "@builder and @~reviewer and @!lead, cc @june@example.com",
+      "spans": [["mention", "@builder"], ["mention", "@~reviewer"], ["mention", "@!lead"], ["mention", "@june@example.com"]]
+    },
+    { "text": "@builder:review is done", "spans": [["mention", "@builder:review"]] },
+    { "text": "@builder's PR", "spans": [["mention", "@builder"]] },
+    { "text": "a@b is not a mention", "spans": [] },
+    { "text": "hi,@bob", "spans": [] },
+    {
+      "text": "[[decisions/db]] and ![[views/board]] and [[a|the label]]",
+      "spans": [["wikilink", "[[decisions/db]]"], ["wikilink", "![[views/board]]"], ["wikilink", "[[a|the label]]"]]
+    },
+    { "text": "See myc://decisions/db.", "spans": [["myc", "myc://decisions/db"]] },
+    { "text": "open file:///home/x/a.html", "spans": [["file-url", "file:///home/x/a.html"]] },
+    {
+      "text": "thread 251c83d6 and 251c83d6ab12 and refs/251c83d6",
+      "threads": ["251c83d6"],
+      "spans": [["thread", "251c83d6"]]
+    },
+    { "text": "thread 12345678", "spans": [] },
+    {
+      "text": "pr:1234 and pr:12@v3",
+      "links": { "pr": "https://tracker.example/{id}" },
+      "spans": [["ref", "pr:1234"], ["ref", "pr:12@v3"]]
+    }
+  ],
+  "code_spans": [
+    { "text": "releases/v3.2.2", "memory_keys": ["releases/v3.2.2"], "link": ["memory-key", "releases/v3.2.2"] },
+    { "text": "build/gallery/index.html", "link": ["path", "build/gallery/index.html"] },
+    { "text": "251c83d6", "threads": ["251c83d6"], "link": ["thread", "251c83d6"] },
+    { "text": "board resolve 251c83d6", "threads": ["251c83d6"], "link": null },
+    { "text": "[[decisions/db]]", "link": null },
+    { "text": "@builder", "link": null },
+    { "text": "orb/bead", "link": null }
+  ]
+}
