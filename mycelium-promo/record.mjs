@@ -44,22 +44,23 @@ flow.do = flow.do.map((a) =>
 refuseIfRunning();
 mkdirSync(dirname(out), { recursive: true });
 
-// The recording @builder uploads in the take: the checkout page in `clip/`,
-// Pay tapped five times. The scenario's server reads it from this path.
-const clip = resolve(here, "../.shotkit/demo/double-tap-one-charge.mp4");
+// The recording @auditor uploads in the take: the nightly build's log page in
+// `clip/`, run until it settles on the install script's lines. The scenario's
+// server reads it from this path.
+const clip = resolve(here, "../.shotkit/demo/nightly-build-pulls-4.1.3.mp4");
 mkdirSync(dirname(clip), { recursive: true });
 await capture(
   {
     op: "video",
-    url: pathToFileURL(join(here, "clip/checkout.html")).href,
-    viewport: "390x720@2",
-    theme: "light",
+    url: pathToFileURL(join(here, "clip/nightly-build.html")).href,
+    viewport: "960x600@2",
+    theme: "dark",
     format: "mp4",
-    leadIn: 900,
+    leadIn: 600,
     dwell: 250,
     moveMs: 500,
     tail: 1600,
-    do: ["hold:600", ...Array(5).fill("click:css=#pay"), "wait-text:Paid", "hold:1500"],
+    do: ["hold:300", "wait-text:Passed", "hold:2200"],
     out: clip,
   },
   { log: (m) => console.error(`[clip] ${m}`) },

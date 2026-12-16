@@ -2,13 +2,13 @@
 // Copyright 2026 Mycelium Contributors
 
 /**
- * The checkout room's agents on connected machines, as the hub lists them
+ * The dependencies room's agents on connected machines, as the hub lists them
  * (`GET /rooms/{room}/agents/running`): where each runs, its state, whether
  * it's kept running. No numbers: what an agent uses is read on its own machine
  * by the desktop app, never by the hub, so the mock app (a browser) has none.
  * Stop, start, pause and keep are held in memory so the Agents pane can be
  * driven. Agents owned by `operator` (the mock's person) can be acted on;
- * Morgan's can't, as on the hub.
+ * Beth's can't, as on the hub.
  */
 
 import type { AgentRunning } from "@/lib/api";
@@ -19,7 +19,7 @@ const MINI = "mock-runner-mini";
 
 function row(over: Partial<AgentRunning> & Pick<AgentRunning, "handle">): AgentRunning {
   return {
-    room: "checkout",
+    room: "dependencies",
     owner: "operator",
     state: "idle",
     kind: "claude",
@@ -34,11 +34,11 @@ function row(over: Partial<AgentRunning> & Pick<AgentRunning, "handle">): AgentR
 
 function seed(): AgentRunning[] {
   return [
-    row({ handle: "builder", state: "working", keep: true }),
-    row({ handle: "research" }),
-    row({ handle: "themes" }),
+    row({ handle: "updater", state: "working", keep: true }),
+    row({ handle: "researcher" }),
+    row({ handle: "auditor" }),
     row({ handle: "voice", state: "paused" }),
-    row({ handle: "reviewer", owner: "morgan", kind: "codex", runner: MINI, machine: "morgan-mini" }),
+    row({ handle: "reviewer", owner: "beth", kind: "codex", runner: MINI, machine: "beth-mini" }),
     row({ handle: "refactorer", state: "stopped", restartable: true }),
   ];
 }
@@ -51,13 +51,13 @@ function running(): AgentRunning[] {
 
 /** GET /rooms/{room}/agents/running. */
 export function mockAgentsRunning(room: string): { agents: AgentRunning[] } {
-  return { agents: room === "checkout" ? running() : [] };
+  return { agents: room === "dependencies" ? running() : [] };
 }
 
 /** POST /rooms/{room}/agents/{handle}/stop|start|pause|resume|keep for an agent
  *  the list has; `null` for one it doesn't, which the room's own mock answers. */
 export function mockRunningControl(room: string, handle: string, verb: string, by: string, keep?: boolean): Response | null {
-  const agent = room === "checkout" ? running().find((a) => a.handle === handle) : undefined;
+  const agent = room === "dependencies" ? running().find((a) => a.handle === handle) : undefined;
   if (!agent) return null;
   if (agent.owner && agent.owner !== by) {
     return Response.json({ detail: `Only @${agent.owner}, who owns @${handle}, can pause, resume, stop, start or keep it.` }, { status: 403 });

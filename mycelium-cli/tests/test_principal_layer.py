@@ -22,8 +22,8 @@ def test_manifest_owner_team_default_none() -> None:
 
 def test_manifest_normalizes_owner_and_team() -> None:
     """Owner/team are slug pointers — lowercased, @-stripped, like the handle."""
-    m = AgentManifest(handle="Bot", cwd="/tmp", owner="@Avery", team="Core")
-    assert m.owner == "avery"
+    m = AgentManifest(handle="Bot", cwd="/tmp", owner="@Dan", team="Core")
+    assert m.owner == "dan"
     assert m.team == "core"
 
 
@@ -33,6 +33,6 @@ def test_manifest_blank_owner_becomes_none() -> None:
 
 
 def test_user_manifest_normalizes() -> None:
-    u = UserManifest(handle="@Avery", display_name="Avery Quinn", teams=["@Core", "Infra"])
-    assert u.handle == "avery"
+    u = UserManifest(handle="@Dan", display_name="Dan Hollis", teams=["@Core", "Infra"])
+    assert u.handle == "dan"
     assert u.teams == ["core", "infra"]

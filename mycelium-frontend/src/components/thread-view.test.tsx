@@ -38,7 +38,7 @@ vi.mock("@/lib/api", async (importOriginal) => ({
   fetchSkills: vi.fn().mockResolvedValue([]),
   createThreadTask: (...args: unknown[]) => createThreadTask(...args),
 }));
-const createThreadTask = vi.fn().mockResolvedValue({ key: "work/payment-alert", episode: "urn:e:task" });
+const createThreadTask = vi.fn().mockResolvedValue({ key: "work/advisory-alert", episode: "urn:e:task" });
 
 vi.mock("@/components/current-user", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/components/current-user")>()),
@@ -256,8 +256,8 @@ describe("<ThreadView />", () => {
   it("opens a message's thread on the message it was started from, and files a task from it", async () => {
     room.memories = [
       {
-        key: "threads/when-should-the-payment-alert-fire",
-        value: "When should the payment alert fire?",
+        key: "threads/when-should-the-advisory-alert-fire",
+        value: "When should the advisory alert fire?",
         version: 1,
         created_by: "reviewer",
         updated_at: "2026-08-04T09:00:00+00:00",
@@ -269,7 +269,7 @@ describe("<ThreadView />", () => {
       id: "h6",
       sender_handle: "operator",
       message_type: "broadcast",
-      content: "adding an alert for when payments start failing",
+      content: "adding an alert for when an advisory names a dependency",
       created_at: "2026-08-04T09:00:00+00:00",
     };
     fetchMessages.mockImplementation(async (_room: string, _limit: number, query?: { id?: string }) =>
@@ -279,14 +279,14 @@ describe("<ThreadView />", () => {
 
     const origin = await screen.findByTestId("thread-origin");
     expect(origin).toHaveTextContent("operator");
-    expect(origin).toHaveTextContent("adding an alert for when payments start failing");
-    expect(screen.getByText("When should the payment alert fire?")).toBeInTheDocument();
+    expect(origin).toHaveTextContent("adding an alert for when an advisory names a dependency");
+    expect(screen.getByText("When should the advisory alert fire?")).toBeInTheDocument();
     // The thread is about a message, not a memory to edit.
     expect(screen.queryByRole("button", { name: "Edit task" })).toBeNull();
 
     await userEvent.click(screen.getByRole("button", { name: "Make a task" }));
     await waitFor(() =>
-      expect(createThreadTask).toHaveBeenCalledWith("atlas", "threads/when-should-the-payment-alert-fire", "julia"),
+      expect(createThreadTask).toHaveBeenCalledWith("atlas", "threads/when-should-the-advisory-alert-fire", "julia"),
     );
   });
 

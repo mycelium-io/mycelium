@@ -124,11 +124,11 @@ def test_an_agents_pane_is_pointed_at_its_runner_not_at_signing_in(
 
 
 def test_an_accepted_credential_says_who_and_from_where(hub: dict) -> None:
-    hub["whoami"] = {"gated": True, "handle": "avery"}
+    hub["whoami"] = {"gated": True, "handle": "dan"}
     result = runner.invoke(app, ["--json", "version"])
     body = json.loads(result.output)
     assert body["credential"]["accepted"] is True
-    assert body["credential"]["as"] == "avery"
+    assert body["credential"]["as"] == "dan"
 
 
 def test_cli_only_never_asks_the_hub(hub: dict) -> None:

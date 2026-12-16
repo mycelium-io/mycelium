@@ -53,7 +53,7 @@ describe("the people's board words", () => {
   });
 
   it("gives a row one human line: its latest message, else why it can't go on", () => {
-    const titles = new Map([["work/a", "Add Apple Pay"], ["work/b", "Fix the charges"]]);
+    const titles = new Map([["work/a", "Pin strcase-utils"], ["work/b", "Rotate the CI tokens"]]);
     expect(
       humanLine(part("working", { holder: "reviewer", latest: { sender: "builder", text: "Opened #502." } })),
     ).toBe("builder: Opened #502.");
@@ -63,8 +63,8 @@ describe("the people's board words", () => {
     ).toBe("Opened #502.");
     expect(humanLine(part("working"))).toBe("");
     expect(humanLine(part("blocked", { blocked_by: "#502" }))).toBe("Blocked by #502");
-    expect(humanLine(part("blocked", { key: "failed/iphone" }))).toBe("It failed and needs a fix");
-    expect(humanLine(part("waiting", { waiting_on: ["work/a"] }), titles)).toBe("Starts after Add Apple Pay");
+    expect(humanLine(part("blocked", { key: "failed/nightly-build" }))).toBe("It failed and needs a fix");
+    expect(humanLine(part("waiting", { waiting_on: ["work/a"] }), titles)).toBe("Starts after Pin strcase-utils");
     // More than one is a count; a title list would be cut off mid-name.
     expect(startsAfter(part("waiting", { waiting_on: ["work/a", "work/b"] }), titles)).toBe(
       "Starts after 2 other tasks",
@@ -119,8 +119,8 @@ describe("the people's board words", () => {
       ],
     };
     expect(epicLine(epic)).toBe("reviewer: New.");
-    const titles = new Map([["p1", "Add Apple Pay"], ["p2", "Fix the charges"]]);
-    expect(sideBySide("p1", ["p1", "p2"], titles)).toBe("Runs at the same time as Fix the charges");
+    const titles = new Map([["p1", "Pin strcase-utils"], ["p2", "Rotate the CI tokens"]]);
+    expect(sideBySide("p1", ["p1", "p2"], titles)).toBe("Runs at the same time as Rotate the CI tokens");
     expect(sideBySide("p1", ["p1"], titles)).toBeUndefined();
   });
 
@@ -144,9 +144,9 @@ describe("the people's board words", () => {
   });
 
   it("reads an ask's markdown as one plain line", () => {
-    const text = "Turn **Apple Pay** on for the `web` app?\n\n- 212 orders, none charged twice";
-    expect(waitingTitle({ kind: "approve", text, count: 1 })).toBe("Turn Apple Pay on for the web app?");
-    expect(waitingLine({ kind: "approve", title: "Launch", text, count: 1 })).toBe("Turn Apple Pay on for the web app?");
+    const text = "Take **strcase-utils 4.1.5** for the `nightly` build?\n\n- 212 installs, none ran the script";
+    expect(waitingTitle({ kind: "approve", text, count: 1 })).toBe("Take strcase-utils 4.1.5 for the nightly build?");
+    expect(waitingLine({ kind: "approve", title: "Launch", text, count: 1 })).toBe("Take strcase-utils 4.1.5 for the nightly build?");
     expect(waitingTitle({ kind: "approve", text: "## Ship it?\n- with the flag", count: 1 })).toBe("Ship it? with the flag");
   });
 

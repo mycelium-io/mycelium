@@ -4,7 +4,7 @@
    the text so anyone can get back to it:
 
    ```text
-   /task Fix tax rounding on receipts github.com/coffee-shop/web/issues/118 @coder
+   /task Fix UTC stop times on the departures board github.com/riverbus/departures/issues/118 @coder
    ```
 
 2. **The work happens in the task's thread.**

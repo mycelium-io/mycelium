@@ -1,0 +1,99 @@
+{
+ "body": {
+  "all": {
+   "count": 6,
+   "members": [
+    {
+     "handle": "updater",
+     "kind": "agent",
+     "posted_at": null,
+     "role": null,
+     "status": "working"
+    },
+    {
+     "handle": "reviewer",
+     "kind": "agent",
+     "posted_at": null,
+     "role": null,
+     "status": "idle"
+    },
+    {
+     "handle": "auditor",
+     "kind": "agent",
+     "posted_at": null,
+     "role": null,
+     "status": "idle"
+    },
+    {
+     "handle": "researcher",
+     "kind": "agent",
+     "posted_at": null,
+     "role": null,
+     "status": "idle"
+    },
+    {
+     "handle": "updater:tests",
+     "kind": "person",
+     "posted_at": null,
+     "role": null,
+     "status": null
+    },
+    {
+     "handle": "updater:review",
+     "kind": "person",
+     "posted_at": null,
+     "role": null,
+     "status": null
+    }
+   ]
+  },
+  "here": {
+   "count": 6,
+   "members": [
+    {
+     "handle": "updater",
+     "kind": "agent",
+     "posted_at": null,
+     "role": null,
+     "status": "working"
+    },
+    {
+     "handle": "reviewer",
+     "kind": "agent",
+     "posted_at": null,
+     "role": null,
+     "status": "idle"
+    },
+    {
+     "handle": "auditor",
+     "kind": "agent",
+     "posted_at": null,
+     "role": null,
+     "status": "idle"
+    },
+    {
+     "handle": "researcher",
+     "kind": "agent",
+     "posted_at": null,
+     "role": null,
+     "status": "idle"
+    },
+    {
+     "handle": "updater:tests",
+     "kind": "person",
+     "posted_at": null,
+     "role": null,
+     "status": null
+    },
+    {
+     "handle": "updater:review",
+     "kind": "person",
+     "posted_at": null,
+     "role": null,
+     "status": null
+    }
+   ]
+  }
+ },
+ "status": 200
+}

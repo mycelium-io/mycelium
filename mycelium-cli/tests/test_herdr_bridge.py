@@ -916,8 +916,10 @@ class LayoutHerdr:
 def _place(bridge: HerdrBridge, handles: list[str], *, per_tab: int = 4) -> str:
     workspace = None
     for handle in handles:
-        workspace, pane = bridge.place_pane("checkout", workspace, handle=handle, per_tab=per_tab)
-        bridge.registry.set(HerdrPaneMapping(room="checkout", handle=handle, pane=pane))
+        workspace, pane = bridge.place_pane(
+            "dependencies", workspace, handle=handle, per_tab=per_tab
+        )
+        bridge.registry.set(HerdrPaneMapping(room="dependencies", handle=handle, pane=pane))
     assert workspace is not None
     return workspace
 
@@ -958,7 +960,7 @@ def test_a_tab_a_person_named_keeps_its_name(
     herdr = LayoutHerdr()
     bridge = HerdrBridge(runner=herdr, registry=HerdrRegistry(tmp_path / "herdr.json"))
     herdr.layout.open_tab("w3", "w3:p1", "pr review")
-    bridge.place_pane("checkout", "w3", handle="a")
+    bridge.place_pane("dependencies", "w3", handle="a")
     assert herdr.labels() == ["pr review"]
 
 
@@ -969,8 +971,8 @@ def test_an_agent_that_moved_leaves_its_old_tabs_name(
     herdr = LayoutHerdr()
     bridge = HerdrBridge(runner=herdr, registry=HerdrRegistry(tmp_path / "herdr.json"))
     workspace = _place(bridge, ["a", "b"])
-    bridge.registry.set(HerdrPaneMapping(room="checkout", handle="a", pane="w8:p1"))
-    bridge.place_pane("checkout", workspace, handle="c")
+    bridge.registry.set(HerdrPaneMapping(room="dependencies", handle="a", pane="w8:p1"))
+    bridge.place_pane("dependencies", workspace, handle="c")
     assert herdr.labels() == ["@b @c"]
 
 
@@ -980,7 +982,7 @@ def test_a_workspace_that_is_gone_is_opened_again(
     monkeypatch.setattr("shutil.which", lambda _: "/usr/bin/herdr")
     herdr = LayoutHerdr()
     bridge = HerdrBridge(runner=herdr, registry=HerdrRegistry(tmp_path / "herdr.json"))
-    workspace, pane = bridge.place_pane("checkout", "w5", handle="a")
+    workspace, pane = bridge.place_pane("dependencies", "w5", handle="a")
     assert (workspace, pane) == ("w9", "w9:p1")
     assert herdr.labels() == ["@a"]
 

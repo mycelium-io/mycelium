@@ -20,7 +20,7 @@ from app.services.persister import TranscriptRecord, append_transcript, bus_fram
 def _record(message_id: str, text: str, *, amends: str | None = None) -> TranscriptRecord:
     return TranscriptRecord(
         message_id=message_id,
-        sender="avery",
+        sender="dan",
         kind="exchange",
         subkind="amend" if amends else None,
         content={

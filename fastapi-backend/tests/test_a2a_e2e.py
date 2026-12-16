@@ -53,7 +53,7 @@ async def test_register_then_chat_with_a_live_a2a_agent(client, monkeypatch):
     env = message_format.build_envelope(
         kind=Kind.exchange,
         episode=message_format.episode_urn(_ROOM, "live"),
-        sender="avery",
+        sender="dan",
         sender_role="human",
         recipients=["echo"],
         topic=message_format.topic_urn(_ROOM),

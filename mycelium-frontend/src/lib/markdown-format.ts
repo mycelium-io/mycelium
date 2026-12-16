@@ -2,6 +2,7 @@
 // Copyright 2026 Mycelium Contributors
 
 import type { EditorView } from "@codemirror/view";
+import { findLinks, wikilinkParts } from "@/lib/message-links";
 
 /**
  * Formatting commands for the memory editors' toolbar and shortcuts. Each acts
@@ -152,9 +153,10 @@ export interface DraftLink {
 export function draftLinks(text: string, keys: ReadonlySet<string>): DraftLink[] {
   const seen = new Set<string>();
   const out: DraftLink[] = [];
-  for (const m of text.matchAll(/(!?)\[\[([^\]\n|#]+)(?:[#|][^\]\n]*)?\]\]/g)) {
-    const key = m[2].trim();
-    const embed = m[1] === "!";
+  // The links as the body will draw them (`lib/message-links.ts`).
+  for (const span of findLinks(text)) {
+    if (span.kind !== "wikilink") continue;
+    const { key, embed } = wikilinkParts(span.text);
     const id = `${embed ? "!" : ""}${key}`;
     if (!key || seen.has(id)) continue;
     seen.add(id);

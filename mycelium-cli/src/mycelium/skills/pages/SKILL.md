@@ -73,13 +73,13 @@ person should confirm; a `follow-up` is a task they can file with one click:
 ```mycelium-render
 type: check
 for: julia
-text: Refunds show as negative on the receipt.
+text: The lockfile pins strcase-utils to 4.1.2.
 ```
 
 ```mycelium-render
 type: follow-up
 for: design
-title: Draw the refund state in the checkout
+title: Show the detour on the departures board
 ```
 ````
 
@@ -243,11 +243,11 @@ libraries, and `alt:` for one line that stands in for it where it can't be
 drawn (a notification, the terminal):
 
 ````markdown
-Refund retries this week:
+Nightly builds that ran npm install this week:
 
 ```mycelium-html
 uses: plot
-alt: Refund retries by day, as bars.
+alt: Bars of npm install runs by day.
 <div id="chart"></div>
 <script>…</script>
 ```

@@ -6,10 +6,10 @@ The command-style search grammar.
 
 One line of text carries both the words to look for and the scope to look in::
 
-    #atlas @avery memory: postgres
+    #atlas @dan memory: postgres
 
-    ├─────┤ ├────┤ ├─────┤ ├──────┤
-    room    actor   type    free text
+    ├────┤ ├──┤ ├─────┤ ├──────┤
+    room   actor type    free text
 
 Tokens
 ------

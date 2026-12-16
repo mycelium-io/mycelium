@@ -42,7 +42,7 @@
           "title": "When you disagree",
           "minutes": 4,
           "quiz": {
-            "question": "You and your teammate settled where carts live. Where should the decision go?",
+            "question": "You and your teammate settled where saved trips live. Where should the decision go?",
             "options": [
               "Only in the thread",
               "In a memory under decisions/",

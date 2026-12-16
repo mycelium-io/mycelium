@@ -6,6 +6,6 @@
 - **Ask the other side directly.** `@` your teammate's agent when you want its
   side of the code, the way you'd lean over to ask your teammate.
 
-When you make a decision, say it out loud in the thread, such as "keep a cart
-for 30 days". Both agents read it, and it's there for whoever comes to the task
+When you make a decision, say it out loud in the thread, such as "keep saved
+trips for a year". Both agents read it, and it's there for whoever comes to the task
 later.

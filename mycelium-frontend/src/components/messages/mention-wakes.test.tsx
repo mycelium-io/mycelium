@@ -29,7 +29,7 @@ const line = (keyLive = false) =>
   render(
     <KeymapProvider>
       <InRoom>
-        <SentToWorking roomName="checkout" messageId="m-1" handles={["builder"]} me="operator" onDone={vi.fn()} keyLive={keyLive} />
+        <SentToWorking roomName="dependencies" messageId="m-1" handles={["builder"]} me="operator" onDone={vi.fn()} keyLive={keyLive} />
       </InRoom>
     </KeymapProvider>,
   );
@@ -39,7 +39,7 @@ describe("<SentToWorking />", () => {
     line();
     expect(screen.getByText(/is working/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: /Interrupt/ }));
-    expect(interruptMention).toHaveBeenCalledWith("checkout", "m-1", "builder", "operator");
+    expect(interruptMention).toHaveBeenCalledWith("dependencies", "m-1", "builder", "operator");
     expect(await screen.findByText(/Interrupted @builder/)).toBeInTheDocument();
   });
 
@@ -52,7 +52,7 @@ describe("<SentToWorking />", () => {
 
     line(true);
     await userEvent.keyboard("{Meta>}{Enter}{/Meta}");
-    expect(interruptMention).toHaveBeenCalledWith("checkout", "m-1", "builder", "operator");
+    expect(interruptMention).toHaveBeenCalledWith("dependencies", "m-1", "builder", "operator");
     vi.restoreAllMocks();
   });
 

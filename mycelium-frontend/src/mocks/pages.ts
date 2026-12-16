@@ -7,7 +7,7 @@
  * (`screenshots/shots.ts`, `pages`). Each is a `mycelium-html` block written
  * the way the pages skill says, with the app's tokens and layout classes and
  * an alt line, and one is a page memory embedded with `![[key]]`. Invented:
- * the shop's checkout team in release week.
+ * a bus company's dependencies team in release week.
  */
 
 import type { MockMemory, MockMessage, RoomFixture } from "./fixtures";
@@ -40,24 +40,24 @@ const CARD = `<style>
 </style>`;
 
 const STATUS = page(
-  "Checkout this week: orders, double charges, confirm time and refunds.",
+  "The exporter's builds this week. It shows builds, installs from the lockfile, tokens rotated and open advisories.",
   `${CARD}
 <div class="m-grid">
-  <div class="card"><b>1,284</b><span>orders</span> <span class="up">+9%</span></div>
-  <div class="card"><b>0.4%</b><span>double charges</span> <span class="up">down from 2.1%</span></div>
-  <div class="card"><b>212 ms</b><span>p50 confirm</span></div>
-  <div class="card m-hide-narrow"><b>38</b><span>refunds</span> <span class="down">+4</span></div>
+  <div class="card"><b>184</b><span>builds</span> <span class="up">+9%</span></div>
+  <div class="card"><b>96%</b><span>lockfile installs</span> <span class="up">up from 61%</span></div>
+  <div class="card"><b>7 of 9</b><span>tokens rotated</span></div>
+  <div class="card m-hide-narrow"><b>2</b><span>open advisories</span> <span class="down">+1</span></div>
 </div>`,
 );
 
 const CHART = page(
-  "Refund retries by day this week, as bars. Thursday is the high at 12.",
+  "Packages refused by the allow list each day this week, as bars. Thursday is the high at 12.",
   `<style>
 .r { display: grid; grid-template-columns: 36px 1fr 28px; gap: 8px; align-items: center; padding: 3px 0; }
 .b { height: 10px; border-radius: 3px; background: var(--color-accent); }
 .d { color: var(--color-muted-foreground); } .v { text-align: right; font-family: var(--font-mono); }
 </style>
-<h3>Refund retries</h3>
+<h3>Refused install scripts</h3>
 <div id="bars"></div>
 <script>
   const days = [["Mon", 4], ["Tue", 9], ["Wed", 3], ["Thu", 12], ["Fri", 6]];
@@ -78,15 +78,15 @@ const TABLE = page(
 <div class="m-table"><table>
   <thead><tr><th>Incident</th><th>Since</th><th>Owner</th><th>State</th></tr></thead>
   <tbody>
-    <tr><td>Apple Pay sheet times out on iOS 17</td><td>09:12</td><td>@builder</td><td><span class="chip page-now">Paging</span></td></tr>
-    <tr><td>Refund webhook arrives twice</td><td>Tue</td><td>@reviewer</td><td><span class="chip watch">Watching</span></td></tr>
-    <tr><td>Slow confirm on the EU region</td><td>Mon</td><td>@ops</td><td><span class="chip watch">Watching</span></td></tr>
+    <tr><td>Nightly build calls an unknown host</td><td>09:12</td><td>@auditor</td><td><span class="chip page-now">Paging</span></td></tr>
+    <tr><td>strcase-utils 4.1.3 in the departures build</td><td>Tue</td><td>@reviewer</td><td><span class="chip watch">Watching</span></td></tr>
+    <tr><td>Slow feed export on the night run</td><td>Mon</td><td>@ops</td><td><span class="chip watch">Watching</span></td></tr>
   </tbody>
 </table></div>`,
 );
 
 const TIMELINE = page(
-  "The release so far: branch cut, QA passed, staging live, production at 14:00.",
+  "The release so far as a timeline. Production goes out Thursday at 14:00.",
   `<style>
 ol.tl { list-style: none; padding: 0; margin: 0; }
 ol.tl li { position: relative; padding: 0 0 10px 20px; }
@@ -99,26 +99,27 @@ ol.tl li:last-child::after { display: none; }
 <h3>Release 3.2</h3>
 <ol class="tl">
   <li>Branch cut <span class="when">Mon 10:00</span></li>
-  <li>QA passed, 214 checks <span class="when">Tue 16:40</span></li>
+  <li>QA passed 214 checks <span class="when">Tue 16:40</span></li>
   <li>Staging live <span class="when">Wed 09:15</span></li>
   <li class="todo">Production <span class="when">Thu 14:00</span></li>
 </ol>`,
 );
 
 const DIAGRAM = page(
-  "How a refund moves: requested, checked against the charge, then paid back or sent to support.",
+  "How a new package version moves. It's published, held seven days, checked, and then taken or refused.",
   `<pre class="mermaid">
 flowchart LR
-  A[Refund asked] --> B{Matches a charge?}
-  B -- yes --> C[Paid back]
-  B -- over $50 --> D[Support]
-  B -- no --> E[Declined]
+  A[Published] --> B[Held seven days]
+  B --> C{Checked?}
+  C -- clean --> D[Taken]
+  C -- advisory --> E[Refused]
+  A -- advisory names the fix --> C
 </pre>`,
   "mermaid",
 );
 
 const CHECKLIST = page(
-  "Launch checklist: 4 of 6 done. Left: the status page and the support macro.",
+  "Release checklist with 4 of 6 done. The status page entry and the rider notice are left.",
   `<style>
 .meter { height: 6px; border-radius: 3px; background: var(--color-border); overflow: hidden; margin: 4px 0 10px; }
 .meter i { display: block; height: 100%; width: 66%; background: var(--color-green); }
@@ -128,12 +129,12 @@ ul.cl li { padding: 2px 0; } ul.cl li.done { color: var(--color-muted-foreground
 <h3>Launch checklist <span style="color: var(--color-muted-foreground); font-weight: 400">4 of 6</span></h3>
 <div class="meter"><i></i></div>
 <ul class="cl">
-  <li class="done">☑ Feature flag on for staff</li>
-  <li class="done">☑ Load test at twice last year's peak</li>
+  <li class="done">☑ strcase-utils pinned to 4.1.2</li>
+  <li class="done">☑ Nightly build dry run on npm ci</li>
   <li class="done">☑ Rollback rehearsed</li>
   <li class="done">☑ Release notes written</li>
   <li>☐ Status page entry drafted</li>
-  <li>☐ Support macro for refund questions</li>
+  <li>☐ Notice to riders about the feed</li>
 </ul>`,
 );
 
@@ -144,9 +145,9 @@ const BOARD: MockMemory = {
     "Who holds what in release week, from the board.\n\n```html\n" +
     `${CARD}
 <div class="m-grid">
-  <div class="card"><b>@builder</b><span>Apple Pay timeout, refunds</span></div>
-  <div class="card"><b>@reviewer</b><span>Reviews for 3.2, webhook dedupe</span></div>
-  <div class="card"><b>@ops</b><span>EU latency, the production push</span></div>
+  <div class="card"><b>@updater</b><span>The npm ci switch</span></div>
+  <div class="card"><b>@reviewer</b><span>Reviews for 3.2</span></div>
+  <div class="card"><b>@auditor</b><span>The CI token trace</span></div>
 </div>` +
     "\n```",
   meta: { view: "html" },
@@ -168,13 +169,13 @@ export function pagesRoom(): RoomFixture {
     },
     memories: [BOARD],
     messages: [
-      said("lead", `Morning. Where checkout stands going into release day:\n\n${STATUS}`, 95),
-      said("builder", `The retries spiked Thursday, then settled:\n\n${CHART}`, 80),
-      said("ops", `Open incidents, oldest last:\n\n${TABLE}`, 64),
-      said("lead", `The release so far:\n\n${TIMELINE}`, 50),
-      said("reviewer", `How a refund moves now, for the support team:\n\n${DIAGRAM}`, 36),
-      said("lead", `Who holds what:\n\n![[views/release-board]]`, 22),
-      said("builder", `${CHECKLIST}\n\nThe last two are mine. Both done by lunch.`, 8),
+      said("lead", `Morning. Here's where the exporter stands going into release day.\n\n${STATUS}`, 95),
+      said("updater", `The allow list refused the most on Thursday. It settled after that.\n\n${CHART}`, 80),
+      said("ops", `Open incidents, oldest last.\n\n${TABLE}`, 64),
+      said("lead", `The release so far.\n\n${TIMELINE}`, 50),
+      said("reviewer", `How a new package version moves now. This is for the ops team.\n\n${DIAGRAM}`, 36),
+      said("lead", `Who holds what.\n\n![[views/release-board]]`, 22),
+      said("updater", `${CHECKLIST}\n\nThe last two are mine. Both done by lunch.`, 8),
     ],
     episodes: [],
     episodeDetails: {},

@@ -1,5 +1,5 @@
 {
- "GET /api/rooms/storefront/agents": "cc4ef22ae5ed075f",
- "GET /api/rooms/storefront/sessions/members": "377ef04ec35fed79",
- "GET /api/runners": "a239277c73eb4196"
+ "GET /api/rooms/timetable/agents": "38ac6c0aef82e213",
+ "GET /api/rooms/timetable/sessions/members": "377ef04ec35fed79",
+ "GET /api/runners": "f2028bc288ecacfd"
 }

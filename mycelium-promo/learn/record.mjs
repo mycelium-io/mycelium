@@ -31,9 +31,9 @@ const repo = resolve(here, "../..");
 const OUT = join(repo, "docs/learn/video");
 const SCRATCH = join(repo, ".shotkit/learn");
 
-/** What every take shares: Sam's browser, the room, the camera. */
+/** What every take shares: Tom's browser, the room, the camera. */
 const DEFAULTS = {
-  route: "/room/orders",
+  route: "/room/rider-app",
   viewport: "1440x900@1",
   theme: "dark",
   format: "mp4",
@@ -45,7 +45,7 @@ const DEFAULTS = {
   dwell: 450,
   leadIn: 700,
   tail: 1400,
-  storage: { "mycelium.principal": "sam-rivera", "mycelium.name-asked": "1" },
+  storage: { "mycelium.principal": "tom-becker", "mycelium.name-asked": "1" },
 };
 
 const argv = process.argv.slice(2);

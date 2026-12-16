@@ -10,6 +10,7 @@
 // shows (the words as written, markup aside) beside the text it says, so what
 // is lit is exactly what is heard.
 
+import { plainLinks } from "@/lib/message-links";
 import { withPageAlts } from "@/lib/page-blocks";
 
 export interface Sentence {
@@ -50,14 +51,11 @@ function keyWords(key: string): string {
 
 /** Inline markdown taken out, keeping the words and addresses as written. */
 export function plainInline(text: string): string {
+  // A machine marker for the conductor isn't prose. Memory links are said by
+  // their label, else their key's last part, found as the chat finds them.
+  const linked = plainLinks(text.replace(/\[\[mycelium:[^\]]*\]\]/gi, ""), (key, label) => label ?? keyWords(key));
   return (
-    text
-      // A machine marker for the conductor isn't prose.
-      .replace(/\[\[mycelium:[^\]]*\]\]/gi, "")
-      // ![[key]], [[key]] and [[key|label]].
-      .replace(/!?\[\[([^\]|]+)\|([^\]]+)\]\]/g, "$2")
-      .replace(/!?\[\[([^\]]+)\]\]/g, (_, key: string) => keyWords(key))
-      .replace(/myc:\/\/([^\s)]+)/g, (_, key: string) => keyWords(key))
+    linked
       // Images by their alt text, links by their text.
       .replace(/!\[([^\]]*)\]\([^)]*\)/g, (_, alt: string) => alt || "an image")
       .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")

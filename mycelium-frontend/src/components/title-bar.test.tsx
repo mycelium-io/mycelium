@@ -47,7 +47,7 @@ describe("TitleBar", () => {
   });
 
   it("has a settings button on every screen that opens General", () => {
-    for (const where of ["/", "/room/checkout"]) {
+    for (const where of ["/", "/room/dependencies"]) {
       pathname.current = where;
       const { unmount } = render(<TitleBar />);
       const gear = screen.getByRole("link", { name: "Settings" });

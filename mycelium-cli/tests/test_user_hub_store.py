@@ -87,13 +87,13 @@ def test_user_ls_lists_what_the_hub_serves_with_no_local_files(
         monkeypatch,
         USER_LIST_SYNC,
         UserListResponse(
-            users=[_user_read("avery", display_name="Avery Quinn", teams=["core"])], total=1
+            users=[_user_read("dan", display_name="Dan Hollis", teams=["core"])], total=1
         ),
     )
 
     result = runner.invoke(user_cmd.app, ["ls"])
     assert result.exit_code == 0, result.output
-    assert "@avery" in result.output
+    assert "@dan" in result.output
     assert "No users registered" not in result.output
 
 
@@ -120,12 +120,12 @@ def test_user_ls_reports_an_unreachable_hub_rather_than_zero_users(
 def test_load_user_normalizes_the_handle_it_asks_the_hub_for(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    calls = _stub(monkeypatch, USER_GET_SYNC, _user_read("avery", display_name="Avery"))
+    calls = _stub(monkeypatch, USER_GET_SYNC, _user_read("dan", display_name="Dan"))
 
-    loaded = user_cmd.load_user("@Avery")
+    loaded = user_cmd.load_user("@Dan")
     assert loaded is not None
-    assert loaded.display_name == "Avery"
-    assert calls[0]["handle"] == "avery"
+    assert loaded.display_name == "Dan"
+    assert calls[0]["handle"] == "dan"
 
 
 def test_load_user_returns_none_for_a_handle_the_hub_doesnt_have(
@@ -139,7 +139,7 @@ def test_load_user_propagates_an_unreachable_hub(monkeypatch: pytest.MonkeyPatch
     """404 is "no such user"; a dead hub is not — it must not read as absent."""
     _stub(monkeypatch, USER_GET_SYNC, httpx.ConnectError("connection refused"))
     with pytest.raises(httpx.ConnectError):
-        user_cmd.load_user("avery")
+        user_cmd.load_user("dan")
 
 
 def test_user_show_renders_the_hubs_own_owned_agent_roll_up(
@@ -149,14 +149,14 @@ def test_user_show_renders_the_hubs_own_owned_agent_roll_up(
         monkeypatch,
         USER_GET_SYNC,
         _user_read(
-            "avery",
-            display_name="Avery Quinn",
+            "dan",
+            display_name="Dan Hollis",
             teams=["core"],
             owns=[{"room": "alpha", "handle": "a1", "adapter": "claude_code"}],
         ),
     )
 
-    result = runner.invoke(user_cmd.app, ["show", "avery"])
+    result = runner.invoke(user_cmd.app, ["show", "dan"])
     assert result.exit_code == 0, result.output
     assert "owns 1 agent(s)" in result.output
     assert "@a1" in result.output
@@ -169,16 +169,16 @@ def test_user_show_renders_the_hubs_own_owned_agent_roll_up(
 
 
 def test_user_create_posts_the_record_to_the_hub(monkeypatch: pytest.MonkeyPatch) -> None:
-    calls = _stub(monkeypatch, USER_CREATE_SYNC, _user_read("avery"))
+    calls = _stub(monkeypatch, USER_CREATE_SYNC, _user_read("dan"))
 
     result = runner.invoke(
         user_cmd.app,
-        ["create", "avery", "--name", "Avery Quinn", "--team", "core", "--as", "julia"],
+        ["create", "dan", "--name", "Dan Hollis", "--team", "core", "--as", "julia"],
     )
     assert result.exit_code == 0, result.output
     body = calls[0]["body"]
-    assert body.handle == "avery"
-    assert body.display_name == "Avery Quinn"
+    assert body.handle == "dan"
+    assert body.display_name == "Dan Hollis"
     assert body.teams == ["core"]
     assert body.created_by == "julia"
 
@@ -187,8 +187,8 @@ def test_write_user_sends_no_local_file(monkeypatch: pytest.MonkeyPatch) -> None
     """The CLI is a client of the store, not a second writer of it."""
     from mycelium.filesystem import get_mycelium_dir
 
-    _stub(monkeypatch, USER_CREATE_SYNC, _user_read("avery"))
-    user_cmd._write_user(UserManifest(handle="avery"), created_by="tester")
+    _stub(monkeypatch, USER_CREATE_SYNC, _user_read("dan"))
+    user_cmd._write_user(UserManifest(handle="dan"), created_by="tester")
     assert not (get_mycelium_dir() / "users").exists()
 
 
@@ -202,18 +202,18 @@ def test_user_show_json_after_the_command_prints_the_record_and_its_agents(
         monkeypatch,
         USER_GET_SYNC,
         _user_read(
-            "avery",
-            display_name="Avery Quinn",
+            "dan",
+            display_name="Dan Hollis",
             teams=["core"],
             owns=[{"room": "alpha", "handle": "a1", "adapter": "claude_code"}],
         ),
     )
 
-    result = runner.invoke(user_cmd.app, ["show", "avery", "--json"])
+    result = runner.invoke(user_cmd.app, ["show", "dan", "--json"])
     assert result.exit_code == 0, result.output
     shown = json.loads(result.stdout)
-    assert shown["handle"] == "avery"
-    assert shown["display_name"] == "Avery Quinn"
+    assert shown["handle"] == "dan"
+    assert shown["display_name"] == "Dan Hollis"
     assert shown["owns"] == [{"handle": "a1", "adapter": "claude_code", "room": "alpha"}]
 
 
@@ -223,13 +223,13 @@ def test_user_ls_and_whoami_take_json_after_the_command(monkeypatch: pytest.Monk
     _stub(
         monkeypatch,
         USER_LIST_SYNC,
-        UserListResponse(users=[_user_read("avery", teams=["core"])], total=1),
+        UserListResponse(users=[_user_read("dan", teams=["core"])], total=1),
     )
     _stub(monkeypatch, USER_GET_SYNC, httpx.ConnectError("connection refused"))
 
     users = runner.invoke(user_cmd.app, ["ls", "--json"])
     assert users.exit_code == 0, users.output
-    assert [u["handle"] for u in json.loads(users.stdout)] == ["avery"]
+    assert [u["handle"] for u in json.loads(users.stdout)] == ["dan"]
 
     me = runner.invoke(root_app, ["whoami", "--json"])
     assert me.exit_code == 0, me.output
@@ -241,8 +241,8 @@ def test_whoami_rolls_up_from_the_hub_record(monkeypatch: pytest.MonkeyPatch) ->
         monkeypatch,
         USER_GET_SYNC,
         _user_read(
-            "avery",
-            display_name="Avery Quinn",
+            "dan",
+            display_name="Dan Hollis",
             owns=[{"room": "alpha", "handle": "a1", "adapter": "claude_code"}],
         ),
     )
@@ -263,7 +263,7 @@ def test_whoami_rolls_up_an_unregistered_principal_from_room_manifests(
     monkeypatch.setattr(
         agents,
         "owned_agents",
-        lambda **_kw: [("alpha", agents.AgentManifest(handle="a1", cwd="/tmp", owner="avery"))],
+        lambda **_kw: [("alpha", agents.AgentManifest(handle="a1", cwd="/tmp", owner="dan"))],
     )
 
     result = runner.invoke(root_app, ["whoami"])
@@ -306,7 +306,7 @@ def test_iam_sets_the_local_identity_even_when_registration_fails(
     _stub(monkeypatch, USER_GET_SYNC, httpx.ConnectError("connection refused"))
     _stub(monkeypatch, USER_CREATE_SYNC, httpx.ConnectError("connection refused"))
 
-    result = runner.invoke(root_app, ["iam", "avery"])
+    result = runner.invoke(root_app, ["iam", "dan"])
     assert result.exit_code == 0, result.output
-    assert MyceliumConfig.load().identity.name == "avery"
+    assert MyceliumConfig.load().identity.name == "dan"
     assert "Not registered on the hub" in result.output

@@ -1235,7 +1235,7 @@ def test_a_cli_its_shell_cant_find_is_said_to_be_missing_with_where_to_install_i
     # Nothing looks for it first: herdr starts it in the pane's shell, which
     # says there's no such command, so no agent ever appears on the pane.
     herdr.exits_on_start = True
-    herdr.screen = f"~/shop % codex\n{said}\n~/shop % "
+    herdr.screen = f"~/transit % codex\n{said}\n~/transit % "
     r = make_runner()
     with pytest.raises(daemon.JobError, match="Codex isn't installed on") as failed:
         r.launch({"room": "eng", "handle": "scout", "framework": "codex"})
@@ -1259,7 +1259,7 @@ def test_a_cli_that_isnt_installed_is_said_missing_without_waiting_out_herdr(
     reads the shell's "command not found" there and stops at once."""
     monkeypatch.setattr("mycelium.integrations.herdr.starting.EXIT_POLL_S", 0.05)
     herdr.never_runs_s = 5.0
-    herdr.screen = "~/shop % pi\nzsh: command not found: pi\n~/shop % "
+    herdr.screen = "~/transit % pi\nzsh: command not found: pi\n~/transit % "
     r = make_runner()
     began = time.monotonic()
     with pytest.raises(daemon.JobError, match="Pi isn't installed on") as failed:
@@ -1272,7 +1272,7 @@ def test_a_cli_that_isnt_installed_is_said_missing_without_waiting_out_herdr(
 def test_a_cli_that_exits_on_its_own_is_not_said_to_be_missing(make_runner, herdr: Herdr, hub: Hub):
     """Another command's "not found", or none: the CLI ran and exited."""
     herdr.exits_on_start = True
-    herdr.screen = "~/shop % codex\nError: config.toml: model not found\n~/shop % "
+    herdr.screen = "~/transit % codex\nError: config.toml: model not found\n~/transit % "
     r = make_runner()
     with pytest.raises(daemon.JobError, match="exited before it started") as failed:
         r.launch({"room": "eng", "handle": "scout", "framework": "codex"})
@@ -2696,11 +2696,11 @@ def test_adopt_asks_on_the_machine_first(make_runner, herdr: Herdr, hub: Hub):
     question = make_runner().question(
         {
             "kind": "adopt",
-            "spec": {"room": "eng", "handle": "shop", "pane": pane, "framework": "claude"},
+            "spec": {"room": "eng", "handle": "exporter", "pane": pane, "framework": "claude"},
             "created_by": "julia",
         }
     )
-    assert question["title"] == f"Bring the Claude Code in pane {pane} into eng as @shop?"
+    assert question["title"] == f"Bring the Claude Code in pane {pane} into eng as @exporter?"
     assert "type a short introduction into it once it's idle" in question["message"]
     assert "@julia" in question["message"]
 
@@ -2713,7 +2713,12 @@ def test_a_signed_adopt_still_asks(
     r = make_runner(trust_hub=False)
     key, x, y = _device()
     _pair(r, x, y, pairing.Limits.make())
-    spec = {"room": "eng", "handle": "shop", "pane": _already_running(herdr), "framework": "claude"}
+    spec = {
+        "room": "eng",
+        "handle": "exporter",
+        "pane": _already_running(herdr),
+        "framework": "claude",
+    }
     r.take({"id": "f1f1f1", "kind": "adopt", "spec": spec, "signature": _sign(key, "adopt", spec)})
 
     waiting = _until(lambda: _report(hub, "f1f1f1", "waiting"))
@@ -2727,26 +2732,26 @@ def test_a_signed_adopt_still_asks(
 def test_adopt_maps_the_pane_and_introduces_an_idle_agent(make_runner, herdr: Herdr, hub: Hub):
     r = make_runner()
     pane = _already_running(herdr)
-    result = r.adopt({"room": "eng", "handle": "shop", "pane": pane, "framework": "claude"})
+    result = r.adopt({"room": "eng", "handle": "exporter", "pane": pane, "framework": "claude"})
     assert result == {"pane": pane, "introduced": True}
-    mapping = r.bridge.registry.get("eng", "shop")
+    mapping = r.bridge.registry.get("eng", "exporter")
     assert (mapping.pane, mapping.managed) == (pane, False)
     [prompt] = herdr.of("agent prompt")
     assert prompt[2] == pane
     intro = prompt[3]
-    assert "You are @shop, a member of the Mycelium room 'eng'" in intro
+    assert "You are @exporter, a member of the Mycelium room 'eng'" in intro
     assert "mycelium skill print" in intro
     assert "mycelium board --room eng" in intro
     # Its workspace isn't bound: that would enroll every other agent in it.
     assert r.bridge.registry.bindings() == {}
     # The runner lists it, so the app can stop it.
-    assert [a["handle"] for a in r.hello_body()["agents"]] == ["shop"]
+    assert [a["handle"] for a in r.hello_body()["agents"]] == ["exporter"]
 
 
 def test_adopt_waits_for_a_working_agent_to_be_idle(make_runner, herdr: Herdr, hub: Hub):
     r = make_runner()
     pane = _already_running(herdr, "working")
-    assert r.adopt({"room": "eng", "handle": "shop", "pane": pane})["introduced"] is False
+    assert r.adopt({"room": "eng", "handle": "exporter", "pane": pane})["introduced"] is False
     assert herdr.of("agent prompt") == []
     herdr.live[pane] = "idle"
     r.refresh()
@@ -2760,12 +2765,12 @@ def test_adopt_refuses_a_pane_another_member_has(make_runner, herdr: Herdr, hub:
     pane = _already_running(herdr)
     r.bridge.registry.set(HerdrPaneMapping(room="ops", handle="taken", pane=pane, kind="claude"))
     with pytest.raises(daemon.JobError, match=f"Pane {pane} is already @taken in ops"):
-        r.adopt({"room": "eng", "handle": "shop", "pane": pane})
+        r.adopt({"room": "eng", "handle": "exporter", "pane": pane})
 
 
 def test_adopt_refuses_a_pane_with_no_agent_left(make_runner, herdr: Herdr, hub: Hub):
     with pytest.raises(daemon.JobError, match="No agent is running in pane w5:p7"):
-        make_runner().adopt({"room": "eng", "handle": "shop", "pane": "w5:p7"})
+        make_runner().adopt({"room": "eng", "handle": "exporter", "pane": "w5:p7"})
 
 
 def test_an_adopt_that_fails_after_mapping_lets_go_of_the_pane(
@@ -2779,19 +2784,19 @@ def test_an_adopt_that_fails_after_mapping_lets_go_of_the_pane(
 
     monkeypatch.setattr(r.state, "save", broken)
     with pytest.raises(daemon.JobError, match=f"pane {pane}: disk full"):
-        r.adopt({"room": "eng", "handle": "shop", "pane": pane})
-    assert r.bridge.registry.get("eng", "shop") is None
-    assert "eng/shop" not in r.state.agents
+        r.adopt({"room": "eng", "handle": "exporter", "pane": pane})
+    assert r.bridge.registry.get("eng", "exporter") is None
+    assert "eng/exporter" not in r.state.agents
 
 
 def test_stopping_an_adopted_agent_never_closes_its_pane(make_runner, herdr: Herdr, hub: Hub):
     r = make_runner()
     pane = _already_running(herdr)
-    r.adopt({"room": "eng", "handle": "shop", "pane": pane})
-    r.stop_agent({"room": "eng", "handle": "shop"})
+    r.adopt({"room": "eng", "handle": "exporter", "pane": pane})
+    r.stop_agent({"room": "eng", "handle": "exporter"})
     assert herdr.of("pane close") == []
     assert pane in herdr.live
-    assert r.bridge.registry.get("eng", "shop") is None
+    assert r.bridge.registry.get("eng", "exporter") is None
     assert r.hello_body()["agents"][0]["status"] == "stopped"
 
 

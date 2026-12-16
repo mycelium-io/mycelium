@@ -11,7 +11,7 @@ import { distinctNames, entryName, zipStored } from "@/lib/zip";
  * in memory, so this needs no route of the hub's own.
  */
 
-/** What the zip is called: the room, then the time, `checkout-2026-11-14-1603.zip`. */
+/** What the zip is called: the room, then the time, `dependencies-2026-11-14-1603.zip`. */
 export function zipName(room: string, at: Date = new Date()): string {
   const pad = (n: number) => String(n).padStart(2, "0");
   const stamp = `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}-${pad(at.getHours())}${pad(at.getMinutes())}`;

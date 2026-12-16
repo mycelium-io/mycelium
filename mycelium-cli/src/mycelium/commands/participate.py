@@ -697,8 +697,8 @@ def respond(
         mycelium respond --room design --handle me --task t3 "claiming this; starting on the schema."
         mycelium respond --room design --handle me --body "Two options:
 
-        - ship today, refunds manual
-        - wait a day for automatic refunds"
+        - pin 4.1.2 today
+        - take 4.1.5 after seven days"
         mycelium respond --room design --handle me --file reply.md
     """
     try:

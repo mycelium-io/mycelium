@@ -3,13 +3,13 @@
 File the task for the coder. In the room's chat:
 
 ```text
-/task Add a gift message to orders @coder
+/task Add a service alert to stops @coder
 ```
 
 Or from a terminal:
 
 ```bash
-mycelium board new "Add a gift message to orders" --assign @coder
+mycelium board new "Add a service alert to stops" --assign @coder
 ```
 
 It lands on the board as a row with a thread of its own. Open the thread and

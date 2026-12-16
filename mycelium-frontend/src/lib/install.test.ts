@@ -55,10 +55,10 @@ describe("install content", () => {
     const prompt = hubSetupPrompt({
       hubUrl: "https://hub.example.com",
       authRequired: false,
-      principal: "avery",
+      principal: "dan",
     });
     expect(prompt).toContain("https://hub.example.com");
-    expect(prompt).toContain("mycelium iam avery");
+    expect(prompt).toContain("mycelium iam dan");
     expect(prompt).not.toContain("agents.md");
   });
 
@@ -66,11 +66,11 @@ describe("install content", () => {
     const setup = hubSetupCommand({
       hubUrl: "https://hub.example.com",
       authRequired: true,
-      principal: "avery",
+      principal: "dan",
     });
     expect(setup).toContain("mycelium login");
     expect(setup).toContain("mycelium whoami");
-    expect(setup).not.toContain("mycelium iam avery");
+    expect(setup).not.toContain("mycelium iam dan");
   });
 
   it("hands a coding session, wherever it runs, a join code and the spec for staying woken", () => {

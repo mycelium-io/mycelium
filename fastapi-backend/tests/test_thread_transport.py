@@ -36,12 +36,12 @@ _REQUEST = Request({"type": "http", "method": "GET", "path": "/await", "headers"
 
 async def _unit_thread(room: str, title: str) -> str:
     """Create a task and hand back the thread it was minted with."""
-    task = await tasks.create_task(room, title, created_by="avery")
+    task = await tasks.create_task(room, title, created_by="dan")
     assert task.episode, "a task is created with its thread already minted"
     return task.episode
 
 
-def _record(message_id: str, *, to: str, episode: str, sender: str = "avery"):
+def _record(message_id: str, *, to: str, episode: str, sender: str = "dan"):
     """A human exchange @-addressed to ``to``, riding ``episode``."""
     env = message_format.build_envelope(
         kind=Kind.exchange,

@@ -179,9 +179,9 @@ def _owned_lines(read: UserRead) -> list[tuple[str, str, str]]:
 @acts_as("handle_flag")
 def user_create(
     ctx: typer.Context,
-    handle: str = typer.Argument(..., help="User handle (lowercase slug, e.g. 'avery')."),
+    handle: str = typer.Argument(..., help="User handle (lowercase slug, e.g. 'dan')."),
     display_name: str = typer.Option(
-        "", "--name", "-n", help="Human-readable display name, e.g. 'Avery Quinn'."
+        "", "--name", "-n", help="Human-readable display name, e.g. 'Dan Hollis'."
     ),
     team: list[str] | None = typer.Option(
         None, "--team", help="Team slug this person belongs to (repeatable)."
@@ -196,7 +196,7 @@ def user_create(
     Who you act as (``--as``) is recorded as created_by.
 
     Examples:
-        mycelium user create avery --name "Avery Quinn" --team core
+        mycelium user create dan --name "Dan Hollis" --team core
     """
     handle_flag = identity.resolve_actor(MyceliumConfig.load(), override=handle_flag)
     try:
@@ -438,7 +438,7 @@ def _whoami(ctx: typer.Context, *, sources: bool) -> None:
         return
     try:
         config = MyceliumConfig.load()
-        # The attribution handle can be session-qualified (``avery#a8f3``); the
+        # The attribution handle can be session-qualified (``dan#a8f3``); the
         # principal is the bare name it derives from.
         identity = config.get_current_identity()
         principal = (config.identity.name or identity).split("#", 1)[0].lower()
@@ -552,7 +552,7 @@ def _whoami(ctx: typer.Context, *, sources: bool) -> None:
 def iam(
     ctx: typer.Context,
     handle: str | None = typer.Argument(
-        None, help="Your user handle (lowercase slug, e.g. 'avery'). Omit to report who you are."
+        None, help="Your user handle (lowercase slug, e.g. 'dan'). Omit to report who you are."
     ),
     name: str | None = typer.Option(None, "--name", "-n", help="Display name to set/update."),
     team: list[str] | None = typer.Option(None, "--team", help="Team slug to join (repeatable)."),
@@ -567,7 +567,7 @@ def iam(
     when signed in, the self-asserted one when not.
 
     Examples:
-        mycelium iam avery --name "Avery Quinn" --team core
+        mycelium iam dan --name "Dan Hollis" --team core
         mycelium iam
     """
     if handle is None:

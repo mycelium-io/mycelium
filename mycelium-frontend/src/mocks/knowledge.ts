@@ -2,7 +2,7 @@
 // Copyright 2026 Mycelium Contributors
 
 /**
- * The checkout mock room's knowledge, as the hub's `/knowledge` sends it
+ * The dependencies mock room's knowledge, as the hub's `/knowledge` sends it
  * (`services/knowledge.py`): what its team learned, each piece with its kind,
  * the task it was learned in, who wrote it, and what it came from. Served by
  * the mock hub (`mocks/handlers.ts`), so the app reads it the way it reads a
@@ -26,127 +26,127 @@ interface Knowledge {
   at: string;
 }
 
-export const CHECKOUT_TASKS: KnowledgeTask[] = [
-  { key: "work/apple-pay-for-everyone", title: "Apple Pay for everyone" },
-  { key: "decisions/double-charge-refunds", title: "Double charges" },
-  { key: "work/payment-alerts", title: "Payment alerts" },
+export const DEPS_TASKS: KnowledgeTask[] = [
+  { key: "work/strcase-utils-cleanup", title: "strcase-utils cleanup" },
+  { key: "decisions/strcase-utils-version", title: "Which strcase-utils" },
+  { key: "work/egress-alerts", title: "Egress alerts" },
 ];
 
-const APPLE = "work/apple-pay-for-everyone";
-const DOUBLE = "decisions/double-charge-refunds";
-const ALERTS = "work/payment-alerts";
+const CLEANUP = "work/strcase-utils-cleanup";
+const VERSION = "decisions/strcase-utils-version";
+const ALERTS = "work/egress-alerts";
 
-export const CHECKOUT_KNOWLEDGE: Knowledge[] = [
+export const DEPS_KNOWLEDGE: Knowledge[] = [
   {
-    key: "payments/stripe-dedupes-retries",
+    key: "strcase/lockfile-pins-4-1-2",
     kind: "fact",
-    title: "Stripe dedupes a retry with the same key",
-    by: "builder",
-    task: APPLE,
+    title: "The lockfile pins 4.1.2",
+    by: "auditor",
+    task: CLEANUP,
     at: "3d ago",
   },
   {
-    key: "payments/staging-test-cards",
+    key: "strcase/nightly-runs-npm-install",
     kind: "fact",
-    title: "Staging only takes test cards",
-    by: "morgan",
-    task: APPLE,
+    title: "The nightly build runs npm install",
+    by: "beth",
+    task: CLEANUP,
     at: "2d ago",
   },
   {
-    key: "payments/double-charges-last-month",
+    key: "strcase/two-builds-ran-4-1-3",
     kind: "fact",
-    title: "38 double charges last month",
+    title: "Two builds ran 4.1.3",
     by: "reviewer",
-    task: DOUBLE,
+    task: VERSION,
     at: "2d ago",
   },
   {
-    key: "payments/apple-pay-simulator",
+    key: "strcase/npm-ci-passes-locally",
     kind: "finding",
-    title: "Apple Pay works in the simulator",
-    by: "builder",
-    task: APPLE,
-    derivedFrom: ["payments/staging-test-cards"],
+    title: "npm ci passes on a laptop",
+    by: "updater",
+    task: CLEANUP,
+    derivedFrom: ["strcase/nightly-runs-npm-install"],
     at: "40m ago",
   },
   {
-    key: "payments/real-iphone-needs-card",
+    key: "strcase/dry-run-needs-build-server",
     kind: "finding",
-    title: "A real iPhone needs a live card",
-    by: "morgan",
-    task: APPLE,
+    title: "A dry run needs the build server",
+    by: "beth",
+    task: CLEANUP,
     open: true,
-    derivedFrom: ["payments/staging-test-cards"],
-    tags: ["hardware"],
+    derivedFrom: ["strcase/nightly-runs-npm-install"],
+    tags: ["infra"],
     at: "39m ago",
   },
   {
-    key: "payments/new-key-per-retry",
+    key: "strcase/caret-range-resolves-4-1-3",
     kind: "dead-end",
-    title: "A new key for every retry",
-    by: "builder:retry",
-    task: APPLE,
-    derivedFrom: ["payments/stripe-dedupes-retries"],
+    title: "Tighten fastcsv-lite's range",
+    by: "auditor:logs",
+    task: CLEANUP,
+    derivedFrom: ["strcase/lockfile-pins-4-1-2"],
     at: "7m ago",
   },
   {
-    key: "payments/retries-reuse-key",
+    key: "strcase/overrides-hold-the-pin",
     kind: "finding",
-    title: "Retries reuse the key",
-    by: "builder:retry",
-    task: APPLE,
-    derivedFrom: ["payments/stripe-dedupes-retries"],
+    title: "An override holds the pin",
+    by: "auditor:logs",
+    task: CLEANUP,
+    derivedFrom: ["strcase/lockfile-pins-4-1-2"],
     at: "6m ago",
   },
   {
-    key: "payments/timeout-not-refunded",
+    key: "strcase/late-package-runs-script",
     kind: "finding",
-    title: "A timeout before the reply isn't refunded",
-    by: "builder:review",
-    task: APPLE,
+    title: "A package added later still runs its script",
+    by: "updater:review",
+    task: CLEANUP,
     open: true,
-    derivedFrom: ["payments/retries-reuse-key"],
+    derivedFrom: ["strcase/overrides-hold-the-pin"],
     at: "1m ago",
   },
   {
-    key: "payments/refund-test-12",
+    key: "strcase/install-test-12",
     kind: "fact",
-    title: "Refund test 12 fails one run in ten",
-    by: "builder:tests",
-    task: APPLE,
+    title: "Install test 12 fails one run in ten",
+    by: "updater:tests",
+    task: CLEANUP,
     open: true,
-    derivedFrom: ["payments/retries-reuse-key"],
-    relatesTo: ["payments/timeout-not-refunded"],
+    derivedFrom: ["strcase/overrides-hold-the-pin"],
+    relatesTo: ["strcase/late-package-runs-script"],
     tags: ["flaky"],
     at: "3m ago",
   },
   {
-    key: "payments/support-for-all",
+    key: "strcase/take-newest-always",
     kind: "dead-end",
-    title: "Send every double charge to support",
+    title: "Always take the newest release",
     by: "conductor",
-    task: DOUBLE,
-    derivedFrom: ["payments/double-charges-last-month"],
+    task: VERSION,
+    derivedFrom: ["strcase/two-builds-ran-4-1-3"],
     at: "1d ago",
   },
   {
-    key: "payments/two-captures-in-2s",
+    key: "strcase/payload-posts-env",
     kind: "finding",
-    title: "A double charge is two captures in 2s",
-    by: "builder",
+    title: "The payload posts the environment in one request",
+    by: "researcher",
     task: ALERTS,
-    derivedFrom: ["payments/double-charges-last-month"],
+    derivedFrom: ["strcase/two-builds-ran-4-1-3"],
     at: "5h ago",
   },
   {
-    key: "payments/alert-threshold",
+    key: "strcase/egress-allow-list",
     kind: "finding",
-    title: "Alert on two captures in 10s",
-    by: "builder",
+    title: "Allow three hosts and alert on the rest",
+    by: "updater",
     task: ALERTS,
     open: true,
-    derivedFrom: ["payments/two-captures-in-2s"],
+    derivedFrom: ["strcase/payload-posts-env"],
     tags: ["alerting"],
     at: "2h ago",
   },
@@ -159,16 +159,16 @@ function isoAgo(at: string, now: number): string {
   return new Date(now - (found ? Number(found[1]) * UNIT_MS[found[2]] : 0)).toISOString();
 }
 
-/** A room's knowledge as the hub sends it: the checkout room's, and nothing
- *  for any other. */
+/** A room's knowledge as the hub sends it: the dependencies room's, and
+ *  nothing for any other. */
 export function mockKnowledgeWire(
   room: string,
   now = Date.now(),
 ): { tasks: KnowledgeTask[]; memories: KnowledgeWire[] } {
-  if (room !== "checkout") return { tasks: [], memories: [] };
+  if (room !== "dependencies") return { tasks: [], memories: [] };
   return {
-    tasks: CHECKOUT_TASKS,
-    memories: CHECKOUT_KNOWLEDGE.map((m) => ({
+    tasks: DEPS_TASKS,
+    memories: DEPS_KNOWLEDGE.map((m) => ({
       key: m.key,
       kind: m.kind,
       title: m.title,

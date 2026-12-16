@@ -159,7 +159,7 @@ async def test_the_same_file_twice_is_one_upload_and_a_new_file_gets_a_new_name(
         ("fake.pdf", b"<html><script>alert(1)</script>", 415),
         ("fake.png", b"%PDF-1.7 not an image", 415),
         ("binary.txt", b"text\x00with a nul", 415),
-        ("latin1.csv", "café".encode("latin-1"), 415),
+        ("latin1.csv", "détour".encode("latin-1"), 415),
         ("empty.txt", b"", 422),
         ("fake.glb", b"PK\x03\x04 a zip, not a model", 415),
         ("old.glb", b"glTF\x01\x00\x00\x00" + b"\x00" * 8, 415),

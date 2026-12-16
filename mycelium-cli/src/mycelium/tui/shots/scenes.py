@@ -19,18 +19,18 @@ from mycelium.tui.app import MyceliumApp
 from mycelium.tui.state.model import MemoryKey, RoomName
 
 #: The rooms a recording reads: a busy one, and one where nothing's been said.
-ROOMS = (RoomName("checkout"), RoomName("scratch"), RoomName("storefront"))
+ROOMS = (RoomName("dependencies"), RoomName("scratch"), RoomName("timetable"))
 
 #: A page that links both ways, one of its links to nothing.
-PAGE = "decisions/apple-pay-launch"
+PAGE = "decisions/release-cooldown"
 #: A review whose blocks ran: a file tree and a passing test run.
-REVIEW = "reviews/apple-pay-sheet"
+REVIEW = "reviews/npm-ci-switch"
 #: A review with a failed test run and a block that hasn't run yet.
-FAILED_REVIEW = "reviews/double-charge-fix"
+FAILED_REVIEW = "reviews/ignore-scripts-fix"
 #: A review with a log, a diff and an excerpt of a file.
-GIT_REVIEW = "reviews/refund-retry"
+GIT_REVIEW = "reviews/lockfile-pin"
 #: A review with checks and follow-ups, one of each acted on.
-CHECKS_REVIEW = "reviews/apple-pay-launch"
+CHECKS_REVIEW = "reviews/token-rotation"
 
 Step = Callable[[MyceliumApp, Pilot], Awaitable[None]]
 
@@ -337,19 +337,19 @@ def heard(sender: str, text: str) -> Step:
 #: threads' ids are shorter than a hub's, so none is one), and words with
 #: slashes that are none.
 LINKS = (
-    "Notes are in decisions/apple-pay-launch, same as `decisions/keep-old-card-form`. "
-    "@reviewer the fix is in src/checkout/charge.ts (run /deploy after), "
-    "logs at https://ci.example.com/run/7 for tracker:1229. "
-    "Mail ops@example.com if the and/or case on v3.2.2 breaks."
+    "Notes are in decisions/release-cooldown, same as `reviews/lockfile-pin`. "
+    "@reviewer the pin is in build/package.json (run /deploy after), "
+    "logs at https://ci.example.com/run/7 for tracker:2290. "
+    "Mail ops@example.com if the and/or case on v4.1.2 breaks."
 )
 
-DRAFT_4 = """@builder two things before the sale:
-- keep the old card form one more week
-- page me if refunds fail twice in an hour
+DRAFT_4 = """@updater two things before the rotation:
+- keep the nightly export on its old tokens until 22:00
+- page me if a build calls an unknown host
 Thanks!"""
 
-DRAFT_LONG = "Here's the refund log from last night:\n" + "\n".join(
-    f"02:{i:02d}  refund {4100 + i} ok  $ {12 + i % 7}.50" for i in range(40)
+DRAFT_LONG = "Here's the install log from last night:\n" + "\n".join(
+    f"02:{i:02d}  install {2290 + i} ok  strcase-utils 4.1.2  {12 + i % 7}s" for i in range(40)
 )
 
 SCENES: tuple[Scene, ...] = (
@@ -357,18 +357,18 @@ SCENES: tuple[Scene, ...] = (
     Scene("room-light", dark=False),
     Scene("room-narrow", size=(80, 24)),
     Scene("open-all", steps=(keys("ctrl+o"),)),
-    Scene("thread", steps=(opening_thread("Turn on Apple Pay for everyone"),)),
-    Scene("message-thread", steps=(opening_thread("When should the payment alert fire?"),)),
+    Scene("thread", steps=(opening_thread("Rotate the CI tokens the nightly build had"),)),
+    Scene("message-thread", steps=(opening_thread("Which hosts may a build call?"),)),
     Scene("cursor", steps=(keys("up", "up"),)),
     # Enter on a message: its links, the second lit in the message, then its actions.
-    Scene("message-menu", steps=(message_menu("double charges look like", "down"),)),
-    Scene("message-links", steps=(heard("builder", LINKS),)),
-    Scene("message-links-menu", steps=(heard("builder", LINKS), message_menu("Notes are in"))),
-    Scene("status-menu", steps=(status_menu("Double charges"),)),
+    Scene("message-menu", steps=(message_menu("the bad installs look like", "down"),)),
+    Scene("message-links", steps=(heard("updater", LINKS),)),
+    Scene("message-links-menu", steps=(heard("updater", LINKS), message_menu("Notes are in"))),
+    Scene("status-menu", steps=(status_menu("Take strcase-utils"),)),
     Scene("composer-4-lines", steps=(typing(DRAFT_4),)),
     Scene("composer-capped", steps=(pasting(DRAFT_LONG),)),
     Scene("mention-list", steps=(keys(*"thanks @b"),)),
-    Scene("memory-link-list", steps=(keys(*"see [[apple"),)),
+    Scene("memory-link-list", steps=(keys(*"see [[strcase"),)),
     # The rest of the lit offer, faint after the cursor: a member, a memory, a
     # command, and one long enough to wrap onto the next row as typing would.
     Scene("composer-ghost-mention", steps=(keys(*"thanks @"),)),
@@ -380,18 +380,20 @@ SCENES: tuple[Scene, ...] = (
     Scene(
         "composer-ghost-wraps",
         size=(60, 24),
-        steps=(keys(*"the refund question is settled, written up in [[dec"),),
+        steps=(keys(*"the version question is settled, written up in [[dec"),),
     ),
     # A command's signature over the draft, and its argument's values.
     Scene("command-signature", steps=(keys(*"/engine "),)),
     Scene(
-        "command-asks", steps=(sending_command("/schedule @builder daily 09:00 look at the board"),)
+        "command-asks", steps=(sending_command("/schedule @updater daily 09:00 look at the board"),)
     ),
     Scene("keys", steps=(keys("question_mark"),)),
     # Who's working, over the composer: one in the chat, one in a task's thread.
     Scene(
         "working",
-        steps=(working(("builder", None), ("reviewer", "Turn on Apple Pay for everyone")),),
+        steps=(
+            working(("updater", None), ("reviewer", "Rotate the CI tokens the nightly build had")),
+        ),
     ),
     # The opening, the band halfway across the "m", and the logo settled.
     Scene("opening", opening=6),
@@ -423,7 +425,7 @@ SCENES: tuple[Scene, ...] = (
     Scene("agents-light", dark=False, steps=(opening_agents(),)),
     Scene("agents-busy", room=ROOMS[2], size=(140, 40), steps=(opening_agents(),)),
     # Enter on an agent: what can be done with it.
-    Scene("agents-chosen", steps=(opening_agents(), keys("enter"), picking("@builder"))),
+    Scene("agents-chosen", steps=(opening_agents(), keys("enter"), picking("@updater"))),
     # What can be done to @reviewer, which has no owner on record.
     Scene("agents-acts", steps=(opening_agents(), keys("down", "enter"), picking("@reviewer"))),
     # Unregistering asks first, and says what happens.
@@ -436,22 +438,22 @@ SCENES: tuple[Scene, ...] = (
             keys(*"unregister", "enter"),
         ),
     ),
-    # One of the person's machines runs @builder, so it can be stopped there too.
+    # One of the person's machines runs @updater, so it can be stopped there too.
     Scene(
         "agents-unregister-stop",
         steps=(
             opening_agents(),
             keys("enter"),
-            picking("@builder"),
+            picking("@updater"),
             keys(*"unregister", "enter"),
         ),
     ),
     # Its terminal, read on this machine (a stand-in here, shots/panes.py).
     Scene(
         "agents-terminal",
-        steps=(opening_agents(), keys("enter"), picking("@builder"), keys(*"watch", "enter")),
+        steps=(opening_agents(), keys("enter"), picking("@updater"), keys(*"watch", "enter")),
     ),
-    Scene("memory-picker", steps=(keys("ctrl+x", "m"), picking(), keys(*"apple"))),
+    Scene("memory-picker", steps=(keys("ctrl+x", "m"), picking(), keys(*"strcase"))),
     Scene("palette", steps=(keys("ctrl+p"), picking())),
     Scene("palette-light", dark=False, steps=(keys("ctrl+p"), picking())),
     Scene("palette-narrowed", steps=(keys("ctrl+p"), picking(), keys(*"open"))),
@@ -464,30 +466,30 @@ SCENES: tuple[Scene, ...] = (
     Scene("files-picker", steps=(keys("ctrl+x", "f"), picking())),
     Scene("people-picker", steps=(keys("ctrl+x", "at"), picking())),
     Scene("search", steps=(keys("ctrl+f"), searched(""))),
-    Scene("search-typed", steps=(keys("ctrl+f", *"double"), searched("double"))),
+    Scene("search-typed", steps=(keys("ctrl+f", *"strcase"), searched("strcase"))),
     Scene("find", steps=(keys("ctrl+x", "slash"), searched(""))),
-    Scene("find-typed", steps=(keys("ctrl+x", "slash", *"double"), searched("double"))),
+    Scene("find-typed", steps=(keys("ctrl+x", "slash", *"strcase"), searched("strcase"))),
     Scene(
         "find-in-thread",
         steps=(
-            opening_thread("Turn on Apple Pay for everyone"),
-            keys("ctrl+x", "slash", *"test"),
-            searched("test"),
+            opening_thread("Rotate the CI tokens the nightly build had"),
+            keys("ctrl+x", "slash", *"dry run"),
+            searched("dry run"),
         ),
     ),
-    Scene("search-light", dark=False, steps=(keys("ctrl+f", *"double"), searched("double"))),
+    Scene("search-light", dark=False, steps=(keys("ctrl+f", *"strcase"), searched("strcase"))),
     # The hub reads the scope out of the query, and the chips say what it read.
     Scene(
-        "search-scoped", steps=(keys("ctrl+f", *"memory: @builder"), searched("memory: @builder"))
+        "search-scoped", steps=(keys("ctrl+f", *"memory: @updater"), searched("memory: @updater"))
     ),
     # Chosen: a memory's page opens beside the chat.
     Scene(
         "search-to-page",
         steps=(
-            keys("ctrl+f", *"memory: test plan"),
-            searched("memory: test plan"),
+            keys("ctrl+f", *"memory: rotation plan"),
+            searched("memory: rotation plan"),
             keys("enter"),
-            waiting_for_page("uploads/double-click-test-plan.markdown"),
+            waiting_for_page("uploads/token-rotation-plan.markdown"),
         ),
     ),
     Scene("memory-page", steps=(opening_page(PAGE),)),

@@ -1,0 +1,75 @@
+{
+ "body": {
+  "counts": {
+   "memory": 5
+  },
+  "query": "memory: rotation plan",
+  "results": [
+   {
+    "id": "uploads/token-rotation-plan.markdown",
+    "kind": "uploads",
+    "room": "dependencies",
+    "score": 0.6666666666666666,
+    "snippet": "# Token rotation plan\n\n- Revoke NPM_TOKEN and issue a new one with publish rights only.\n- Replace the GitHub token the nightly build uses.\n- Replace the feed up",
+    "subtitle": "dependencies \u00b7 uploads",
+    "timestamp": "2026-08-28T17:08:00.000Z",
+    "title": "uploads/token-rotation-plan.markdown",
+    "type": "memory"
+   },
+   {
+    "id": "work/421-sunday-service-missing-from-trip-planners",
+    "kind": "work",
+    "room": "timetable",
+    "score": 0.3333333333333333,
+    "snippet": "421: Sunday service is missing from trip planners",
+    "subtitle": "timetable \u00b7 work",
+    "timestamp": "2026-08-28T16:22:00.000Z",
+    "title": "work/421-sunday-service-missing-from-trip-planners",
+    "type": "memory"
+   },
+   {
+    "id": "reviews/token-rotation",
+    "kind": "reviews",
+    "room": "dependencies",
+    "score": 0.3333333333333333,
+    "snippet": "The CI tokens are ready to rotate on Friday night. Two things to confirm first:\n\n```mycelium-render\ntype: check\nfor: julia\ntext: The nightly build ran with no t",
+    "subtitle": "dependencies \u00b7 reviews",
+    "timestamp": "2026-08-27T21:30:00.000Z",
+    "title": "reviews/token-rotation",
+    "type": "memory"
+   },
+   {
+    "id": "agents/fix-421",
+    "kind": "agents",
+    "room": "timetable",
+    "score": 0.16666666666666666,
+    "snippet": "adapter: claude_code\ndescription: \"Working on 421. Sunday service in trip planners.\"\nowner: operator@example.com\n",
+    "subtitle": "timetable \u00b7 agents",
+    "timestamp": "2026-08-28T16:08:00.000Z",
+    "title": "agents/fix-421",
+    "type": "memory"
+   },
+   {
+    "id": "decisions/keep-nightly-export",
+    "kind": "decisions",
+    "room": "dependencies",
+    "score": 0.16666666666666666,
+    "snippet": "We keep the nightly timetable export running through the cleanup, so trip planners get Saturday's feed. It runs with no publish tokens until they're rotated.",
+    "subtitle": "dependencies \u00b7 decisions",
+    "timestamp": "2026-08-28T14:10:00.000Z",
+    "title": "decisions/keep-nightly-export",
+    "type": "memory"
+   }
+  ],
+  "scope": {
+   "actors": [],
+   "kinds": [],
+   "rooms": [],
+   "text": "rotation plan",
+   "types": [
+    "memory"
+   ]
+  }
+ },
+ "status": 200
+}

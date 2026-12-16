@@ -54,15 +54,15 @@ def _mention_in_a_thread() -> dict:
     records = [
         _said(1, "builder", "on it", 41),
         _said(
-            2, "reviewer", "@builder I went through the receipt code. Two places round.", 40, THREAD
+            2, "reviewer", "@builder I went through the CI logs. Two jobs pulled 4.1.3.", 40, THREAD
         ),
         _said(3, "hay", "unrelated chatter in the room", 30),
         _notice(
             4,
             20,
             subkind="claimed",
-            key="work/fix-the-receipt-tax",
-            title="Fix the receipt tax",
+            key="work/pin-strcase-utils",
+            title="Pin strcase-utils to 4.1.2",
             by="builder",
         ),
         _said(5, "scout", LONG, 2, THREAD),
@@ -88,15 +88,15 @@ def _mention_in_a_thread() -> dict:
 def _task_given() -> dict:
     """Someone gave it a task."""
     _task_thread()
-    records = [_said(1, "builder", "back", 30), _said(2, "hay", "filing the tax fix", 5)]
+    records = [_said(1, "builder", "back", 30), _said(2, "hay", "filing the pin", 5)]
     text = wake_digest.build(
         ROOM,
         {
             "handle": "builder",
             "reason": "assigned",
             "from": "hay",
-            "key": "work/fix-the-receipt-tax",
-            "title": "Fix the receipt tax",
+            "key": "work/pin-strcase-utils",
+            "title": "Pin strcase-utils to 4.1.2",
         },
         records,
         NOW,
@@ -120,7 +120,7 @@ def _turn_with_members(monkeypatch: pytest.MonkeyPatch) -> dict:
     records = [
         _said(1, "builder", "pushed the fix", 50),
         _said(2, "hay", "cc @~builder for the record", 20),
-        _said(3, "hay", "@builder does the rounding cover refunds?", 1),
+        _said(3, "hay", "@builder does the pin cover the release build?", 1),
     ]
     text = wake_digest.build(
         ROOM, {"handle": "builder", "reason": "turn", "from": "hay"}, records, NOW

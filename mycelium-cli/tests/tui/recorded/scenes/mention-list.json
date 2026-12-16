@@ -1,1 +1,3 @@
-{}
+{
+ "GET /api/rooms/dependencies/mentions/groups?sender=operator": "d3117ac4d69d2681"
+}

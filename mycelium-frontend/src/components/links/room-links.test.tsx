@@ -6,7 +6,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Reference, WebLink } from "@/lib/room-links";
 
-const THREAD = "urn:mycelium:episode:checkout:t1";
+const THREAD = "urn:mycelium:episode:dependencies:t1";
 const origin = (messageId: string, by: string, at: string, thread: string | null = null) => ({
   messageId,
   by,
@@ -32,7 +32,7 @@ const { RoomLinks } = await import("@/components/links/room-links");
 
 function renderLinks() {
   const handlers = { onOpenThread: vi.fn(), onOpenMessage: vi.fn() };
-  render(<RoomLinks roomName="checkout" {...handlers} />);
+  render(<RoomLinks roomName="dependencies" {...handlers} />);
   return handlers;
 }
 
@@ -40,7 +40,7 @@ describe("<RoomLinks />", () => {
   it("lists web links with their titles, and opens where each was posted", async () => {
     WEB = [
       { ...origin("m2", "builder", "2026-12-02T10:00:00Z", THREAD), url: "https://a.example/r", host: "a.example", title: "Retries" },
-      { ...origin("m1", "ada", "2026-12-01T10:00:00Z"), url: "https://b.example/x", host: "b.example", title: null },
+      { ...origin("m1", "carol", "2026-12-01T10:00:00Z"), url: "https://b.example/x", host: "b.example", title: null },
     ];
     REFS = [];
     const handlers = renderLinks();
@@ -56,8 +56,8 @@ describe("<RoomLinks />", () => {
   it("lists references by scheme as the room last wrote them, opening those with an address", async () => {
     WEB = [];
     REFS = [
-      { ...origin("m3", "ada", "2026-12-02T10:00:00Z"), scheme: "tracker", base: "tracker:1229", latest: "tracker:1229", messages: 2 },
-      { ...origin("m4", "ada", "2026-12-01T10:00:00Z"), scheme: "figma", base: "figma:k2Lx", latest: "figma:k2Lx@v4", messages: 1 },
+      { ...origin("m3", "carol", "2026-12-02T10:00:00Z"), scheme: "tracker", base: "tracker:1229", latest: "tracker:1229", messages: 2 },
+      { ...origin("m4", "carol", "2026-12-01T10:00:00Z"), scheme: "figma", base: "figma:k2Lx", latest: "figma:k2Lx@v4", messages: 1 },
     ];
     renderLinks();
     await userEvent.click(screen.getByRole("tab", { name: /References/ }));

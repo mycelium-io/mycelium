@@ -14,32 +14,32 @@ let presence = new Map<string, PresenceMember>();
 vi.mock("@/lib/room-data", () => ({
   useRoomRoster: () => ({
     agents: [
-      { handle: "builder", adapter: "claude_code", runner: "mine", framework: "claude", owner: "morgan", description: "Writes the checkout code." },
-      { handle: "designer", adapter: "claude_code", runner: "jamies-mbp", framework: "claude", owner: "jamie", description: "Designs the screens." },
+      { handle: "builder", adapter: "claude_code", runner: "mine", framework: "claude", owner: "beth", description: "Keeps the lockfile pinned." },
+      { handle: "designer", adapter: "claude_code", runner: "toms-mbp", framework: "claude", owner: "tom", description: "Designs the screens." },
       { handle: "conductor", adapter: "engine", kind: "conductor", description: "Walks a flow." },
     ],
-    people: [{ handle: "morgan" }],
+    people: [{ handle: "beth" }],
     presence,
     floors: new Map(),
   }),
-  useRoomBoard: () => ({ board: { epics: [], tasks: [{ title: "Add Apple Pay", holder: "@builder", assignee: null }] } }),
+  useRoomBoard: () => ({ board: { epics: [], tasks: [{ title: "Pin strcase-utils", holder: "@builder", assignee: null }] } }),
 }));
 vi.mock("@/lib/runners", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/runners")>()),
-  useRunners: () => ({ runners: [{ id: "mine", label: "morgans-mbp", machine: null }], connected: [], loading: false, refresh: () => {} }),
+  useRunners: () => ({ runners: [{ id: "mine", label: "beths-mbp", machine: null }], connected: [], loading: false, refresh: () => {} }),
 }));
 vi.mock("@/lib/people", () => ({
-  useNames: () => new Map([["morgan", "Morgan Reyes"]]),
+  useNames: () => new Map([["beth", "Beth Mercer"]]),
   nameOf: (names: Map<string, string>, handle: string) => names.get(handle),
 }));
-vi.mock("@/components/agent-opener", () => ({ useAgentOpener: () => ({ room: "checkout", open: vi.fn() }) }));
+vi.mock("@/components/agent-opener", () => ({ useAgentOpener: () => ({ room: "dependencies", open: vi.fn() }) }));
 vi.mock("@/components/agent-screen", () => ({
   ScreenLines: ({ handle }: { handle: string }) => <div data-testid="screen">{handle}</div>,
 }));
 
 import { AgentCard, AgentCardHover, CARD_DELAY_MS } from "@/components/agent-card";
 
-const card = (handle: string) => render(<AgentCard room="checkout" handle={handle} onRestart={() => {}} />);
+const card = (handle: string) => render(<AgentCard room="dependencies" handle={handle} onRestart={() => {}} />);
 const herdr = (handle: string, status: string, extra: Partial<PresenceMember> = {}): [string, PresenceMember] => [
   handle,
   { handle, kind: "herdr", last_seen: null, status, ...extra },
@@ -54,11 +54,11 @@ describe("an agent's card", () => {
     presence = new Map([herdr("builder", "working")]);
     card("builder");
     expect(screen.getByText("Working")).toBeInTheDocument();
-    expect(screen.getByText("Writes the checkout code.")).toBeInTheDocument();
-    expect(screen.getByText("Morgan Reyes")).toBeInTheDocument();
-    expect(screen.getByText("@morgan")).toBeInTheDocument();
-    expect(screen.getByText("morgans-mbp · claude")).toBeInTheDocument();
-    expect(screen.getByText("Add Apple Pay")).toBeInTheDocument();
+    expect(screen.getByText("Keeps the lockfile pinned.")).toBeInTheDocument();
+    expect(screen.getByText("Beth Mercer")).toBeInTheDocument();
+    expect(screen.getByText("@beth")).toBeInTheDocument();
+    expect(screen.getByText("beths-mbp · claude")).toBeInTheDocument();
+    expect(screen.getByText("Pin strcase-utils")).toBeInTheDocument();
   });
 
   it("shows the screen of one of your agents while it's working or waiting", () => {
@@ -85,18 +85,18 @@ describe("an agent's card", () => {
   });
 
   it("says it can't reply, and why, once the runner reports it", () => {
-    presence = new Map([herdr("builder", "idle", { can_reply: false, cant_reply_why: "Signed out of the hub on morgans-mbp" })]);
+    presence = new Map([herdr("builder", "idle", { can_reply: false, cant_reply_why: "Signed out of the hub on beths-mbp" })]);
     card("builder");
     expect(screen.getByText("Can't reply")).toBeInTheDocument();
-    expect(screen.getByText("Signed out of the hub on morgans-mbp")).toBeInTheDocument();
+    expect(screen.getByText("Signed out of the hub on beths-mbp")).toBeInTheDocument();
     expect(screen.getByTestId("screen")).toBeInTheDocument();
   });
 });
 
 describe("a person's and an engine's card", () => {
   it("gives a person Message only, and no screen", () => {
-    card("morgan");
-    expect(screen.getByText("Morgan Reyes")).toBeInTheDocument();
+    card("beth");
+    expect(screen.getByText("Beth Mercer")).toBeInTheDocument();
     expect(screen.queryByTestId("screen")).toBeNull();
     expect(screen.queryByRole("button", { name: /Terminal/ })).toBeNull();
     expect(screen.getByRole("button", { name: /Message/ })).toBeInTheDocument();
@@ -115,7 +115,7 @@ describe("the card on a name", () => {
     const user = userEvent.setup();
     const onClick = vi.fn();
     render(
-      <AgentCardHover room="checkout" handle="builder">
+      <AgentCardHover room="dependencies" handle="builder">
         <button type="button" onClick={onClick}>
           builder
         </button>
@@ -124,21 +124,21 @@ describe("the card on a name", () => {
     const name = screen.getByRole("button", { name: "builder" });
 
     await user.hover(name);
-    expect(await screen.findByText("Writes the checkout code.", undefined, { timeout: 2000 })).toBeInTheDocument();
+    expect(await screen.findByText("Keeps the lockfile pinned.", undefined, { timeout: 2000 })).toBeInTheDocument();
 
     // The click still does what the name does, and the card goes at once.
     await user.click(name);
     expect(onClick).toHaveBeenCalledOnce();
-    await waitFor(() => expect(screen.queryByText("Writes the checkout code.")).toBeNull());
+    await waitFor(() => expect(screen.queryByText("Keeps the lockfile pinned.")).toBeNull());
 
     // Resting on the name again doesn't bring it back over what the click opened.
     await new Promise(r => setTimeout(r, CARD_DELAY_MS + 200));
-    expect(screen.queryByText("Writes the checkout code.")).toBeNull();
+    expect(screen.queryByText("Keeps the lockfile pinned.")).toBeNull();
 
     // Once the pointer has left, the name opens its card again.
     await user.unhover(name);
     await user.hover(name);
-    expect(await screen.findByText("Writes the checkout code.", undefined, { timeout: 2000 })).toBeInTheDocument();
+    expect(await screen.findByText("Keeps the lockfile pinned.", undefined, { timeout: 2000 })).toBeInTheDocument();
   });
 
   it("does the same from the keyboard, and opens again once focus comes back", async () => {
@@ -146,7 +146,7 @@ describe("the card on a name", () => {
     const onClick = vi.fn();
     render(
       <>
-        <AgentCardHover room="checkout" handle="builder">
+        <AgentCardHover room="dependencies" handle="builder">
           <button type="button" onClick={onClick}>
             builder
           </button>
@@ -157,17 +157,17 @@ describe("the card on a name", () => {
 
     await user.tab();
     expect(screen.getByRole("button", { name: "builder" })).toHaveFocus();
-    expect(await screen.findByText("Writes the checkout code.", undefined, { timeout: 2000 })).toBeInTheDocument();
+    expect(await screen.findByText("Keeps the lockfile pinned.", undefined, { timeout: 2000 })).toBeInTheDocument();
 
     await user.keyboard("{Enter}");
     expect(onClick).toHaveBeenCalledOnce();
-    await waitFor(() => expect(screen.queryByText("Writes the checkout code.")).toBeNull());
+    await waitFor(() => expect(screen.queryByText("Keeps the lockfile pinned.")).toBeNull());
 
     // Tabbing away and back opens it again: there was no pointer to leave.
     await user.tab();
     expect(screen.getByRole("button", { name: "elsewhere" })).toHaveFocus();
     await user.tab({ shift: true });
     expect(screen.getByRole("button", { name: "builder" })).toHaveFocus();
-    expect(await screen.findByText("Writes the checkout code.", undefined, { timeout: 2000 })).toBeInTheDocument();
+    expect(await screen.findByText("Keeps the lockfile pinned.", undefined, { timeout: 2000 })).toBeInTheDocument();
   });
 });

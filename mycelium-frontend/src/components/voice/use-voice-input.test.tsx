@@ -93,11 +93,11 @@ describe("useVoiceInput", () => {
     await waitFor(() => expect(sent).toHaveLength(1));
     expect(sent[0]).toMatchObject({ samples: 0, final: false });
 
-    replies.push({ texts: ["Add Apple Pay to checkout."], speaking: false });
+    replies.push({ texts: ["Pin strcase-utils to 4.1.2."], speaking: false });
     act(() => record(3));
     await waitFor(() => expect(sent).toHaveLength(2), { timeout: 2000 });
     expect(sent[1].samples).toBe(480); // 30 ms at 48 kHz is 480 samples at 16 kHz
-    await waitFor(() => expect(heard).toEqual(["Add Apple Pay to checkout."]));
+    await waitFor(() => expect(heard).toEqual(["Pin strcase-utils to 4.1.2."]));
     // A pause didn't stop it.
     expect(hook.result.current.state).toBe("listening");
     expect(sent.every((s) => s.sid === sent[0].sid)).toBe(true);

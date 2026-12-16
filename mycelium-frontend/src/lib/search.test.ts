@@ -64,10 +64,10 @@ describe("scope chips", () => {
     const chips = scopeChips({
       text: "postgres",
       rooms: ["atlas"],
-      actors: ["avery"],
+      actors: ["dan"],
       types: ["memory"],
       kinds: ["converged"],
     });
-    expect(chips).toEqual(["#atlas", "@avery", "memory:", "kind:converged"]);
+    expect(chips).toEqual(["#atlas", "@dan", "memory:", "kind:converged"]);
   });
 });

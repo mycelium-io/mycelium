@@ -9,7 +9,7 @@
  * from these parts instead of as a block of monospace. The text is made of
  * three kinds of block:
  *
- *   mycelium wake for @builder in checkout      the header: who and which room
+ *   mycelium wake for @builder in dependencies  the header: who and which room
  *   Why:     @hay mentioned you in the room     a field: a label, its line, and
  *            and its indented lines               any indented lines under it
  *   ┌ @hay · 2m ago · in the room · 7d0a9599    a message: who, when, where and
@@ -35,7 +35,7 @@ export interface WakeMessage {
   sender: string;
   /** How long ago it was said, as the wake says it: "2m ago", "now". */
   age: string;
-  /** Where it was said: "in the room", `in "Fix the receipt tax"`. */
+  /** Where it was said: "in the room", `in "Pin strcase-utils to 4.1.2"`. */
   place: string;
   /** The short id `mycelium room messages --id` takes. */
   id: string | null;

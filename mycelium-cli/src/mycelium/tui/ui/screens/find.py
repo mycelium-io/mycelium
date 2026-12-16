@@ -31,7 +31,7 @@ if TYPE_CHECKING:
     from mycelium.tui.state import events as ev
 
 #: What's said before anything's typed: what the query can say.
-HINT = "Words to find, or from:ada, task:refunds, has:link, after:2d"
+HINT = "Words to find, or from:carol, task:tokens, has:link, after:2d"
 
 
 class FindScreen(QueryScreen[Matches, Said]):

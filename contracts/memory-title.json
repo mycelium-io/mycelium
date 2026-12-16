@@ -17,31 +17,31 @@
   "cases": [
     {
       "about": "a structured value's own title, trimmed",
-      "key": "context/tax",
-      "value": { "title": "  Tax on large orders  ", "text": "Tax is charged per line." },
-      "content_text": "Tax is charged per line.",
-      "title": "Tax on large orders"
+      "key": "context/ci-tokens",
+      "value": { "title": "  CI tokens to rotate  ", "text": "Rotate every token the nightly build had." },
+      "content_text": "Rotate every token the nightly build had.",
+      "title": "CI tokens to rotate"
     },
     {
       "about": "a blank title is no title",
-      "key": "context/refunds",
-      "value": { "title": "   ", "text": "Refund policy\n\nRefund a double charge in full." },
-      "content_text": "Refund policy\n\nRefund a double charge in full.",
-      "title": "Refund policy"
+      "key": "context/release-cooldown",
+      "value": { "title": "   ", "text": "Release cooldown\n\nHold new releases for seven days." },
+      "content_text": "Release cooldown\n\nHold new releases for seven days.",
+      "title": "Release cooldown"
     },
     {
       "about": "prose as a bare string, past blank lines and a rule, heading marker dropped",
-      "key": "context/receipts",
-      "value": "\n\n---\n## Receipt email\nSent after payment.",
-      "content_text": "\n\n---\n## Receipt email\nSent after payment.",
-      "title": "Receipt email"
+      "key": "context/lockfile",
+      "value": "\n\n---\n## Lockfile\nPins strcase-utils 4.1.2.",
+      "content_text": "\n\n---\n## Lockfile\nPins strcase-utils 4.1.2.",
+      "title": "Lockfile"
     },
     {
       "about": "prose under `text`",
-      "key": "context/coupons",
-      "value": { "text": "---\n# Coupons\nOne per order." },
-      "content_text": "---\n# Coupons\nOne per order.",
-      "title": "Coupons"
+      "key": "context/advisory",
+      "value": { "text": "---\n# Advisory\nSC-2026-0419." },
+      "content_text": "---\n# Advisory\nSC-2026-0419.",
+      "title": "Advisory"
     },
     {
       "about": "structured data with no text is named by its rendered text",
@@ -74,16 +74,16 @@
     {
       "about": "a long line cut at the limit",
       "key": "work/long",
-      "value": "Fix the double charge on a network timeout and the receipt email that follows it, then the refund webhook, then the tax line on large orders",
-      "content_text": "Fix the double charge on a network timeout and the receipt email that follows it, then the refund webhook, then the tax line on large orders",
-      "title": "Fix the double charge on a network timeout and the receipt email that follows it, then the refund webhook, then the tax "
+      "value": "Pin strcase-utils to 4.1.2 in the lockfile and the timetable exporter that pulls it in, then rotate the CI tokens, then switch the nightly build to npm ci",
+      "content_text": "Pin strcase-utils to 4.1.2 in the lockfile and the timetable exporter that pulls it in, then rotate the CI tokens, then switch the nightly build to npm ci",
+      "title": "Pin strcase-utils to 4.1.2 in the lockfile and the timetable exporter that pulls it in, then rotate the CI tokens, then "
     },
     {
       "about": "a character outside the BMP as the last one kept counts as one, not two",
       "key": "work/emoji",
-      "value": "Ship the wallet screen for every store with the new layout, the saved cards, the Apple Pay button and the slow start of🚀 fixed",
-      "content_text": "Ship the wallet screen for every store with the new layout, the saved cards, the Apple Pay button and the slow start of🚀 fixed",
-      "title": "Ship the wallet screen for every store with the new layout, the saved cards, the Apple Pay button and the slow start of🚀"
+      "value": "Rotate every CI token the nightly build had on Tuesday, then pin strcase-utils to 4.1.2 and move the nightly to npm ci 🚀 today",
+      "content_text": "Rotate every CI token the nightly build had on Tuesday, then pin strcase-utils to 4.1.2 and move the nightly to npm ci 🚀 today",
+      "title": "Rotate every CI token the nightly build had on Tuesday, then pin strcase-utils to 4.1.2 and move the nightly to npm ci 🚀"
     }
   ]
 }

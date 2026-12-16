@@ -28,28 +28,28 @@ from mycelium.tui.ui.screens.message import MessageScreen
 from tests.tui.conftest import ROOM, T0, at
 from tests.tui.test_frames import exchange
 
-PAY = Episode(f"urn:mycelium:episode:{ROOM}:5e1f0a2b")
-PR = "https://github.com/acme/shop/pull/504"
+PIN = Episode(f"urn:mycelium:episode:{ROOM}:5e1f0a2b")
+PR = "https://github.com/acme/exporter/pull/504"
 
 MERGED = Notice(
     MessageId("n1"),
     at(1),
     "upstream",
-    "work/apple-pay",
-    "Add Apple Pay",
-    episode=PAY,
+    "work/pin-strcase-utils",
+    "Pin strcase-utils",
+    episode=PIN,
     by=Handle("bo"),
     change="merged",
-    ref="acme/shop#504",
+    ref="acme/exporter#504",
     url=PR,
 )
 FILED = Notice(
     MessageId("n2"),
     at(2),
     "filed",
-    "work/refunds",
-    "Refund double charges",
-    episode=PAY,
+    "work/rotate-ci-tokens",
+    "Rotate the CI tokens",
+    episode=PIN,
     by=Handle("ana"),
     kind="action",
     for_=Handle("bo"),
@@ -61,8 +61,8 @@ JOINED = Raised(
 
 def test_a_pull_requests_notice_opens_it_its_task_and_who_moved_it() -> None:
     assert notice_targets(MERGED) == [
-        Target(Points.WEB, PR, "acme/shop#504", "", "pull request"),
-        Target(Points.MEMORY, "work/apple-pay", "Add Apple Pay", "", "task"),
+        Target(Points.WEB, PR, "acme/exporter#504", "", "pull request"),
+        Target(Points.MEMORY, "work/pin-strcase-utils", "Pin strcase-utils", "", "task"),
         Target(Points.MEMBER, "bo", "@bo", "", "member"),
     ]
     assert [(a.act, a.key) for a in notice_actions(MERGED)] == [
@@ -73,7 +73,7 @@ def test_a_pull_requests_notice_opens_it_its_task_and_who_moved_it() -> None:
 
 def test_a_filed_notice_names_who_did_it_and_who_its_for_once_each() -> None:
     assert [(t.points, t.value) for t in notice_targets(FILED)] == [
-        (Points.MEMORY, "work/refunds"),
+        (Points.MEMORY, "work/rotate-ci-tokens"),
         (Points.MEMBER, "ana"),
         (Points.MEMBER, "bo"),
     ]
@@ -84,11 +84,11 @@ def test_a_filed_notice_names_who_did_it_and_who_its_for_once_each() -> None:
 
 
 def test_a_tasks_page_is_offered_wherever_its_kept_but_a_floor_has_none() -> None:
-    decision = Notice(MessageId("d"), at(1), "filed", "decisions/refunds", "Refunds?")
+    decision = Notice(MessageId("d"), at(1), "filed", "decisions/release-cooldown", "Cooldown?")
     assert [(t.points, t.value) for t in notice_targets(decision)] == [
-        (Points.MEMORY, "decisions/refunds")
+        (Points.MEMORY, "decisions/release-cooldown")
     ]
-    floor = Notice(MessageId("f"), at(1), "floor", "5e1f0a2b", episode=PAY, by=Handle("hub"))
+    floor = Notice(MessageId("f"), at(1), "floor", "5e1f0a2b", episode=PIN, by=Handle("hub"))
     assert [t.points for t in notice_targets(floor)] == [Points.MEMBER]
 
 
@@ -168,7 +168,7 @@ async def test_enter_on_a_notice_opens_its_menu_and_each_line_does_its_part(
         await _menu(tui, pilot, 0)
         await pilot.press("down", "enter")
         await pilot.pause()
-        assert pages == ["work/apple-pay"]
+        assert pages == ["work/pin-strcase-utils"]
         await _menu(tui, pilot, 0)
         await pilot.press("c")
         await pilot.pause()
@@ -176,7 +176,7 @@ async def test_enter_on_a_notice_opens_its_menu_and_each_line_does_its_part(
         await _menu(tui, pilot, 0)
         await pilot.press("t")
         await pilot.pause()
-        assert tui.trail.here == ThreadRoute(ROOM, PAY)
+        assert tui.trail.here == ThreadRoute(ROOM, PIN)
 
 
 async def test_enter_on_a_raised_line_opens_who_raised_it() -> None:

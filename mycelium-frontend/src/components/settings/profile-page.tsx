@@ -90,7 +90,7 @@ export function ProfilePage() {
           <Input
             aria-label="Name"
             value={name}
-            placeholder="e.g. Avery Quinn"
+            placeholder="e.g. Dan Hollis"
             onChange={(e) => {
               setName(e.target.value);
               setNameState("idle");

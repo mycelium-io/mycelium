@@ -8,9 +8,9 @@ export const fence = (source: string): string => "```mycelium-render\n" + source
 
 export const facts = (iso: (minsAgo: number) => string, head: string, exitCode: number | null) => ({
   head,
-  branch: "apple-pay-sheet",
+  branch: "ci/npm-ci",
   dirty: false,
   exit_code: exitCode,
   at: iso(60 * 22),
-  handle: "builder",
+  handle: "updater",
 });

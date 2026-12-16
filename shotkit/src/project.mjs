@@ -23,6 +23,9 @@
  *       "mockProbe": "/api/health",         // a route that carries it (default "/")
  *       "storage": { "onboarded": "1" }     // localStorage every app capture starts with
  *     },
+ *     "browser": {
+ *       "args": ["--use-angle=swiftshader"] // extra Chromium flags, after shotkit's own
+ *     },
  *     "flows": "shotkit/flows",              // committed flows, *.json (default shotkit/flows)
  *     "setup": "signed-in",                  // a flow every app capture runs first
  *     "backdrop": {
@@ -90,6 +93,19 @@ export const MOCK_PROBE = config.app?.mockProbe ?? "/";
 /** @type {Record<string, string>} localStorage every app capture starts with; --storage wins */
 export const APP_STORAGE = config.app?.storage ?? {};
 /** Where the project keeps its committed flows (see flows.mjs). */
+/**
+ * Extra Chromium flags for every browser shotkit launches: the config's
+ * `browser.args`, then `SHOTKIT_ARGS` (space-separated) for one machine. For an
+ * app the default launch draws badly, such as a WebGL scene on a box without a
+ * GPU, which wants `--use-angle=swiftshader --enable-unsafe-swiftshader`.
+ * Anything that isn't a string is dropped.
+ * @param {unknown} fromConfig @param {string | undefined} fromEnv @returns {string[]}
+ */
+export function browserArgs(fromConfig, fromEnv) {
+  const listed = Array.isArray(fromConfig) ? fromConfig.filter((a) => typeof a === "string" && a.length > 0) : [];
+  return [...listed, ...(fromEnv ?? "").split(/\s+/).filter(Boolean)];
+}
+export const BROWSER_ARGS = browserArgs(config.browser?.args, process.env.SHOTKIT_ARGS);
 export const FLOWS_DIR = resolve(PROJECT_ROOT, config.flows ?? "shotkit/flows");
 /** @type {string | null} a flow every app capture runs first */
 export const SETUP_FLOW = config.setup ?? null;
@@ -117,4 +133,6 @@ export const STAGE_STYLE = {
   accent: config.stage?.accent ?? null,
   /** @type {string | null} absolute path */
   logo: config.stage?.logo ? resolve(PROJECT_ROOT, config.stage.logo) : null,
+  /** @type {string | null} absolute path of a stylesheet that restyles the captions and title cards */
+  css: config.stage?.css ? resolve(PROJECT_ROOT, config.stage.css) : null,
 };

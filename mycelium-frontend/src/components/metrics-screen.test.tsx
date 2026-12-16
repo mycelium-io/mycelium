@@ -77,7 +77,7 @@ function episode(overrides: Partial<EpisodeSummary> = {}): EpisodeSummary {
     topic: "cutover window",
     outcome: "converged",
     subkind: "converged",
-    participants: ["planner", "avery"],
+    participants: ["planner", "dan"],
     assignments: null,
     tasks: ["work/cutover", "work/rollback"],
     message_count: 14,

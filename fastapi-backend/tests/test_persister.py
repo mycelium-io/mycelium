@@ -165,8 +165,8 @@ def test_position_of_an_addressed_untracked_handle_is_its_anchor():
     """The mention that summoned an absent handle anchors its cursor at itself, so
     ``position`` reports the mention — not the end — for its first await."""
     log = persister.DeliveryLog()
-    log.record(_record("m0", sender="avery"), delivered_to=set(), recipients=[])
-    log.record(_record("m1", sender="avery"), delivered_to=set(), recipients=["agent-x"])
+    log.record(_record("m0", sender="dan"), delivered_to=set(), recipients=[])
+    log.record(_record("m1", sender="dan"), delivered_to=set(), recipients=["agent-x"])
     assert log.position("agent-x") == 1  # anchored at the mention, not the end (2)
 
 
@@ -308,13 +308,13 @@ def test_list_store_human_and_agent_each_appear_once_in_order():
     #    with the envelope id), and recorded by the persister with list_write=False
     #    so it is NOT double-written to the list store.
     human_env, human_content = _msg_content(
-        "h-1", sender="avery", text="@smoke-agent hello", payload_type="message"
+        "h-1", sender="dan", text="@smoke-agent hello", payload_type="message"
     )
     in_memory_store.add_message(
         room,
         in_memory_store.StoredMessage(
             room_name=room,
-            sender_handle="avery",
+            sender_handle="dan",
             message_type="broadcast",
             content="hello",
             message_id="h-1",
@@ -333,7 +333,7 @@ def test_list_store_human_and_agent_each_appear_once_in_order():
 
     stored = in_memory_store.list_messages(room)
     assert [(m.sender_handle, m.content) for m in stored] == [
-        ("avery", "hello"),
+        ("dan", "hello"),
         ("smoke-agent", "hi back"),
     ]
 
@@ -363,7 +363,7 @@ def test_conversational_messages_project_from_the_durable_transcript():
     get_room_dir(room)
 
     for mid, sender, ptype in [
-        ("h-1", "avery", "message"),
+        ("h-1", "dan", "message"),
         ("a-1", "growth", "reply"),
         ("p-1", "growth", "presence"),
     ]:
@@ -374,7 +374,7 @@ def test_conversational_messages_project_from_the_durable_transcript():
 
     projected = persister.conversational_messages(room)
     assert [(m.sender_handle, m.message_id) for m in projected] == [
-        ("avery", "h-1"),
+        ("dan", "h-1"),
         ("growth", "a-1"),
     ]
     assert projected[1].episode == "urn:mycelium:episode:r:s"
@@ -472,11 +472,11 @@ def test_addressed_absent_recipient_holds_the_triggering_message():
     """
     log = persister.DeliveryLog()
     # An @-mention broadcast while agent-x is absent (not present, not tracked).
-    log.record(_record("m1", sender="avery"), delivered_to=set(), recipients=["agent-x"])
+    log.record(_record("m1", sender="dan"), delivered_to=set(), recipients=["agent-x"])
     assert [r.message_id for r in log.undelivered("agent-x")] == ["m1"]
 
     # A later unrelated message it also misses stays in the tail, in order.
-    log.record(_record("m2", sender="avery"), delivered_to=set(), recipients=[])
+    log.record(_record("m2", sender="dan"), delivered_to=set(), recipients=[])
     assert [r.message_id for r in log.undelivered("agent-x")] == ["m1", "m2"]
 
     # A genuinely fresh join (not addressed) starts caught-up: nothing to replay.

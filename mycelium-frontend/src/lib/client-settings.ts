@@ -103,7 +103,7 @@ export function isSettingsPage(value: string | undefined): value is SettingsPage
 }
 
 /** Where a setting (or a whole page) lives, for a link from anywhere in the app.
- *  A room setting names its room: `settingHref("room", "worker-turns", "checkout")`. */
+ *  A room setting names its room: `settingHref("room", "worker-turns", "dependencies")`. */
 export function settingHref(page: SettingsPage, id?: string, room?: string): string {
   const query = room ? `?room=${encodeURIComponent(room)}` : "";
   return `/settings/${page}${query}${id ? `#${id}` : ""}`;

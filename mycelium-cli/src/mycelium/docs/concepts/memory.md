@@ -173,10 +173,10 @@ nobody tries it again. Each names the task it was learned in and what it came fr
 decision the conductor saves counts too.
 
 ```bash
-mycelium memory set payments/retries-reuse-key "Retries reuse the key" \
-  --kind finding --task work/apple-pay --derived-from payments/stripe-dedupes --open
-mycelium memory graph --task work/apple-pay   # what the task learned, by what came from what
-mycelium memory settle payments/retries-reuse-key
+mycelium memory set audit/nightly-ignores-lockfile "The nightly build ignores the lockfile" \
+  --kind finding --task work/pin-strcase-utils --derived-from audit/tuesday-ci-log --open
+mycelium memory graph --task work/pin-strcase-utils   # what the task learned, by what came from what
+mycelium memory settle audit/nightly-ignores-lockfile
 ```
 
 In the app, the Memory panel opens on what the team learned, newest first, and
@@ -270,7 +270,7 @@ load:
 They're drawn in the app's colors, in light and dark.
 
 A page reads data from the memories it links to. Link them in the description,
-like `[[status/checkout-latency]]`, and the page gets their text from
+like `[[status/nightly-build-times]]`, and the page gets their text from
 `mycelium.data()`. When those memories change, the page shows the new data the
 next time it's opened. `mycelium.open("work/release")` asks the app to open a
 memory or task.

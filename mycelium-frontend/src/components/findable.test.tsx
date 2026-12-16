@@ -27,8 +27,8 @@ beforeEach(() => {
 
 const VIEW = (
   <article>
-    <p>Ship the checkout on Friday.</p>
-    <p>The checkout needs one more review.</p>
+    <p>Pin the lockfile on Friday.</p>
+    <p>The lockfile needs one more review.</p>
   </article>
 );
 
@@ -43,7 +43,7 @@ describe("<Findable />", () => {
     const input = screen.getByLabelText("Find in this memory");
     expect(input).toHaveFocus();
 
-    await userEvent.type(input, "checkout");
+    await userEvent.type(input, "lockfile");
     await waitFor(() => expect(screen.getByText("1/2")).toBeInTheDocument());
     await userEvent.keyboard("{Enter}");
     expect(screen.getByText("2/2")).toBeInTheDocument();
@@ -56,7 +56,7 @@ describe("<Findable />", () => {
 
   it("lists the room's memories as History, and opens one", async () => {
     searchMemories.mockResolvedValue([
-      { memory: { key: "decisions/checkout", value: "# Checkout cutover", version: 1, created_by: "a", updated_at: "" }, similarity: 0.8 },
+      { memory: { key: "decisions/lockfile", value: "# Lockfile pin", version: 1, created_by: "a", updated_at: "" }, similarity: 0.8 },
     ]);
     const onOpen = vi.fn();
     renderWithSWR(
@@ -64,11 +64,11 @@ describe("<Findable />", () => {
         {VIEW}
       </Findable>,
     );
-    await userEvent.type(screen.getByLabelText("Find in this memory"), "checkout");
+    await userEvent.type(screen.getByLabelText("Find in this memory"), "lockfile");
 
-    await userEvent.click(await screen.findByRole("button", { name: /decisions\/checkout/ }));
-    expect(onOpen).toHaveBeenCalledWith("decisions/checkout");
-    expect(searchMemories).toHaveBeenCalledWith("atlas", "checkout");
+    await userEvent.click(await screen.findByRole("button", { name: /decisions\/lockfile/ }));
+    expect(onOpen).toHaveBeenCalledWith("decisions/lockfile");
+    expect(searchMemories).toHaveBeenCalledWith("atlas", "lockfile");
   });
 
   it("scopes a thread's History to the thread", async () => {

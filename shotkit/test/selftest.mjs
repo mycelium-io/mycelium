@@ -20,7 +20,7 @@ import { resolveViewport, viewportList } from "../src/viewports.mjs";
 import { locate, parseAction, parseDrag } from "../src/actions.mjs";
 import { backdrop, palette } from "../src/theme.mjs";
 import { ART_RENDERING, CANVAS_VARS, VEIL, canvasDocument } from "../src/canvas.mjs";
-import { CANVAS_PIXELATED } from "../src/project.mjs";
+import { CANVAS_PIXELATED, browserArgs } from "../src/project.mjs";
 import { cardDocument } from "../src/card.mjs";
 import { encodeArgs, findEncoder, forgetEncoder, jpegSize, startEncoder } from "../src/encode.mjs";
 import { parseZoom } from "../src/video.mjs";
@@ -66,6 +66,14 @@ const text = (input) => parseAnsi(input).map((r) => r.runs.map((x) => x.text).jo
 const stateDir = mkdtempSync(join(tmpdir(), "shotkit-state-"));
 const stateFile = join(stateDir, "login.json");
 writeFileSync(stateFile, JSON.stringify({ cookies: [], origins: [] }));
+
+test("browser args: the config's list, then SHOTKIT_ARGS, with non-strings dropped", () => {
+  assert.deepEqual(browserArgs(["--use-angle=swiftshader", 3, ""], "--enable-unsafe-swiftshader  --foo"), [
+    "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--foo",
+  ]);
+  assert.deepEqual(browserArgs(undefined, undefined), []);
+  assert.deepEqual(browserArgs("--not-a-list", " "), []);
+});
 
 test("a saved login rides on the frame into the context options", () => {
   const frame = frameOf({ storageState: stateFile });

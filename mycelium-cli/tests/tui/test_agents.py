@@ -58,7 +58,7 @@ def presence() -> RoomPresenceRead:
                     "holder": "conductor",
                     "speakers": ["bo"],
                     "key": "work/t1",
-                    "title": "Refunds",
+                    "title": "Lockfiles",
                 }
             ],
             "subscriptions": [],
@@ -90,7 +90,7 @@ def test_the_roster_is_read_from_both_hub_reads() -> None:
     assert read.paused == {ADA: Handle("sam")}
     # A floor is found by its holder and by each speaker.
     assert read.floors[CON] is read.floors[BO]
-    assert read.floors[BO].name == "Refunds"
+    assert read.floors[BO].name == "Lockfiles"
     assert read.others[0].holds_task
     assert read.people[0].via == "created"
 
@@ -107,10 +107,10 @@ def present(**kw: Any) -> Roster:  # noqa: ANN401
 
 
 def test_a_row_says_the_most_pressing_thing() -> None:
-    floor = Floor(Episode("e"), CON, (ADA,), "Refunds")
+    floor = Floor(Episode("e"), CON, (ADA,), "Lockfiles")
     held = Roster(agents=(Agent(ADA),), floors={ADA: floor, CON: floor})
-    assert standing(Agent(ADA), held) == "has the floor · Refunds"
-    assert standing(Agent(CON, engine=True), held) == "holds the floor · Refunds"
+    assert standing(Agent(ADA), held) == "has the floor · Lockfiles"
+    assert standing(Agent(CON, engine=True), held) == "holds the floor · Lockfiles"
     assert standing(Agent(CON, engine=True), Roster()) == "engine"
     assert standing(Agent(ADA), present(kind="lease", can_reply=False)) == "can't reply"
     assert standing(Agent(ADA), present(kind="herdr", status="blocked")) == "waiting for input"
@@ -122,7 +122,7 @@ def test_a_row_says_the_most_pressing_thing() -> None:
 def test_a_row_says_who_paused_it_and_what_its_terminal_is_on() -> None:
     roster = Roster(
         agents=(Agent(ADA, Handle("kim")),),
-        present={ADA: Present(ADA, "herdr", "working", title="Fixing refunds")},
+        present={ADA: Present(ADA, "herdr", "working", title="Fixing lockfiles")},
         paused={ADA: Handle("sam")},
     )
     row = next(line for line in drawn.lines(roster, DARK, Handle("sam")) if line.member == ADA)
@@ -130,7 +130,7 @@ def test_a_row_says_who_paused_it_and_what_its_terminal_is_on() -> None:
     assert "working" in text
     assert "paused by @sam" in text
     assert "@kim's" in text
-    assert "Fixing refunds" in text
+    assert "Fixing lockfiles" in text
 
 
 def plain(renderable: object) -> str:

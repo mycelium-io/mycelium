@@ -308,7 +308,7 @@ UPSTREAM_LINES = {
 
 def upstream_line(data: dict[str, Any], when: datetime | None, now: datetime) -> str:
     """One ``upstream`` notice as the digest says it:
-    ``CI went red on "Turn on Apple Pay" (acme/shop#12, 4m ago)``."""
+    ``CI went red on "Pin strcase-utils to 4.1.2" (acme/transit#12, 4m ago)``."""
     change = str(data.get("change") or "")
     title = f'"{_short(str(data.get("title") or data.get("key") or "a task"), TITLE_CHARS)}"'
     line = UPSTREAM_LINES.get(change, f"{change} on {{title}}").format(title=title)

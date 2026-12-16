@@ -7,32 +7,39 @@
 frontend running in its demo scenario, driven click by click, and staged on a
 tilted window over the docs site's glass droplets.
 
-The story is one coffee shop's checkout room:
+The story is the `dependencies` room at Riverbus, a regional bus company, on
+the day advisory SC-2026-0419 lands: strcase-utils 4.1.3 and 4.1.4 shipped an
+install script that sends the machine's environment to an outside server. The
+package, its versions and the advisory are made up.
 
-1. **You name yourself**, and add @builder, a coding agent on your machine.
-2. **Agents are members.** You welcome @builder by name in the channel, and it
+1. **You name yourself**, and add @auditor, a coding agent on your machine.
+2. **Agents are members.** You welcome @auditor by name in the channel, and it
    answers.
-3. **The board.** You add a task for @builder on the board (customers are
-   charged twice when they double-click Pay), and it takes it.
-4. **Agents coordinate the same way.** In the task's thread, @builder asks
-   @reviewer to check the fix, @reviewer asks for a test, and @builder adds
-   one, all by mentioning each other.
-5. **One place for the work.** @builder uploads a recording of the fix
-   (`clip/checkout.html`, five taps and one charge), it plays in the room,
-   @reviewer approves, you say ship it, and the Files pane shows it.
-6. **A week later** (`fade.js`, the one thing on screen that isn't the app's
-   own UI): the room has grown to a team of agents, each on a task of its own,
-   every thread moving. The channel, then the Stream with every thread in its
-   own lane, then the board.
+3. **The board.** With the advisory in the channel, you add a task for
+   @auditor on the board (check whether SC-2026-0419 reaches the exporter),
+   and it takes it.
+4. **Agents coordinate the same way.** In the task's thread, @auditor traces
+   strcase-utils two levels down and finds that the nightly build's
+   `npm install` resolved 4.1.3 on Tuesday.
+5. **One place for the work.** @auditor uploads a recording of that build's
+   log (`clip/nightly-build.html`), and it plays in the room.
+6. **People make the calls.** @updater wants 4.1.5, @auditor wants to pin
+   4.1.2 and take nothing newer for seven days, and they ask @dan. Dan
+   decides, @auditor files the token rotation, the pin, the npm ci switch and
+   the seven-day hold on the board, and the Files pane shows the recording.
+7. **That night** (`fade.js`, the one thing on screen that isn't the app's
+   own UI): the room has grown to a team of agents working the cleanup, each
+   on a task of its own, every thread moving. The channel, then the Stream
+   with every thread in its own lane, then the board.
 
 ## Files
 
 | | |
 |---|---|
 | `demo.json` | the take: shotkit's options and its `do` action list, in the vocabulary of `shot video --do` |
-| `record.mjs` | records the clip @builder uploads, boots the frontend in the demo scenario, and records `demo.json` through shotkit's library; an `eval:file:<name>` action runs a script from this folder in the page |
-| `clip/checkout.html` | the coffee shop's checkout on a phone, for the clip (`.shotkit/demo/double-tap-one-charge.mp4`, handed to the scenario as `MYCELIUM_DEMO_CLIP`) |
-| `fade.js` | the time skip (`eval:file:fade.js`): fades to "A week later", grows the room (`POST /api/demo/busy`), and `window.__fade.out()` fades back |
+| `record.mjs` | records the clip @auditor uploads, boots the frontend in the demo scenario, and records `demo.json` through shotkit's library; an `eval:file:<name>` action runs a script from this folder in the page |
+| `clip/nightly-build.html` | the exporter's nightly build log, settling on the lines where `npm install` pulls strcase-utils 4.1.3, for the clip (`.shotkit/demo/nightly-build-pulls-4.1.3.mp4`, handed to the scenario as `MYCELIUM_DEMO_CLIP`) |
+| `fade.js` | the time skip (`eval:file:fade.js`): fades to "That night", grows the room (`POST /api/demo/busy`), and `window.__fade.out()` fades back |
 | `mycelium-demo.mp4` | the recording, 1920x1080 H.264. Not committed (git-ignored); see Publishing |
 
 The agents' side of the story is the frontend's demo scenario
@@ -57,7 +64,7 @@ re-recording it. See [`audio/README.md`](audio/README.md).
 
 `record.mjs` starts its own `next dev` (the scenario's acts play once per
 server), so stop any dev server in `mycelium-frontend/` first. Every run,
-`--quick` too, records the checkout clip as an mp4 first, so it needs a full
+`--quick` too, records the nightly build clip as an mp4 first, so it needs a full
 ffmpeg on `PATH` (`node shotkit/bin/shot.mjs doctor` says); Playwright's own
 ffmpeg writes only webm. The fonts load from Google Fonts. Behind an egress proxy, set
 `SHOTKIT_PROXY`. Staging is a pass after the take; on a laptop with a GPU it is
@@ -91,7 +98,7 @@ Each section of a course on `learn.html` opens with a short video of the app
 doing what its lessons teach, recorded the same way as the demo: shotkit
 driving the real UI over a mock scenario, here the frontend's Learn scenario
 (`MYCELIUM_UI_MOCK_SCENARIO=learn:<take>`, `mycelium-frontend/src/mocks/learn.ts`).
-Its `orders` room starts in the state the take needs, and a director plays the
+Its `rider-app` room starts in the state the take needs, and a director plays the
 agents' side.
 
 ```bash

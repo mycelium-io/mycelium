@@ -19,18 +19,17 @@ interface StreamStep {
   message: Record<string, unknown>;
 }
 
-// An in-progress negotiation for `subscription-pricing` that resolves while you
-// watch. The conductor brokers it over three issues (price, bags, billing);
-// each natural-language reply is followed by the conductor's interpreted move
-// as a coordination_tick, so
-// the Channel narrates and Stream fills in live.
-const PRICING_EPISODE = "urn:mycelium:episode:subscription-pricing:b2d0";
+// An in-progress negotiation for `backups` that resolves while you watch. The
+// conductor brokers it over three issues (checksum, restore, alert); each
+// natural-language reply is followed by the conductor's interpreted move as a
+// coordination_tick, so the Channel narrates and Stream fills in live.
+const BACKUPS_EPISODE = "urn:mycelium:episode:backups:b2d0";
 const tick = (id: string, round: number, who: string, action: string, offer: Record<string, string>): StreamStep["message"] => ({
   id: mockId(id),
   sender_handle: "conductor",
   message_type: "coordination_tick",
   content: JSON.stringify({ payload: { round, participant_id: who, action, current_offer: offer } }),
-  episode: PRICING_EPISODE,
+  episode: BACKUPS_EPISODE,
 });
 const say = (id: string, who: string, text: string): StreamStep["message"] => ({
   id: mockId(id),
@@ -50,34 +49,34 @@ const responding = (who: string, episode: string | null = null): StreamStep["mes
   episode,
   ttl_s: 90,
 });
-const pricingTimeline: StreamStep[] = [
+const backupsTimeline: StreamStep[] = [
   // Round 1
-  { delayMs: 1500, message: say("s1", "growth", "Start at $18 a month for two bags. People need to try it before they commit. @finance") },
+  { delayMs: 1500, message: say("s1", "reviewer", "A checksum against the last good backup each night. It catches a 12 MB file in seconds. @restorer") },
   // The conductor's turn lands in the negotiation's thread, not the channel, so
   // the channel names where it is going; the tick that follows settles it.
-  { delayMs: 400, message: responding("conductor", PRICING_EPISODE) },
-  { delayMs: 1200, message: tick("s2", 1, "growth", "propose", { price: "18", bags: "2", billing: "monthly" }) },
-  { delayMs: 600, message: responding("finance") },
-  { delayMs: 1600, message: say("s3", "finance", "Two bags cost us $13.30 with shipping. $18 leaves almost nothing. $26.") },
-  { delayMs: 1600, message: tick("s4", 1, "finance", "counter", { price: "26", bags: "2", billing: "monthly" }) },
+  { delayMs: 400, message: responding("conductor", BACKUPS_EPISODE) },
+  { delayMs: 1200, message: tick("s2", 1, "reviewer", "propose", { checksum: "nightly", restore: "none", alert: "room" }) },
+  { delayMs: 600, message: responding("restorer") },
+  { delayMs: 1600, message: say("s3", "restorer", "A checksum says the file changed. It doesn't say the file restores. Restore it every night.") },
+  { delayMs: 1600, message: tick("s4", 1, "restorer", "counter", { checksum: "nightly", restore: "nightly", alert: "room" }) },
   // Round 2
-  { delayMs: 600, message: responding("growth") },
-  { delayMs: 1600, message: say("s5", "growth", "Meet me at $20, and I'll push the yearly plan hard.") },
-  { delayMs: 1600, message: tick("s6", 2, "growth", "counter", { price: "20", bags: "2", billing: "monthly" }) },
-  { delayMs: 600, message: responding("finance") },
-  { delayMs: 1600, message: say("s7", "finance", "$22 keeps us at 40%. That's the middle of the market too.") },
-  { delayMs: 1600, message: tick("s8", 2, "finance", "counter", { price: "22", bags: "2", billing: "monthly" }) },
+  { delayMs: 600, message: responding("reviewer") },
+  { delayMs: 1600, message: say("s5", "reviewer", "A full restore takes forty minutes on the spare. Restore weekly, and checksum every night.") },
+  { delayMs: 1600, message: tick("s6", 2, "reviewer", "counter", { checksum: "nightly", restore: "weekly", alert: "room" }) },
+  { delayMs: 600, message: responding("restorer") },
+  { delayMs: 1600, message: say("s7", "restorer", "Restore only the timetable tables every night. That takes four minutes.") },
+  { delayMs: 1600, message: tick("s8", 2, "restorer", "counter", { checksum: "nightly", restore: "nightly, tables only", alert: "room" }) },
   // Round 3: they agree
-  { delayMs: 600, message: responding("growth") },
-  { delayMs: 1600, message: say("s9", "growth", "Deal. $22 a month for two bags.") },
-  { delayMs: 1500, message: tick("s10", 3, "growth", "accept", { price: "22", bags: "2", billing: "monthly" }) },
-  { delayMs: 1400, message: tick("s11", 3, "finance", "accept", { price: "22", bags: "2", billing: "monthly" }) },
-  { delayMs: 1800, message: { id: mockId("s12"), sender_handle: "backend", message_type: "coordination_consensus", content: JSON.stringify({ plan: "subscription price agreed", assignments: { price: "22", bags: "2", billing: "monthly" }, plan_file: "plan/tasks.md", episode: PRICING_EPISODE }), episode: PRICING_EPISODE } },
+  { delayMs: 600, message: responding("reviewer") },
+  { delayMs: 1600, message: say("s9", "reviewer", "Deal. A checksum and a four-minute restore every night.") },
+  { delayMs: 1500, message: tick("s10", 3, "reviewer", "accept", { checksum: "nightly", restore: "nightly, tables only", alert: "room" }) },
+  { delayMs: 1400, message: tick("s11", 3, "restorer", "accept", { checksum: "nightly", restore: "nightly, tables only", alert: "room" }) },
+  { delayMs: 1800, message: { id: mockId("s12"), sender_handle: "backend", message_type: "coordination_consensus", content: JSON.stringify({ plan: "backup check agreed", assignments: { checksum: "nightly", restore: "nightly, tables only", alert: "room" }, plan_file: "plan/tasks.md", episode: BACKUPS_EPISODE }), episode: BACKUPS_EPISODE } },
 ];
 
 /** Each room's scripted feed, exported for `ids.test.ts`. */
 export const TIMELINES: Record<string, StreamStep[]> = {
-  "subscription-pricing": pricingTimeline,
+  backups: backupsTimeline,
 };
 
 export function mockStream(roomName: string): Response {

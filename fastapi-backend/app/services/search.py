@@ -394,8 +394,8 @@ def _message_hits(query: ParsedQuery, rooms: list[str]) -> list[Hit]:
             if not _matches_kind(query, msg.message_type, msg.event_kind):
                 continue
             text = msg.content or ""
-            # The sender is part of the label: "@avery postgres" should find what
-            # avery said about postgres, not only messages naming avery.
+            # The sender is part of the label: "@dan postgres" should find what
+            # dan said about postgres, not only messages naming dan.
             score = BROWSE_SCORE if not terms else lexical_score(terms, msg.sender_handle, text)
             if score <= 0:
                 continue

@@ -42,37 +42,37 @@ describe("the search grammar, as the find bar knows it", () => {
 
 describe("freeText", () => {
   it("keeps the words and phrases, and drops scope and exclusions", () => {
-    expect(freeText('from:avery @builder apple "pay sheet" -stripe after:2d sort:oldest')).toEqual([
-      "apple",
-      "pay sheet",
+    expect(freeText('from:dan @builder lockfile "npm ci" -yarn after:2d sort:oldest')).toEqual([
+      "lockfile",
+      "npm ci",
     ]);
   });
 
   it("keeps a word with a colon that names no field", () => {
-    expect(freeText("https://stripe.test note:this")).toEqual(["https://stripe.test", "note:this"]);
+    expect(freeText("https://registry.test note:this")).toEqual(["https://registry.test", "note:this"]);
   });
 });
 
 describe("toggleClause", () => {
   it("adds a clause, and takes the same one out again", () => {
-    const on = toggleClause("apple", "from", "avery");
-    expect(on).toBe("apple from:avery");
-    expect(hasClause(on, "from", "avery")).toBe(true);
-    expect(toggleClause(on, "from", "avery")).toBe("apple");
+    const on = toggleClause("lockfile", "from", "dan");
+    expect(on).toBe("lockfile from:dan");
+    expect(hasClause(on, "from", "dan")).toBe(true);
+    expect(toggleClause(on, "from", "dan")).toBe("lockfile");
   });
 
   it("quotes a value with a space in it", () => {
-    expect(toggleClause("", "task", "Add Apple Pay")).toBe('task:"Add Apple Pay"');
+    expect(toggleClause("", "task", "Pin strcase-utils")).toBe('task:"Pin strcase-utils"');
   });
 
   it("sets the order once, dropping newest as the default", () => {
-    expect(withSort("apple sort:oldest", "relevance")).toBe("apple sort:relevance");
-    expect(withSort("apple sort:oldest", "newest")).toBe("apple");
+    expect(withSort("lockfile sort:oldest", "relevance")).toBe("lockfile sort:relevance");
+    expect(withSort("lockfile sort:oldest", "newest")).toBe("lockfile");
   });
 });
 
 describe("hintAt", () => {
-  const seen = { task: [{ value: "work/apple-pay", label: "Add Apple Pay", count: 4 }] };
+  const seen = { task: [{ value: "work/pin-strcase-utils", label: "Pin strcase-utils", count: 4 }] };
 
   it("offers fields for the start of a name, open so typing goes on", () => {
     const hint = hintAt("ta", 2, seen)!;
@@ -81,8 +81,8 @@ describe("hintAt", () => {
   });
 
   it("offers the values the room carries, by the label a person reads", () => {
-    const hint = hintAt("task:apple", 10, seen)!;
-    expect(hint.candidates[0]).toMatchObject({ insert: "task:work/apple-pay", primary: "Add Apple Pay" });
+    const hint = hintAt("task:pin", 8, seen)!;
+    expect(hint.candidates[0]).toMatchObject({ insert: "task:work/pin-strcase-utils", primary: "Pin strcase-utils" });
     expect(hint.signature?.about).toMatch(/task's thread/);
   });
 
@@ -92,17 +92,17 @@ describe("hintAt", () => {
   });
 
   it("is quiet for a plain word and for a field it does not have", () => {
-    expect(hintAt("apple", 5, seen)).toBeNull();
+    expect(hintAt("lockfile", 8, seen)).toBeNull();
     expect(hintAt("frm:x", 5, seen)).toBeNull();
   });
 });
 
 describe("hasScope", () => {
   it("is true for a field with a value, an @handle or a time, and false for words", () => {
-    expect(hasScope("apple from:builder")).toBe(true);
+    expect(hasScope("lockfile from:builder")).toBe(true);
     expect(hasScope("@builder")).toBe(true);
     expect(hasScope("after:2h")).toBe(true);
-    expect(hasScope("apple from:")).toBe(false);
-    expect(hasScope("apple https://x.test")).toBe(false);
+    expect(hasScope("lockfile from:")).toBe(false);
+    expect(hasScope("lockfile https://x.test")).toBe(false);
   });
 });

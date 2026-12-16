@@ -23,7 +23,7 @@ from app.schemas import Ask, AskAnswer, AskOption
 from app.services import approvals, message_format, persister, principals, room_channels, waiting
 from app.services.filesystem import get_room_dir, write_memory_file
 
-ROOM = "checkout"
+ROOM = "dependencies"
 NOW = datetime(2026, 10, 30, 12, 0, tzinfo=UTC)
 CONTRACT = json.loads(
     (Path(__file__).resolve().parents[2] / "contracts" / "approvals.json").read_text()
@@ -79,7 +79,7 @@ class _Managed:
 @pytest.fixture
 def room(monkeypatch):
     """A room with a task Julia filed, held by builder, and a stand-in log."""
-    row("work/apple-pay", assignee="builder")
+    row("work/take-strcase-utils", assignee="builder")
     managed = _Managed()
 
     async def _provision(_room):
@@ -95,13 +95,13 @@ def room(monkeypatch):
     monkeypatch.setattr(manager, "refresh_lease", lambda *a, **k: None)
     monkeypatch.setattr(waiting, "_records", lambda _r: managed.persister.log.records)
     # Builder and lead are agents, builder:review builder's subagent, Julia and
-    # Morgan people; anyone else is unknown.
+    # Beth people; anyone else is unknown.
     kinds = {
         "builder": "agent",
         "lead": "agent",
         "builder:review": "subagent",
         "julia": "user",
-        "morgan": "user",
+        "beth": "user",
     }
     monkeypatch.setattr(principals, "classify_sender", lambda _room, h: kinds.get(h, "unknown"))
     monkeypatch.setattr(participate, "room_exists", lambda _r: True)
@@ -112,11 +112,11 @@ def room(monkeypatch):
 
 async def _ask(**kwargs):
     return await approvals.create(
-        ROOM, "builder", question="Turn Apple Pay on for everyone on Friday at 9:00?", **kwargs
+        ROOM, "builder", question="Take strcase-utils 4.1.5 on Friday at 9:00?", **kwargs
     )
 
 
-OPTIONS = [{"label": "Stripe"}, {"label": "Adyen"}]
+OPTIONS = [{"label": "Pin 4.1.2"}, {"label": "Take 4.1.5"}]
 SHAPES = {
     "approve": {},
     "choose": {"options": OPTIONS},
@@ -125,7 +125,7 @@ SHAPES = {
 ANSWERS: dict[str, dict[str, Any]] = {
     "approve": {"decision": "approved"},
     "choose": {"choices": ["1"]},
-    "question": {"text": "the address form"},
+    "question": {"text": "the lockfile diff"},
 }
 
 
@@ -180,7 +180,7 @@ class TestAsking:
     @pytest.mark.asyncio
     async def test_only_the_question_is_needed(self, room):
         ask, record, task = await _ask()
-        assert task == "work/apple-pay"
+        assert task == "work/take-strcase-utils"
         assert ask["to"] == "julia", "it goes to whoever filed the task"
         assert ask["kind"] == "approve"
         assert message_format.is_live_episode(ROOM, persister.record_episode(record)) is False
@@ -191,19 +191,19 @@ class TestAsking:
     async def test_the_facts_given_ride_on_the_ask(self, room):
         ask, _record, _task = await _ask(
             facts={
-                "undo": "Turn it off in Settings",
+                "undo": "Pin it back to 4.1.2",
                 "why": " ",
                 "link": "https://example.com/pr/1",
             }
         )
-        assert ask["undo"] == "Turn it off in Settings"
+        assert ask["undo"] == "Pin it back to 4.1.2"
         assert ask["link"] == "https://example.com/pr/1"
         assert "why" not in ask, "a blank fact is left off"
 
     @pytest.mark.asyncio
     async def test_a_task_an_agent_filed_asks_whoever_filed_the_one_above_it(self, room):
-        row("work/checkout-part", by="lead", **{"part-of": "work/apple-pay"})
-        ask, _record, _task = await _ask(task="work/checkout-part")
+        row("work/lockfile-part", by="lead", **{"part-of": "work/take-strcase-utils"})
+        ask, _record, _task = await _ask(task="work/lockfile-part")
         assert ask["to"] == "julia"
 
     @pytest.mark.asyncio
@@ -244,13 +244,13 @@ class TestAsking:
 
     @pytest.mark.asyncio
     async def test_to_names_any_person_the_room_knows(self, room, monkeypatch):
-        ask, _record, _task = await _ask(to="@morgan")
-        assert ask["to"] == "morgan"
+        ask, _record, _task = await _ask(to="@beth")
+        assert ask["to"] == "beth"
         from app.services import room_people
 
-        monkeypatch.setattr(room_people, "handles", lambda _r: {"avery"})
-        ask, _record, _task = await _ask(to="avery")
-        assert ask["to"] == "avery"
+        monkeypatch.setattr(room_people, "handles", lambda _r: {"dan"})
+        ask, _record, _task = await _ask(to="dan")
+        assert ask["to"] == "dan"
 
     @pytest.mark.asyncio
     async def test_a_choose_numbers_its_options_and_keeps_what_the_agent_recommends(self, room):
@@ -261,8 +261,8 @@ class TestAsking:
             recommend=["1", "3", "1"],
         )
         assert ask["options"] == [
-            {"id": "1", "label": "Stripe"},
-            {"id": "2", "label": "Adyen"},
+            {"id": "1", "label": "Pin 4.1.2"},
+            {"id": "2", "label": "Take 4.1.5"},
             {"id": "3", "label": "Wait", "detail": "until after the holidays"},
         ]
         assert (ask["multiple"], ask["recommend"]) == (True, ["1", "3"])
@@ -271,8 +271,8 @@ class TestAsking:
     async def test_an_approve_can_recommend_and_a_question_can_suggest(self, room):
         ask, _record, _task = await _ask(recommend="approve")
         assert ask["recommend"] == "approve"
-        ask, _record, _task = await _ask(kind="question", suggest=" the address form ")
-        assert ask["suggest"] == "the address form"
+        ask, _record, _task = await _ask(kind="question", suggest=" the lockfile diff ")
+        assert ask["suggest"] == "the lockfile diff"
         assert "recommend" not in ask
 
     @pytest.mark.asyncio
@@ -309,10 +309,10 @@ class TestAsking:
     @pytest.mark.asyncio
     async def test_a_named_task_still_wins_over_the_channel(self, room):
         _ask_sent, record, task = await _ask(
-            task="work/apple-pay", recent_episode=message_format.live_episode_urn(ROOM)
+            task="work/take-strcase-utils", recent_episode=message_format.live_episode_urn(ROOM)
         )
-        assert task == "work/apple-pay"
-        assert persister.record_episode(record) == thread("apple-pay")
+        assert task == "work/take-strcase-utils"
+        assert persister.record_episode(record) == thread("take-strcase-utils")
 
 
 class TestAnswering:
@@ -320,17 +320,16 @@ class TestAnswering:
     async def test_an_answer_is_final(self, room):
         ask, _record, _task = await _ask()
         folded, answer, record = await approvals.answer(
-            ROOM, ask["id"], decision="declined", by="julia", text="Wait for the iPhone test"
+            ROOM, ask["id"], decision="declined", by="julia", text="Wait for the CI rerun"
         )
-        assert (answer["decision"], answer["text"]) == ("declined", "Wait for the iPhone test")
+        assert (answer["decision"], answer["text"]) == ("declined", "Wait for the CI rerun")
         assert folded["answer"]["by"] == "julia"
         assert "ask" not in folded["answer"]
         assert record.content["content"] == (
-            'Declined "Turn Apple Pay on for everyone on Friday at 9:00?"\n\n'
-            "Note: Wait for the iPhone test"
+            'Declined "Take strcase-utils 4.1.5 on Friday at 9:00?"\n\nNote: Wait for the CI rerun'
         )
         with pytest.raises(approvals.Refused) as again:
-            await approvals.answer(ROOM, ask["id"], decision="approved", by="morgan")
+            await approvals.answer(ROOM, ask["id"], decision="approved", by="beth")
         assert again.value.status == 409
 
     @pytest.mark.asyncio
@@ -361,9 +360,9 @@ class TestAnswering:
     async def test_another_person_in_the_room_may_answer_and_the_answer_says_so(self, room):
         ask, _record, _task = await _ask()
         _folded, answer, _rec = await approvals.answer(
-            ROOM, ask["id"], decision="approved", by="morgan"
+            ROOM, ask["id"], decision="approved", by="beth"
         )
-        assert (answer["by"], answer["for"]) == ("morgan", "julia")
+        assert (answer["by"], answer["for"]) == ("beth", "julia")
         # It leaves the Waiting on you of the person it was put to.
         assert waiting.waiting(ROOM, "julia", NOW) == []
 
@@ -375,9 +374,9 @@ class TestAnswering:
         would reopen an ask the agent already acted on."""
         from app.services import room_people
 
-        monkeypatch.setattr(room_people, "handles", lambda _r: {"avery"})
+        monkeypatch.setattr(room_people, "handles", lambda _r: {"dan"})
         ask, _record, _task = await _ask()
-        await approvals.answer(ROOM, ask["id"], decision="approved", by="avery")
+        await approvals.answer(ROOM, ask["id"], decision="approved", by="dan")
         monkeypatch.setattr(room_people, "handles", lambda _r: set())
         assert approvals.asked(room.persister.log.records, ROOM)[ask["id"]].answer is not None
         assert waiting.waiting(ROOM, "julia", NOW) == []
@@ -407,9 +406,9 @@ class TestAnswering:
         """On a fresh hub nobody has a user record yet; a person still answers."""
         ask, _record, _task = await _ask()
         _folded, answer, _rec = await approvals.answer(
-            ROOM, ask["id"], decision="approved", by="jamie"
+            ROOM, ask["id"], decision="approved", by="tom"
         )
-        assert answer["by"] == "jamie"
+        assert answer["by"] == "tom"
         assert approvals.asked(room.persister.log.records, ROOM)[ask["id"]].answer is not None
 
     @pytest.mark.asyncio
@@ -419,16 +418,16 @@ class TestAnswering:
             ROOM, choose["id"], by="julia", choices=["2", "1"], text="revisit in spring"
         )
         assert record.content["content"] == (
-            'Chose "Adyen", "Stripe" for '
-            '"Turn Apple Pay on for everyone on Friday at 9:00?"\n\nNote: revisit in spring'
+            'Chose "Take 4.1.5", "Pin 4.1.2" for '
+            '"Take strcase-utils 4.1.5 on Friday at 9:00?"\n\nNote: revisit in spring'
         )
         question, _r, _t = await _ask(kind="question")
         _f, answer, record = await approvals.answer(
-            ROOM, question["id"], by="julia", text="the address form"
+            ROOM, question["id"], by="julia", text="the lockfile diff"
         )
-        assert record.content["content"].startswith('Answered "Turn Apple Pay')
-        assert record.content["content"].endswith(": the address form")
-        assert answer["text"] == "the address form"
+        assert record.content["content"].startswith('Answered "Take strcase-utils')
+        assert record.content["content"].endswith(": the lockfile diff")
+        assert answer["text"] == "the lockfile diff"
 
     @pytest.mark.asyncio
     @pytest.mark.parametrize("multiple", [False, True])
@@ -441,7 +440,7 @@ class TestAnswering:
         assert answer["chosen"] == []
         assert record.content["content"] == (
             "Chose none of the options for "
-            '"Turn Apple Pay on for everyone on Friday at 9:00?"'
+            '"Take strcase-utils 4.1.5 on Friday at 9:00?"'
             "\n\nNote: neither fits our contract"
         )
         # The agent reads the same empty pick.
@@ -482,7 +481,7 @@ class TestAnswering:
                 sender=sender,
                 role="agent",
                 to="builder",
-                episode=thread("apple-pay"),
+                episode=thread("take-strcase-utils"),
                 text="Approved.",
                 data={"answer": forged},
             )
@@ -501,7 +500,7 @@ class TestAnswering:
             sender="julia",
             role="human",
             to="builder",
-            episode=thread("apple-pay"),
+            episode=thread("take-strcase-utils"),
             text="Declined: not yet",
             data={"answer": {**old, "at": "now"}},
         )
@@ -548,7 +547,7 @@ class TestOverHttp:
         assert asked.status_code == 201, asked.text
         body = asked.json()
         assert (body["task"], body["ask"]["to"], body["ask"]["undo"]) == (
-            "work/apple-pay",
+            "work/take-strcase-utils",
             "julia",
             "Revert the merge",
         )
@@ -578,10 +577,10 @@ class TestOverHttp:
         assert chosen.json()["ask"]["recommend"] == ["2"]
         picked = await client.post(
             f"/api/rooms/{ROOM}/asks/{chosen.json()['ask']['id']}/answer",
-            json={"choices": ["2"], "reason": "for now", "by": "morgan"},
+            json={"choices": ["2"], "reason": "for now", "by": "beth"},
         )
         assert picked.status_code == 200, picked.text
-        assert picked.json()["answer"]["chosen"] == ["Adyen"]
+        assert picked.json()["answer"]["chosen"] == ["Take 4.1.5"]
         assert picked.json()["answer"]["text"] == "for now"
         unknown = await client.post(f"/api/rooms/{ROOM}/asks", json={"handle": "builder"})
         assert unknown.status_code == 422
@@ -592,7 +591,7 @@ class TestWhatSeesIt:
     async def test_waiting_on_the_person_until_answered(self, room):
         ask, record, _task = await _ask()
         items = waiting.waiting(ROOM, "julia", NOW)
-        assert [(i["kind"], i["key"]) for i in items] == [("approve", "work/apple-pay")]
+        assert [(i["kind"], i["key"]) for i in items] == [("approve", "work/take-strcase-utils")]
         assert items[0]["text"] == ask["question"]
         assert items[0]["message_id"] == str(persister.read_id(record))
         assert items[0]["ask_kind"] == "approve"
@@ -613,7 +612,7 @@ class TestWhatSeesIt:
         turn = await participate.await_message(ROOM, _REQUEST, handle="builder", timeout=0)
         assert turn["answer"]["decision"] == "approved"
         assert turn["answer"]["ask"] == ask["id"]
-        assert turn["task"] == "work/apple-pay"
+        assert turn["task"] == "work/take-strcase-utils"
         assert turn["asks"][-1]["answer"]["by"] == "julia"
 
     @pytest.mark.asyncio
