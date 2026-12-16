@@ -10,6 +10,10 @@
  * which holds the right-click menu's remaining items. It sits on the message's
  * top edge so it never moves the text, and draws nothing until its row is
  * hovered or has focus, so a long channel carries no open bars.
+ *
+ * Text selected inside the message swaps it for the selection's own bar, just
+ * above the selection: Quote, Ask someone about it, Make a task, Find in the
+ * room and Copy, each acting on the selected part only.
  */
 
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -26,8 +30,11 @@ import {
   MessageSquarePlus,
   MoreHorizontal,
   Quote,
+  Search,
   SmilePlus,
 } from "lucide-react";
+import { findText } from "@/components/findable";
+import { clearSelection, useSelectionIn, type MessageSelection } from "@/lib/message-selection";
 import { createTask, createThread, type MessageReactions } from "@/lib/api";
 import { useRoomRevalidate, useRoomUploads, type MessageThread } from "@/lib/room-data";
 import { saveBlob, zipName, zipUploads } from "@/lib/upload-zip";
@@ -111,10 +118,17 @@ export function MessageActions(props: Props) {
   // the row, as it does to reach the dialog.
   const [rawOpen, setRawOpen] = useState(false);
 
+  // Text selected in this message swaps the hover bar for the selection's own.
+  const [row, setRow] = useState<Element | null>(null);
+  useEffect(() => setRow(anchor.current?.parentElement ?? null), []);
+  const selection = useSelectionIn(row);
+
   return (
     <>
       <span ref={anchor} hidden />
-      {(hovered || menuOpen || picking) && (
+      {selection && row ? (
+        <SelectionBar {...props} selection={selection} row={row} />
+      ) : (hovered || menuOpen || picking) && (
         <Bar
           {...props}
           menuOpen={menuOpen}
@@ -355,6 +369,118 @@ function Bar({
           )}
         </PopoverContent>
       </Popover>
+    </div>
+  );
+}
+
+/** How far above the selection the bar sits, in px. */
+const SELECTION_GAP = 6;
+/** The bar's width: five 28px buttons, a divider and its padding. */
+const SELECTION_BAR_WIDTH = 5 * 28 + 4 + 9 + 6;
+
+/**
+ * The bar over text selected inside one message: what to do with that part.
+ * It sits just above the selection, so it's beside what it acts on, and it
+ * keeps the selection while it's clicked.
+ */
+function SelectionBar({
+  roomName,
+  episode = null,
+  messageId,
+  sender,
+  onOpenThread,
+  selection,
+  row,
+}: Props & { selection: MessageSelection; row: Element }) {
+  const { principal } = useCurrentUser();
+  const bar = useRef<HTMLDivElement>(null);
+  const [copied, setCopied] = useState(false);
+  const [making, setMaking] = useState(false);
+  const [taskError, setTaskError] = useState<string | null>(null);
+  useEffect(() => {
+    if (!copied) return;
+    const t = setTimeout(() => setCopied(false), COPIED_MS);
+    return () => clearTimeout(t);
+  }, [copied]);
+
+  const { text } = selection;
+  const link = messageId ? absoluteUrl(messagePath(roomName, messageId)) : null;
+  const insert = (value: string) => insertIntoComposer({ room: roomName, episode, text: value, from: bar.current });
+  const quote = () => {
+    insert(quoteText(text, sender));
+    clearSelection();
+  };
+  // The quote, then an `@` with the cursor after it, so the member list opens.
+  const ask = () => {
+    insert(`${quoteText(text, sender)}@`);
+    clearSelection();
+  };
+  const copy = () => void copyText(text).then(() => setCopied(true));
+  // As one phrase: find would otherwise look for each word, and a word cut by
+  // the selection's edge would mark every place its letters appear.
+  const find = () => {
+    const words = text.replace(/"/g, "").replace(/\s+/g, " ").trim();
+    if (bar.current) findText({ text: /\s/.test(words) ? `"${words}"` : words, from: bar.current });
+    clearSelection();
+  };
+  const makeTask = async () => {
+    setMaking(true);
+    setTaskError(null);
+    try {
+      const task = await createTask(roomName, {
+        title: taskTitle(text),
+        content: taskBody(text, sender, link),
+        handle: principal.trim() || "user",
+      });
+      clearSelection();
+      if (task.episode) onOpenThread?.(task.episode);
+    } catch (e) {
+      setTaskError(e instanceof Error ? e.message : "Couldn't make the task");
+    } finally {
+      setMaking(false);
+    }
+  };
+  useKeyAction("message.quote", quote);
+  useKeyAction("message.copy", copy);
+
+  // Above the selection's first line, centered on it, kept inside the row.
+  const box = row.getBoundingClientRect();
+  const { rect } = selection;
+  const half = SELECTION_BAR_WIDTH / 2;
+  const left = Math.min(Math.max(rect.left + rect.width / 2 - box.left, half + 8), box.width - half - 8);
+  const top = rect.top - box.top - SELECTION_GAP;
+
+  return (
+    <div
+      ref={bar}
+      role="toolbar"
+      aria-label="Selection actions"
+      // A click here keeps the selection it acts on.
+      onMouseDown={(e) => e.preventDefault()}
+      style={{ left, top }}
+      className="absolute z-10 flex -translate-x-1/2 -translate-y-full items-center gap-px rounded-lg border border-border2 bg-elevated p-0.5 shadow-md"
+    >
+      <IconButton label="Quote" action="message.quote" className="size-7" onClick={quote}>
+        <Quote />
+      </IconButton>
+      <IconButton label="Ask someone about it" className="size-7" onClick={ask}>
+        <AtSign />
+      </IconButton>
+      <IconButton
+        label={taskError ? `Couldn't make the task: ${taskError}` : "Make a task"}
+        className={taskError ? "size-7 text-red" : "size-7"}
+        disabled={making}
+        onClick={() => void makeTask()}
+      >
+        {making ? <Loader2 className="animate-spin" /> : <ListPlus />}
+      </IconButton>
+      <Divider />
+      <IconButton label="Find in the room" className="size-7" onClick={find}>
+        <Search />
+      </IconButton>
+      <IconButton label={copied ? "Copied" : "Copy"} action="message.copy" className="size-7" onClick={copy}>
+        {copied ? <Check /> : <Copy />}
+      </IconButton>
     </div>
   );
 }

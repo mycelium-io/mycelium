@@ -40,6 +40,7 @@ import { reportToApp } from "@/lib/report-to-app";
 import { usePendingMessages, type Landed } from "@/lib/pending-messages";
 import { PendingMessageRows } from "@/components/pending-message-rows";
 import { FindBar } from "@/components/find-bar";
+import { FIND_TEXT_EVENT, type FindText } from "@/components/findable";
 import { ChatSearchResults } from "@/components/chat-search-results";
 import { freeText, hasScope, type MessageSearchHit } from "@/lib/message-search";
 import { ChatMinimap, type MinimapTick } from "@/components/chat-minimap";
@@ -1094,6 +1095,19 @@ export function EventStream({ roomName, onMemoryChanged, onConnectionChange, onO
     input?.focus();
     input?.select();
   }, [findOpen, openFind]);
+
+  // A message's selection bar finds what's selected, as if typed into the bar.
+  useEffect(() => {
+    const onFind = (e: globalThis.Event) => {
+      const { text, from } = (e as CustomEvent<FindText>).detail;
+      if (!scrollRef.current?.contains(from)) return;
+      setQuery(text.replace(/\s+/g, " ").trim());
+      setFindOpen(true);
+      requestAnimationFrame(() => findInput.current?.focus());
+    };
+    window.addEventListener(FIND_TEXT_EVENT, onFind);
+    return () => window.removeEventListener(FIND_TEXT_EVENT, onFind);
+  }, []);
 
   const closeFind = useCallback(() => setFindOpen(false), []);
 

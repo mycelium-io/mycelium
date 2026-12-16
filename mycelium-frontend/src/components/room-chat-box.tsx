@@ -379,6 +379,8 @@ export function RoomChatBox({
   const [scrolls, setScrolls] = useState(false);
   // Where the cursor is, so a command being typed knows which argument it is on.
   const [cursor, setCursor] = useState(0);
+  // Counts what a message's Reply, Quote or Ask has added to the draft.
+  const [inserted, setInserted] = useState(0);
   const parsed = useMemo(() => parseCommand(content, cursor), [content, cursor]);
   // A message's Reply or Quote adds to the end of the draft, and the cursor
   // goes to the end, after it, once the box has drawn it. A message in a
@@ -398,6 +400,7 @@ export function RoomChatBox({
         el.focus();
         el.setSelectionRange(el.value.length, el.value.length);
         setCursor(el.value.length);
+        setInserted((n) => n + 1);
       });
     };
     window.addEventListener(COMPOSER_INSERT_EVENT, onInsert);
@@ -452,6 +455,15 @@ export function RoomChatBox({
     () => agents.filter((a) => a.adapter === "engine" && a.kind === "conductor").map((a) => a.handle.toLowerCase()),
     [agents],
   );
+  // An insert ending in `@` (a selection's Ask) opens the member list, as
+  // typing the `@` would. Each insert is looked at once.
+  const triggeredInsert = useRef(0);
+  useEffect(() => {
+    if (!inserted || inserted === triggeredInsert.current) return;
+    triggeredInsert.current = inserted;
+    const el = inputRef.current;
+    if (el) setTrigger(triggerAt(el.value, el.value.length, conductors));
+  }, [inserted, conductors]);
   const summoning = parseSummon(content, content.length, conductors, []) !== null;
   const { protocols } = useRoomProtocols(summoning ? roomName : "");
   const summon = useMemo(

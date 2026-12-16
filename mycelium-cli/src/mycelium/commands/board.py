@@ -1039,7 +1039,7 @@ def board_messages(
     row_id: str = typer.Argument(
         ..., help="Row id, thread id, or any memory key (e.g. t3, work/auth, context/api)"
     ),
-    limit: int = 20,
+    limit: int = 50,
     sender: str | None = typer.Option(
         None, "--sender", "-s", help="Only messages from this handle"
     ),

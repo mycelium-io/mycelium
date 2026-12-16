@@ -71,6 +71,14 @@ OWN_UI |= {
     "reveal_hub_file",
     # Show in folder for a file path a message names: shown, never opened.
     "reveal_path",
+    # The title bar's downloads list: what's in it, and what can be done to a
+    # row. Restart to update installs the update that's waiting.
+    "downloads",
+    "download_cancel",
+    "download_retry",
+    "download_reveal",
+    "downloads_clear",
+    "restart_to_update",
     "get_model",
     "save_model",
     "get_experiences",

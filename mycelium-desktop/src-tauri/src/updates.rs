@@ -18,9 +18,11 @@
 //! stopped. Another version's partial file is deleted, and so is one that
 //! fails the signature check.
 //!
-//! The download has a window of its own (`update.html`): the mark, the
-//! version, and how far along it is, with the same progress on the menu bar's
-//! update item. Only one runs at a time.
+//! The download is a row in the app's downloads list (`downloads.rs`), drawn
+//! behind the room UI's title-bar button, with the same progress on the menu
+//! bar's update item. Once it's downloaded and checked it waits: the row and
+//! the menu bar item say Restart to update, and only that installs it and
+//! restarts. Only one runs at a time.
 //!
 //! While a newer version is known and not installed, the room UI says so. The
 //! hub's page gets no IPC, so the app tells it: it sets `__myceliumUpdate` on
@@ -33,12 +35,12 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
-use serde::Serialize;
-use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
+use tauri::{AppHandle, Manager, WebviewWindow};
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons};
 use tauri_plugin_updater::{Update, UpdaterExt};
 
 use crate::download::{self, Failed};
+use crate::downloads;
 use crate::signature;
 use crate::versions;
 
@@ -54,8 +56,9 @@ static UPDATING: AtomicBool = AtomicBool::new(false);
 /// A newer version the last check found, until it is installed.
 static AVAILABLE: Mutex<Option<String>> = Mutex::new(None);
 
-/// How the download is going, for the update window.
-static PROGRESS: Mutex<Option<Progress>> = Mutex::new(None);
+/// An update downloaded and checked, waiting for Restart to update: the
+/// update, and the file its archive is in.
+static READY: Mutex<Option<(Update, PathBuf)>> = Mutex::new(None);
 
 /// Who asked for a check, which decides what it says.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -68,30 +71,27 @@ pub enum Check {
     /// A look while the app runs: it asks nothing, and the room UI says
     /// an update is available.
     Quiet,
-    /// Try again, from the update window after a download failed: the person
+    /// Try again, from the update's row after its download failed: the person
     /// already said yes, so it starts without asking.
     Retry,
 }
 
-#[derive(Clone, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Progress {
-    version: String,
-    current: String,
-    /// `downloading`, `retrying` (the connection dropped and it will try again
-    /// on its own), `installing`, `restarting` or `failed`.
-    phase: &'static str,
-    received: u64,
-    total: Option<u64>,
-    error: Option<String>,
+/// Whether an update is downloaded and waiting for Restart to update.
+pub fn is_ready() -> bool {
+    READY.lock().unwrap().is_some()
 }
 
-/// Look for an update.
+/// Look for an update. With one already downloaded, Check for Updates… is
+/// Restart to update.
 pub fn check(app: AppHandle, how: Check) {
     let asked = matches!(how, Check::Asked | Check::Retry);
+    if asked && is_ready() {
+        restart(app);
+        return;
+    }
     if UPDATING.load(Ordering::SeqCst) {
         if asked {
-            open_window(&app);
+            crate::show_main(&app);
         }
         return;
     }
@@ -150,7 +150,6 @@ async fn find(app: &AppHandle) -> Result<Option<Update>, String> {
 /// Settings. The download is checked against the app's key like any update.
 pub async fn switch(app: AppHandle, tag: &str) -> Result<(), String> {
     if UPDATING.load(Ordering::SeqCst) {
-        open_window(&app);
         return Err("An update is already downloading.".into());
     }
     // A release listed from the feed may be one whose build didn't finish.
@@ -195,49 +194,58 @@ async fn offer(app: AppHandle, update: Update) {
     }
 }
 
-/// Download `update` (carrying on from a partial file when there is one),
-/// check its signature, install it and restart.
+/// Download `update` (carrying on from a partial file when there is one) and
+/// check its signature. It then waits in the downloads list for Restart to
+/// update, which installs it ([`restart`]).
 async fn install(app: AppHandle, update: Update) {
     if UPDATING.swap(true, Ordering::SeqCst) {
         return;
     }
-    let mut state = Progress {
-        version: update.version.clone(),
-        current: update.current_version.clone(),
-        phase: "downloading",
-        received: 0,
-        total: None,
-        error: None,
-    };
-    publish(&app, &state);
-    open_window(&app);
+    downloads::update_progress(&app, &update.version, 0, None);
+    crate::show_main(&app);
     crate::set_update_status(&app, Some("Downloading update…"));
 
-    let installed = match fetch(&app, &update, &mut state).await {
-        Ok(bytes) => {
-            state.phase = "installing";
-            publish(&app, &state);
-            crate::set_update_status(&app, Some("Installing update…"));
-            update.install(bytes).map_err(|e| format!("it didn't install: {e}"))
-        }
-        Err(why) => Err(why),
-    };
-    match installed {
-        Ok(()) => {
-            state.phase = "restarting";
-            publish(&app, &state);
-            crate::shut_down(&app);
-            app.restart();
+    match fetch(&app, &update).await {
+        Ok(path) => {
+            downloads::update_ready(&app, &update.version);
+            *READY.lock().unwrap() = Some((update, path));
+            crate::set_update_ready(&app);
         }
         Err(why) => {
-            UPDATING.store(false, Ordering::SeqCst);
             crate::set_update_status(&app, None);
-            state.phase = "failed";
-            state.error = Some(capitalized(&why));
-            publish(&app, &state);
-            open_window(&app);
+            downloads::update_failed(&app, &update.version, &capitalized(&why));
         }
     }
+    UPDATING.store(false, Ordering::SeqCst);
+}
+
+/// Restart to update: install the update that's waiting, and restart into it.
+/// Its file is checked against the app's key again first, since it sat on disk.
+pub fn restart(app: AppHandle) {
+    let Some((update, path)) = READY.lock().unwrap().take() else { return };
+    tauri::async_runtime::spawn(async move {
+        crate::set_update_status(&app, Some("Installing update…"));
+        let installed = std::fs::read(&path)
+            .map_err(|e| format!("couldn't read the download: {e}"))
+            .and_then(|bytes| {
+                let key = pubkey(&app).ok_or("the app has no update key to check the download with")?;
+                signature::verify(&bytes, &update.signature, &key, &update.version)?;
+                Ok(bytes)
+            })
+            .and_then(|bytes| update.install(bytes).map_err(|e| format!("it didn't install: {e}")));
+        match installed {
+            Ok(()) => {
+                let _ = std::fs::remove_file(&path);
+                crate::shut_down(&app);
+                app.restart();
+            }
+            Err(why) => {
+                let _ = std::fs::remove_file(&path);
+                crate::set_update_status(&app, None);
+                downloads::update_failed(&app, &update.version, &capitalized(&why));
+            }
+        }
+    });
 }
 
 fn capitalized(text: &str) -> String {
@@ -274,8 +282,8 @@ fn pubkey(app: &AppHandle) -> Option<String> {
 }
 
 /// Download the update's archive, trying again after a dropped connection,
-/// and return its bytes once the signature checks out.
-async fn fetch(app: &AppHandle, update: &Update, state: &mut Progress) -> Result<Vec<u8>, String> {
+/// and return where it is once the signature checks out.
+async fn fetch(app: &AppHandle, update: &Update) -> Result<PathBuf, String> {
     let (dir, path) = partial(app, &update.version)?;
     std::fs::create_dir_all(&dir).map_err(|e| format!("couldn't save the download: {e}"))?;
     forget_others(&dir, &path);
@@ -286,17 +294,14 @@ async fn fetch(app: &AppHandle, update: &Update, state: &mut Progress) -> Result
     let mut moved_at = Instant::now();
     loop {
         let before = download::held(&path);
-        // Progress to the window and the menu bar item, sent only when the
-        // percentage moves (or, with no size given, every megabyte).
+        // Progress to the downloads list and the menu bar item, sent only when
+        // the percentage moves (or, with no size given, every megabyte).
         let window = app.clone();
-        let mut sent = state.clone();
-        sent.phase = "downloading";
-        sent.error = None;
+        let version = update.version.clone();
         let mut shown: Option<u64> = None;
         let mut on_progress = move |on_disk: u64, total: Option<u64>| {
-            sent.received = on_disk;
-            sent.total = total.filter(|t| *t > 0);
-            let mark = match sent.total {
+            let total = total.filter(|t| *t > 0);
+            let mark = match total {
                 Some(total) => (on_disk * 100 / total).min(100),
                 None => on_disk >> 20,
             };
@@ -304,8 +309,8 @@ async fn fetch(app: &AppHandle, update: &Update, state: &mut Progress) -> Result
                 return;
             }
             shown = Some(mark);
-            publish(&window, &sent);
-            if sent.total.is_some() {
+            downloads::update_progress(&window, &version, on_disk, total);
+            if total.is_some() {
                 crate::set_update_status(&window, Some(&format!("Downloading update… {mark}%")));
             }
         };
@@ -323,9 +328,6 @@ async fn fetch(app: &AppHandle, update: &Update, state: &mut Progress) -> Result
                         GIVE_UP_AFTER.as_secs() / 60
                     ));
                 }
-                state.phase = "retrying";
-                state.error = Some(capitalized(&why));
-                publish(app, state);
                 crate::set_update_status(app, Some("Connection lost, retrying…"));
                 let wait = BACKOFF_S[tries.min(BACKOFF_S.len() - 1)];
                 tokio::time::sleep(Duration::from_secs(wait)).await;
@@ -341,58 +343,8 @@ async fn fetch(app: &AppHandle, update: &Update, state: &mut Progress) -> Result
         let _ = std::fs::remove_file(&path);
         return Err(why);
     }
-    let _ = std::fs::remove_file(&path);
-    Ok(bytes)
-}
-
-/// Keep how the download is going, and send it to the update window. A phase
-/// change keeps the last byte count, which only the download's own updates carry.
-fn publish(app: &AppHandle, state: &Progress) {
-    let mut kept = PROGRESS.lock().unwrap();
-    let mut next = state.clone();
-    if let Some(last) = kept.as_ref().filter(|_| next.phase != "downloading") {
-        next.received = last.received;
-        next.total = last.total;
-    }
-    *kept = Some(next.clone());
-    drop(kept);
-    let _ = app.emit_to("update", "update-progress", next);
-}
-
-/// The update window's first read: how the download is going, if one is.
-pub fn progress() -> Option<Progress> {
-    PROGRESS.lock().unwrap().clone()
-}
-
-/// The download's own small window, or the one already open. Built on a thread
-/// of its own (`build_window_aside`): it's opened from menu events and links,
-/// where building it would freeze on Windows.
-fn open_window(app: &AppHandle) {
-    let handle = app.clone();
-    crate::build_window_aside(move || {
-        if let Some(window) = handle.get_webview_window("update") {
-            let _ = window.show();
-            let _ = window.set_focus();
-            return;
-        }
-        // In the look the room UI last had, like the main window.
-        let saved = crate::window_theme::load();
-        let builder = WebviewWindowBuilder::new(&handle, "update", WebviewUrl::App("update.html".into()))
-            .initialization_script(crate::window_theme::page_script(saved))
-            .title("Updating Mycelium")
-            .inner_size(380.0, 360.0)
-            .resizable(false)
-            .maximizable(false)
-            .minimizable(false)
-            .center();
-        let built = match saved {
-            Some(theme) => theme.build(builder).build(),
-            None => builder.build().inspect(crate::window_theme::follow_system),
-        };
-        if let Err(e) = built {
-            eprintln!("[mycelium] could not open the update window: {e}");
-        }
-    });
+    // Kept for Restart to update, which installs it.
+    Ok(path)
 }
 
 /// Keep the version a check found (or that there is none), and tell the room UI.

@@ -15,9 +15,13 @@
     "hub can raise into a room is either the `from` of a kind here or listed in",
     "`not_in_chat` with why. `legacy` names the three settings this replaced:",
     "a room that set one and not `chat-events` reads its choice from it.",
+    "`watcher_file` is the same shape as a file a watcher brings with",
+    "`mycelium room watch --events <file>`, in TOML and in JSON: it wins over",
+    "the room's choice for the kinds it names, for that watcher alone.",
     "Asserted by fastapi-backend/tests/test_chat_events.py (against the hub's",
     "closed sets: notice subkinds, upstream changes, commit subkinds), the",
-    "app's lib/chat-events.contract.test.ts, and the CLI's room watch test."
+    "app's lib/chat-events.contract.test.ts, and the CLI's room watch tests",
+    "(tests/test_watch_events_file.py)."
   ],
   "version": 1,
   "setting": "chat-events",
@@ -113,5 +117,9 @@
     "chat-board-moves": {"group": "board", "kinds_by_option": {"filed": "filed", "claimed": "claimed", "released": "released", "blocked": "blocked", "unblocked": "unblocked", "expired": "expired", "resolved": "resolved"}},
     "chat-pr-changes": {"group": "pull-requests", "kinds_by_option": {"opened": "pr-opened", "review_requested": "pr-review-requested", "approved": "pr-approved", "changes_requested": "pr-changes-requested", "ci_failed": "pr-ci-failed", "ci_passed": "pr-ci-passed", "merged": "pr-merged", "closed": "pr-closed"}},
     "chat-thread-messages": {"kind": "thread-message"}
+  },
+  "watcher_file": {
+    "toml": "# Follow the room without a line per thread message,\n# and with each new version of a memory.\nthread-message = \"off\"\nmemory-updated = \"on\"\n",
+    "json": {"thread-message": "off", "memory-updated": "on"}
   }
 }

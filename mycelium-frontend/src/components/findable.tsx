@@ -23,6 +23,19 @@ const SEARCH_SETTLE_MS = 200;
 /** How long a view's own changes (a reply landing, a row re-rendering) settle before it is searched again. */
 const RESCAN_MS = 150;
 
+/** Fired on `window` to open the find bar of the view `from` is in, with
+ *  `text` to find: a message's selection bar finding what's selected. */
+export const FIND_TEXT_EVENT = "mycelium:find-text";
+
+export interface FindText {
+  text: string;
+  from: Element;
+}
+
+export function findText(detail: FindText): void {
+  window.dispatchEvent(new CustomEvent<FindText>(FIND_TEXT_EVENT, { detail }));
+}
+
 /** What History reaches from a view, past what the view has drawn. */
 export type FindHistory =
   | {
@@ -68,6 +81,18 @@ export function Findable({ request, label, history, className, contentClassName,
     // eslint-disable-next-line react-hooks/set-state-in-effect -- a key press, delivered as a counter
     setOpen(true);
   }, [request]);
+  // Find what's selected in a message here, as if typed into the bar.
+  useEffect(() => {
+    const onFind = (e: Event) => {
+      const { text, from } = (e as CustomEvent<FindText>).detail;
+      if (!content.current?.contains(from)) return;
+      setQuery(text.replace(/\s+/g, " ").trim());
+      setOpen(true);
+      requestAnimationFrame(() => input.current?.focus());
+    };
+    window.addEventListener(FIND_TEXT_EVENT, onFind);
+    return () => window.removeEventListener(FIND_TEXT_EVENT, onFind);
+  }, []);
   // A second ⌘F selects what's in the bar, so the key that opens a search starts a new one.
   useEffect(() => {
     if (!open) return;

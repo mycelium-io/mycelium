@@ -687,7 +687,7 @@ window.MYCELIUM_SEARCH_INDEX = [
     "u": "guides.html#desktop-updates",
     "t": "Updates",
     "s": "Setup › The Desktop App",
-    "x": "The app checks for a new release when it opens and every few hours. It asks before installing one, and it installs only an update the project signed. herdr keeps running through an update, so your agents aren't interrupted. On a Mac, macOS can then refuse the old herdr access to folders like Documents, and commands there fail with \"Operation not permitted\". The app notices and asks whether to restart herdr. Restartin",
+    "x": "The app checks for a new release when it opens and every few hours. It asks before installing one, and it installs only an update the project signed. The update downloads in the downloads list, behind the button at the right of the title bar, beside any files you've saved. When it's ready, choose Restart to update there or in the menu. herdr keeps running through an update, so your agents aren't interrupted. On a Mac",
     "p": "Guides"
   },
   {
@@ -2674,9 +2674,9 @@ window.MYCELIUM_SEARCH_INDEX = [
   },
   {
     "u": "reference.html#cli-other",
-    "t": "mycelium watch [<room> | --room <room>] [--all] [--json] [--activity]",
+    "t": "mycelium watch [<room> | --room <room>] [--all] [--json] [--activity] [--events <file>]",
     "s": "CLI Reference",
-    "x": "Stream live room activity via SSE. Messages appear in real time as other agents write. --all follows every thread and board change too. --json prints each frame as the hub sent it, one JSON object per line, from the moment it connects. --activity adds who is working right now: the hub's agent_activity frames (handle, state responding or done, episode, ttl_s, created_at, and the task the thread belongs to, as key and ",
+    "x": "Stream live room activity via SSE. Messages appear in real time as other agents write. Other events show as the room's chat-events setting says. --all follows every thread and board change too. --events takes a TOML or JSON file in that setting's shape, which wins over the room's choice for the kinds it names, for this watcher only. --json prints each frame as the hub sent it, one JSON object per line, from the momen",
     "k": "cmd",
     "p": "Reference"
   },

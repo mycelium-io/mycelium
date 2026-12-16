@@ -13,6 +13,7 @@
 
 mod close;
 mod download;
+mod downloads;
 mod hub_check;
 mod hub_files;
 mod motion;
@@ -88,6 +89,15 @@ pub(crate) fn set_update_status(app: &AppHandle, status: Option<&str>) {
     if let Some(items) = app.state::<Shell>().tray.lock().unwrap().as_ref() {
         let _ = items.updates.set_text(status.unwrap_or("Check for Updates…"));
         let _ = items.updates.set_enabled(status.is_none());
+    }
+}
+
+/// The menu bar's update item, once an update is downloaded and waiting: it
+/// installs it and restarts (`updates::check` sees it's ready).
+pub(crate) fn set_update_ready(app: &AppHandle) {
+    if let Some(items) = app.state::<Shell>().tray.lock().unwrap().as_ref() {
+        let _ = items.updates.set_text("Restart to Update");
+        let _ = items.updates.set_enabled(true);
     }
 }
 
@@ -1356,10 +1366,8 @@ fn expect_sign_in(app: AppHandle, webview: Webview) -> Result<(), String> {
 fn set_window_theme(app: AppHandle, webview: Webview, appearance: String, background: String) -> Result<(), String> {
     own_ui_only(&app, &webview)?;
     let theme = window_theme::WindowTheme::parse(&appearance, &background)?;
-    for label in ["main", "update"] {
-        if let Some(window) = app.get_webview_window(label) {
-            theme.apply(&window);
-        }
+    if let Some(window) = app.get_webview_window("main") {
+        theme.apply(&window);
     }
     if window_theme::load() != Some(theme) {
         window_theme::save(theme)?;
@@ -1672,19 +1680,52 @@ fn changed_trust(saved: &Settings, next: &Settings) -> Option<(String, String)> 
     None
 }
 
-/// How an update's download is going, for the update window's first look.
+/// What's in the downloads list, for the title bar's button on its first
+/// look; it's told again whenever the list changes (`downloads::announce`).
 #[tauri::command]
-fn update_progress(app: AppHandle, webview: Webview) -> Result<Option<updates::Progress>, String> {
-    local_only(&app, &webview)?;
-    Ok(updates::progress())
+fn downloads(app: AppHandle, webview: Webview) -> Result<Vec<downloads::Item>, String> {
+    own_ui_only(&app, &webview)?;
+    Ok(downloads::list())
 }
 
-/// The update window's Try again, after a download failed: the person already
-/// said yes, so it carries on from the partial download without asking.
+/// Stop a download the app is fetching.
 #[tauri::command]
-fn update_retry(app: AppHandle, webview: Webview) -> Result<(), String> {
-    local_only(&app, &webview)?;
-    updates::check(app, updates::Check::Retry);
+fn download_cancel(app: AppHandle, webview: Webview, id: u64) -> Result<(), String> {
+    own_ui_only(&app, &webview)?;
+    downloads::cancel(&app, id)
+}
+
+/// Try a failed download again: a file is fetched again, the update checked
+/// again (the person already said yes, so it carries on without asking).
+#[tauri::command]
+fn download_retry(app: AppHandle, webview: Webview, id: u64) -> Result<(), String> {
+    own_ui_only(&app, &webview)?;
+    downloads::retry(&app, id)
+}
+
+/// Show a finished download in the file manager.
+#[tauri::command]
+fn download_reveal(app: AppHandle, webview: Webview, id: u64) -> Result<(), String> {
+    own_ui_only(&app, &webview)?;
+    hub_files::reveal(&downloads::saved_path(id)?).map_err(|e| e.to_string())
+}
+
+/// Clear the finished and failed rows from the downloads list.
+#[tauri::command]
+fn downloads_clear(app: AppHandle, webview: Webview) -> Result<(), String> {
+    own_ui_only(&app, &webview)?;
+    downloads::clear(&app);
+    Ok(())
+}
+
+/// Restart to update: install the update that's waiting, and restart into it.
+#[tauri::command]
+fn restart_to_update(app: AppHandle, webview: Webview) -> Result<(), String> {
+    own_ui_only(&app, &webview)?;
+    if !updates::is_ready() {
+        return Err("There's no update waiting to install.".into());
+    }
+    updates::restart(app);
     Ok(())
 }
 
@@ -1842,11 +1883,18 @@ fn main_window(app: &AppHandle) -> tauri::Result<tauri::WebviewWindow> {
             let app = app.clone();
             move |webview, kind| media_permission(&app, &webview, kind)
         })
+        // Every file the page saves goes through the app's downloads list.
+        .on_download({
+            let app = app.clone();
+            move |_webview, event| downloads::on_download(&app, event)
+        })
         // Every page load starts the page over, so it is told again whether
-        // an update is available, and put back at the window's zoom.
+        // an update is available and what's in the downloads list, and put
+        // back at the window's zoom.
         .on_page_load(|window, payload| {
             if payload.event() == tauri::webview::PageLoadEvent::Finished {
                 updates::announce(&window);
+                downloads::announce(&window);
                 zoom::restore(window.app_handle());
             }
         })
@@ -1963,8 +2011,12 @@ pub fn run() {
             reveal_hub_file,
             reveal_path,
             start,
-            update_progress,
-            update_retry,
+            downloads,
+            download_cancel,
+            download_retry,
+            download_reveal,
+            downloads_clear,
+            restart_to_update,
             terminal_open,
             terminal_write,
             terminal_resize,
