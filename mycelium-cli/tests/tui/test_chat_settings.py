@@ -73,13 +73,7 @@ def test_the_defaults_are_the_contracts() -> None:
     threads = KINDS["thread-message"]
     assert default.thread_messages == threads["default"]
     assert sorted(str(t) for t in ThreadMessages) == sorted(threads["values"])
-    on = {k for k, kind in KINDS.items() if kind["default"] == "on"}
-    assert default.board_moves == {k for k in reads.BOARD_KINDS if k in on}
-    assert default.pr_changes == {c for c, k in reads.PR_KINDS.items() if k in on}
-    assert set(reads.BOARD_KINDS) == {
-        k for k in KINDS if KINDS[k] in CONTRACT["groups"][0]["kinds"]
-    }
-    assert set(reads.PR_KINDS.values()) == {k["id"] for k in CONTRACT["groups"][2]["kinds"]}
+    assert {k: default.value(k) for k in KINDS} == {k: kind["default"] for k, kind in KINDS.items()}
     # A room that set nothing reads as the defaults.
     assert reads.settings([]) == default
 
@@ -93,12 +87,12 @@ def test_each_the_default_gives_every_thread_message_its_own_line() -> None:
 
 
 def test_latest_folds_a_run_from_one_thread_and_off_shows_none() -> None:
-    latest = RoomSettings(thread_messages=ThreadMessages.LATEST)
+    latest = RoomSettings({"thread-message": "latest"})
     assert pings(rows(*THREAD_TALK, settings=latest)) == [
         ("p2", "looks right", 2),
         ("p3", "new menu art", 1),
     ]
-    off = RoomSettings(thread_messages=ThreadMessages.OFF)
+    off = RoomSettings({"thread-message": "off"})
     drawn = rows(said("a", 0, text="in the room"), *THREAD_TALK, settings=off)
     # The room's own messages still show.
     assert [str(r.id) for r in drawn] == ["a"]
@@ -107,9 +101,12 @@ def test_latest_folds_a_run_from_one_thread_and_off_shows_none() -> None:
 def test_the_pull_request_changes_shown_are_the_rooms_choice() -> None:
     changes = ("opened", "approved", "ci_failed", "ci_passed", "merged", "closed")
     entries = [notice(c, i, "upstream", change=c) for i, c in enumerate(changes)]
-    chosen = RoomSettings(pr_changes=frozenset({"approved", "closed"}))
+    pr_kinds = [k["id"] for k in CONTRACT["groups"][2]["kinds"]]
+    chosen = RoomSettings(
+        {**dict.fromkeys(pr_kinds, "off"), "pr-approved": "on", "pr-closed": "on"}
+    )
     assert [str(r.id) for r in rows(*entries, settings=chosen)] == ["approved", "closed"]
-    assert rows(*entries, settings=RoomSettings(pr_changes=frozenset())) == []
+    assert rows(*entries, settings=RoomSettings(dict.fromkeys(pr_kinds, "off"))) == []
 
 
 def test_the_hubs_settings_are_read_and_a_value_it_cant_take_keeps_the_default() -> None:
@@ -121,12 +118,12 @@ def test_the_hubs_settings_are_read_and_a_value_it_cant_take_keeps_the_default()
             )
         ]
     )
-    assert read == RoomSettings(
-        board_moves=frozenset({"claimed"}),
-        thread_messages=ThreadMessages.LATEST,
-        pr_changes=frozenset({"merged"}),
+    shown = {k for k in KINDS if read.shows(k)}
+    assert shown == {"thread-message", "pr-merged", "claimed"}
+    assert read.thread_messages is ThreadMessages.LATEST
+    odd = reads.settings(
+        [setting({"thread-message": "sometimes", "pr-merged": "maybe", "made-up": "on"})]
     )
-    odd = reads.settings([setting({"thread-message": "sometimes", "pr-merged": "maybe"})])
     assert odd == RoomSettings()
     assert reads.settings([setting(["filed"])]) == RoomSettings()
 

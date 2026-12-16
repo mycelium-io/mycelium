@@ -3,14 +3,14 @@
 
 """What enter on a status line offers: a notice that the board moved (a task
 filed, claimed, resolved, a pull request changed) or a line the room raised
-(someone joined, a negotiation agreed). Like a message's menu
+(someone joined, a negotiation agreed), or a memory saved. Like a message's menu
 (:mod:`.message_menu`), where it points first, then what can be done.
 
 A notice points at its pull request, which opens in the browser as the app's
 link on that line does; at the task's page; and at whoever it's about. Its
 thread opens with ``t``, as the app opens it from the line, and a pull
 request's address can be copied. A raised line points at whoever raised it
-and anyone its text mentions.
+and anyone its text mentions; a memory's line, at the memory and who saved it.
 """
 
 from __future__ import annotations
@@ -23,7 +23,7 @@ from mycelium.tui.state.message_menu import Act, Action, Points, Target, targets
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
-    from mycelium.tui.state.model import Handle, Notice, Raised
+    from mycelium.tui.state.model import Handle, Notice, Raised, Saved
 
 #: The notices that aren't about a task, so their key isn't a task's page:
 #: a thread's floor (its short id) and a check on a message
@@ -73,6 +73,12 @@ def raised_targets(raised: Raised) -> list[Target]:
             seen.add(target.value)
             out.append(target)
     return out
+
+
+def saved_targets(saved: Saved) -> list[Target]:
+    """The memory, then whoever saved it."""
+    memory = Target(Points.MEMORY, saved.key, saved.title or saved.key, "", "memory")
+    return [memory, *_people((saved.by,))]
 
 
 def raised_actions(raised: Raised) -> list[Action]:

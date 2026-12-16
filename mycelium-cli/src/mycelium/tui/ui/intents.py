@@ -14,7 +14,7 @@ from textual.message import Message
 
 from mycelium.tui.state.links import Reference, WebLink
 from mycelium.tui.state.model import Episode, Handle, MemoryKey, MessageId
-from mycelium.tui.state.timeline import MessageRow, NoticeRow, RaisedRow
+from mycelium.tui.state.timeline import MessageRow, NoticeRow, RaisedRow, SavedRow
 
 
 class OpenThread(Message):
@@ -34,9 +34,10 @@ class OpenMessageMenu(Message):
 
 
 class OpenStatusMenu(Message):
-    """Enter on a status line: a notice, or a line the room raised."""
+    """Enter on a status line: a notice, a memory saved, or a line the room
+    raised."""
 
-    def __init__(self, row: NoticeRow | RaisedRow) -> None:
+    def __init__(self, row: NoticeRow | RaisedRow | SavedRow) -> None:
         super().__init__()
         self.row = row
 

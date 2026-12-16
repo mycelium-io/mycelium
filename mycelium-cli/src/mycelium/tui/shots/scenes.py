@@ -190,6 +190,60 @@ def working(*who: tuple[str, str | None]) -> Step:
 STILL_AT = 4
 
 
+def heard_live(*raws: dict[str, object]) -> Step:
+    """Each frame as the hub sends it on the live stream, read the way the
+    feed reads one (:mod:`...data.feed`), a minute apart from now."""
+
+    async def step(app: MyceliumApp, pilot: Pilot) -> None:
+        from datetime import timedelta
+
+        from mycelium.tui.data import clean, frames
+        from mycelium.tui.state import events as ev
+
+        for i, raw in enumerate(raws):
+            when = app.clock() + timedelta(minutes=i + 1)
+            framed = frames.frame({**raw, "created_at": when.isoformat()}, app.state.room, when)
+            assert framed is not None, raw  # noqa: S101 - a scene's own frames
+            event = framed if isinstance(framed, ev.Event) else ev.Arrived(framed)
+            app.heard(app.state.room, clean.scrub(event))
+        await settling(app, pilot)
+
+    return step
+
+
+def saved_live(ident: str, key: str, by: str, content: str) -> dict[str, object]:
+    """A memory made, as the hub records a write over no version
+    (``routes/memory.py``)."""
+    import json
+
+    data = {"key": key, "content": content, "version": 1, "base_version": None, "updated_by": by}
+    return {
+        "id": ident,
+        "sender_handle": "system",
+        "message_type": "envelope_knowledge",
+        "content": json.dumps({"envelope": {"payload": {"data": data}}}),
+    }
+
+
+def left_live(ident: str, handle: str) -> dict[str, object]:
+    """A member leaving, as the hub raises it (``routes/sessions.py``)."""
+    return {
+        "id": ident,
+        "message_type": "coordination_leave",
+        "agent_handle": handle,
+        "sender_handle": "system",
+    }
+
+
+#: What the room's chat-events shows by default, beyond what's said: a new
+#: memory and a file added, and a member leaving (off by default, so unseen).
+CHAT_EVENTS = (
+    saved_live("k1", "context/cooldown-window", "auditor", "# Cooldown window\nSeven days."),
+    saved_live("k2", "uploads/lockfile-diff.png", "updater", ""),
+    left_live("l1", "researcher"),
+)
+
+
 def opening_thread(title: str) -> Step:
     """Open the thread called ``title``, as enter on its line does."""
 
@@ -365,6 +419,9 @@ SCENES: tuple[Scene, ...] = (
     Scene("message-links", steps=(heard("updater", LINKS),)),
     Scene("message-links-menu", steps=(heard("updater", LINKS), message_menu("Notes are in"))),
     Scene("status-menu", steps=(status_menu("Take strcase-utils"),)),
+    # A new memory and a file added, each with a line; a member leaving, off
+    # by default, has none.
+    Scene("chat-events", steps=(heard_live(*CHAT_EVENTS),)),
     Scene("composer-4-lines", steps=(typing(DRAFT_4),)),
     Scene("composer-capped", steps=(pasting(DRAFT_LONG),)),
     Scene("mention-list", steps=(keys(*"thanks @b"),)),

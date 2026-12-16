@@ -27,7 +27,15 @@ from mycelium.tui.render.markdown import Context, render
 from mycelium.tui.render.palette import Palette
 from mycelium.tui.render.pieces import Folded
 from mycelium.tui.state.model import Handle, MessageThread, Said
-from mycelium.tui.state.timeline import DayRow, MessageRow, NoticeRow, PingRow, RaisedRow, Row
+from mycelium.tui.state.timeline import (
+    DayRow,
+    MessageRow,
+    NoticeRow,
+    PingRow,
+    RaisedRow,
+    Row,
+    SavedRow,
+)
 
 #: How many lines a message shows before it folds, unless it's open.
 MESSAGE_FOLD = 12
@@ -64,6 +72,8 @@ def row(drawn: Row, look: Look, *, open_: bool = False, lit: str | None = None) 
             return ping(drawn, look)
         case NoticeRow():
             return notice(drawn, look)
+        case SavedRow():
+            return saved(drawn, look)
         case RaisedRow():
             return raised(drawn, look)
         case DayRow():
@@ -152,8 +162,38 @@ def raised(drawn: RaisedRow, look: Look) -> RenderableType:
     p = look.palette
     line = Text()
     agreed = drawn.raised.type == "coordination_consensus"
-    line.append("✓ " if agreed else "+ ", look.text(p.green if agreed else p.dim))
+    mark = "✓ " if agreed else "- " if drawn.raised.type == "coordination_leave" else "+ "
+    line.append(mark, look.text(p.green if agreed else p.dim))
     line.append(drawn.raised.text, look.text(p.dim))
+    return _hanging(drawn.at, line, look)
+
+
+#: What a memory line says happened, by its kind.
+SAVED_SAYS = {
+    "memory-created": "saved a new memory",
+    "setting-changed": "changed a setting",
+    "file-uploaded": "added a file",
+}
+
+
+def saved(drawn: SavedRow, look: Look) -> RenderableType:
+    """A memory saved, as the app's line says it: who, what they did, and the
+    memory by name; its key too, when the name isn't the key. Enter opens it."""
+    p = look.palette
+    memory = drawn.saved
+    version = f"version {memory.version}" if memory.version is not None else "a new version"
+    said = SAVED_SAYS.get(drawn.kind, f"saved {version}")
+    key = str(memory.key)
+    by_name = drawn.kind in {"setting-changed", "file-uploaded"}
+    name = key.split("/", 1)[-1] if by_name else memory.title or key
+    line = Text()
+    line.append("◇ ", look.text(p.dim))
+    if memory.by:
+        line.append(f"@{memory.by} ", look.text(p.fg, bold=True))
+    line.append(f"{said} ", look.text(p.dim))
+    line.append(name, look.text(p.accent))
+    if name != key:
+        line.append(f" · {key}", look.text(p.faint))
     return _hanging(drawn.at, line, look)
 
 
