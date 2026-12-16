@@ -4,6 +4,7 @@
 import type { Upload, UploadKind } from "@/lib/api";
 import { findLinks, wikilinkParts } from "@/lib/message-links";
 import { signedMediaUrl } from "@/lib/ui-token";
+import { formatBytes, UPLOAD_MAX_BYTES } from "@/lib/upload-limit";
 
 /** The memory namespace uploads live in; `[[uploads/<name>]]` links one. */
 export const UPLOADS_PREFIX = "uploads/";
@@ -75,7 +76,9 @@ export function refusalFor(
   if (accepted.length && !accepted.includes(ext)) {
     return ext ? `.${ext} files can't be uploaded` : "Files without an extension can't be uploaded";
   }
-  if (maxBytes && file.size > maxBytes) return `Larger than ${formatBytes(maxBytes)}`;
+  // The hub's cap, and never past what the app's own server passes on.
+  const most = Math.min(maxBytes || UPLOAD_MAX_BYTES, UPLOAD_MAX_BYTES);
+  if (file.size > most) return `${formatBytes(file.size)}: larger than the ${formatBytes(most)} a room takes`;
   if (file.size === 0) return "This file is empty";
   return null;
 }
@@ -85,17 +88,7 @@ export function acceptAttribute(accepted: readonly string[]): string | undefined
   return accepted.length ? accepted.map((ext) => `.${ext}`).join(",") : undefined;
 }
 
-export function formatBytes(size: number): string {
-  if (size < 1024) return `${size} B`;
-  const units = ["KB", "MB", "GB"];
-  let value = size / 1024;
-  let unit = 0;
-  while (value >= 1024 && unit < units.length - 1) {
-    value /= 1024;
-    unit += 1;
-  }
-  return `${value < 10 ? value.toFixed(1) : Math.round(value)} ${units[unit]}`;
-}
+export { formatBytes };
 
 /** How a text upload is drawn: rendered Markdown, a table, or source. */
 export type TextView = "markdown" | "table" | "source";
