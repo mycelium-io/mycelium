@@ -62,7 +62,12 @@ def _notice(subkind: str, **data: Any) -> dict:
     return _exchange(
         {
             "type": "notice",
-            "data": {"subkind": subkind, "key": "work/apple-pay", "title": "Apple Pay", **data},
+            "data": {
+                "subkind": subkind,
+                "key": "work/winter-timetable",
+                "title": "Publish the winter timetable",
+                **data,
+            },
         }
     )
 
@@ -195,7 +200,7 @@ def test_each_kind_is_what_its_wire_event_is_read_as(kind: dict) -> None:
 def test_what_was_said_is_no_kind_and_a_board_rows_save_never_shows() -> None:
     said = _said("hello")
     assert chat_events.kind_of(said, json.loads(said["content"])) is None
-    row = _saved("work/apple-pay", base_version=None)
+    row = _saved("work/winter-timetable", base_version=None)
     assert chat_events.kind_of(row, json.loads(row["content"])) == chat_events.NONE
 
 
@@ -244,7 +249,7 @@ def test_a_bad_file_stops_the_watch_before_it_connects(
 
 def test_the_room_s_choice_shows_a_new_task_and_hides_a_new_version(watch) -> None:
     out = watch([_notice("filed"), _saved("context/menu", base_version=3), _said("hello")])
-    assert "Apple Pay" in out
+    assert "Publish the winter timetable" in out
     assert "context/menu saved" not in out
     assert "hello" in out
 
@@ -269,7 +274,7 @@ def test_a_kind_the_file_doesnt_name_follows_the_room(watch, tmp_path: Path) -> 
         own=own,
     )
     # The room's: filed off, claimed on. The file's: no thread lines.
-    assert out.count("Apple Pay") == 1
+    assert out.count("Publish the winter timetable") == 1
     assert "activity in" not in out
 
 
@@ -291,15 +296,15 @@ def test_all_still_follows_what_the_chat_never_shows(watch, tmp_path: Path) -> N
         "version": 4,
         "updated_by": "julia",
     }
-    frames = [changed, _saved("work/apple-pay", base_version=2)]
+    frames = [changed, _saved("work/winter-timetable", base_version=2)]
     plain = watch(frames)
     assert "context/menu" not in plain
-    assert "work/apple-pay saved" not in plain
+    assert "work/winter-timetable saved" not in plain
     own = chat_events.read_file(_write(tmp_path, "w.toml", 'memory-updated = "off"\n'))
     for options in ({"everything": True}, {"everything": True, "own": own}):
         out = watch(frames, **options)
         assert "context/menu" in out
-        assert "work/apple-pay saved" in out
+        assert "work/winter-timetable saved" in out
 
 
 def test_json_prints_only_the_frames_the_choice_shows(watch, tmp_path: Path) -> None:
