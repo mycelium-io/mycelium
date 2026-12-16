@@ -76,9 +76,9 @@ def test_a_cursor_caught_mid_blink_is_drawn_steady() -> None:
 
     async def shots() -> tuple[str, str]:
         session = camera.session(
-            "http://recorded", Replay.for_scene(RECORDED, RoomName("checkout"))
+            "http://recorded", Replay.for_scene(RECORDED, RoomName("dependencies"))
         )
-        app = MyceliumApp(session, RoomName("checkout"), clock=lambda: camera.NOW, panes=StandIn())
+        app = MyceliumApp(session, RoomName("dependencies"), clock=lambda: camera.NOW, panes=StandIn())
         async with app.run_test(size=(120, 36)) as pilot:
             await camera.until(pilot, lambda: app.ready)
             draft = app.window.composer.draft

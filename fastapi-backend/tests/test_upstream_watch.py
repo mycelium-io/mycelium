@@ -32,8 +32,8 @@ from app.services.status.types import (
 )
 
 NOW = datetime(2026, 10, 10, 9, 0, tzinfo=UTC)
-ROOM = "shop"
-THREAD = "urn:mycelium:episode:shop:t1"
+ROOM = "dependencies"
+THREAD = "urn:mycelium:episode:dependencies:t1"
 
 
 # ── what GitHub changes read as ──────────────────────────────────────────────
@@ -136,7 +136,7 @@ class Pulls:
 
 
 @pytest.fixture
-def shop(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
+def notices(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
     """A room with two rows linking PR-1, one of them resolved, and the
     notices the watcher raises, captured rather than sent."""
     monkeypatch.setenv("MYCELIUM_DATA_DIR", str(tmp_path))
@@ -147,15 +147,15 @@ def shop(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]
     ensure_room_structure(room_dir)
     write_memory_file(
         room_dir,
-        "work/old-checkout",
-        "# Old checkout\n\nWas PR-1.",
+        "work/old-pin",
+        "# Old pin\n\nWas PR-1.",
         created_by="hay",
         extra_meta={"status": "done", "assignment": "resolved"},
     )
     write_memory_file(
         room_dir,
-        "work/apple-pay",
-        "# Turn on Apple Pay\n\nThe PR is PR-1.",
+        "work/take-strcase-utils",
+        "# Take strcase-utils 4.1.5\n\nThe PR is PR-1.",
         created_by="hay",
         extra_meta={"episode": THREAD, "assignee": "builder"},
     )
@@ -173,17 +173,17 @@ def _sweep(provider: Pulls) -> list[tuple[str, str, str]]:
     return asyncio.run(watch.sweep(NOW, runtime))
 
 
-def test_the_first_answer_is_a_baseline_then_a_change_is_told_on_the_open_row(shop):
+def test_the_first_answer_is_a_baseline_then_a_change_is_told_on_the_open_row(notices):
     pulls = Pulls()
     assert _sweep(pulls) == []
-    assert shop == []
+    assert notices == []
 
     pulls.answers["PR-1"] = _pr(ci="FAILURE")
-    assert _sweep(pulls) == [(ROOM, "work/apple-pay", "ci_failed")]
-    (notice,) = shop
+    assert _sweep(pulls) == [(ROOM, "work/take-strcase-utils", "ci_failed")]
+    (notice,) = notices
     assert notice["subkind"] == "upstream"
     assert notice["change"] == "ci_failed"
-    assert notice["title"] == "Turn on Apple Pay"
+    assert notice["title"] == "Take strcase-utils 4.1.5"
     assert notice["episode"] == THREAD
     assert notice["ref"] == "PR-1"
     assert notice["url"] == "https://toy.example/PR-1"
@@ -204,81 +204,81 @@ def _swept_before() -> None:
     watch._save_seen(ROOM, {})
 
 
-def test_a_pull_request_just_opened_and_seen_first_is_told_once(shop):
+def test_a_pull_request_just_opened_and_seen_first_is_told_once(notices):
     _swept_before()
     pulls = OpeningPulls()
     pulls.answers["PR-1"] = _pr(created=_created(timedelta(minutes=5)))
-    assert _sweep(pulls) == [(ROOM, "work/apple-pay", "opened")]
-    (notice,) = shop
+    assert _sweep(pulls) == [(ROOM, "work/take-strcase-utils", "opened")]
+    (notice,) = notices
     assert notice["change"] == "opened"
-    assert notice["title"] == "Turn on Apple Pay"
+    assert notice["title"] == "Take strcase-utils 4.1.5"
     # Seen once, it is a baseline like any other.
     assert _sweep(pulls) == []
 
 
-def test_a_rooms_first_sweep_tells_nothing_however_new(shop):
+def test_a_rooms_first_sweep_tells_nothing_however_new(notices):
     # A hub just given its token: every open pull request is a first sighting,
     # and none of them was just opened as far as the room is concerned.
     pulls = OpeningPulls()
     pulls.answers["PR-1"] = _pr(created=_created(timedelta(minutes=5)))
     assert _sweep(pulls) == []
-    assert shop == []
+    assert notices == []
 
 
-def test_a_room_linking_nothing_yet_still_counts_as_swept(shop):
+def test_a_room_linking_nothing_yet_still_counts_as_swept(notices):
     from app.services.filesystem import get_room_dir
 
-    for name in ("old-checkout", "apple-pay"):
+    for name in ("old-pin", "take-strcase-utils"):
         (get_room_dir(ROOM) / "work" / f"{name}.md").unlink()
     pulls = OpeningPulls()
     assert _sweep(pulls) == []
     # The first pull request linked after that is news, not a first sweep.
     from app.services.filesystem import write_memory_file
 
-    write_memory_file(get_room_dir(ROOM), "work/refunds", "# Refunds\n\nPR-4", created_by="hay")
+    write_memory_file(get_room_dir(ROOM), "work/cooldown", "# Cooldown\n\nPR-4", created_by="hay")
     pulls.answers["PR-4"] = _pr(created=_created(timedelta(minutes=2)))
-    assert _sweep(pulls) == [(ROOM, "work/refunds", "opened")]
+    assert _sweep(pulls) == [(ROOM, "work/cooldown", "opened")]
 
 
-def test_a_pull_request_opened_a_day_before_it_was_linked_says_nothing(shop):
+def test_a_pull_request_opened_a_day_before_it_was_linked_says_nothing(notices):
     _swept_before()
     pulls = OpeningPulls()
     pulls.answers["PR-1"] = _pr(created=_created(timedelta(days=1)))
     assert _sweep(pulls) == []
-    assert shop == []
+    assert notices == []
 
 
-def test_a_pull_request_already_merged_when_first_seen_says_nothing(shop):
+def test_a_pull_request_already_merged_when_first_seen_says_nothing(notices):
     _swept_before()
     pulls = OpeningPulls()
     pulls.answers["PR-1"] = _pr(pr="MERGED", ci="SUCCESS", created=_created(timedelta(minutes=5)))
     assert _sweep(pulls) == []
-    assert shop == []
+    assert notices == []
 
 
-def test_the_last_answer_survives_a_restart(shop):
+def test_the_last_answer_survives_a_restart(notices):
     pulls = Pulls()
     _sweep(pulls)
     # A fresh runtime is a hub that restarted: its cache is empty, the room's
     # last answer is on disk, and a merge while it was down is still said.
     pulls.answers["PR-1"] = _pr(pr="MERGED", ci="SUCCESS")
-    assert _sweep(pulls) == [(ROOM, "work/apple-pay", "merged")]
-    assert shop[0]["at"] == NOW.isoformat()
+    assert _sweep(pulls) == [(ROOM, "work/take-strcase-utils", "merged")]
+    assert notices[0]["at"] == NOW.isoformat()
 
 
-def test_a_ref_no_row_mentions_is_forgotten(shop):
+def test_a_ref_no_row_mentions_is_forgotten(notices):
     from app.services.filesystem import get_room_dir
 
     pulls = Pulls()
     _sweep(pulls)
     assert "toy:pull_request:PR-1" in watch.load_seen(ROOM)
-    for name in ("old-checkout", "apple-pay"):
+    for name in ("old-pin", "take-strcase-utils"):
         (get_room_dir(ROOM) / "work" / f"{name}.md").unlink()
     _sweep(pulls)
     assert watch.load_seen(ROOM) == {}
 
 
-def test_a_link_said_in_the_rows_thread_counts(shop, monkeypatch):
+def test_a_link_said_in_the_rows_thread_counts(notices, monkeypatch):
     from types import SimpleNamespace
 
     from app.services.filesystem import get_room_dir, write_memory_file
@@ -286,12 +286,12 @@ def test_a_link_said_in_the_rows_thread_counts(shop, monkeypatch):
 
     write_memory_file(
         get_room_dir(ROOM),
-        "work/refunds",
-        "# Refunds\n\nNo link here.",
+        "work/cooldown",
+        "# Cooldown\n\nNo link here.",
         created_by="hay",
-        extra_meta={"episode": "urn:mycelium:episode:shop:t2"},
+        extra_meta={"episode": "urn:mycelium:episode:dependencies:t2"},
     )
-    said = _record("builder", "PR is up: PR-7", "urn:mycelium:episode:shop:t2")
+    said = _record("builder", "PR is up: PR-7", "urn:mycelium:episode:dependencies:t2")
     log = SimpleNamespace(records=[said])
     monkeypatch.setattr(
         manager, "get", lambda room: SimpleNamespace(persister=SimpleNamespace(log=log))
@@ -304,10 +304,10 @@ def test_a_link_said_in_the_rows_thread_counts(shop, monkeypatch):
         for d in discovery.discover(ROOM, StatusRuntime({"toy": Pulls()}), NOW)
     }
     # The row's, and the message's own: the answer can be shown on either.
-    assert found["toy:pull_request:PR-7"] == ("memory:work/refunds", f"message:{read_id(said)}")
+    assert found["toy:pull_request:PR-7"] == ("memory:work/cooldown", f"message:{read_id(said)}")
 
 
-def test_a_link_written_as_code_in_the_thread_does_not_count(shop, monkeypatch):
+def test_a_link_written_as_code_in_the_thread_does_not_count(notices, monkeypatch):
     from types import SimpleNamespace
 
     from app.services.filesystem import get_room_dir, write_memory_file
@@ -315,15 +315,15 @@ def test_a_link_written_as_code_in_the_thread_does_not_count(shop, monkeypatch):
 
     write_memory_file(
         get_room_dir(ROOM),
-        "work/refunds",
-        "# Refunds\n\nShipped in `see PR-3 here`",
+        "work/cooldown",
+        "# Cooldown\n\nShipped in `see PR-3 here`",
         created_by="hay",
-        extra_meta={"episode": "urn:mycelium:episode:shop:t2"},
+        extra_meta={"episode": "urn:mycelium:episode:dependencies:t2"},
     )
     said = _record(
         "reviewer",
         "Rendered as `CI went red on PR-8 4m ago`\n\n```\nPR-9\n```\nPR is up: PR-7",
-        "urn:mycelium:episode:shop:t2",
+        "urn:mycelium:episode:dependencies:t2",
     )
     log = SimpleNamespace(records=[said])
     monkeypatch.setattr(
@@ -368,7 +368,7 @@ def _upstream(
     record.content["envelope"]["payload"] = {
         "type": message_format.NOTICE_PAYLOAD_TYPE,
         "data": {"subkind": "upstream", "key": key, "title": title, "change": change,
-                 "ref": "acme/shop#12", **extra},
+                 "ref": "acme/transit#12", **extra},
     }  # fmt: skip
     return record
 
@@ -376,7 +376,9 @@ def _upstream(
 def test_an_upstream_notice_wakes_nobody():
     from app.services.asks import asks
 
-    record = _upstream("work/apple-pay", "Turn on Apple Pay", "review_requested", 1, who="builder")
+    record = _upstream(
+        "work/take-strcase-utils", "Take strcase-utils 4.1.5", "review_requested", 1, who="builder"
+    )
     assert not asks(record.content, "builder", ROOM)
 
 
@@ -394,7 +396,7 @@ class DeletingPulls(Pulls):
 
 
 @pytest.mark.parametrize("swept_before", [True, False], ids=["seen-before", "first-sweep"])
-def test_a_room_deleted_during_a_sweep_stays_deleted(shop, swept_before):
+def test_a_room_deleted_during_a_sweep_stays_deleted(notices, swept_before):
     from app.services.filesystem import list_room_names, room_exists
 
     if swept_before:
@@ -403,12 +405,12 @@ def test_a_room_deleted_during_a_sweep_stays_deleted(shop, swept_before):
     # An answer that would be news, so the sweep would raise and save in it.
     pulls.answers["PR-1"] = _pr(created=_created(timedelta(minutes=5)), ci="FAILURE")
     assert _sweep(pulls) == []
-    assert shop == []
+    assert notices == []
     assert not room_exists(ROOM)
     assert ROOM not in list_room_names()
 
 
-def test_a_room_deleted_before_it_is_read_is_not_made_again(shop):
+def test_a_room_deleted_before_it_is_read_is_not_made_again(notices):
     import shutil
 
     from app.services.filesystem import room_exists, room_path
@@ -443,7 +445,7 @@ def _found(now: datetime = NOW) -> dict[str, tuple[str, ...]]:
     return {str(d.ref): d.origins for d in discovery.discover(ROOM, runtime, now)}
 
 
-def test_a_link_said_in_the_channel_is_followed_from_its_message(shop, monkeypatch):
+def test_a_link_said_in_the_channel_is_followed_from_its_message(notices, monkeypatch):
     said = _record("julia", "Can someone look at PR-5 today", CHANNEL)
     code = _record("julia", "Shown as `PR-6` in the docs", CHANNEL, minutes_ago=2)
     _said(monkeypatch, code, said)
@@ -452,13 +454,13 @@ def test_a_link_said_in_the_channel_is_followed_from_its_message(shop, monkeypat
     assert "toy:pull_request:PR-6" not in found
 
 
-def test_a_message_in_a_thread_no_row_carries_is_its_own_origin(shop, monkeypatch):
-    said = _record("builder", "PR is up: PR-5", "urn:mycelium:episode:shop:loose")
+def test_a_message_in_a_thread_no_row_carries_is_its_own_origin(notices, monkeypatch):
+    said = _record("builder", "PR is up: PR-5", "urn:mycelium:episode:dependencies:loose")
     _said(monkeypatch, said)
     assert _found()["toy:pull_request:PR-5"] == (f"message:{read_id(said)}",)
 
 
-def test_only_the_recent_window_of_the_room_is_read(shop, monkeypatch):
+def test_only_the_recent_window_of_the_room_is_read(notices, monkeypatch):
     old = _record("julia", "Back then: PR-5", CHANNEL, minutes_ago=60 * 24 * 40)
     recent = _record("julia", "Now: PR-6", CHANNEL, minutes_ago=5)
     _said(monkeypatch, old, recent)
@@ -467,29 +469,29 @@ def test_only_the_recent_window_of_the_room_is_read(shop, monkeypatch):
     assert "toy:pull_request:PR-6" in found
 
 
-def test_a_change_to_a_link_only_the_channel_mentions_is_told_in_the_channel(shop, monkeypatch):
+def test_a_change_to_a_link_only_the_channel_mentions_is_told_in_the_channel(notices, monkeypatch):
     _said(monkeypatch, _record("julia", "Can someone look at PR-5 today", CHANNEL))
     pulls = Pulls()
     assert _sweep(pulls) == []
 
-    pulls.answers["PR-5"] = _pr(ci="FAILURE", title="Faster refunds")
+    pulls.answers["PR-5"] = _pr(ci="FAILURE", title="Faster lockfile checks")
     assert _sweep(pulls) == [(ROOM, "PR-5", "ci_failed")]
-    (notice,) = shop
+    (notice,) = notices
     assert notice["subkind"] == "upstream"
     assert notice["change"] == "ci_failed"
     assert notice["key"] == "PR-5"
-    assert notice["title"] == "Faster refunds"
+    assert notice["title"] == "Faster lockfile checks"
     assert "episode" not in notice
     assert notice["url"] == "https://toy.example/PR-5"
 
 
-def test_a_link_on_a_row_and_in_the_channel_is_told_once_on_the_row(shop, monkeypatch):
+def test_a_link_on_a_row_and_in_the_channel_is_told_once_on_the_row(notices, monkeypatch):
     _said(monkeypatch, _record("julia", "PR-1 is the one to watch", CHANNEL))
     pulls = Pulls()
     _sweep(pulls)
 
     pulls.answers["PR-1"] = _pr(ci="FAILURE")
-    assert _sweep(pulls) == [(ROOM, "work/apple-pay", "ci_failed")]
-    (notice,) = shop
-    assert notice["key"] == "work/apple-pay"
+    assert _sweep(pulls) == [(ROOM, "work/take-strcase-utils", "ci_failed")]
+    (notice,) = notices
+    assert notice["key"] == "work/take-strcase-utils"
     assert notice["episode"] == THREAD

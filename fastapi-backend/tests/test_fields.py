@@ -133,8 +133,8 @@ class TestWrite:
         # leaving the frozen output and the prose as they were.
         await make_room(client, "fw7")
         frozen = [{"source": "type: git-log\nrange: a..b", "type": "git-log"}]
-        await make_memory(client, "fw7", "reviews/refunds", **{"mycelium-render": frozen})
-        seen = frontmatter("fw7", "reviews/refunds")["version"]
+        await make_memory(client, "fw7", "reviews/sunday-trips", **{"mycelium-render": frozen})
+        seen = frontmatter("fw7", "reviews/sunday-trips")["version"]
         tick = [
             {"source": "type: check\nfor: julia\ntext: Reads right.", "checked": {"by": "julia"}}
         ]
@@ -142,14 +142,14 @@ class TestWrite:
         resp = await client.post(
             "/api/rooms/fw7/fields",
             json={
-                "key": "reviews/refunds",
+                "key": "reviews/sunday-trips",
                 "handle": "julia",
                 "fields": {"mycelium-blocks": tick},
                 "base_version": seen,
             },
         )
         assert resp.status_code == 200, resp.text
-        meta = frontmatter("fw7", "reviews/refunds")
+        meta = frontmatter("fw7", "reviews/sunday-trips")
         assert meta["mycelium-blocks"] == tick
         assert meta["mycelium-render"] == frozen
         assert meta["version"] == seen + 1
@@ -158,14 +158,14 @@ class TestWrite:
         stale = await client.post(
             "/api/rooms/fw7/fields",
             json={
-                "key": "reviews/refunds",
-                "handle": "avery",
+                "key": "reviews/sunday-trips",
+                "handle": "dan",
                 "fields": {"mycelium-blocks": []},
                 "base_version": seen,
             },
         )
         assert stale.status_code == 409
-        assert frontmatter("fw7", "reviews/refunds")["mycelium-blocks"] == tick
+        assert frontmatter("fw7", "reviews/sunday-trips")["mycelium-blocks"] == tick
 
     async def test_a_stale_write_moves_no_assignee(self, client: AsyncClient):
         await make_room(client, "fw8")

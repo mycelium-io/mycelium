@@ -51,11 +51,11 @@ function running(pane: string, over: Partial<MachineUnenrolled> = {}): MachineUn
     pane,
     kind: "claude",
     state: "idle",
-    folder: "/Users/julia/code/shop",
+    folder: "/Users/julia/code/transit",
     workspace: "w5",
-    workspace_label: "shop",
-    tab_label: "Checkout Fix",
-    suggested_handle: "checkout-fix",
+    workspace_label: "transit",
+    tab_label: "Pin Strcase",
+    suggested_handle: "pin-strcase",
     ...over,
   };
 }
@@ -208,10 +208,10 @@ describe("AddMemberDialog", () => {
     const listed = screen.getAllByRole("radio").map((r) => r.textContent);
     expect(listed).toHaveLength(2);
     expect(listed[0]).toContain("Claude Code");
-    expect(listed[0]).toContain("Checkout Fix · ~/code/shop");
+    expect(listed[0]).toContain("Pin Strcase · ~/code/transit");
     expect(listed[1]).toContain("codex");
     // The first is picked, and its handle comes from its tab name.
-    expect(screen.getByLabelText("Handle")).toHaveValue("checkout-fix");
+    expect(screen.getByLabelText("Handle")).toHaveValue("pin-strcase");
     fireEvent.click(screen.getAllByRole("radio")[1]);
     expect(screen.getByLabelText("Handle")).toHaveValue("codex");
   });
@@ -219,13 +219,13 @@ describe("AddMemberDialog", () => {
   it("brings the picked agent in under the handle you give it", async () => {
     machines = [laptop()];
     open("running");
-    fireEvent.change(screen.getByLabelText("Handle"), { target: { value: "@Shop" } });
+    fireEvent.change(screen.getByLabelText("Handle"), { target: { value: "@Transit" } });
     fireEvent.click(screen.getByRole("button", { name: "Add to room" }));
     await waitFor(() =>
       expect(adoptRunnerAgent).toHaveBeenCalledWith("r1", {
         room: "atlas",
         pane: "w5:p2",
-        handle: "shop",
+        handle: "transit",
         created_by: "julia",
       }),
     );
@@ -245,17 +245,17 @@ describe("AddMemberDialog", () => {
         sessions: [
           {
             id: "s1",
-            folder: "/Users/julia/code/shop",
+            folder: "/Users/julia/code/transit",
             last_used: "2026-11-03T12:00:00Z",
             branch: "main",
-            member: { room: "checkout", handle: "scout" },
+            member: { room: "dependencies", handle: "scout" },
           },
         ],
       } as Runner["frameworks"][number],
     ];
     machines = [machine];
     open("running");
-    fireEvent.click(screen.getByRole("radio", { name: "scout in checkout" }));
+    fireEvent.click(screen.getByRole("radio", { name: "scout in dependencies" }));
     expect(screen.getByLabelText("Handle")).toHaveValue("scout");
     fireEvent.click(screen.getByRole("button", { name: "Add to room" }));
     // Not paired with the machine, so nothing is signed and the machine asks.
@@ -264,7 +264,7 @@ describe("AddMemberDialog", () => {
         room: "atlas",
         framework: "claude",
         session: "s1",
-        folder: "/Users/julia/code/shop",
+        folder: "/Users/julia/code/transit",
         handle: "scout",
         created_by: "julia",
         signature: undefined,

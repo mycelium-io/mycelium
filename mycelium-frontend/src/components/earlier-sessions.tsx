@@ -15,7 +15,7 @@
  * desktop app reads, on the machine the session is on. Listed from anywhere
  * else it has none, and the picker says where to see them. A session the
  * runner started for a room member reads as that member instead
- * ("coder in checkout"), from the runner's own record, since those all
+ * ("coder in dependencies"), from the runner's own record, since those all
  * begin alike.
  */
 

@@ -19,7 +19,7 @@ import { cn } from "@/lib/utils";
 export interface Candidate {
   /** Stable React key. */
   id: string;
-  /** The full token written into the input on select, e.g. `@bob`, `[[decisions/db]]`, `from:avery`. */
+  /** The full token written into the input on select, e.g. `@bob`, `[[decisions/db]]`, `from:dan`. */
   insert: string;
   /** Part of a word (a folder, a field name): inserted without the trailing space, so completing goes on. */
   open?: boolean;

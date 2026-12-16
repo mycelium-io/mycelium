@@ -101,9 +101,9 @@ describe("<ActivityRail />", () => {
   });
 
   it("says what its pull request did, and who a review was asked of", () => {
-    expect(lastChange(update("CI went red", "acme/shop#12"))).toBe("CI went red");
-    expect(lastChange(update("Merged", "acme/shop#12"))).toBe("merged");
-    expect(lastChange(update("Review requested", "acme/shop#12 · @ana"))).toBe("review requested from @ana");
+    expect(lastChange(update("CI went red", "acme/transit#12"))).toBe("CI went red");
+    expect(lastChange(update("Merged", "acme/transit#12"))).toBe("merged");
+    expect(lastChange(update("Review requested", "acme/transit#12 · @ana"))).toBe("review requested from @ana");
   });
 
   it("says an expired hold ran out on its holder, rather than that the holder expired it", () => {

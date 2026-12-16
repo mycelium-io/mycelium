@@ -53,7 +53,7 @@ class Written:
 
     def file_follow_up(self, room: Any, key: str, *, read: int, follow_up: FollowUp) -> str:  # noqa: ANN401
         self.filed.append((key, read, follow_up.title))
-        return "work/refund-it"
+        return "work/show-the-detour"
 
 
 async def test_enter_on_a_check_ticks_it_at_the_version_shown_and_reads_the_page_again() -> None:
@@ -92,8 +92,10 @@ async def test_enter_on_a_follow_up_files_it() -> None:
         await pilot.press("enter")
         await app.workers.wait_for_complete()
         await pilot.pause()
-        assert written.filed == [("decisions/launch", 3, "Draw the refund state in the checkout")]
-        assert app.state.told == "Filed work/refund-it."
+        assert written.filed == [
+            ("decisions/launch", 3, "Show the detour on the departures board")
+        ]
+        assert app.state.told == "Filed work/show-the-detour."
 
 
 async def test_enter_on_a_diff_unfolds_it_and_again_folds_it() -> None:

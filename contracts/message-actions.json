@@ -92,12 +92,12 @@
   ],
   "task_title": [
     {
-      "content": "Fix the **double charge** before `Friday`",
-      "title": "Fix the double charge before Friday"
+      "content": "Rotate the **CI tokens** before `Friday`",
+      "title": "Rotate the CI tokens before Friday"
     },
     {
-      "content": "\n\n> ## @builder: [[work/pay|Pay]] and [the doc](https://x.io/d)",
-      "title": "builder: work/pay|Pay and the doc"
+      "content": "\n\n> ## @builder: [[work/pin|Pin]] and [the doc](https://x.io/d)",
+      "title": "builder: work/pin|Pin and the doc"
     },
     {
       "content": "- @~ana check ![[notes]]",
@@ -120,8 +120,8 @@
       "title": "This is a rather long first line of a message that keeps going well past the…"
     },
     {
-      "content": "Averyveryveryveryveryveryveryveryveryveryveryveryveryveryveryveryveryveryveryverylongword and more",
-      "title": "Averyveryveryveryveryveryveryveryveryveryveryveryveryveryveryveryveryveryveryver…"
+      "content": "Soveryveryveryveryveryveryveryveryveryveryveryveryveryveryveryveryveryveryveryverylongword and more",
+      "title": "Soveryveryveryveryveryveryveryveryveryveryveryveryveryveryveryveryveryveryveryve…"
     },
     {
       "content": "Ends at the cut with punctuation, like this one here, which, keeps; going: onwards. And past it",

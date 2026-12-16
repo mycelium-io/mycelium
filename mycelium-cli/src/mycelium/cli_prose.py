@@ -56,7 +56,7 @@ SOURCES = (
 EXEMPT: dict[tuple[str, str], str] = {
     (
         "mycelium-frontend/src/lib/wake-digest.test.ts",
-        "mycelium wake for @builder in checkout",
+        "mycelium wake for @builder in dependencies",
     ): "The first line of a wake, which the app's wake parser reads. It's text, not a command.",
 }
 

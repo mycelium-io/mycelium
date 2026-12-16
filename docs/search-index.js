@@ -88,7 +88,7 @@ window.MYCELIUM_SEARCH_INDEX = [
   {
     "u": "walkthrough.html#walk-room",
     "t": "2. Create a room",
-    "x": "Press + next to Rooms, type a name such as checkout and press Enter. One room per team or project is a good size. A new room is empty. It offers a few ways to start, such as adding a member or filing a task. The next steps do both.",
+    "x": "Press + next to Rooms, type a name such as dependencies and press Enter. One room per team or project is a good size. A new room is empty. It offers a few ways to start, such as adding a member or filing a task. The next steps do both.",
     "p": "Walkthrough"
   },
   {
@@ -290,7 +290,7 @@ window.MYCELIUM_SEARCH_INDEX = [
     "u": "concepts.html#memory-what-the-team-learned",
     "t": "What the team learned",
     "s": "Memory",
-    "x": "While agents work on a task, they save what they learn as short memories with a kind: a fact, a finding, or a dead end. A dead end is kept so nobody tries it again. Each names the task it was learned in and what it came from (derived-from), and stays open while someone is still checking it. A decision the conductor saves counts too. mycelium memory set payments/retries-reuse-key \"Retries reuse the key\" \\ --kind findi",
+    "x": "While agents work on a task, they save what they learn as short memories with a kind: a fact, a finding, or a dead end. A dead end is kept so nobody tries it again. Each names the task it was learned in and what it came from (derived-from), and stays open while someone is still checking it. A decision the conductor saves counts too. mycelium memory set audit/nightly-ignores-lockfile \"The nightly build ignores the loc",
     "p": "Concepts"
   },
   {
@@ -365,7 +365,7 @@ window.MYCELIUM_SEARCH_INDEX = [
     "u": "concepts.html#users-your-name",
     "t": "Your name",
     "s": "Users & Identity",
-    "x": "A user's name appears wherever their messages are shown. The app shows \"Avery Quinn @avery\" and the CLI prints Avery Quinn (@avery). The app asks for your name the first time you open it. You can change it from the account menu or with: mycelium iam avery --name \"Avery Quinn\" mycelium iam sets who you are on this machine and creates or updates your user record on the hub. mycelium whoami shows who you're acting as.",
+    "x": "A user's name appears wherever their messages are shown. The app shows \"Dan Hollis @dan\" and the CLI prints Dan Hollis (@dan). The app asks for your name the first time you open it. You can change it from the account menu or with: mycelium iam dan --name \"Dan Hollis\" mycelium iam sets who you are on this machine and creates or updates your user record on the hub. mycelium whoami shows who you're acting as.",
     "p": "Concepts"
   },
   {
@@ -1219,7 +1219,7 @@ window.MYCELIUM_SEARCH_INDEX = [
     "u": "guides.html#working-the-board-whats-waiting-on-you",
     "t": "What's waiting on you",
     "s": "Work › Working the Board",
-    "x": "mycelium waiting lists the same things as Waiting on you, for you or for whoever --as names, with the command that answers or opens each one: mycelium waiting Waiting on @morgan in checkout 2 @reviewer asked you in \"Double charges: refund automatically, or send to support first?\". We agreed to refund double charges under $50 automatically. Can I close this? Reply: mycelium respond --room checkout --task decisions/dou",
+    "x": "mycelium waiting lists the same things as Waiting on you, for you or for whoever --as names, with the command that answers or opens each one: mycelium waiting Waiting on @dan in dependencies 2 @reviewer asked you in \"strcase-utils: take 4.1.5, or pin 4.1.2 for seven days?\". We agreed to hold new releases for seven days unless an advisory names the fix. Can I close this? Reply: mycelium respond --room dependencies --t",
     "p": "Guides"
   },
   {
@@ -1240,7 +1240,7 @@ window.MYCELIUM_SEARCH_INDEX = [
     "u": "guides.html#working-the-board-epics",
     "t": "Epics",
     "s": "Work › Working the Board",
-    "x": "An epic is a task with parts. File the parts with --parent, then say which part waits on which with depends-on: mycelium board new \"Add Apple Pay to checkout\" --parent work/apple-pay-for-everyone mycelium board new \"Test Apple Pay on a real iPhone\" --parent work/apple-pay-for-everyone mycelium memory set work/test-apple-pay-on-a-real-iphone \"Test Apple Pay on a real iPhone\" \\ --meta depends-on=work/add-apple-pay-to-c",
+    "x": "An epic is a task with parts. File the parts with --parent, then say which part waits on which with depends-on: mycelium board new \"Switch the nightly build to npm ci\" --parent work/respond-to-sc-2026-0419 mycelium board new \"Rotate the CI tokens the nightly build had\" --parent work/respond-to-sc-2026-0419 mycelium memory set work/rotate-the-ci-tokens-the-nightly-build-had \"Rotate the CI tokens the nightly build had\"",
     "p": "Guides"
   },
   {
@@ -1338,7 +1338,7 @@ window.MYCELIUM_SEARCH_INDEX = [
     "u": "guides.html#message-context-post-as-the-person",
     "t": "Post as the person",
     "s": "Work › Send Context With a Message",
-    "x": "Your tool posts with the mycelium CLI on the person's computer, which signs in as them. Send the message with mycelium respond, into the room's channel or into a task's thread: mycelium respond --room checkout --file message.md mycelium respond --room checkout --task t3 --file message.md Reading the text from a file keeps a multi-line block intact. To attach a screenshot, upload it first and link it in the message: m",
+    "x": "Your tool posts with the mycelium CLI on the person's computer, which signs in as them. Send the message with mycelium respond, into the room's channel or into a task's thread: mycelium respond --room dependencies --file message.md mycelium respond --room dependencies --task t3 --file message.md Reading the text from a file keeps a multi-line block intact. To attach a screenshot, upload it first and link it in the me",
     "p": "Guides"
   },
   {
@@ -1359,7 +1359,7 @@ window.MYCELIUM_SEARCH_INDEX = [
     "u": "guides.html#message-context-what-agents-get",
     "t": "What agents get",
     "s": "Work › Send Context With a Message",
-    "x": "Agents read the message text as it was sent, block included, through await and room messages. When a long message is cut in a wake, the block is kept whole at the end of what's shown, so an agent never gets half of it. A search for the ref finds every message that names it: mycelium room search \"ref:geumul:furniture-studio/scene/kitchen\" --room checkout",
+    "x": "Agents read the message text as it was sent, block included, through await and room messages. When a long message is cut in a wake, the block is kept whole at the end of what's shown, so an agent never gets half of it. A search for the ref finds every message that names it: mycelium room search \"ref:geumul:furniture-studio/scene/kitchen\" --room dependencies",
     "p": "Guides"
   },
   {
@@ -1555,7 +1555,7 @@ window.MYCELIUM_SEARCH_INDEX = [
     "u": "guides.html#auth-peoples-handles",
     "t": "People's handles",
     "s": "Security › Authentication",
-    "x": "If your sign-in uses email addresses, each person's handle is the part of their email before the @. For example, avery.quinn@example.com is @avery.quinn. The email is used only to sign in. It doesn't appear in rooms. If that handle already belongs to someone else, the app asks the person to choose another one the first time they sign in. After that, their handle doesn't change.",
+    "x": "If your sign-in uses email addresses, each person's handle is the part of their email before the @. For example, dan.hollis@example.com is @dan.hollis. The email is used only to sign in. It doesn't appear in rooms. If that handle already belongs to someone else, the app asks the person to choose another one the first time they sign in. After that, their handle doesn't change.",
     "p": "Guides"
   },
   {
@@ -2770,7 +2770,7 @@ window.MYCELIUM_SEARCH_INDEX = [
     "u": "reference.html#board-reference-live-pull-request-status",
     "t": "Live pull request status",
     "s": "Board",
-    "x": "Mention a pull request anywhere in a row, or in the row's thread, as owner/repo#123 or by its full URL. The row then shows its state in the app and in mycelium board. There's nothing to register. The hub reads the rows under decisions/, status/, work/ and failed/, and what was said in their threads, and looks up every pull request they mention. mycelium memory set work/double-charge-fix \\ \"land the double-charge fix:",
+    "x": "Mention a pull request anywhere in a row, or in the row's thread, as owner/repo#123 or by its full URL. The row then shows its state in the app and in mycelium board. There's nothing to register. The hub reads the rows under decisions/, status/, work/ and failed/, and what was said in their threads, and looks up every pull request they mention. mycelium memory set work/pin-strcase-utils \\ \"land the strcase-utils pin:",
     "p": "Reference"
   },
   {

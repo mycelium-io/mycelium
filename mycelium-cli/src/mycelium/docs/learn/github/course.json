@@ -47,7 +47,7 @@
             "question": "The coder opened a pull request for the task. How does the row start showing its state?",
             "options": [
               "Post the link in the task's thread",
-              "Put the pull request (coffee-shop/web#616) in the task's own text",
+              "Put the pull request (riverbus/departures#616) in the task's own text",
               "Type #616 into a new task"
             ],
             "answer": 1,

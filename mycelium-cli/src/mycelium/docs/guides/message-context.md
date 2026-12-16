@@ -14,15 +14,15 @@ in as them. Send the message with `mycelium respond`, into the room's channel
 or into a task's thread:
 
 ```bash
-mycelium respond --room checkout --file message.md
-mycelium respond --room checkout --task t3 --file message.md
+mycelium respond --room dependencies --file message.md
+mycelium respond --room dependencies --task t3 --file message.md
 ```
 
 Reading the text from a file keeps a multi-line block intact. To attach a
 screenshot, upload it first and link it in the message:
 
 ```bash
-mycelium file upload shot.png --room checkout
+mycelium file upload shot.png --room dependencies
 ```
 
 ## Add a context block
@@ -77,7 +77,7 @@ whole at the end of what's shown, so an agent never gets half of it. A search
 for the ref finds every message that names it:
 
 ```bash
-mycelium room search "ref:geumul:furniture-studio/scene/kitchen" --room checkout
+mycelium room search "ref:geumul:furniture-studio/scene/kitchen" --room dependencies
 ```
 
 ## Links on the person's computer

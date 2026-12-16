@@ -82,7 +82,16 @@ async function publish(shot: Shot, raw: Buffer): Promise<string[]> {
 }
 
 /** One manifest entry -> one shotkit spec. */
-function specFor(shot: Shot, baseUrl: string, offline: boolean) {
+/** The mock's rooms, as the person the shots are taken as sees them, so each
+ *  room's remembered state can be cleared without keeping a list here. */
+async function mockRooms(baseUrl: string): Promise<string[]> {
+  const res = await fetch(`${baseUrl}/api/rooms?viewer=operator`);
+  if (!res.ok) throw new Error(`listing the mock's rooms: HTTP ${res.status}`);
+  const rooms = (await res.json()) as { name: string }[];
+  return rooms.map((r) => r.name);
+}
+
+function specFor(shot: Shot, baseUrl: string, offline: boolean, rooms: string[]) {
   const vp = VIEWPORTS[shot.viewport];
   return {
     op: "app",
@@ -106,7 +115,7 @@ function specFor(shot: Shot, baseUrl: string, offline: boolean) {
     actionTimeout: 45_000,
     // next-themes reads the theme from localStorage before first paint; seed it
     // so there's no flash of the default theme in the capture. The shots are
-    // taken as Morgan (@operator), the mock rooms' person, so a fresh browser
+    // taken as Beth (@operator), the mock rooms' person, so a fresh browser
     // doesn't open on "What should we call you?" over the page.
     // Shots share a browser's storage, so each says everything it depends on: a
     // fresh one clears who's looking, and a shot that types into a room's
@@ -122,11 +131,14 @@ function specFor(shot: Shot, baseUrl: string, offline: boolean) {
       ...(shot.fresh
         ? { "mycelium.principal": "", "mycelium.name-asked": "" }
         : { "mycelium.principal": "operator", "mycelium.name-asked": "1" }),
-      ...Object.fromEntries(["checkout", "scratch", "storefront"].map((room) => [`mycelium.draft:${room}`, ""])),
+      ...Object.fromEntries(rooms.map((room) => [`mycelium.draft:${room}`, ""])),
       // A room remembers its open tabs and the rail its split, so a shot that
       // opened the Board or folded a section would hand that to the next one.
       // Empty reads as "nothing saved": every shot starts on the defaults.
-      ...Object.fromEntries(["checkout", "scratch", "storefront"].map((room) => [`mycelium.dock.${room}`, ""])),
+      ...Object.fromEntries(rooms.map((room) => [`mycelium.dock.${room}`, ""])),
+      // And the view it was last on (Channel, Board, Stream…), so a shot after
+      // one that opened the Board doesn't start where the composer isn't shown.
+      ...Object.fromEntries(rooms.map((room) => [`mycelium.room-view.${room}`, ""])),
       // The panels library keys a layout by its group id and its panel ids.
       ...Object.fromEntries(
         ["mycelium:shell:rooms:workspace", "mycelium:room:main:inspector", "mycelium:rail:agents:memory"].map(
@@ -157,8 +169,9 @@ async function main(): Promise<void> {
   log(`capturing against ${baseUrl}`);
 
   try {
+    const rooms = await mockRooms(baseUrl);
     for (const shot of shots) {
-      const result = await capture(specFor(shot, baseUrl, offline), { log });
+      const result = await capture(specFor(shot, baseUrl, offline, rooms), { log });
       const written = await publish(shot, Buffer.from(result.base64, "base64"));
       if (written.length === 0) {
         log(`captured ${shot.id} in ${result.ms.total}ms (no target configured — not published)`);

@@ -112,17 +112,17 @@
     "state_fields": {"checked": ["by", "at", "version"], "filed": ["key", "by", "at"]},
     "examples": [
       {
-        "source": "type: check\nfor: julia\ntext: The receipt email reads right on an iPhone.",
+        "source": "type: check\nfor: julia\ntext: The detour notice reads right on a phone.",
         "state": {
-          "source": "type: check\nfor: julia\ntext: The receipt email reads right on an iPhone.",
+          "source": "type: check\nfor: julia\ntext: The detour notice reads right on a phone.",
           "checked": {"by": "julia", "at": "2026-12-12T10:05:00+00:00", "version": 7}
         }
       },
       {
-        "source": "type: follow-up\nfor: design\ntitle: Draw the refund state in the checkout\nThe sheet has no state for a refund in progress.",
+        "source": "type: follow-up\nfor: design\ntitle: Show the detour on the departures board\nThe board has no state for a closed stop.",
         "state": {
-          "source": "type: follow-up\nfor: design\ntitle: Draw the refund state in the checkout\nThe sheet has no state for a refund in progress.",
-          "filed": {"key": "work/draw-the-refund-state-in-the-checkout", "by": "julia", "at": "2026-12-12T10:06:00+00:00"}
+          "source": "type: follow-up\nfor: design\ntitle: Show the detour on the departures board\nThe board has no state for a closed stop.",
+          "filed": {"key": "work/show-the-detour-on-the-departures-board", "by": "julia", "at": "2026-12-12T10:06:00+00:00"}
         }
       }
     ]
@@ -251,11 +251,11 @@
       "type": "git-log",
       "command": "git log 904c6c1~1..d9bc967",
       "facts": {"head": "d9bc9671e2b04c55a0f3c1f5e8a9b7d6c4e3f2a1", "branch": "pages/view", "dirty": false, "exit_code": null, "at": "2026-12-12T09:30:00+00:00", "handle": "builder", "repo": "mycelium-io/mycelium"},
-      "text": "d9bc967  Draw a page in a sandboxed frame  @builder\n904c6c1  Add the page headers  Avery Chen",
+      "text": "d9bc967  Draw a page in a sandboxed frame  @builder\n904c6c1  Add the page headers  Dan Hollis",
       "data": {
         "commits": [
           {"sha": "d9bc9671e2b04c55a0f3c1f5e8a9b7d6c4e3f2a1", "short": "d9bc967", "subject": "Draw a page in a sandboxed frame", "author": "Mycelium Agent", "at": "2026-12-12T09:12:40+00:00", "handle": "builder"},
-          {"sha": "904c6c1f3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d", "short": "904c6c1", "subject": "Add the page headers", "author": "Avery Chen", "at": "2026-12-11T17:48:03+00:00", "handle": null}
+          {"sha": "904c6c1f3a2b1c0d9e8f7a6b5c4d3e2f1a0b9c8d", "short": "904c6c1", "subject": "Add the page headers", "author": "Dan Hollis", "at": "2026-12-11T17:48:03+00:00", "handle": null}
         ],
         "total": 2
       }

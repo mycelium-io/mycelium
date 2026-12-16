@@ -140,12 +140,12 @@ describe("reading a notice", () => {
     const notice = noticeOf(
       noticeFrame({
         subkind: "upstream",
-        key: "work/apple-pay",
-        title: "Turn on Apple Pay",
+        key: "work/pin-strcase-utils",
+        title: "Pin strcase-utils to 4.1.2",
         episode: THREAD,
         change: "review_requested",
-        ref: "acme/shop#12",
-        url: "https://github.com/acme/shop/pull/12",
+        ref: "acme/transit#12",
+        url: "https://github.com/acme/transit/pull/12",
         who: "ana,core-team",
       }),
     );
@@ -153,8 +153,8 @@ describe("reading a notice", () => {
       subkind: "upstream",
       by: null,
       change: "review_requested",
-      ref: "acme/shop#12",
-      url: "https://github.com/acme/shop/pull/12",
+      ref: "acme/transit#12",
+      url: "https://github.com/acme/transit/pull/12",
       who: ["ana", "core-team"],
     });
     expect(noticeLabel("upstream", null, "ci_failed")).toBe("CI went red");

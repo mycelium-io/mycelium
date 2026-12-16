@@ -179,8 +179,8 @@ export function linkKind(link: string): "web" | "memory" | "text" {
 }
 
 /** What an answer decided, in a few words: "Approved", "Declined", "Chose
- *  Stripe", or "Answered". Several picks lead with their numbers, "Chose 1 and
- *  3: Stripe; PayPal", so a line cut short still says how many were picked. */
+ *  4.1.2", or "Answered". Several picks lead with their numbers, "Chose 1 and
+ *  3: Pin 4.1.2; npm ci", so a line cut short still says how many were picked. */
 export function verdictOf(answer: AskAnswer): string {
   if (answer.skipped) return "Skipped";
   if (answer.kind === "approve") return answer.decision === "declined" ? "Declined" : "Approved";

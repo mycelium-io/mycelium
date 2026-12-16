@@ -6,7 +6,7 @@ A faceted query language, and the engine that runs one over a set of documents.
 
 One line of text carries the words to look for and every field to narrow by::
 
-    from:avery task:checkout after:2d "apple pay" -stance:reject sort:oldest
+    from:dan task:pin-strcase-utils after:2d "npm ci" -stance:reject sort:oldest
 
 Tokens
 ------
@@ -38,7 +38,7 @@ value for every field. Messages are the first caller; memories can be the next
 without a second grammar.
 
 Facet counts are *disjunctive*: a field's counts are taken over the documents
-that pass every other clause but not that field's own, so after ``from:avery``
+that pass every other clause but not that field's own, so after ``from:dan``
 the sender facet still lists everyone else and what choosing them would give,
 rather than collapsing to a single bucket.
 """

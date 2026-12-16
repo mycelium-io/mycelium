@@ -55,7 +55,7 @@ class Hit:
 @dataclass(frozen=True)
 class Found:
     query: str
-    #: The scope the hub read, as the app's chips say it: ``#checkout``,
-    #: ``@ada``, ``memory:``, ``kind:decision``.
+    #: The scope the hub read, as the app's chips say it: ``#dependencies``,
+    #: ``@carol``, ``memory:``, ``kind:decision``.
     scope: tuple[str, ...] = ()
     hits: tuple[Hit, ...] = ()

@@ -1,0 +1,34 @@
+{
+ "body": {
+  "content_text": "The CI tokens are ready to rotate on Friday night. Two things to confirm first:\n\n```mycelium-render\ntype: check\nfor: julia\ntext: The nightly build ran with no tokens after rotation.\n```\n\n```mycelium-render\ntype: check\nfor: reviewer\ntext: Every old CI token answers 401 now.\n```\n\nAnd two to file for after the hold:\n\n```mycelium-render\ntype: follow-up\nfor: updater\ntitle: Rotate the deploy key\n```\n\n```mycelium-render\ntype: follow-up\nfor: auditor\ntitle: Read the registry's audit log for Tuesday\nLook for any publish made with the old token.\n```",
+  "created_at": "2026-12-15T00:34:15.784Z",
+  "created_by": "updater",
+  "id": "3f7ddc50-1924-d6fe-5902-3e19c12d2923",
+  "key": "reviews/token-rotation",
+  "meta": {
+   "mycelium-blocks": [
+    {
+     "checked": {
+      "at": "2026-08-27T21:30:00.000Z",
+      "by": "reviewer",
+      "version": 2
+     },
+     "source": "type: check\nfor: reviewer\ntext: Every old CI token answers 401 now."
+    },
+    {
+     "filed": {
+      "at": "2026-08-27T21:30:00.000Z",
+      "by": "julia",
+      "key": "work/rotate-the-deploy-key"
+     },
+     "source": "type: follow-up\nfor: updater\ntitle: Rotate the deploy key"
+    }
+   ]
+  },
+  "room_name": "dependencies",
+  "updated_at": "2026-12-15T00:34:15.784Z",
+  "value": "The CI tokens are ready to rotate on Friday night. Two things to confirm first:\n\n```mycelium-render\ntype: check\nfor: julia\ntext: The nightly build ran with no tokens after rotation.\n```\n\n```mycelium-render\ntype: check\nfor: reviewer\ntext: Every old CI token answers 401 now.\n```\n\nAnd two to file for after the hold:\n\n```mycelium-render\ntype: follow-up\nfor: updater\ntitle: Rotate the deploy key\n```\n\n```mycelium-render\ntype: follow-up\nfor: auditor\ntitle: Read the registry's audit log for Tuesday\nLook for any publish made with the old token.\n```",
+  "version": 2
+ },
+ "status": 200
+}

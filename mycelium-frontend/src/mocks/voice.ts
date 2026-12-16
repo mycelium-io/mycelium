@@ -6,9 +6,9 @@
 // the composer can be seen filling in as someone talks.
 
 const PHRASES = [
-  "Let's add Apple Pay to checkout this week.",
-  "Keep card as the default for everyone who isn't on Safari.",
-  "And file a task to test it on a real iPhone before we turn it on.",
+  "Let's pin strcase-utils to 4.1.2 this week.",
+  "Keep the nightly export running while we clean up.",
+  "And file a task to rotate the CI tokens once the nightly build runs npm ci.",
 ];
 
 /** About this many seconds of audio per sentence heard. */

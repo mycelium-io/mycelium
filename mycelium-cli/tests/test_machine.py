@@ -101,18 +101,23 @@ def _report(bridge: HerdrBridge, *, runner: bool = True) -> machine.Report:
 
 
 def _setup(fake: FakeHerdr) -> HerdrBridge:
-    """Workspace w2, bound to checkout: @builder working, @reviewer's pane open but
+    """Workspace w2, bound to dependencies: @builder working, @reviewer's pane open but
     empty (herdr restarted), and @old's pane gone with no folder on record."""
     bridge = HerdrBridge(runner=fake)
     reg = bridge.registry
-    reg.bind("w2", "checkout")
+    reg.bind("w2", "dependencies")
     for handle, pane in (("builder", "w2:p1"), ("reviewer", "w2:p2")):
         reg.set(
             HerdrPaneMapping(
-                room="checkout", handle=handle, pane=pane, kind="claude", managed=True, cwd="/shop"
+                room="dependencies",
+                handle=handle,
+                pane=pane,
+                kind="claude",
+                managed=True,
+                cwd="/transit",
             )
         )
-    reg.set(HerdrPaneMapping(room="checkout", handle="old", pane="w2:p9", kind="claude"))
+    reg.set(HerdrPaneMapping(room="dependencies", handle="old", pane="w2:p9", kind="claude"))
     fake.agents = [
         {"pane_id": "w2:p1", "workspace_id": "w2", "agent_status": "working", "agent": "claude"}
     ]
@@ -137,7 +142,7 @@ def test_each_agent_says_whether_it_runs_stopped_with_its_pane_or_lost_its_pane(
     tome = next(w for w in r.workspaces if w.id == "w2")
     assert (tome.label, tome.room, [a.handle for a in tome.agents]) == (
         "tome-dev",
-        "checkout",
+        "dependencies",
         ["builder", "reviewer"],
     )
     assert [a.handle for a in r.workspaces[-1].agents] == ["old"]  # "Panes that are gone"
@@ -165,7 +170,7 @@ def test_the_problems_each_come_with_the_command_that_fixes_them(herdr: FakeHerd
 def test_a_healthy_machine_has_nothing_to_fix(herdr: FakeHerdr):
     herdr.integrations["claude"] = True
     bridge = _setup(herdr)
-    bridge.registry.remove("checkout", "old")
+    bridge.registry.remove("dependencies", "old")
     herdr.agents.append(
         {"pane_id": "w2:p2", "workspace_id": "w2", "agent_status": "idle", "agent": "claude"}
     )
@@ -191,15 +196,17 @@ def test_restarting_into_the_open_pane_sets_who_it_is_and_tells_it_to_catch_up(h
 
     assert pane == "w2:p2"
     command = herdr.of("pane run")[0][3]
-    assert command.startswith("cd /shop && export MYCELIUM_API_URL=http://hub:8000")
-    assert "MYCELIUM_AGENT_HANDLE=reviewer" in command and "MYCELIUM_ROOM_ID=checkout" in command
+    assert command.startswith("cd /transit && export MYCELIUM_API_URL=http://hub:8000")
+    assert (
+        "MYCELIUM_AGENT_HANDLE=reviewer" in command and "MYCELIUM_ROOM_ID=dependencies" in command
+    )
     start = herdr.of("agent start")[0]
-    assert start[2:5] == ["reviewer_checkout", "--kind", "claude"]
+    assert start[2:5] == ["reviewer_dependencies", "--kind", "claude"]
     prompt = herdr.of("agent prompt")[0][3]
     assert "You were restarted" in prompt
-    assert "mycelium await --room checkout --handle reviewer" in prompt
-    kept = bridge.registry.get("checkout", "reviewer")
-    assert kept is not None and (kept.pane, kept.cwd, kept.managed) == ("w2:p2", "/shop", True)
+    assert "mycelium await --room dependencies --handle reviewer" in prompt
+    kept = bridge.registry.get("dependencies", "reviewer")
+    assert kept is not None and (kept.pane, kept.cwd, kept.managed) == ("w2:p2", "/transit", True)
 
 
 def test_restarting_binds_its_workspace_again_so_the_runner_syncs_it(herdr: FakeHerdr):
@@ -209,7 +216,7 @@ def test_restarting_binds_its_workspace_again_so_the_runner_syncs_it(herdr: Fake
     bridge.registry.unbind("w2")
     reviewer = _report(bridge).find("reviewer")
     machine.restart(_config(), reviewer, bridge=bridge)
-    assert bridge.registry.bindings() == {"w2": "checkout"}
+    assert bridge.registry.bindings() == {"w2": "dependencies"}
 
 
 def test_restarting_gone_agents_of_one_room_opens_one_workspace_for_them_all(herdr: FakeHerdr):
@@ -217,7 +224,7 @@ def test_restarting_gone_agents_of_one_room_opens_one_workspace_for_them_all(her
     for handle in ("a", "b"):
         bridge.registry.set(
             HerdrPaneMapping(
-                room="checkout", handle=handle, pane=f"w9:{handle}", kind="codex", cwd="/w"
+                room="dependencies", handle=handle, pane=f"w9:{handle}", kind="codex", cwd="/w"
             )
         )
     r = _report(bridge)
@@ -228,15 +235,15 @@ def test_restarting_gone_agents_of_one_room_opens_one_workspace_for_them_all(her
 
     assert len(herdr.of("workspace create")) == 1
     assert second.startswith("w7:")  # beside the first, in the workspace it opened
-    assert bridge.registry.bindings() == {"w7": "checkout"}
-    assert herdr.of("agent start")[1][2:5] == ["b_checkout", "--kind", "codex"]
+    assert bridge.registry.bindings() == {"w7": "dependencies"}
+    assert herdr.of("agent start")[1][2:5] == ["b_dependencies", "--kind", "codex"]
 
 
 def test_a_restart_resumes_the_session_on_record_after_its_pane_stopped(herdr: FakeHerdr):
     bridge = _setup(herdr)
     # herdr no longer reports @reviewer (its pane is a bare shell), but the
     # session the sync pass recorded while it ran is still on record.
-    mapping = bridge.registry.get("checkout", "reviewer")
+    mapping = bridge.registry.get("dependencies", "reviewer")
     assert mapping is not None
     bridge.registry.set(replace(mapping, session="sess-9"))
     reviewer = _report(bridge).find("reviewer")
@@ -248,13 +255,13 @@ def test_a_restart_resumes_the_session_on_record_after_its_pane_stopped(herdr: F
     assert herdr.of("agent start")[0][-2:] == ["--resume", "sess-9"]
     prompt = herdr.of("agent prompt")[0][3]
     assert "your conversation is intact" in prompt and "You are still @reviewer" in prompt
-    kept = bridge.registry.get("checkout", "reviewer")
+    kept = bridge.registry.get("dependencies", "reviewer")
     assert kept is not None and kept.session == "sess-9"
 
 
 def test_a_session_already_running_elsewhere_isnt_started_twice(herdr: FakeHerdr):
     bridge = _setup(herdr)
-    mapping = bridge.registry.get("checkout", "reviewer")
+    mapping = bridge.registry.get("dependencies", "reviewer")
     assert mapping is not None
     bridge.registry.set(replace(mapping, session="sess-9"))
     herdr.agents.append(
@@ -275,7 +282,7 @@ def test_an_agent_cli_that_cant_resume_starts_a_new_session(herdr: FakeHerdr):
     bridge = HerdrBridge(runner=herdr)
     bridge.registry.set(
         HerdrPaneMapping(
-            room="checkout", handle="a", pane="w9:a", kind="codex", cwd="/w", session="sess-1"
+            room="dependencies", handle="a", pane="w9:a", kind="codex", cwd="/w", session="sess-1"
         )
     )
     a = _report(bridge).find("a")
@@ -291,13 +298,13 @@ def test_the_sync_pass_records_each_mapped_panes_session(herdr: FakeHerdr):
     bridge = _setup(herdr)
     herdr.agents[0]["agent_session"] = {"kind": "id", "value": "sess-b"}
     _collect_presence(bridge, None)
-    kept = bridge.registry.get("checkout", "builder")
+    kept = bridge.registry.get("dependencies", "builder")
     assert kept is not None and kept.session == "sess-b"
     # A later write that doesn't say a session keeps it, for the same pane.
     bridge.registry.set(
-        HerdrPaneMapping(room="checkout", handle="builder", pane="w2:p1", kind="claude")
+        HerdrPaneMapping(room="dependencies", handle="builder", pane="w2:p1", kind="claude")
     )
-    again = bridge.registry.get("checkout", "builder")
+    again = bridge.registry.get("dependencies", "builder")
     assert again is not None and again.session == "sess-b"
 
 
@@ -315,13 +322,13 @@ def test_a_fresh_idle_session_never_replaces_the_one_the_agent_worked_in(herdr: 
     builder.update(agent_status="idle", agent_session={"kind": "id", "value": "sess-fresh"})
     for _ in range(3):
         _collect_presence(bridge, None)
-    kept = bridge.registry.get("checkout", "builder")
+    kept = bridge.registry.get("dependencies", "builder")
     assert kept is not None and kept.session == "sess-worked"
 
     # Once it takes a turn in the new session, that's the one it's in.
     builder["agent_status"] = "working"
     _collect_presence(bridge, None)
-    kept = bridge.registry.get("checkout", "builder")
+    kept = bridge.registry.get("dependencies", "builder")
     assert kept is not None and kept.session == "sess-fresh"
 
 
@@ -338,7 +345,7 @@ def test_herdr_names_are_scoped_by_room_and_fit_herdrs_rule():
     for name in (
         herdr_name(long_room, "reviewer"),
         herdr_name(long_room, "a-handle-that-is-itself-quite-long-too"),
-        herdr_name("Checkout Room", "@3d-printer"),
+        herdr_name("Dependencies Room", "@3d-printer"),
     ):
         assert rule.match(name), name
     # Cut names stay unique per room and handle.
@@ -375,7 +382,7 @@ def test_a_running_agent_isnt_restarted(herdr: FakeHerdr):
 
 
 def _two_rooms(fake: FakeHerdr) -> HerdrBridge:
-    """``_setup``'s checkout, plus room ``other`` in w3 with its own stopped and gone agents."""
+    """``_setup``'s dependencies, plus room ``other`` in w3 with its own stopped and gone agents."""
     bridge = _setup(fake)
     bridge.registry.bind("w3", "other")
     bridge.registry.set(
@@ -391,7 +398,7 @@ def _two_rooms(fake: FakeHerdr) -> HerdrBridge:
 def test_stopped_and_lost_agents_narrow_to_a_room(herdr: FakeHerdr):
     r = _report(_two_rooms(herdr))
     assert sorted(a.handle for a in r.stopped()) == ["drafter", "reviewer"]
-    assert [a.handle for a in r.stopped("checkout")] == ["reviewer"]
+    assert [a.handle for a in r.stopped("dependencies")] == ["reviewer"]
     assert sorted(a.handle for a in r.lost()) == ["ghost", "old"]
     assert [a.handle for a in r.lost("other")] == ["ghost"]
 
@@ -408,16 +415,16 @@ def test_restart_all_in_a_room_leaves_other_rooms_alone(
     monkeypatch.setattr(cmd, "report", lambda: _report(bridge))
     monkeypatch.setattr(cmd, "restart", lambda _config, a: restarted.append(a.handle) or a.pane)
 
-    result = CliRunner().invoke(cmd.app, ["restart", "--all", "--room", "checkout", "--yes"])
+    result = CliRunner().invoke(cmd.app, ["restart", "--all", "--room", "dependencies", "--yes"])
     assert result.exit_code == 0, result.output
     assert restarted == ["reviewer"]
-    assert "checkout" in result.output
+    assert "dependencies" in result.output
     assert "other" not in result.output
 
     result = CliRunner().invoke(cmd.app, ["unbind", "--gone", "--room", "other", "--yes"])
     assert result.exit_code == 0, result.output
     assert bridge.registry.get("other", "ghost") is None
-    assert bridge.registry.get("checkout", "old") is not None
+    assert bridge.registry.get("dependencies", "old") is not None
 
 
 def test_renaming_changes_herdrs_name_and_unbinding_forgets_the_pane(herdr: FakeHerdr):
@@ -427,8 +434,8 @@ def test_renaming_changes_herdrs_name_and_unbinding_forgets_the_pane(herdr: Fake
     assert herdr.of("agent rename")[0] == ["agent", "rename", "w2:p1", "Builder"]
 
     machine.unbind(r.find("old"), bridge=bridge)
-    assert bridge.registry.get("checkout", "old") is None
-    assert bridge.registry.get("checkout", "builder") is not None
+    assert bridge.registry.get("dependencies", "old") is None
+    assert bridge.registry.get("dependencies", "builder") is not None
 
 
 # ── herdr's integrations ─────────────────────────────────────────────────────

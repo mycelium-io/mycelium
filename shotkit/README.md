@@ -74,6 +74,7 @@ is optional:
     "mockProbe": "/api/health",
     "storage": { "onboarded": "1" }
   },
+  "browser": { "args": ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] },
   "flows": "shotkit/flows",
   "setup": "signed-in",
   "backdrop": { "canvas": "scripts/canvas.js", "size": "1920x1080", "pixelated": false }
@@ -87,6 +88,7 @@ is optional:
 | `app.mockEnv` | extra environment for that script |
 | `app.mockHeader` / `app.mockProbe` | a response header (value `1`) on a route that proves a running dev server is the mock one; without it, any running dev server is attached to |
 | `app.storage` | localStorage every app capture (and `open`, `video`) starts with — a first-run dialog already dismissed, say; `--storage` still wins |
+| `browser.args` | extra Chromium flags for every browser shotkit launches, after its own (and `SHOTKIT_ARGS`, space-separated, for one machine). A WebGL app on a box with no GPU wants `["--use-angle=swiftshader", "--enable-unsafe-swiftshader"]`, or its frames crawl |
 | `flows` | where the project's committed flows live (default `shotkit/flows`; see **Flows**) |
 | `setup` | a flow every app capture runs first (`--no-setup` skips it) |
 | `backdrop.canvas` | a canvas script for `--backdrop canvas` (see **The desktop**) |
@@ -217,8 +219,8 @@ every agent. A flow is a JSON file in `shotkit/flows/` (or wherever
 // shotkit/flows/task-drawer.json
 { "description": "A task open in the Memory panel drawer",
   "uses": ["signed-in"],
-  "route": "/room/checkout",
-  "do": ["click:Memory", "click:add-apple-pay", "wait-text:Reply in this thread"] }
+  "route": "/room/dependencies",
+  "do": ["click:Memory", "click:pin-strcase-utils", "wait-text:Reply in this thread"] }
 ```
 
 ```bash
@@ -234,7 +236,7 @@ A flow takes `description`, `uses`, `route`, `storage`, `do`, `viewport` and
 route, `--viewport` or `--theme` typed replaces the flow's. `"setup": "<flow>"`
 in the config runs that flow before every app capture; `--no-setup` skips it.
 A step that no longer resolves names the flow: `[shot] error: flow
-task-drawer, step 2, click:add-apple-pay: …`.
+task-drawer, step 2, click:pin-strcase-utils: …`.
 
 ## Signed in
 
@@ -260,7 +262,7 @@ A flow that needs a browser permission headless can't ask for, like a Copy
 button writing to the clipboard, gets it with `--grant` (repeatable):
 
 ```bash
-shot open /room/checkout --session c --grant clipboard-write --grant clipboard-read
+shot open /room/dependencies --session c --grant clipboard-write --grant clipboard-read
 shot do click:Copy image "eval:navigator.clipboard.read().then(i => i[0].types)" --session c
 ```
 
@@ -464,9 +466,12 @@ with the project's logo above it. The faces, the accent and the logo come from
   "titleStyle": "italic 600",
   "textFont": "\"IBM Plex Sans\", system-ui, sans-serif",
   "accent": "#5dd4e0",
-  "logo": "docs/logo.png"
+  "logo": "docs/logo.png",
+  "css": "shotkit/stage.css"
 }
 ```
+
+`css` is a stylesheet read after the built-in rules, to restyle the words entirely: `#cap` (the caption panel, with `.bar`, `.t`, `.s`), `#title` and `#title .panel` (the cards).
 
 | | |
 |---|---|

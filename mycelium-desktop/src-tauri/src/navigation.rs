@@ -95,7 +95,7 @@ mod tests {
     fn the_apps_own_pages_and_frames_load() {
         for page in [
             "tauri://localhost/index.html",
-            "http://127.0.0.1:3717/room/checkout#token",
+            "http://127.0.0.1:3717/room/dependencies#token",
             "about:srcdoc",
             "about:blank",
         ] {
@@ -108,7 +108,7 @@ mod tests {
         for page in [
             "https://example.com/article",
             "http://127.0.0.1:5180/a/chair",
-            "http://localhost:3717/room/checkout",
+            "http://localhost:3717/room/dependencies",
             "mailto:someone@example.com",
         ] {
             assert_eq!(verdict(&url(page), &own(), false), Verdict::Browser, "{page}");

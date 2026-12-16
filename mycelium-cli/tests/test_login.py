@@ -170,7 +170,7 @@ class _Resp:
 
 def _token(**overrides: Any) -> StoredToken:
     base = StoredToken(
-        access_token=_jwt({"sub": "avery", "exp": time.time() + 3600}),
+        access_token=_jwt({"sub": "dan", "exp": time.time() + 3600}),
         issuer=_META.issuer,
         client_id="mycelium-cli",
         refresh_token="refresh-1",
@@ -227,10 +227,10 @@ def test_expiry_uses_a_leeway_so_a_token_never_dies_in_flight() -> None:
 
 
 def test_handle_comes_from_the_configured_claim() -> None:
-    token = _token(access_token=_jwt({"sub": "@Avery", "email": "avery@example.com"}))
+    token = _token(access_token=_jwt({"sub": "@Dan", "email": "dan@example.com"}))
 
-    assert token.handle() == "avery"
-    assert token.handle("email") == "avery@example.com"
+    assert token.handle() == "dan"
+    assert token.handle("email") == "dan@example.com"
     # An opaque (non-JWT) access token has no readable claims, which is not an error.
     assert _token(access_token="opaque").handle() is None
 
@@ -611,7 +611,7 @@ def test_login_caches_the_session_and_remembers_the_issuer(
         login_cmd,
         "authorization_code_login",
         lambda *_a, **_k: oidc.TokenResponse(
-            access_token=_jwt({"sub": "avery"}),
+            access_token=_jwt({"sub": "dan"}),
             refresh_token="rt-1",
             expires_at=time.time() + 3600,
         ),
@@ -620,7 +620,7 @@ def test_login_caches_the_session_and_remembers_the_issuer(
     result = runner.invoke(app, ["login", "--issuer", "https://idp.test/realms/mycelium"])
 
     assert result.exit_code == 0
-    assert "Signed in as @avery" in _flat(result.stdout)
+    assert "Signed in as @dan" in _flat(result.stdout)
 
     cached = load_token()
     assert cached is not None
@@ -642,7 +642,7 @@ def test_login_device_flag_takes_the_device_path(monkeypatch: pytest.MonkeyPatch
     monkeypatch.setattr(
         login_cmd,
         "device_code_login",
-        lambda *_a, **_k: oidc.TokenResponse(access_token=_jwt({"sub": "avery"})),
+        lambda *_a, **_k: oidc.TokenResponse(access_token=_jwt({"sub": "dan"})),
     )
 
     result = runner.invoke(
@@ -669,7 +669,7 @@ def test_login_falls_back_to_device_code_when_there_is_no_browser(
     monkeypatch.setattr(
         login_cmd,
         "device_code_login",
-        lambda *_a, **_k: oidc.TokenResponse(access_token=_jwt({"sub": "avery"})),
+        lambda *_a, **_k: oidc.TokenResponse(access_token=_jwt({"sub": "dan"})),
     )
 
     result = runner.invoke(app, ["login", "--issuer", "https://idp.test/realms/mycelium"])
@@ -711,20 +711,20 @@ def test_logout_drops_the_session() -> None:
 
 
 def test_whoami_reports_the_token_identity_when_signed_in() -> None:
-    save_token(_token(access_token=_jwt({"sub": "avery", "exp": time.time() + 3600})))
+    save_token(_token(access_token=_jwt({"sub": "dan", "exp": time.time() + 3600})))
 
     result = runner.invoke(app, ["--json", "whoami"])
 
     assert result.exit_code == 0
     payload = json.loads(result.stdout)
     assert payload["authenticated"] is True
-    assert payload["principal"] == "avery"
+    assert payload["principal"] == "dan"
     assert payload["token"]["issuer"] == _META.issuer
 
 
 def test_whoami_is_unchanged_when_logged_out() -> None:
     config = MyceliumConfig.load()
-    config.identity.name = "avery"
+    config.identity.name = "dan"
     config.save()
 
     result = runner.invoke(app, ["--json", "whoami"])
@@ -733,7 +733,7 @@ def test_whoami_is_unchanged_when_logged_out() -> None:
     payload = json.loads(result.stdout)
     assert payload["authenticated"] is False
     assert payload["token"] is None
-    assert payload["principal"] == "avery"
+    assert payload["principal"] == "dan"
 
 
 def _auth(*issuers: str, enabled: bool = True) -> dict[str, Any]:
@@ -758,7 +758,7 @@ def test_login_discovers_the_issuer_from_the_hub(
     monkeypatch.setattr(
         login_cmd,
         "authorization_code_login",
-        lambda *_a, **_k: oidc.TokenResponse(access_token=_jwt({"sub": "avery"})),
+        lambda *_a, **_k: oidc.TokenResponse(access_token=_jwt({"sub": "dan"})),
     )
 
     result = runner.invoke(app, ["login"])
@@ -783,13 +783,13 @@ def test_json_login_stays_parseable_while_discovering_and_saving(
     monkeypatch.setattr(
         login_cmd,
         "authorization_code_login",
-        lambda *_a, **_k: oidc.TokenResponse(access_token=_jwt({"sub": "avery"})),
+        lambda *_a, **_k: oidc.TokenResponse(access_token=_jwt({"sub": "dan"})),
     )
 
     result = runner.invoke(app, ["--json", "login"])
 
     assert result.exit_code == 0, result.stdout
-    assert json.loads(result.stdout)["handle"] == "avery"
+    assert json.loads(result.stdout)["handle"] == "dan"
     # Saved anyway — quiet is not the same as skipped.
     assert MyceliumConfig.load().login.issuer == _META.issuer
 
@@ -809,7 +809,7 @@ def test_login_prefers_a_configured_issuer_over_asking_the_hub(
     monkeypatch.setattr(
         login_cmd,
         "authorization_code_login",
-        lambda *_a, **_k: oidc.TokenResponse(access_token=_jwt({"sub": "avery"})),
+        lambda *_a, **_k: oidc.TokenResponse(access_token=_jwt({"sub": "dan"})),
     )
 
     result = runner.invoke(app, ["login"])
@@ -892,19 +892,19 @@ def test_a_discovered_issuer_is_not_remembered_when_the_login_fails(
 
 
 def test_iam_with_no_handle_reports_rather_than_asserting() -> None:
-    save_token(_token(access_token=_jwt({"sub": "avery", "exp": time.time() + 3600})))
+    save_token(_token(access_token=_jwt({"sub": "dan", "exp": time.time() + 3600})))
 
     result = runner.invoke(app, ["--json", "iam"])
 
     assert result.exit_code == 0
-    assert json.loads(result.stdout)["principal"] == "avery"
+    assert json.loads(result.stdout)["principal"] == "dan"
     # Reporting is read-only: nothing was written to identity.name.
     assert MyceliumConfig.load().identity.name is None
 
 
 def _login(
     monkeypatch: pytest.MonkeyPatch,
-    sub: str = "avery",
+    sub: str = "dan",
     *,
     json_output: bool = False,
 ) -> Any:
@@ -937,13 +937,13 @@ def test_login_aligns_this_machines_identity_to_the_token_handle(
     result = _login(monkeypatch)
 
     assert result.exit_code == 0
-    assert MyceliumConfig.load().identity.name == "avery"
+    assert MyceliumConfig.load().identity.name == "dan"
     # The other half of ``iam``: the principal exists on the hub, not just here.
-    assert hub.created == ["avery"]
-    assert "now writes as @avery" in _flat(result.stdout)
+    assert hub.created == ["dan"]
+    assert "now writes as @dan" in _flat(result.stdout)
     # No second command to relay back by hand.
     assert "Heads up" not in _flat(result.stdout)
-    assert "mycelium iam avery" not in _flat(result.stdout)
+    assert "mycelium iam dan" not in _flat(result.stdout)
 
 
 def test_login_names_an_unset_identity_rather_than_leaving_it_unknown(
@@ -955,22 +955,22 @@ def test_login_names_an_unset_identity_rather_than_leaving_it_unknown(
     result = _login(monkeypatch)
 
     assert result.exit_code == 0
-    assert MyceliumConfig.load().identity.name == "avery"
-    assert hub.created == ["avery"]
+    assert MyceliumConfig.load().identity.name == "dan"
+    assert hub.created == ["dan"]
 
 
 def test_login_leaves_an_already_matching_identity_untouched(
     monkeypatch: pytest.MonkeyPatch, hub: _Hub
 ) -> None:
     config = MyceliumConfig.load()
-    config.identity.name = "@Avery"
+    config.identity.name = "@Dan"
     config.save()
 
     result = _login(monkeypatch)
 
     assert result.exit_code == 0
     # Nothing disagreed, so login writes nothing — not locally, not on the hub.
-    assert MyceliumConfig.load().identity.name == "@Avery"
+    assert MyceliumConfig.load().identity.name == "@Dan"
     assert hub.created == []
     assert "now writes as" not in _flat(result.stdout)
 
@@ -984,9 +984,9 @@ def test_login_aligns_locally_even_when_the_hub_is_unreachable(
     result = _login(monkeypatch)
 
     assert result.exit_code == 0
-    assert MyceliumConfig.load().identity.name == "avery"
+    assert MyceliumConfig.load().identity.name == "dan"
     assert "Not registered on the hub" in _flat(result.stdout)
-    assert "mycelium iam avery" in _flat(result.stdout)
+    assert "mycelium iam dan" in _flat(result.stdout)
 
 
 def test_login_falls_back_to_the_warning_when_the_handle_cannot_be_aligned(
@@ -997,7 +997,7 @@ def test_login_falls_back_to_the_warning_when_the_handle_cannot_be_aligned(
     config.identity.name = "bob"
     config.save()
 
-    result = _login(monkeypatch, sub="Avery Quinn")
+    result = _login(monkeypatch, sub="Dan Hollis")
 
     assert result.exit_code == 0
     assert MyceliumConfig.load().identity.name == "bob"
@@ -1009,15 +1009,15 @@ def test_login_names_you_as_the_hub_does_not_by_the_tokens_sub(
     monkeypatch: pytest.MonkeyPatch, hub: _Hub
 ) -> None:
     """The hub reads its own handle claim; this machine's copy may say ``sub``."""
-    hub.whoami = {"gated": True, "handle": "avery.quinn@example.com"}
+    hub.whoami = {"gated": True, "handle": "dan.hollis@example.com"}
 
     result = _login(monkeypatch, sub="4a9e092a-0000-4000-8000-000000000000")
 
     assert result.exit_code == 0
-    assert "Signed in as @avery.quinn@example.com" in _flat(result.stdout)
-    assert MyceliumConfig.load().identity.name == "avery.quinn@example.com"
+    assert "Signed in as @dan.hollis@example.com" in _flat(result.stdout)
+    assert MyceliumConfig.load().identity.name == "dan.hollis@example.com"
     # No record under a handle the hub doesn't use.
-    assert hub.created == ["avery.quinn@example.com"]
+    assert hub.created == ["dan.hollis@example.com"]
     assert "4a9e092a" not in result.stdout
 
 
@@ -1030,7 +1030,7 @@ def test_login_uses_the_tokens_claim_when_the_hub_cannot_say(
     result = _login(monkeypatch)
 
     assert result.exit_code == 0
-    assert MyceliumConfig.load().identity.name == "avery"
+    assert MyceliumConfig.load().identity.name == "dan"
 
 
 def test_login_json_reports_the_identity_it_landed(
@@ -1041,18 +1041,18 @@ def test_login_json_reports_the_identity_it_landed(
 
     assert result.exit_code == 0
     payload = json.loads(result.stdout)
-    assert payload["handle"] == "avery"
-    assert payload["identity"] == "avery"
-    assert hub.created == ["avery"]
+    assert payload["handle"] == "dan"
+    assert payload["identity"] == "dan"
+    assert hub.created == ["dan"]
 
 
 def test_iam_flags_a_handle_the_token_will_not_back() -> None:
-    save_token(_token(access_token=_jwt({"sub": "avery", "exp": time.time() + 3600})))
+    save_token(_token(access_token=_jwt({"sub": "dan", "exp": time.time() + 3600})))
 
     result = runner.invoke(app, ["iam", "bob"])
 
     assert result.exit_code == 0
-    assert "you're signed in as @avery" in _flat(result.stdout)
+    assert "you're signed in as @dan" in _flat(result.stdout)
     assert "refuse writes claiming a different handle" in _flat(result.stdout)
 
 
@@ -1119,7 +1119,7 @@ def test_login_says_the_session_renews_itself_and_when_it_stops(
     result = _login_with(
         monkeypatch,
         oidc.TokenResponse(
-            access_token=_jwt({"sub": "avery"}),
+            access_token=_jwt({"sub": "dan"}),
             refresh_token="rt-1",
             expires_at=time.time() + 300,
             refresh_expires_at=time.time() + 30 * 86400,
@@ -1142,7 +1142,7 @@ def test_login_says_nothing_about_a_deadline_the_issuer_never_gave(
     result = _login_with(
         monkeypatch,
         oidc.TokenResponse(
-            access_token=_jwt({"sub": "avery"}),
+            access_token=_jwt({"sub": "dan"}),
             refresh_token="rt-1",
             expires_at=time.time() + 240,
         ),
@@ -1159,7 +1159,7 @@ def test_login_without_a_refresh_token_says_that_is_the_whole_session(
 ) -> None:
     result = _login_with(
         monkeypatch,
-        oidc.TokenResponse(access_token=_jwt({"sub": "avery"}), expires_at=time.time() + 240),
+        oidc.TokenResponse(access_token=_jwt({"sub": "dan"}), expires_at=time.time() + 240),
     )
 
     assert result.exit_code == 0
@@ -1174,7 +1174,7 @@ def test_login_json_carries_the_renewal_facts(monkeypatch: pytest.MonkeyPatch, h
     result = _login_with(
         monkeypatch,
         oidc.TokenResponse(
-            access_token=_jwt({"sub": "avery"}),
+            access_token=_jwt({"sub": "dan"}),
             refresh_token="rt-1",
             expires_at=time.time() + 240,
             refresh_expires_at=deadline,
@@ -1232,7 +1232,7 @@ def test_a_refresh_carries_the_deadline_of_whichever_token_survives(
 def test_whoami_says_renewal_happens_on_the_next_command() -> None:
     save_token(
         _token(
-            access_token=_jwt({"sub": "avery", "exp": time.time() + 3600}),
+            access_token=_jwt({"sub": "dan", "exp": time.time() + 3600}),
             refresh_expires_at=time.time() + 30 * 86400,
         )
     )

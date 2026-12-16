@@ -123,7 +123,7 @@ def test_agent_ls_lists_what_the_hub_serves_with_no_local_files(
                     description="hello",
                 ),
             ),
-            _record("agents/scribe", _manifest_yaml("scribe", owner="avery", team="core")),
+            _record("agents/scribe", _manifest_yaml("scribe", owner="dan", team="core")),
         ],
     )
 
@@ -178,12 +178,12 @@ def test_agent_ls_filters_by_owner_over_hub_manifests(monkeypatch: pytest.Monkey
         monkeypatch,
         MEMORY_LIST_SYNC,
         [
-            _record("agents/a1", _manifest_yaml("a1", owner="avery")),
+            _record("agents/a1", _manifest_yaml("a1", owner="dan")),
             _record("agents/a2", _manifest_yaml("a2", owner="sam")),
         ],
     )
 
-    result = runner.invoke(agent_cmd.app, ["ls", "--room", "demo", "--owner", "@Avery"])
+    result = runner.invoke(agent_cmd.app, ["ls", "--room", "demo", "--owner", "@Dan"])
     assert result.exit_code == 0, result.output
     assert "@a1" in result.output
     assert "@a2" not in result.output
@@ -335,15 +335,15 @@ def _room(name: str):  # noqa: ANN202
 def test_load_owned_agents_spans_every_room_on_the_hub(monkeypatch: pytest.MonkeyPatch) -> None:
     _stub(monkeypatch, ROOMS_LIST_SYNC, [_room("alpha"), _room("beta")])
     per_room = {
-        "alpha": [_record("agents/a1", _manifest_yaml("a1", owner="avery"))],
+        "alpha": [_record("agents/a1", _manifest_yaml("a1", owner="dan"))],
         "beta": [
-            _record("agents/a2", _manifest_yaml("a2", owner="avery")),
+            _record("agents/a2", _manifest_yaml("a2", owner="dan")),
             _record("agents/a3", _manifest_yaml("a3", owner="sam")),
         ],
     }
     _stub(monkeypatch, MEMORY_LIST_SYNC, lambda **kw: per_room[kw["room_name"]])
 
-    owned = agents.owned_agents(owner="@Avery")
+    owned = agents.owned_agents(owner="@Dan")
     assert sorted(m.handle for _room_name, m in owned) == ["a1", "a2"]
     assert sorted(r for r, _m in owned) == ["alpha", "beta"]
 
@@ -352,7 +352,7 @@ def test_load_owned_agents_reports_owning_nothing_as_an_empty_list(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     _stub(monkeypatch, ROOMS_LIST_SYNC, [])
-    assert agents.owned_agents(owner="avery") == []
+    assert agents.owned_agents(owner="dan") == []
 
 
 def test_load_owned_agents_propagates_an_unreachable_hub(
@@ -361,4 +361,4 @@ def test_load_owned_agents_propagates_an_unreachable_hub(
     """Owning nothing is an empty list; a dead hub is an error, not an empty list."""
     _stub(monkeypatch, ROOMS_LIST_SYNC, httpx.ConnectError("connection refused"))
     with pytest.raises(httpx.ConnectError):
-        agents.owned_agents(owner="avery")
+        agents.owned_agents(owner="dan")

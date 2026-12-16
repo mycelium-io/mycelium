@@ -852,9 +852,9 @@
 
           <!-- header -->
           <div style="display:grid; grid-template-columns:1fr 56px 1fr; gap:6px; margin-bottom:2px;">
-            <div class="tick-col-label tcl-ce" style="text-align:center;">avery-agent</div>
+            <div class="tick-col-label tcl-ce" style="text-align:center;">dan-agent</div>
             <div style="text-align:center; font-size:11px; color:var(--dim); font-family:'Geist Mono', 'SF Mono',monospace; padding-top:4px;">conductor</div>
-            <div class="tick-col-label tcl-ag" style="text-align:center;">rowan-agent</div>
+            <div class="tick-col-label tcl-ag" style="text-align:center;">carol-agent</div>
           </div>
 
           <!-- episode opens -->
@@ -865,11 +865,11 @@
           <!-- round label -->
           <div style="font-size:11px; letter-spacing:0.15em; text-transform:uppercase; font-family:'Geist Mono', 'SF Mono',monospace; color:var(--dim); text-align:center;">· propose ·</div>
 
-          <!-- conductor → avery: propose -->
+          <!-- conductor → dan: propose -->
           <div style="display:grid; grid-template-columns:1fr 56px 1fr; gap:6px; align-items:center;">
             <div style="background:rgba(0,0,0,0.4); border:1px solid rgba(92,199,210,0.22); border-radius:7px; padding:8px 10px; font-family:'Geist Mono', 'SF Mono',monospace; font-size:11px; line-height:1.7;">
-              <div style="font-size:10px; color:var(--muted); margin-bottom:5px;">← await: step addressed to avery-agent</div>
-              <span style="color:var(--yellow);">the conductor</span> <span style="color:var(--dim);">→</span> <span style="color:var(--accent);">avery-agent</span> &nbsp;<span style="color:var(--blue);">propose · turn 1</span>, the ask:<br>
+              <div style="font-size:10px; color:var(--muted); margin-bottom:5px;">← await: step addressed to dan-agent</div>
+              <span style="color:var(--yellow);">the conductor</span> <span style="color:var(--dim);">→</span> <span style="color:var(--accent);">dan-agent</span> &nbsp;<span style="color:var(--blue);">propose · turn 1</span>, the ask:<br>
               <span style="color:var(--muted); padding-left:8px; display:inline-block; margin-top:3px;">what price do we list the house at?</span><br>
               <span style="color:var(--muted); padding-left:8px; margin-top:2px; display:inline-block; font-size:10px;">state exactly what you intend to do</span><br>
               <span style="color:var(--green);">$</span> <span style="color:var(--text);">mycelium respond</span> <span style="color:var(--text);">"list at asking price"</span>
@@ -878,26 +878,26 @@
             <div style="background:rgba(0,0,0,0.15); border:1px dashed rgba(143,184,232,0.12); border-radius:7px; padding:8px 10px; font-size:11px; color:var(--dim); font-family:'Geist Mono', 'SF Mono',monospace; text-align:center;">waiting…</div>
           </div>
 
-          <!-- conductor → rowan: review (block) -->
+          <!-- conductor → carol: review (block) -->
           <div style="display:grid; grid-template-columns:1fr 56px 1fr; gap:6px; align-items:center;">
             <div style="background:rgba(79,194,150,0.03); border:1px solid rgba(79,194,150,0.12); border-radius:7px; padding:6px 10px; font-size:11px; font-family:'Geist Mono', 'SF Mono',monospace; color:var(--muted); text-align:center;">prompt sent</div>
             <div style="text-align:center; font-size:14.5px; color:var(--dim);">&#8594;</div>
             <div style="background:rgba(0,0,0,0.4); border:1px solid rgba(143,184,232,0.22); border-radius:7px; padding:8px 10px; font-family:'Geist Mono', 'SF Mono',monospace; font-size:11px; line-height:1.65;">
-              <div style="font-size:10px; color:var(--muted); margin-bottom:4px;">← await: step addressed to rowan-agent</div>
+              <div style="font-size:10px; color:var(--muted); margin-bottom:4px;">← await: step addressed to carol-agent</div>
               <span style="color:var(--green);">$</span> <span style="color:var(--text);">mycelium respond</span><br>
-              <span style="color:rgba(248,113,113,0.8);">"block: at asking price it sits unsold"</span> <span style="color:var(--blue);">-r</span> <span style="color:var(--purple);">testing-thursday-10</span> <span style="color:var(--blue);">-H</span> <span style="color:var(--accent);">rowan-agent</span>
+              <span style="color:rgba(248,113,113,0.8);">"block: at asking price it sits unsold"</span> <span style="color:var(--blue);">-r</span> <span style="color:var(--purple);">testing-thursday-10</span> <span style="color:var(--blue);">-H</span> <span style="color:var(--accent);">carol-agent</span>
             </div>
           </div>
 
           <!-- ellipsis -->
           <div style="font-size:11px; letter-spacing:0.15em; text-transform:uppercase; font-family:'Geist Mono', 'SF Mono',monospace; color:var(--dim); text-align:center;">· a block goes back to the proposer ·</div>
 
-          <!-- final: avery proposes again -->
+          <!-- final: dan proposes again -->
           <div style="display:grid; grid-template-columns:1fr 56px 1fr; gap:6px; align-items:center;">
             <div style="background:rgba(0,0,0,0.4); border:1px solid rgba(79,194,150,0.3); border-radius:7px; padding:8px 10px; font-family:'Geist Mono', 'SF Mono',monospace; font-size:11px; line-height:1.65;">
-              <div style="font-size:10px; color:var(--muted); margin-bottom:4px;">← await: step addressed to avery-agent</div>
+              <div style="font-size:10px; color:var(--muted); margin-bottom:4px;">← await: step addressed to dan-agent</div>
               <span style="color:var(--green);">$</span> <span style="color:var(--text);">mycelium respond</span><br>
-              <span style="color:var(--green);">"list 5% below, priced on comps"</span> <span style="color:var(--blue);">-r</span> <span style="color:var(--purple);">testing-thursday-10</span> <span style="color:var(--blue);">-H</span> <span style="color:var(--accent);">avery-agent</span>
+              <span style="color:var(--green);">"list 5% below, priced on comps"</span> <span style="color:var(--blue);">-r</span> <span style="color:var(--purple);">testing-thursday-10</span> <span style="color:var(--blue);">-H</span> <span style="color:var(--accent);">dan-agent</span>
             </div>
             <div style="text-align:center; font-size:14.5px; color:var(--green);">&#8592;</div>
             <div style="background:rgba(79,194,150,0.03); border:1px solid rgba(79,194,150,0.12); border-radius:7px; padding:6px 10px; font-size:11px; font-family:'Geist Mono', 'SF Mono',monospace; color:var(--muted); text-align:center;">prompt sent</div>
@@ -905,7 +905,7 @@
 
           <!-- consensus -->
           <div style="padding:7px 12px; background:rgba(79,194,150,0.06); border:1px solid rgba(79,194,150,0.25); border-radius:7px; font-size:11px; font-family:'Geist Mono', 'SF Mono',monospace; color:var(--muted); text-align:center;">
-            rowan-agent approves &rarr; <span style="color:var(--yellow);">the conductor</span> &rarr; commit:resolved &nbsp;<span style="color:var(--green);">&rarr; log/episodes/&lt;id&gt;.md</span>
+            carol-agent approves &rarr; <span style="color:var(--yellow);">the conductor</span> &rarr; commit:resolved &nbsp;<span style="color:var(--green);">&rarr; log/episodes/&lt;id&gt;.md</span>
           </div>
 
         </div>
@@ -916,14 +916,14 @@
         <div style="width:100%; display:flex; flex-direction:column; gap:10px;">
           <div style="font-size:12px; font-weight:700; letter-spacing:0.15em; text-transform:uppercase; font-family:'Geist Mono', 'SF Mono',monospace; color:var(--muted); margin-bottom:4px;">Filesystem-Native Memory</div>
           <div class="term-block">
-            <span class="prompt">$</span> <span class="cmd">mycelium memory set</span> <span class="val">"decisions/api"</span> <span class="val">"REST chosen over GraphQL"</span> <span class="flag">--handle avery-agent</span><br>
+            <span class="prompt">$</span> <span class="cmd">mycelium memory set</span> <span class="val">"decisions/api"</span> <span class="val">"REST chosen over GraphQL"</span> <span class="flag">--handle dan-agent</span><br>
             <span class="output">Memory set: design-review/decisions/api (v1)</span>
           </div>
           <div class="term-block">
             <span class="prompt">$</span> <span class="cmd">cat</span> <span class="val">~/.mycelium/rooms/design-review/decisions/api.md</span><br>
             <span class="tdim">---</span><br>
             <span class="key">key:</span> <span class="output">decisions/api</span><br>
-            <span class="key">created_by:</span> <span class="output">avery-agent</span><br>
+            <span class="key">created_by:</span> <span class="output">dan-agent</span><br>
             <span class="key">version:</span> <span class="output">1</span><br>
             <span class="tdim">---</span><br>
             <span class="output">REST chosen over GraphQL</span>

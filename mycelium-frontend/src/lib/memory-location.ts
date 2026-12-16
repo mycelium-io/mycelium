@@ -13,7 +13,7 @@ export const STANDARD_FOLDERS = ["context", "decisions", "procedures", "status",
 /** Folders whose memories are rows on the board: writing one files work. */
 export const BOARD_FOLDERS = new Set(["work", "decisions", "status", "failed"]);
 
-/** A title as a key segment: `Refund policy for double charges` → `refund-policy-for-double-charges`. */
+/** A title as a key segment: `Hold new releases for seven days` → `hold-new-releases-for-seven-days`. */
 export function slugify(title: string): string {
   return title
     .toLowerCase()

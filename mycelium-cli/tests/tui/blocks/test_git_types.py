@@ -121,7 +121,7 @@ def test_a_log_is_a_commit_to_a_row_by_its_handle_or_its_author() -> None:
     assert "Draw a page in a sandboxed frame" in first
     assert first.rstrip().endswith("@builder · 2h")
     # No trailer, so the git name.
-    assert second.rstrip().endswith("Avery Chen · 17h")
+    assert second.rstrip().endswith("Dan Hollis · 17h")
     assert "more commit" not in "\n".join(lines)
 
 
@@ -148,7 +148,7 @@ def test_one_with_data_but_nothing_to_draw_is_drawn_as_its_text() -> None:
     entry = {**LOG, "data": {}}
     (block,) = frozen.blocks({frozen.KEY: [entry]})
     assert block.drawn is None
-    assert "Add the page headers  Avery Chen" in plain(fence(LOG["source"]), [entry])
+    assert "Add the page headers  Dan Hollis" in plain(fence(LOG["source"]), [entry])
 
 
 def test_an_excerpt_is_labeled_with_its_path_alone() -> None:

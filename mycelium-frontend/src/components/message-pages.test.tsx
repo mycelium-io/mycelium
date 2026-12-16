@@ -38,7 +38,7 @@ async function run(title: string) {
 
 describe("a page written in a message", () => {
   it("is held to the chat's look: its font, size and headings are the chat's", async () => {
-    renderWithSWR(<MarkdownContent room="checkout">{page("alt: Big heading.\n<h1 style=\"font-size:60px\">Hi</h1>")}</MarkdownContent>);
+    renderWithSWR(<MarkdownContent room="dependencies">{page("alt: Big heading.\n<h1 style=\"font-size:60px\">Hi</h1>")}</MarkdownContent>);
     const frame = await run("Big heading.");
     const doc = frame.getAttribute("srcdoc") ?? "";
     // The message's own style comes after the page's defaults and wins over the page's.
@@ -47,7 +47,7 @@ describe("a page written in a message", () => {
   });
 
   it("draws in the page frame, named by its alt", async () => {
-    renderWithSWR(<MarkdownContent room="checkout">{page("alt: Open PRs by status.\n<table></table>")}</MarkdownContent>);
+    renderWithSWR(<MarkdownContent room="dependencies">{page("alt: Open PRs by status.\n<table></table>")}</MarkdownContent>);
     const frame = await run("Open PRs by status.");
     expect(frame.getAttribute("sandbox")).toBe("allow-scripts");
     expect(frame.getAttribute("srcdoc")).toContain("<table></table>");
@@ -58,19 +58,19 @@ describe("a page written in a message", () => {
   it("offers to open what it asks for, and opens it only on a click", async () => {
     const onLinkClick = vi.fn();
     renderWithSWR(
-      <MarkdownContent room="checkout" onLinkClick={onLinkClick}>
+      <MarkdownContent room="dependencies" onLinkClick={onLinkClick}>
         {page("alt: A chart.\n<button>go</button>")}
       </MarkdownContent>,
     );
     await run("A chart.");
-    fromFrame("A chart.", { type: "mycelium:open", key: "work/fix-refunds" });
+    fromFrame("A chart.", { type: "mycelium:open", key: "work/pin-strcase-utils" });
     expect(onLinkClick).not.toHaveBeenCalled();
-    await userEvent.click(screen.getByRole("button", { name: "Open work/fix-refunds" }));
-    expect(onLinkClick).toHaveBeenCalledWith("work/fix-refunds");
+    await userEvent.click(screen.getByRole("button", { name: "Open work/pin-strcase-utils" }));
+    expect(onLinkClick).toHaveBeenCalledWith("work/pin-strcase-utils");
   });
 
   it("is capped in a message, and Show all lifts the cap", async () => {
-    renderWithSWR(<MarkdownContent room="checkout">{page("alt: A long table.\n<table></table>")}</MarkdownContent>);
+    renderWithSWR(<MarkdownContent room="dependencies">{page("alt: A long table.\n<table></table>")}</MarkdownContent>);
     await run("A long table.");
     const frame = fromFrame("A long table.", { type: "mycelium:size", height: 1400 });
     expect(frame.style.height).toBe(`${PAGE_CAP}px`);
@@ -94,7 +94,7 @@ describe("a page memory embedded in a message", () => {
     } as never);
     const onLinkClick = vi.fn();
     renderWithSWR(
-      <MarkdownContent room="checkout" onLinkClick={onLinkClick}>
+      <MarkdownContent room="dependencies" onLinkClick={onLinkClick}>
         {"Here's where they stand:\n\n![[views/open-prs]]"}
       </MarkdownContent>,
     );
@@ -108,14 +108,14 @@ describe("a page memory embedded in a message", () => {
 
   it("leaves any other memory as the link it always was", async () => {
     vi.mocked(fetchMemory).mockResolvedValue({ key: "context/goal", value: "Ship it.", version: 1, created_by: "lead", meta: {} } as never);
-    renderWithSWR(<MarkdownContent room="checkout">{"![[context/goal]]"}</MarkdownContent>);
-    await waitFor(() => expect(fetchMemory).toHaveBeenCalledWith("checkout", "context/goal"));
+    renderWithSWR(<MarkdownContent room="dependencies">{"![[context/goal]]"}</MarkdownContent>);
+    await waitFor(() => expect(fetchMemory).toHaveBeenCalledWith("dependencies", "context/goal"));
     expect(screen.queryByTitle(/a page/)).toBeNull();
     expect(screen.getByText("context/goal")).toBeInTheDocument();
   });
 
   it("leaves a plain [[link]] to a page a link", () => {
-    renderWithSWR(<MarkdownContent room="checkout">{"See [[views/open-prs]]."}</MarkdownContent>);
+    renderWithSWR(<MarkdownContent room="dependencies">{"See [[views/open-prs]]."}</MarkdownContent>);
     expect(fetchMemory).not.toHaveBeenCalled();
     expect(screen.queryByTitle(/a page/)).toBeNull();
   });

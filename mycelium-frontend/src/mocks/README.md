@@ -14,17 +14,18 @@ pnpm dev:mock        # = MYCELIUM_UI_MOCK=1 next dev
 Then browse:
 - `/` — the rooms dashboard (four seeded rooms).
 
-Every room is a small online coffee shop at work, so what you see reads as
-something a real team does:
+Every room is Riverbus at work, a regional bus company's software team, so
+what you see reads as something a real team does:
 
-- `/room/checkout` — a rich, **converged** room: adding Apple Pay and fixing
-  double charges. Memories, agents, board rows with pull requests and CI, flows
-  running in task threads, and a finished negotiation in the inspector.
-- `/room/subscription-pricing` — an **in-progress** negotiation over what the
-  coffee subscription costs, with a bridged A2A agent, and a scripted live
+- `/room/dependencies` — a rich, **converged** room: cleaning up after a
+  poisoned strcase-utils release reached the nightly timetable build. Memories,
+  agents, board rows with pull requests and CI, flows running in task threads,
+  and a finished negotiation in the inspector.
+- `/room/backups` — an **in-progress** negotiation over how the nightly
+  backups get checked, with a bridged A2A agent, and a scripted live
   negotiation that resolves over SSE while you watch.
-- `/room/storefront` — the room **under load**: a dozen people and three dozen
-  agents, each working one website ticket.
+- `/room/timetable` — the room **under load**: a dozen people and three dozen
+  agents, each working one rider-app or departures-board ticket.
 - `/room/scratch` — a brand-new **empty** room (every empty state).
 - `/metrics` — populated observability (tokens/cost by agent + model, hosts).
 
@@ -58,7 +59,7 @@ store lives for the dev server's life; restart it to start over.
 MYCELIUM_UI_MOCK=1 MYCELIUM_UI_MOCK_SCENARIO=demo next dev
 ```
 
-swaps `checkout` for the room *before* its double-charge story (real
+swaps `dependencies` for the room *before* its strcase-utils story (real
 timestamps, no @builder yet) and adds a director (`demo.ts`) that plays the
 agents' side when a person does theirs: an agent added from **Your machine**
 joins and says hello; a task filed for it is claimed in its thread;
@@ -73,8 +74,8 @@ through it.
 MYCELIUM_UI_MOCK=1 MYCELIUM_UI_MOCK_SCENARIO=learn:pair-idea next dev
 ```
 
-adds an `orders` room in the state one Learn take starts from (`learn.ts`
-lists them), Sam's machine with a runner that asks before it starts anything,
+adds a `rider-app` room in the state one Learn take starts from (`learn.ts`
+lists them), Tom's machine with a runner that asks before it starts anything,
 and a director for that take: a pair working a task in its thread, an agent
 launched into a worktree, two teammates' agents and the conductor, pull requests
 moving on the board.

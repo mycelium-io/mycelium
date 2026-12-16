@@ -34,16 +34,16 @@ function readDirectory(buf: ArrayBuffer): { name: string; size: number; crc: num
 describe("zipStored", () => {
   it("writes each file whole, under its own name, with its checksum", async () => {
     const blob = zipStored([
-      { name: "notes.md", data: bytes("# Refunds\n") },
-      { name: "café menu.txt", data: bytes("croissant") },
+      { name: "notes.md", data: bytes("# Backups\n") },
+      { name: "détour map.txt", data: bytes("route 14") },
     ]);
     expect(blob.type).toBe("application/zip");
     const files = readDirectory(await blob.arrayBuffer());
     expect(files.map((f) => [f.name, f.data])).toEqual([
-      ["notes.md", "# Refunds\n"],
-      ["café menu.txt", "croissant"],
+      ["notes.md", "# Backups\n"],
+      ["détour map.txt", "route 14"],
     ]);
-    expect(files[0].crc).toBe(crc32(bytes("# Refunds\n")));
+    expect(files[0].crc).toBe(crc32(bytes("# Backups\n")));
   });
 });
 
@@ -55,7 +55,7 @@ describe("crc32", () => {
 
 describe("entryName", () => {
   it("keeps a name that is already one name", () => {
-    expect(entryName("refund flow.png", "x")).toBe("refund flow.png");
+    expect(entryName("nightly build.png", "x")).toBe("nightly build.png");
   });
 
   it("never lets a name be a path out of the folder", () => {

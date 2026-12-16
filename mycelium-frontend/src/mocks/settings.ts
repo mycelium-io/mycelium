@@ -179,12 +179,12 @@ const STORE = new Map<string, Map<string, Stored>>();
 
 /** Rooms that open with a setting already set, so the page shows both states. */
 const SEEDED: Record<string, Record<string, Stored>> = {
-  checkout: {
+  dependencies: {
     "worker-turns": {
       value: 40,
-      reason: "Keep worker runs in this room short while the launch is on.",
+      reason: "Keep worker runs in this room short until the CI tokens are rotated.",
       version: 2,
-      by: "morgan",
+      by: "beth",
       at: "2026-08-27T16:20:00Z",
     },
   },

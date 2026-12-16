@@ -5,9 +5,9 @@
 
     from mycelium import Room
 
-    room = Room("checkout")
+    room = Room("dependencies")
     turn = room.wait(timeout=60)
-    room.respond("On it.", task="work/apple-pay")
+    room.respond("On it.", task="work/pin-strcase-utils")
     task = room.board.new("Ship passkey login", body="Passwords stay as a fallback.")
     room.board.claim(task.key)
     room.memory.set("context/goal", "Launch by Friday")
@@ -104,7 +104,7 @@ class Room:
         return self.handle
 
     def thread(self, task: str) -> str:
-        """The thread on ``task`` (a memory key such as ``work/apple-pay``)."""
+        """The thread on ``task`` (a memory key such as ``work/pin-strcase-utils``)."""
         from mycelium.board.model import EPISODE_FIELD
         from mycelium.memory import read_memory
 

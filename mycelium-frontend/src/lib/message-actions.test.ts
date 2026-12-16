@@ -7,8 +7,8 @@ import { parseInterruptMentions, parseMentions } from "./mentions";
 
 describe("quoteText", () => {
   it("quotes every line and names the sender silently on the first", () => {
-    expect(quoteText("merged #499\n\nstarting on apple pay", "builder")).toBe(
-      "> @~builder: merged #499\n>\n> starting on apple pay\n\n",
+    expect(quoteText("merged #499\n\nstarting on the pin", "builder")).toBe(
+      "> @~builder: merged #499\n>\n> starting on the pin\n\n",
     );
   });
 
@@ -51,7 +51,7 @@ describe("appendToDraft", () => {
 describe("taskTitle", () => {
   it("takes the first line of words, without markdown or sigils", () => {
     expect(taskTitle("\n## **Ship** the [[context/goals]] fix\nmore")).toBe("Ship the context/goals fix");
-    expect(taskTitle("> @builder can you look at `checkout`?")).toBe("builder can you look at checkout?");
+    expect(taskTitle("> @builder can you look at `strcase-utils`?")).toBe("builder can you look at strcase-utils?");
     expect(taskTitle("- see [the PR](https://x.test/1)")).toBe("see the PR");
   });
 

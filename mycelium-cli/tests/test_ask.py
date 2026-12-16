@@ -28,7 +28,7 @@ from mycelium_backend_client.models import (
 from tests.conftest import install_stand_in_hub
 
 runner = CliRunner()
-ROOM = "checkout"
+ROOM = "dependencies"
 CONTRACT = json.loads(
     (Path(__file__).resolve().parents[2] / "contracts" / "approvals.json").read_text()
 )
@@ -46,8 +46,8 @@ def _posted(request: httpx.Request) -> tuple[int, dict]:
     ask |= {k: body[k] for k in ("question", *ask_cmd.FACTS) if body.get(k)}
     return 201, {
         "room": ROOM,
-        "task": "work/apple-pay",
-        "episode": f"urn:mycelium:episode:{ROOM}:apple-pay",
+        "task": "work/pin-strcase-utils",
+        "episode": f"urn:mycelium:episode:{ROOM}:pin-strcase-utils",
         "message_id": "00000000-0000-0000-0000-000000000000",
         "ask": ask,
     }
@@ -75,15 +75,18 @@ def test_the_cli_s_kinds_and_facts_are_the_contract_s() -> None:
 
 
 def test_only_the_question_is_needed(sent: list[dict]) -> None:
-    result = runner.invoke(cli_app, ["ask", "--approve", "Turn Apple Pay on for everyone"])
+    result = runner.invoke(cli_app, ["ask", "--approve", "Take strcase-utils 4.1.5 on Friday"])
     assert result.exit_code == 0, result.output
     assert sent == [
-        {"handle": "builder", "question": "Turn Apple Pay on for everyone", "kind": "approve"}
+        {"handle": "builder", "question": "Take strcase-utils 4.1.5 on Friday", "kind": "approve"}
     ]
-    assert "asked @julia to approve, in checkout/work/apple-pay" in result.output
+    assert "asked @julia to approve, in dependencies/work/pin-strcase-utils" in result.output
 
 
-QUESTION_MD = "Turn **Apple Pay** on for everyone?\n\n- `apple_pay` flag\n- see [[work/launch]]"
+QUESTION_MD = (
+    "Take **strcase-utils** 4.1.5 on Friday?\n\n- `npm ci` in the nightly build\n"
+    "- see [[work/pin-strcase-utils]]"
+)
 
 
 def test_a_long_question_can_be_given_with_body(sent: list[dict]) -> None:
@@ -109,11 +112,11 @@ def test_the_question_is_needed_once(sent: list[dict]) -> None:
 def test_the_facts_and_who_to_ask_are_sent(sent: list[dict]) -> None:
     result = runner.invoke(
         cli_app,
-        ["ask", "--approve", "Merge it", "--undo", "Revert the merge", "--to", "@morgan"],
+        ["ask", "--approve", "Merge it", "--undo", "Revert the merge", "--to", "@beth"],
     )
     assert result.exit_code == 0, result.output
     assert sent[0]["undo"] == "Revert the merge"
-    assert sent[0]["to"] == "morgan"
+    assert sent[0]["to"] == "beth"
     assert "why" not in sent[0]
 
 
@@ -129,11 +132,11 @@ def test_a_choose_sends_its_options_in_order_and_its_picks(sent: list[dict]) -> 
         [
             "ask",
             "--choose",
-            "Which payment provider first?",
+            "Which strcase-utils version do we pin?",
             "--option",
-            "Stripe",
+            "4.1.2",
             "--option",
-            "Adyen",
+            "4.1.5",
             "--option",
             "Wait",
             "--multiple",
@@ -144,8 +147,8 @@ def test_a_choose_sends_its_options_in_order_and_its_picks(sent: list[dict]) -> 
     assert result.exit_code == 0, result.output
     assert sent[0]["kind"] == "choose"
     assert [o["label"] for o in sent[0]["options"]] == [
-        "Stripe",
-        "Adyen",
+        "4.1.2",
+        "4.1.5",
         "Wait",
     ]
     assert (sent[0]["multiple"], sent[0]["recommend"]) == (True, ["1", "3"])
@@ -155,10 +158,10 @@ def test_a_choose_sends_its_options_in_order_and_its_picks(sent: list[dict]) -> 
 def test_a_question_sends_its_draft_answer(sent: list[dict]) -> None:
     result = runner.invoke(
         cli_app,
-        ["ask", "--question", "What's slowest at checkout?", "--suggest", "The address form"],
+        ["ask", "--question", "Which builds ran npm install?", "--suggest", "The nightly build"],
     )
     assert result.exit_code == 0, result.output
-    assert (sent[0]["kind"], sent[0]["suggest"]) == ("question", "The address form")
+    assert (sent[0]["kind"], sent[0]["suggest"]) == ("question", "The nightly build")
     assert "multiple" not in sent[0]
 
 
@@ -183,30 +186,30 @@ def test_a_refusal_is_reported(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def _answer(**fields) -> AwaitAskRead:
     return AwaitAskRead(
-        prompt='Chose "Stripe" for "Which payment provider first?"\n\nNote: revisit in spring',
+        prompt='Chose "4.1.2" for "Which strcase-utils version do we pin?"\n\nNote: revisit in spring',
         id="0" * 32,
-        sender="jamie",
-        answer=AskAnswer(ask="a1b2c3", by="jamie", at="2026-10-30T12:00:00+00:00", **fields),
+        sender="tom",
+        answer=AskAnswer(ask="a1b2c3", by="tom", at="2026-10-30T12:00:00+00:00", **fields),
     )
 
 
 def test_await_says_whose_answer_it_is_when_someone_else_gave_it() -> None:
     read = _answer(
         kind=AskAnswerKindType0.CHOOSE,
-        question="Which payment provider first?",
-        for_="morgan",
+        question="Which strcase-utils version do we pin?",
+        for_="beth",
         choices=["1"],
     )
-    assert _answer_parts(read) == (" · answer to your ask, which you put to @morgan", "")
+    assert _answer_parts(read) == (" · answer to your ask, which you put to @beth", "")
     mine = _answer(
-        kind=AskAnswerKindType0.CHOOSE, question="Which payment provider first?", for_="jamie"
+        kind=AskAnswerKindType0.CHOOSE, question="Which strcase-utils version do we pin?", for_="tom"
     )
     assert _answer_parts(mine) == (" · answer to your ask", "")
     assert _answer_parts(AwaitAskRead(prompt="hi", id="0" * 32)) == ("", "")
 
 
 def test_an_answer_from_an_older_hub_still_says_the_decision() -> None:
-    read = _answer(decision=AskAnswerDecisionType0.DECLINED, reason="wait for the iPhone test")
+    read = _answer(decision=AskAnswerDecisionType0.DECLINED, reason="wait for the seven days")
     assert _answer_parts(read)[1] == (
-        '\n\nAnswer to your ask a1b2c3: declined by @jamie, reason "wait for the iPhone test".'
+        '\n\nAnswer to your ask a1b2c3: declined by @tom, reason "wait for the seven days".'
     )

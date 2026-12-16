@@ -19,25 +19,25 @@ from app.services.message_format import serialize_content
 from app.services.message_models import Kind
 
 NOW = datetime(2026, 9, 10, 12, 0, tzinfo=UTC)
-ROOM = "checkout"
+ROOM = "dependencies"
 
 # ── the grammar ───────────────────────────────────────────────────────────────
 
 
 def test_fields_phrases_negation_and_shorthand_split_out_of_the_text():
-    q = message_search.parse('@avery to:builder "apple pay" refund -stripe -stance:reject')
-    assert q.terms == ("refund",)
-    assert q.phrases == ("apple pay",)
-    assert q.excluded == ("stripe",)
+    q = message_search.parse('@dan to:builder "npm ci" lockfile -cooldown -stance:reject')
+    assert q.terms == ("lockfile",)
+    assert q.phrases == ("npm ci",)
+    assert q.excluded == ("cooldown",)
     assert [(c.field, c.value, c.negate) for c in q.clauses] == [
-        ("from", "avery", False),
+        ("from", "dan", False),
         ("to", "builder", False),
         ("stance", "reject", True),
     ]
 
 
 def test_aliases_land_on_the_canonical_field():
-    q = message_search.parse("sender:avery row:work/x episode:abc")
+    q = message_search.parse("sender:dan row:work/x episode:abc")
     assert [c.field for c in q.clauses] == ["from", "task", "thread"]
 
 
@@ -68,8 +68,8 @@ def test_a_value_outside_a_closed_field_is_a_problem():
 
 
 def test_a_field_with_no_value_yet_narrows_nothing():
-    q = message_search.parse("apple from: task: -stance:")
-    assert q.terms == ("apple",)
+    q = message_search.parse("lockfile from: task: -stance:")
+    assert q.terms == ("lockfile",)
     assert q.clauses == ()
     assert q.excluded == ()
 
@@ -171,17 +171,19 @@ def _say(
 async def seeded(monkeypatch) -> str:
     monkeypatch.setattr("app.routes.memory.embed_text", lambda _text: [0.0])
     get_room_dir(ROOM)
-    row = await tasks.create_task(ROOM, "Add Apple Pay", created_by="julia")
+    row = await tasks.create_task(ROOM, "Pin the lockfile", created_by="julia")
     thread = row.model_dump().get("episode") or tasks.episode_of(ROOM, row.key)
     assert thread
     old = datetime.now(UTC) - timedelta(days=3)
     recent = datetime.now(UTC) - timedelta(minutes=30)
-    _say("m1", sender="julia", text="@builder can you add Apple Pay?", at=old)
-    _say("m2", sender="builder", text="On it, see https://stripe.test", at=old + timedelta(hours=1))
+    _say("m1", sender="julia", text="@builder can you pin the lockfile?", at=old)
+    _say(
+        "m2", sender="builder", text="On it, see https://registry.test", at=old + timedelta(hours=1)
+    )
     _say(
         "m3",
         sender="builder",
-        text="Wallet button is in, ready for review @reviewer",
+        text="Pinned 4.1.2, ready for review @reviewer",
         at=recent,
         episode=thread,
         recipients=["reviewer"],
@@ -189,7 +191,7 @@ async def seeded(monkeypatch) -> str:
     _say(
         "m4",
         sender="reviewer",
-        text="Apple Pay sheet looks right, cc @~builder",
+        text="Lockfile diff looks right, cc @~builder",
         at=recent + timedelta(minutes=5),
         episode=thread,
         stance="accept",
@@ -198,7 +200,7 @@ async def seeded(monkeypatch) -> str:
 
 
 #: Each seeded message by the first word it says.
-_BY_WORD = {"@builder": "m1", "On": "m2", "Wallet": "m3", "Apple": "m4"}
+_BY_WORD = {"@builder": "m1", "On": "m2", "Pinned": "m3", "Lockfile": "m4"}
 
 
 def _ids(body: dict) -> list[str]:
@@ -216,8 +218,8 @@ async def test_empty_query_reads_the_whole_room_newest_first(client, seeded):
     body = await _search(client, "")
     assert body["total"] == 4
     assert [h["message"]["content"][:6] for h in body["hits"]] == [
-        "Apple ",
-        "Wallet",
+        "Lockfi",
+        "Pinned",
         "On it,",
         "@build",
     ]
@@ -227,20 +229,20 @@ async def test_empty_query_reads_the_whole_room_newest_first(client, seeded):
 
 @pytest.mark.asyncio
 async def test_words_and_sender_narrow_together(client, seeded):
-    body = await _search(client, "apple from:reviewer")
+    body = await _search(client, "lockfile from:reviewer")
     assert _ids(body) == ["m4"]
-    # The sender facet still offers julia, whose message also says apple.
+    # The sender facet still offers julia, whose message also says lockfile.
     assert {b["value"]: b["count"] for b in body["facets"]["from"]} == {"julia": 1, "reviewer": 1}
 
 
 @pytest.mark.asyncio
 async def test_task_field_finds_a_thread_by_its_title_and_names_it(client, seeded):
-    body = await _search(client, "task:apple")
+    body = await _search(client, "task:lockfile")
     assert set(_ids(body)) == {"m3", "m4"}
     hit = body["hits"][0]
-    assert hit["task_title"] == "Add Apple Pay"
+    assert hit["task_title"] == "Pin the lockfile"
     assert hit["thread"] == seeded
-    assert body["facets"]["task"][0]["label"] == "Add Apple Pay"
+    assert body["facets"]["task"][0]["label"] == "Pin the lockfile"
 
 
 @pytest.mark.asyncio
@@ -278,9 +280,9 @@ async def test_cursor_pages_without_repeating(client, seeded):
 
 @pytest.mark.asyncio
 async def test_context_brings_the_neighbors_from_the_same_thread(client, seeded):
-    body = await _search(client, "sheet looks", context=2)
+    body = await _search(client, "diff looks", context=2)
     hit = body["hits"][0]
-    assert [m["content"][:6] for m in hit["context_before"]] == ["Wallet"]
+    assert [m["content"][:6] for m in hit["context_before"]] == ["Pinned"]
     assert hit["context_after"] == []
 
 
@@ -346,7 +348,7 @@ async def test_ref_finds_a_reference_any_version_or_any_of_its_scheme(client, se
 
 @pytest.mark.asyncio
 async def test_problems_are_echoed(client, seeded):
-    body = await _search(client, "on:never apple")
+    body = await _search(client, "on:never lockfile")
     assert body["scope"]["problems"] == ["on:never"]
 
 

@@ -39,7 +39,7 @@ import { AgentOpenerProvider, AgentTag, RespondingNames } from "@/components/age
 import type { Responding } from "@/lib/activity";
 
 function inRoom(ui: React.ReactNode) {
-  return render(<AgentOpenerProvider roomName="checkout">{ui}</AgentOpenerProvider>);
+  return render(<AgentOpenerProvider roomName="dependencies">{ui}</AgentOpenerProvider>);
 }
 
 describe("an agent's @ tag", () => {
@@ -66,7 +66,7 @@ describe("an agent's @ tag", () => {
 
   it("opens the agent's card, for this room, on resting on it", () => {
     inRoom(<AgentTag handle="builder" />);
-    expect(screen.getByTestId("card-for").textContent).toBe("builder in checkout");
+    expect(screen.getByTestId("card-for").textContent).toBe("builder in dependencies");
   });
 
   it("doesn't pass its click on to the row around it", () => {

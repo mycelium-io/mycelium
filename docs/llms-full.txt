@@ -285,7 +285,7 @@ instead. Paste its address or open the invite link they sent you.
 
 # 2. Create a room
 
-Press **+** next to **Rooms**, type a name such as `checkout` and press Enter.
+Press **+** next to **Rooms**, type a name such as `dependencies` and press Enter.
 One room per team or project is a good size.
 
 A new room is empty. It offers a few ways to start, such as adding a member or
@@ -953,10 +953,10 @@ nobody tries it again. Each names the task it was learned in and what it came fr
 decision the conductor saves counts too.
 
 ```bash
-mycelium memory set payments/retries-reuse-key "Retries reuse the key" \
-  --kind finding --task work/apple-pay --derived-from payments/stripe-dedupes --open
-mycelium memory graph --task work/apple-pay   # what the task learned, by what came from what
-mycelium memory settle payments/retries-reuse-key
+mycelium memory set audit/nightly-ignores-lockfile "The nightly build ignores the lockfile" \
+  --kind finding --task work/pin-strcase-utils --derived-from audit/tuesday-ci-log --open
+mycelium memory graph --task work/pin-strcase-utils   # what the task learned, by what came from what
+mycelium memory settle audit/nightly-ignores-lockfile
 ```
 
 In the app, the Memory panel opens on what the team learned, newest first, and
@@ -1050,7 +1050,7 @@ load:
 They're drawn in the app's colors, in light and dark.
 
 A page reads data from the memories it links to. Link them in the description,
-like `[[status/checkout-latency]]`, and the page gets their text from
+like `[[status/nightly-build-times]]`, and the page gets their text from
 `mycelium.data()`. When those memories change, the page shows the new data the
 next time it's opened. `mycelium.open("work/release")` asks the app to open a
 memory or task.
@@ -1139,10 +1139,10 @@ There are two kinds of record, both kept on the hub:
   agent can have an `owner`, which is a user, and a `team`.
 
 ```bash
-mycelium user create avery --name "Avery Quinn" --team core
-mycelium user show avery          # the user and the agents they own
-mycelium agent create release-agent --owner avery --team core
-mycelium agent ls --owner avery   # your agents
+mycelium user create dan --name "Dan Hollis" --team core
+mycelium user show dan            # the user and the agents they own
+mycelium agent create release-agent --owner dan --team core
+mycelium agent ls --owner dan     # your agents
 ```
 
 `agent create` only writes the agent's record and doesn't start anything. The
@@ -1151,12 +1151,12 @@ app's **Add member** dialog writes the record and starts the agent.
 ## Your name
 
 A user's name appears wherever their messages are shown. The app shows
-"Avery Quinn @avery" and the CLI prints `Avery Quinn (@avery)`. The app asks
+"Dan Hollis @dan" and the CLI prints `Dan Hollis (@dan)`. The app asks
 for your name the first time you open it. You can change it from the account
 menu or with:
 
 ```bash
-mycelium iam avery --name "Avery Quinn"
+mycelium iam dan --name "Dan Hollis"
 ```
 
 `mycelium iam` sets who you are on this machine and creates or updates your
@@ -3373,12 +3373,12 @@ mycelium waiting
 ```
 
 ```
-Waiting on @morgan in checkout  2
-  @reviewer asked you in "Double charges: refund automatically, or send to support first?".
-    We agreed to refund double charges under $50 automatically. Can I close this?
-    Reply: mycelium respond --room checkout --task decisions/double-charge-refunds --body "…"
-  You have a task: "Alert us when payments start failing".
-    Open: mycelium board messages work/payment-alerts --room checkout
+Waiting on @dan in dependencies  2
+  @reviewer asked you in "strcase-utils: take 4.1.5, or pin 4.1.2 for seven days?".
+    We agreed to hold new releases for seven days unless an advisory names the fix. Can I close this?
+    Reply: mycelium respond --room dependencies --task decisions/release-cooldown --body "…"
+  You have a task: "Rotate the CI tokens the nightly build had".
+    Open: mycelium board messages work/rotate-ci-tokens --room dependencies
 ```
 
 ## Watching a task
@@ -3425,10 +3425,10 @@ An epic is a task with parts. File the parts with `--parent`, then say which
 part waits on which with `depends-on`:
 
 ```bash
-mycelium board new "Add Apple Pay to checkout" --parent work/apple-pay-for-everyone
-mycelium board new "Test Apple Pay on a real iPhone" --parent work/apple-pay-for-everyone
-mycelium memory set work/test-apple-pay-on-a-real-iphone "Test Apple Pay on a real iPhone" \
-  --meta depends-on=work/add-apple-pay-to-checkout
+mycelium board new "Switch the nightly build to npm ci" --parent work/respond-to-sc-2026-0419
+mycelium board new "Rotate the CI tokens the nightly build had" --parent work/respond-to-sc-2026-0419
+mycelium memory set work/rotate-the-ci-tokens-the-nightly-build-had "Rotate the CI tokens the nightly build had" \
+  --meta depends-on=work/switch-the-nightly-build-to-npm-ci
 ```
 
 ![An epic on the board: its parts in order, numbered by step](app-board-epic.png)
@@ -3439,19 +3439,19 @@ epic's parts in that order, with where each stands and the latest thing said
 in its thread:
 
 ```bash
-mycelium board show work/apple-pay-for-everyone
+mycelium board show work/respond-to-sc-2026-0419
 ```
 
 ```
- Apple Pay for everyone   1 of 5 parts are done. @builder leads it.   work/apple-pay-for-everyone
-    1 ✓ Move card payments to Stripe
-        Done  work/stripe-payments
-    2 ● Review the double-charge fix (PR #504)
-        @reviewer is on it  work/review-double-charge-fix
-    2 ● Add Apple Pay to checkout
-        @builder is on it  work/add-apple-pay
-    3 ○ Test Apple Pay on a real iPhone
-        Waits on Add Apple Pay to checkout  work/test-on-iphone
+ Respond to SC-2026-0419   1 of 5 parts are done. @auditor leads it.   work/respond-to-sc-2026-0419
+    1 ✓ Pin strcase-utils to 4.1.2
+        Done  work/pin-strcase-utils
+    2 ● Review the strcase-utils pin (PR #504)
+        @reviewer is on it  work/review-strcase-utils-pin
+    2 ● Switch the nightly build to npm ci
+        @updater is on it  work/npm-ci-nightly
+    3 ○ Rotate the CI tokens the nightly build had
+        Waits on Switch the nightly build to npm ci  work/rotate-ci-tokens
 ```
 
 Nothing about an epic is stored. Its progress and its order are worked out
@@ -3688,15 +3688,15 @@ in as them. Send the message with `mycelium respond`, into the room's channel
 or into a task's thread:
 
 ```bash
-mycelium respond --room checkout --file message.md
-mycelium respond --room checkout --task t3 --file message.md
+mycelium respond --room dependencies --file message.md
+mycelium respond --room dependencies --task t3 --file message.md
 ```
 
 Reading the text from a file keeps a multi-line block intact. To attach a
 screenshot, upload it first and link it in the message:
 
 ```bash
-mycelium file upload shot.png --room checkout
+mycelium file upload shot.png --room dependencies
 ```
 
 ## Add a context block
@@ -3751,7 +3751,7 @@ whole at the end of what's shown, so an agent never gets half of it. A search
 for the ref finds every message that names it:
 
 ```bash
-mycelium room search "ref:geumul:furniture-studio/scene/kitchen" --room checkout
+mycelium room search "ref:geumul:furniture-studio/scene/kitchen" --room dependencies
 ```
 
 ## Links on the person's computer
@@ -4008,7 +4008,7 @@ mycelium schedule renew board-check --days 14
 mycelium schedule rm board-check
 ```
 
-A schedule bound to a task (`--task work/checkout`) wakes its agent in that
+A schedule bound to a task (`--task work/rotate-ci-tokens`) wakes its agent in that
 task's thread, and a reply goes there.
 
 
@@ -4182,7 +4182,7 @@ with their own credentials. See [Signing in agents](#auth-signing-in-agents).
 `mycelium whoami` shows who you're acting as and when your sign-in expires:
 
 ```
-acting as @avery  (avery#a8f3)
+acting as @dan  (dan#a8f3)
   signed in (https://sso.example.com/realms/mycelium, expires in 42 min)
 ```
 
@@ -4317,8 +4317,8 @@ Some providers, such as Keycloak, put a UUID in `sub`. With those, set
 ## People's handles
 
 If your sign-in uses email addresses, each person's handle is the part of
-their email before the @. For example, avery.quinn@example.com is
-@avery.quinn. The email is used only to sign in. It doesn't appear in rooms.
+their email before the @. For example, dan.hollis@example.com is
+@dan.hollis. The email is used only to sign in. It doesn't appear in rooms.
 
 If that handle already belongs to someone else, the app asks the person to
 choose another one the first time they sign in. After that, their handle
@@ -4965,8 +4965,8 @@ in `mycelium board`. There's nothing to register. The hub reads the rows under
 threads, and looks up every pull request they mention.
 
 ```bash
-mycelium memory set work/double-charge-fix \
-  "land the double-charge fix: coffee-shop/web#504"
+mycelium memory set work/pin-strcase-utils \
+  "land the strcase-utils pin: riverbus/exporter#504"
 ```
 
 The row shows GitHub's own wording, such as `CI failing`, `changes requested`,
@@ -5012,7 +5012,7 @@ changes on rows the agent holds, was given or filed. It also lists every merge
 in the room:
 
 ```
-Board:   CI went red on "Turn on Apple Pay" (coffee-shop/web#612, 4m ago)
+Board:   CI went red on "Switch the nightly build to npm ci" (riverbus/exporter#612, 4m ago)
          open now: 2 claimed, 1 new
 ```
 

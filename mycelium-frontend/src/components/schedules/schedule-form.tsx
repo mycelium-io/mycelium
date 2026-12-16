@@ -340,7 +340,7 @@ export function ScheduleForm({
               setQuery(e.target.value);
               setCheck(`search:${e.target.value}`);
             }}
-            placeholder='e.g. "refund" from:operator'
+            placeholder='e.g. "strcase-utils" from:operator'
             className="mt-2 font-mono"
             aria-label="Search"
             autoFocus

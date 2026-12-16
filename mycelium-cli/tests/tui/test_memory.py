@@ -193,12 +193,12 @@ def test_the_head_says_esc_goes_back_on_a_followed_page() -> None:
 
 def test_every_word_narrows_the_list_in_label_or_detail() -> None:
     choices = [
-        Choice("a", "Add Apple Pay", "work/add-apple-pay"),
+        Choice("a", "Pin strcase-utils", "work/pin-strcase-utils"),
         Choice("b", "Goal", "context/goal"),
     ]
     assert narrow(choices, "") == choices
-    assert narrow(choices, "apple WORK") == choices[:1]
-    assert narrow(choices, "apple goal") == []
+    assert narrow(choices, "strcase WORK") == choices[:1]
+    assert narrow(choices, "strcase goal") == []
 
 
 def test_the_room_picker_says_which_room_is_private_and_which_is_here() -> None:

@@ -304,19 +304,19 @@ mod tests {
         let registry = dir.join("registry.json");
         std::fs::write(
             &registry,
-            r#"{"checkout/builder": {"pane": "w3:p1", "kind": "claude"},
-                "checkout/odd": {"pane": "--raw"}}"#,
+            r#"{"dependencies/builder": {"pane": "w3:p1", "kind": "claude"},
+                "dependencies/odd": {"pane": "--raw"}}"#,
         )
         .unwrap();
-        assert_eq!(agent_pane(&registry, "checkout", "builder").as_deref(), Some("w3:p1"));
+        assert_eq!(agent_pane(&registry, "dependencies", "builder").as_deref(), Some("w3:p1"));
         // Not an agent of that room, or not in the registry at all: the
         // person's own shells can't be named.
-        assert_eq!(agent_pane(&registry, "storefront", "builder"), None);
-        assert_eq!(agent_pane(&registry, "checkout", "w1:p1"), None);
+        assert_eq!(agent_pane(&registry, "timetable", "builder"), None);
+        assert_eq!(agent_pane(&registry, "dependencies", "w1:p1"), None);
         // A key can't be built to reach another entry, and a bad pane is refused.
-        assert_eq!(agent_pane(&registry, "checkout/builder", ""), None);
-        assert_eq!(agent_pane(&registry, "checkout", "odd"), None);
-        assert_eq!(agent_pane(&dir.join("missing.json"), "checkout", "builder"), None);
+        assert_eq!(agent_pane(&registry, "dependencies/builder", ""), None);
+        assert_eq!(agent_pane(&registry, "dependencies", "odd"), None);
+        assert_eq!(agent_pane(&dir.join("missing.json"), "dependencies", "builder"), None);
         std::fs::remove_dir_all(&dir).ok();
     }
 

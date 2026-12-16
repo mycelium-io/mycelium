@@ -91,8 +91,8 @@ def test_the_notes_memory_is_the_character():
 
 
 def test_without_notes_the_description_is_and_then_a_default():
-    _register("brazil", "persona", description="A coffee farm with 40 bags in stock.")
-    assert persona_engine._persona_text(_ROOM, "brazil") == "A coffee farm with 40 bags in stock."
+    _register("depot", "persona", description="A bus depot with 40 buses in service.")
+    assert persona_engine._persona_text(_ROOM, "depot") == "A bus depot with 40 buses in service."
     _register("blank", "persona")
     assert persona_engine._persona_text(_ROOM, "blank") == persona_engine.DEFAULT_PERSONA
 

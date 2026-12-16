@@ -5,7 +5,7 @@
 
 The hub parses and runs a query (``GET /rooms/{room}/messages/search``); this
 copy exists for the two things the CLI does with one before it is sent:
-building a query out of flags (``mycelium room search --from avery``), and
+building a query out of flags (``mycelium room search --from dan``), and
 checking the queries written in the docs, skills and prompts
 (``cli_prose``), so a field the hub does not answer can't be taught to an
 agent. ``contracts/message-search.json`` freezes the words both copies share;

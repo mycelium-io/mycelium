@@ -47,9 +47,7 @@ def _message_record(
 @pytest.mark.asyncio
 async def test_message_history_replays_frames_with_envelope(client) -> None:
     await _create_room(client, "wire")
-    append_transcript(
-        "wire", _message_record("m1", "avery", "exchange", "cap at 30%", {"round": 1})
-    )
+    append_transcript("wire", _message_record("m1", "dan", "exchange", "cap at 30%", {"round": 1}))
 
     resp = await client.get("/api/rooms/wire/messages/wire")
     assert resp.status_code == 200
@@ -60,7 +58,7 @@ async def test_message_history_replays_frames_with_envelope(client) -> None:
     # The bus frame shape the channel and Stream read: envelope_<kind> + the full envelope in
     # content.
     assert frame["message_type"] == "envelope_exchange"
-    assert frame["sender_handle"] == "avery"
+    assert frame["sender_handle"] == "dan"
     content = json.loads(frame["content"])
     assert content["envelope"]["header"]["kind"] == "exchange"
     assert content["envelope"]["payload"]["data"] == {"round": 1}
@@ -73,7 +71,7 @@ async def test_a_frame_names_the_id_the_history_read_gives_its_message(client) -
     await _create_room(client, "wire")
     reply = TranscriptRecord(
         message_id="m1",
-        sender="avery",
+        sender="dan",
         kind="exchange",
         subkind=None,
         content={

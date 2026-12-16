@@ -1,0 +1,54 @@
+{
+ "body": {
+  "backlinks": [
+   {
+    "anchor": null,
+    "error": null,
+    "kind": "wikilink",
+    "label": null,
+    "raw": "[[decisions/release-cooldown]]",
+    "relation": null,
+    "resolved": true,
+    "source": "context/briefing",
+    "target": "decisions/release-cooldown"
+   },
+   {
+    "anchor": null,
+    "error": null,
+    "kind": "wikilink",
+    "label": null,
+    "raw": "[[decisions/release-cooldown]]",
+    "relation": null,
+    "resolved": true,
+    "source": "status/this-week",
+    "target": "decisions/release-cooldown"
+   }
+  ],
+  "key": "decisions/release-cooldown",
+  "outbound": [
+   {
+    "anchor": null,
+    "error": null,
+    "kind": "relation",
+    "label": null,
+    "raw": "depends-on: [[context/goal]]",
+    "relation": "depends-on",
+    "resolved": true,
+    "source": null,
+    "target": "context/goal"
+   },
+   {
+    "anchor": null,
+    "error": "not_found",
+    "kind": "wikilink",
+    "label": null,
+    "raw": "[[work/rotation-checklist]]",
+    "relation": null,
+    "resolved": false,
+    "source": null,
+    "target": "work/rotation-checklist"
+   }
+  ]
+ },
+ "status": 200
+}

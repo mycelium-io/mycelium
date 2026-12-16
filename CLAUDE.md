@@ -75,7 +75,7 @@ cd mycelium-frontend && pnpm install && pnpm dev
 pnpm lint && pnpm test   # tsc + eslint, then vitest
 
 # Screenshots (see shotkit/README.md; `shot doctor` checks the machine)
-node shotkit/bin/shot.mjs app /room/checkout --mock --offline
+node shotkit/bin/shot.mjs app /room/dependencies --mock --offline
 node shotkit/bin/shot.mjs term --cols 84 -- mycelium memory --help
 ```
 

@@ -57,7 +57,7 @@ def engine_create(
     allow_from: str | None = typer.Option(
         None,
         "--allow-from",
-        help="Comma-separated sender handles allowed to summon (e.g. '@avery').",
+        help="Comma-separated sender handles allowed to summon (e.g. '@dan').",
     ),
     handle_flag: str | None = None,
 ) -> None:

@@ -29,8 +29,8 @@ ROOM = "atlas"
 
 def _row(state: str) -> dict:
     return {
-        "key": "work/apple-pay",
-        "title": "Turn on Apple Pay",
+        "key": "work/pin-strcase-utils",
+        "title": "Pin strcase-utils to 4.1.2",
         "state": state,
         "done": 0,
         "total": 1,
@@ -49,7 +49,7 @@ def hub(monkeypatch: pytest.MonkeyPatch):
 
 def test_a_board_state_this_cli_has_never_seen_is_read_as_text(hub) -> None:
     hub.answer = lambda _request: _row("reviewing")
-    row = tasks.read_row(Client(base_url="http://hub"), ROOM, "work/apple-pay")
+    row = tasks.read_row(Client(base_url="http://hub"), ROOM, "work/pin-strcase-utils")
     assert row.state == "reviewing"
 
     hub.answer = lambda _request: _board("reviewing", "parked")

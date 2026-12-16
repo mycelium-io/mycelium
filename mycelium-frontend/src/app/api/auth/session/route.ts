@@ -26,7 +26,7 @@ const MOCK_AUTH: Record<string, object> = {
     signedIn: true,
     handle: null,
     needsHandle: true,
-    suggested: "avery.quinn",
+    suggested: "dan.hollis",
   },
 };
 

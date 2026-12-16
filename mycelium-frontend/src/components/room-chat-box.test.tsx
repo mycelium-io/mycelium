@@ -108,7 +108,7 @@ const member = (handle: string, kind: "agent" | "person", status: "working" | "i
 });
 const EVERYONE = [
   member("sam", "person"),
-  ...["builder", "reviewer", "pricing", "support", "refunds"].map((h) => member(h, "agent", "idle")),
+  ...["builder", "reviewer", "validator", "support", "restorer"].map((h) => member(h, "agent", "idle")),
 ];
 const TALKING = [member("builder", "agent", "working", "posted"), member("reviewer", "agent", "idle", "posted")];
 const fetchMentionGroups = vi.fn(async (_room: string, episode: string | null) => ({
@@ -1310,7 +1310,7 @@ describe("<RoomChatBox /> @here and @all", () => {
     expect(card).toHaveTextContent("pings 2");
     expect(card).toHaveTextContent("builder");
     expect(card).toHaveTextContent("reviewer");
-    expect(card).not.toHaveTextContent("pricing");
+    expect(card).not.toHaveTextContent("validator");
   });
 
   it("doesn't offer a group for letters it doesn't start with", async () => {

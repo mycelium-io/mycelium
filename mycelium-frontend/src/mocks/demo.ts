@@ -2,24 +2,25 @@
 // Copyright 2026 Mycelium Contributors
 
 /**
- * The demo scenario: the checkout room *before* the double-charge story, and a
- * director that plays the agents' side of it when a person does their part.
+ * The demo scenario: the dependencies room *before* the strcase-utils story,
+ * and a director that plays the agents' side of it when a person does their part.
  *
  * `MYCELIUM_UI_MOCK_SCENARIO=demo` swaps this room in for the default
- * `checkout` (the other rooms are untouched), so the default fixtures, the
+ * `dependencies` (the other rooms are untouched), so the default fixtures, the
  * committed screenshots and the tests never see it. It exists for the product
  * demo recorded under `mycelium-promo/`, which drives the real UI through it:
  *
- *   1. you name yourself, and add @builder from your machine;
+ *   1. you name yourself, and add @auditor from your machine;
  *   2. you welcome it by name in the channel, and it answers;
- *   3. you add a task on the board for @builder, and it takes it;
- *   4. in the task's thread @builder asks @reviewer to check the fix, and the
- *      two go back and forth by mentioning each other;
- *   5. @builder uploads a recording of the fix, @reviewer approves it, and you
- *      tell @builder to ship it;
- *   6. later (`POST /api/demo/busy`, behind the take's fade): the room has
- *      grown to a team, and its threads move at once, for the channel, the
- *      Stream and the board.
+ *   3. advisory SC-2026-0419 is in the channel, so you add a task on the board
+ *      for @auditor to check whether it reaches the exporter, and it takes it;
+ *   4. in the task's thread @auditor traces strcase-utils through the lockfile
+ *      and the nightly build's log, and uploads a recording of that log;
+ *   5. @updater wants 4.1.5, @auditor wants 4.1.2 pinned for seven days, and
+ *      they ask @dan, who decides; @auditor files the work on the board;
+ *   6. that night (`POST /api/demo/busy`, behind the take's fade): the room has
+ *      grown to a team working the cleanup, and its threads move at once, for
+ *      the channel, the Stream and the board.
  *
  * Times are real (relative to when the dev server booted), so the board reads
  * "2h", not the default fixtures' fixed clock. Each act runs once per boot.
@@ -36,7 +37,7 @@ export function isDemoScenario(): boolean {
   return (process.env.MYCELIUM_UI_MOCK_SCENARIO ?? "").toLowerCase() === "demo";
 }
 
-const ROOM = "checkout";
+const ROOM = "dependencies";
 const BOOT = Date.now();
 const ago = (mins: number): string => new Date(BOOT - mins * 60_000).toISOString();
 const now = (): string => new Date().toISOString();
@@ -44,10 +45,16 @@ const ep = (short: string): string => `urn:mycelium:episode:${ROOM}:${short}`;
 const LIVE = liveEpisode(ROOM);
 
 /** The person the demo is recorded as; the machine's runner is theirs. */
-export const DEMO_PERSON = { handle: "sam-rivera", name: "Sam Rivera", home: "/Users/sam" };
+export const DEMO_PERSON = { handle: "tom-becker", name: "Tom Becker", home: "/Users/tom" };
 
-/** The recording @builder uploads: `mycelium-promo/record.mjs` makes it and names it here. */
-const CLIP = "double-tap-one-charge.mp4";
+/** The person the agents ask to decide, a teammate in the room. */
+const DECIDER = "dan";
+
+/** The people in the room; everyone else who speaks is an agent. */
+const PEOPLE = new Set([DEMO_PERSON.handle, DECIDER, "carol", "operator"]);
+
+/** The recording @auditor uploads: `mycelium-promo/record.mjs` makes it and names it here. */
+const CLIP = "nightly-build-pulls-4.1.3.mp4";
 
 const manifest = (description: string, adapter = "claude_code", extra = ""): string =>
   `adapter: ${adapter}\ndescription: "${description}"\n${extra}`;
@@ -75,11 +82,19 @@ function boardRow(
   };
 }
 
-export function demoCheckout(): RoomFixture {
+export function demoDependencies(): RoomFixture {
   const memories: MockMemory[] = [
     {
+      key: "agents/updater",
+      value: manifest("Proposes dependency fixes and opens the pull requests for them."),
+      created_by: "operator",
+      version: 1,
+      updated_at: ago(60 * 26),
+      episode: ep("a2c4e6"),
+    },
+    {
       key: "agents/reviewer",
-      value: manifest("Reviews checkout changes and places test orders on real phones."),
+      value: manifest("Checks each diff and the package's publish history."),
       created_by: "operator",
       version: 1,
       updated_at: ago(60 * 26),
@@ -87,8 +102,8 @@ export function demoCheckout(): RoomFixture {
     },
     {
       key: "context/goal",
-      value: "Make checkout faster and stop double charges before the spring sale.",
-      content_text: "Make checkout faster and stop double charges before the spring sale.",
+      value: "Keep the exporter's dependencies current and the nightly feed building.",
+      content_text: "Keep the exporter's dependencies current and the nightly feed building.",
       created_by: "operator",
       version: 1,
       updated_at: ago(60 * 25),
@@ -96,52 +111,52 @@ export function demoCheckout(): RoomFixture {
     },
     {
       key: "status/this-week",
-      value: "Stripe payments are live. Apple Pay is in review; test orders on real phones thursday.",
-      content_text: "Stripe payments are live. Apple Pay is in review; test orders on real phones thursday.",
+      value: "The exporter runs on Node 22 now. This week's dependency updates are in review on #496.",
+      content_text: "The exporter runs on Node 22 now. This week's dependency updates are in review on #496.",
       created_by: "reviewer",
       version: 2,
       updated_at: ago(95),
       episode: ep("a8c0e2"),
     },
     boardRow(
-      "work/stripe-payments",
-      "Move card payments to Stripe",
-      { kind: "action", status: "resolved", assignment: "resolved", owner: "@reviewer", priority: "urgent", ci: "green", pr: "#499" },
+      "work/node-22",
+      "Move the exporter to Node 22",
+      { kind: "action", status: "resolved", assignment: "resolved", owner: "@updater", priority: "high", ci: "green", pr: "#494" },
       "operator",
       60 * 20,
       "e1a3c5",
     ),
     boardRow(
-      "work/add-apple-pay",
-      "Add Apple Pay to checkout",
+      "work/weekly-updates",
+      "This week's dependency updates",
       {
         kind: "action",
         status: "open",
         assignment: "held",
-        owner: "@reviewer",
+        owner: "@updater",
         claimed_at: ago(12),
         ttl_minutes: 240,
-        priority: "high",
-        branch: "feat/apple-pay",
+        priority: "normal",
+        branch: "deps/weekly",
         ci: "green",
-        pr: "#502",
+        pr: "#496",
       },
       "operator",
       12,
-      "d6f8b0",
+      "b2d4f6",
     ),
     boardRow(
-      "work/payment-alerts",
-      "Alert us when payments start failing",
-      { kind: "action", status: "open", assignment: "unclaimed", branch: "feat/payment-alerts", ci: "running" },
+      "work/egress-alerts",
+      "Alert us when a build calls an unknown host",
+      { kind: "action", status: "open", assignment: "unclaimed", branch: "ci/egress-alert", ci: "running" },
       "operator",
       60 * 3,
-      "f2b4d6",
+      "e7a9c1",
     ),
     boardRow(
-      "work/turn-on-apple-pay",
-      "Turn on Apple Pay for everyone",
-      { kind: "action", status: "open", assignment: "unclaimed", priority: "high", "depends-on": "work/add-apple-pay" },
+      "work/departures-node-22",
+      "Move the departures app to Node 22",
+      { kind: "action", status: "open", assignment: "unclaimed", priority: "normal", "depends-on": "work/node-22" },
       "operator",
       60 * 2,
       "a3c5e7",
@@ -153,15 +168,15 @@ export function demoCheckout(): RoomFixture {
       id: mockId("d1"),
       sender_handle: "operator",
       message_type: "broadcast",
-      content: "Morning! Spring sale is in two weeks. Apple Pay first, then whatever is still making checkout flaky.",
+      content: "Morning! The holiday timetable goes live on Friday. Let's keep the exporter quiet until then.",
       created_at: ago(60 * 3 + 5),
       episode: null,
     },
     {
       id: mockId("d2"),
-      sender_handle: "reviewer",
+      sender_handle: "updater",
       message_type: "broadcast",
-      content: "Apple Pay is up for review on #502. I'll place test orders on real phones thursday.",
+      content: "This week's dependency updates are up on #496. Nothing major in them.",
       created_at: ago(14),
       episode: null,
     },
@@ -169,13 +184,15 @@ export function demoCheckout(): RoomFixture {
       id: mockId("d3"),
       sender_handle: "operator",
       message_type: "broadcast",
-      content: "Two customers wrote in this morning: they were charged twice when they double-clicked Pay. Both on phones, both on a slow connection.",
+      content:
+        "Advisory SC-2026-0419 just landed. strcase-utils 4.1.3 and 4.1.4 shipped an install script that sends the machine's environment to an outside server. " +
+        "That includes any tokens it can read.",
       created_at: ago(6),
       episode: null,
     },
   ];
 
-  const presence: PresenceMember[] = [{ handle: "reviewer", kind: "lease", last_seen: ago(1), title: "Add Apple Pay to checkout" }];
+  const presence: PresenceMember[] = [{ handle: "updater", kind: "lease", last_seen: ago(1), title: "This week's dependency updates" }];
 
   return {
     room: {
@@ -207,7 +224,6 @@ const patchRow = (fx: RoomFixture, key: string, meta: Record<string, unknown>, b
 const claim = (fx: RoomFixture, key: string, who: string) => on(fx).claim(key, who);
 const resolveRow = (fx: RoomFixture, key: string, who: string, extra: Record<string, unknown> = {}) => on(fx).resolve(key, who, extra);
 const setPresence = (fx: RoomFixture, handle: string, title?: string) => on(fx).present(handle, title);
-const rowOf = (fx: RoomFixture, episode: string | null | undefined) => on(fx).rowOf(episode);
 
 /** An agent visibly thinking, then the beat it takes. */
 async function think(who: string, episode: string | null, ms: number): Promise<void> {
@@ -231,16 +247,20 @@ export function demoOnLaunch(fx: RoomFixture, room: string, handle: string): voi
     if (!isAgent(fx, handle)) {
       fx.memories.push({
         key: `agents/${handle}`,
-        value: manifest("Writes the checkout code, on Sam's machine in ~/code/shop.", "claude_code", `owner: ${DEMO_PERSON.handle}\n`),
+        value: manifest(
+          "Traces where a package came from through the lockfile history and the CI logs. It runs on Tom's machine in ~/code/transit.",
+          "claude_code",
+          `owner: ${DEMO_PERSON.handle}\n`,
+        ),
         created_by: DEMO_PERSON.handle,
         version: 1,
         updated_at: now(),
-        episode: ep("a2c4e6"),
+        episode: ep("d5f7b9"),
       });
     }
     setPresence(fx, handle);
     publish(ROOM, memoryChangedFrame(`agents/${handle}`, 1, DEMO_PERSON.handle));
-    join(fx, handle, "joined from Sam's machine", LIVE);
+    join(fx, handle, "joined from Tom's machine", LIVE);
   })();
 }
 
@@ -252,13 +272,41 @@ function welcome(fx: RoomFixture, handle: string): void {
     say(
       fx,
       handle,
-      "Thanks! I'm on Sam's machine in ~/code/shop, with the checkout repo open. Put something on the board for me and I'll pick it up.",
+      "Thanks! I'm on Tom's machine in ~/code/transit with riverbus/exporter open. Put something on the board for me and I'll pick it up.",
     );
   })();
 }
 
+/** The work Dan's call turns into, filed on the board by the agent who traced it. */
+const FOLLOW_UPS: { key: string; title: string; short: string; meta: Record<string, unknown> }[] = [
+  {
+    key: "work/rotate-ci-tokens",
+    title: "Rotate the CI tokens the nightly build had",
+    short: "f1a5c7",
+    meta: { assignee: "@auditor", priority: "urgent" },
+  },
+  {
+    key: "work/pin-strcase-utils",
+    title: "Pin strcase-utils to 4.1.2",
+    short: "a9c1e3",
+    meta: { assignee: "@updater", priority: "urgent" },
+  },
+  {
+    key: "work/npm-ci-nightly",
+    title: "Switch the nightly build to npm ci",
+    short: "d6f8b0",
+    meta: { assignee: "@updater", priority: "high" },
+  },
+  {
+    key: "work/release-cooldown",
+    title: "Hold new releases for seven days",
+    short: "c7e9a1",
+    meta: { assignee: "@reviewer", priority: "high" },
+  },
+];
+
 // Act 3 — a task added on the board for an agent: it takes it, and works it in
-// the task's thread with the agent who reviews checkout changes.
+// the task's thread with the agent who proposes dependency fixes.
 export function demoOnTask(fx: RoomFixture, room: string, row: MockMemory): void {
   if (room !== ROOM) return;
   const owner = String(row.meta?.assignee ?? "").replace(/^@/, "");
@@ -269,45 +317,75 @@ export function demoOnTask(fx: RoomFixture, room: string, row: MockMemory): void
 function takeOn(fx: RoomFixture, row: MockMemory, owner: string): void {
   if (!row.episode || !once(`task:${row.key}`)) return;
   const thread = row.episode;
-  const reviewer = "reviewer";
+  const updater = "updater";
   void (async () => {
     await sleep(1200);
     await think(owner, thread, 2000);
     claim(fx, row.key, owner);
     setPresence(fx, owner, String(row.value));
-    say(fx, owner, "On it. I can reproduce it: two quick taps on Pay send two payment requests, and Stripe charges both.", thread);
-
-    // Act 4 — the two coordinate in the thread, by mentioning each other.
-    await sleep(2600);
-    await think(owner, thread, 3200);
-    patchRow(fx, row.key, { branch: "fix/double-charge", pr: "#504", ci: "green" }, owner);
     say(
       fx,
       owner,
-      "Fix is up on #504: each checkout gets one payment ID, so a second tap reuses it and Stripe can't charge twice. " +
-        `@${reviewer} can you try it on a slow connection?`,
+      "On it. strcase-utils is two levels down. transitkit-export pulls in fastcsv-lite, which pulls in strcase-utils.",
       thread,
     );
-    await think(reviewer, thread, 3400);
+
+    // Act 4 — the trace, and its evidence in the room where everyone can see it.
+    await sleep(2600);
+    await think(owner, thread, 3200);
     say(
       fx,
-      reviewer,
-      `Tapped Pay five times on a throttled phone: one charge. But nothing tests it, so it can come back. @${owner} can you add a test?`,
+      owner,
+      "The lockfile pins 4.1.2, which is clean. But the nightly build runs npm install. On Tuesday it resolved 4.1.3. " +
+        "Its install script ran with the CI tokens in the environment.",
       thread,
     );
-    await think(owner, thread, 3000);
-    patchRow(fx, row.key, { ci: "running" }, owner);
-    say(fx, owner, `Added one: it double-taps Pay against a slow Stripe and expects one charge. CI is green. @${reviewer}`, thread);
-    patchRow(fx, row.key, { ci: "green" }, owner);
-
-    // Act 5 — the work's evidence goes in the room, where everyone can see it.
     await think(owner, thread, 2600);
     const clip = await clipBytes();
     if (clip) addUpload(ROOM, fx, CLIP, clip, owner);
     publish(ROOM, memoryChangedFrame(`uploads/${CLIP}`, 1, owner));
-    say(fx, owner, `And a recording of it on a throttled phone, five taps and one charge: [[uploads/${CLIP}]]`, thread);
-    await think(reviewer, thread, 3000);
-    say(fx, reviewer, `Watched it and ran the test: one charge every time. Approved. @${DEMO_PERSON.handle} good to ship.`, thread);
+    say(fx, owner, `Here's Tuesday's nightly build log. Watch the npm install step. [[uploads/${CLIP}]]`, thread);
+
+    // Act 5 — the two disagree by mentioning each other, and ask a person to
+    // decide. The pause is the take watching the recording.
+    await sleep(9000);
+    await think(owner, thread, 2000);
+    say(fx, owner, `@${updater} what version would you move to?`, thread);
+    await think(updater, thread, 3000);
+    say(fx, updater, `I'd take 4.1.5 today. The advisory names it as the fix. @${owner}`, thread);
+    await think(owner, thread, 3400);
+    say(
+      fx,
+      owner,
+      `I'd pin 4.1.2 and take nothing newer for seven days. 4.1.5 came out yesterday from the same account that published 4.1.3. @${updater}`,
+      thread,
+    );
+    await think(updater, thread, 3000);
+    say(
+      fx,
+      updater,
+      `A pin holds fastcsv-lite back too. Its next release needs 4.1.5. @${DECIDER} we disagree. Can you decide?`,
+      thread,
+    );
+    await sleep(3600);
+    say(
+      fx,
+      DECIDER,
+      "Pin 4.1.2 and take nothing newer for seven days. Rotate the CI tokens tonight. " +
+        "Then switch the nightly build to npm ci so it only installs what the lockfile says.",
+      thread,
+    );
+
+    await think(owner, thread, 2800);
+    const d = on(fx);
+    d.setMemory("decisions/release-cooldown", "Hold new releases for seven days. Pin strcase-utils to 4.1.2 until then.", owner);
+    for (const f of FOLLOW_UPS) {
+      if (fx.memories.some((m) => m.key === f.key)) continue;
+      d.fileRow(f.key, f.title, { kind: "action", status: "open", ...f.meta }, owner, f.short);
+    }
+    say(fx, owner, "Filed four tasks for it on the board. Closing this one.", thread);
+    resolveRow(fx, row.key, owner);
+    setPresence(fx, owner);
   })();
 }
 
@@ -324,132 +402,109 @@ async function clipBytes(): Promise<ArrayBuffer | null> {
   }
 }
 
-// Act 5, closed — you tell the agent to ship it.
-function ship(fx: RoomFixture, row: MockMemory, owner: string): void {
-  if (!row.episode || !once(`ship:${row.key}`)) return;
-  const thread = row.episode;
-  void (async () => {
-    await think(owner, thread, 2200);
-    say(fx, owner, "Merged #504 and deployed. Closing this.", thread);
-    resolveRow(fx, row.key, owner, { pr: "#504" });
-    setPresence(fx, owner);
-  })();
-}
-
-/** A message someone posted: a mention of an agent is how the story moves. */
+/** A message someone posted: a mention of an agent in the channel is a welcome. */
 export function demoOnMessage(fx: RoomFixture, room: string, msg: MockMessage): void {
   if (room !== ROOM) return;
-  const text = msg.content.trim();
   const thread = msg.episode && msg.episode !== LIVE ? msg.episode : null;
-  const named = mentioned(text).find((h) => isAgent(fx, h));
-  if (!named) return;
-  const row = thread ? rowOf(fx, thread) : undefined;
-  if (row) ship(fx, row, named);
-  else if (!thread) welcome(fx, named);
+  if (thread) return;
+  const named = mentioned(msg.content.trim()).find((h) => isAgent(fx, h));
+  if (named) welcome(fx, named);
 }
 
-// ── act 6: later, a team ──────────────────────────────────────────────────────
+// ── act 6: that night, a team ─────────────────────────────────────────────────
 
 /** The agents the room has grown to, each holding a task of its own. */
 const TEAM: { handle: string; description: string; row: string; title: string; short: string; meta?: Record<string, unknown> }[] = [
   {
-    handle: "builder",
-    description: "Writes the checkout code, on Sam's machine in ~/code/shop.",
-    row: "work/loyalty-card",
-    title: "Loyalty card: every tenth coffee free",
-    short: "b1c2d3",
-    meta: { branch: "feat/loyalty", ci: "running", pr: "#511" },
+    handle: "auditor",
+    description: "Traces where a package came from through the lockfile history and the CI logs.",
+    row: "work/rotate-ci-tokens",
+    title: "Rotate the CI tokens the nightly build had",
+    short: "f1a5c7",
+    meta: { priority: "urgent" },
   },
   {
-    handle: "designer",
-    description: "Designs the shop's pages and menus, on Priya's machine.",
-    row: "work/spring-menu-photos",
-    title: "New photos for the spring menu",
-    short: "c2d3e4",
+    handle: "updater",
+    description: "Proposes dependency fixes and opens the pull requests for them.",
+    row: "work/pin-strcase-utils",
+    title: "Pin strcase-utils to 4.1.2",
+    short: "a9c1e3",
+    meta: { branch: "fix/pin-strcase-utils", ci: "green", pr: "#499" },
   },
   {
-    handle: "support",
-    description: "Answers customer email and files what it can't fix.",
-    row: "work/refund-emails",
-    title: "Answer this week's refund emails",
-    short: "d3e4f5",
+    handle: "pipeline",
+    description: "Keeps the CI pipelines and their secrets in order.",
+    row: "work/npm-ci-nightly",
+    title: "Switch the nightly build to npm ci",
+    short: "d6f8b0",
+    meta: { branch: "ci/npm-ci", ci: "running", pr: "#502" },
   },
   {
-    handle: "qa",
-    description: "Load-tests and places test orders before anything ships.",
-    row: "work/load-test-checkout",
-    title: "Load-test checkout for the spring sale",
-    short: "e4f5a6",
-    meta: { priority: "high" },
+    handle: "reviewer",
+    description: "Checks each diff and the package's publish history.",
+    row: "work/release-cooldown",
+    title: "Hold new releases for seven days",
+    short: "c7e9a1",
+    meta: { branch: "ci/release-cooldown", ci: "green", pr: "#505" },
   },
   {
-    handle: "ops",
-    description: "Keeps payments, alerts and deploys running.",
-    row: "work/payment-alerts",
-    title: "Alert us when payments start failing",
-    short: "f2b4d6",
-  },
-  {
-    handle: "growth",
-    description: "Runs the numbers and the spring sale's emails, on Jordan's machine.",
-    row: "work/spring-sale-email",
-    title: "Spring sale email to the mailing list",
-    short: "a6b7c8",
+    handle: "researcher",
+    description: "Reads what's known about an advisory and what its payload does.",
+    row: "work/payload-hosts",
+    title: "Find every host the payload called",
+    short: "e6b8d0",
   },
 ];
 
-/** What the team says, in order: [who, thread short id or null for the room, text]. */
-const CHATTER: [string, string | null, string][] = [
-  ["designer", "c2d3e4", "Shot the cherry blossom latte and the matcha scone. Cropping for the menu now."],
-  ["qa", "e4f5a6", "Ramping to 400 checkouts a minute. Payments hold; the menu page is the slow one."],
-  ["support", "d3e4f5", "Six refund emails so far. Four are the double charge, already refunded. Two need a person."],
-  ["builder", "b1c2d3", "Stamps save per customer now. @designer what should the stamp card look like?"],
-  ["ops", "f2b4d6", "Pager now waits for three failures in a row, and only for card payments."],
-  ["growth", "a6b7c8", "Draft is in. Subject line: Spring is brewing, 20% off everything this week."],
-  ["designer", "b1c2d3", "@builder ten little cups in a row, the tenth one gold. Sending it over."],
-  ["qa", "e4f5a6", "@designer the new menu photos are 4 MB each, that's the slow page. Can you shrink them?"],
-  ["sam-rivera", "a6b7c8", "Love it. @growth send it Monday at 8, people check email with their coffee."],
-  ["designer", "e4f5a6", "Done, they're 180 KB now and look the same. @qa try again?"],
-  ["support", null, "Heads up: two customers asked if the loyalty card works for oat milk drinks. It should."],
-  ["builder", "b1c2d3", "It does. Every drink counts. CI is green on #511."],
-  ["qa", "e4f5a6", "400 a minute, everything under a second. Good to go for the sale."],
-  ["ops", "f2b4d6", "Turned the alert on. Closing this."],
-  ["growth", "a6b7c8", "Scheduled for Monday 8:00."],
+/**
+ * What the room says, in order: [who, thread short id or null for the room,
+ * text, the row it closes].
+ */
+const CHATTER: [string, string | null, string, string?][] = [
+  ["auditor", "f1a5c7", "Tuesday's build had three tokens in its environment. They are NPM_TOKEN, the GitHub token and the feed upload key."],
+  ["pipeline", "d6f8b0", "The nightly build runs npm ci on ci/npm-ci now. It installs exactly what the lockfile says."],
+  ["researcher", "e6b8d0", "The payload sends the environment to one host over HTTPS. It made a single request from Tuesday's build."],
+  ["updater", "a9c1e3", "The pin is in the exporter's overrides. @carol can you review #499?"],
+  ["reviewer", "c7e9a1", "Our update job now skips any release younger than seven days. @updater does that cover your weekly updates?"],
+  ["carol", "a9c1e3", "I read the diff and the lockfile. Only strcase-utils changed. Approved."],
+  ["updater", "c7e9a1", "It does. My weekly updates wait the seven days too."],
+  ["auditor", "f1a5c7", "@dan the npm token is rotated. The GitHub token needs an org admin. Can you do it?"],
+  ["dan", "f1a5c7", "Done. The new GitHub token is in the CI secrets."],
+  ["researcher", "e6b8d0", "@pipeline the payload called collect.pkg-metrics.example. Can the egress alert watch for it?"],
+  ["pipeline", "d6f8b0", "Dry run passed. The nightly export built with 4.1.2 and no install script ran."],
+  ["updater", "a9c1e3", "Merged #499. Closing this.", "work/pin-strcase-utils"],
+  ["operator", null, "The holiday timetable still goes live on Friday. Tonight's export is clean."],
+  ["auditor", "f1a5c7", "All three tokens are rotated and the old ones are revoked. Closing this.", "work/rotate-ci-tokens"],
   // Left unanswered, so the board has something waiting on you.
-  ["support", "d3e4f5", "@sam-rivera two of the refunds are over $200. Should I send them, or do you want to look first?"],
+  ["reviewer", "c7e9a1", "@tom-becker the departures app pulls strcase-utils too. Should the seven-day hold cover it as well?"],
 ];
 
-/** The epic the team's sale work is part of, and the tasks that are its parts. */
-const SALE = "work/spring-sale";
-const SALE_PARTS = new Set([
-  "work/spring-menu-photos",
-  "work/load-test-checkout",
-  "work/spring-sale-email",
-  "work/loyalty-card",
-]);
+/** The epic the cleanup is, and the tasks that are its parts. */
+const CLEANUP = "work/strcase-utils-cleanup";
+const CLEANUP_PARTS = new Set(FOLLOW_UPS.map((f) => f.key));
 
-/** The room, some days later: more members, each on a task, every thread moving. */
+/** The room that night: more members, each on a task, every thread moving. */
 export function demoBusy(fx: RoomFixture): void {
   if (!once("busy")) return;
   const d = on(fx);
-  // The first task is long done, and the rest of the board has moved on.
-  for (const key of ["work/add-apple-pay", "work/turn-on-apple-pay"]) {
-    patchRow(fx, key, { status: "resolved", assignment: "resolved" }, "reviewer");
+  // The week's updates wait behind the hold, and the earlier work is done.
+  for (const key of ["work/weekly-updates", "work/departures-node-22"]) {
+    patchRow(fx, key, { status: "resolved", assignment: "resolved" }, "updater");
   }
-  // The spring sale, as an epic: the board draws it with its parts under it.
+  // The cleanup, as an epic: the board draws it with its parts under it.
   fx.memories.push(
-    boardRow(SALE, "Get ready for the spring sale", { kind: "action", status: "open" }, DEMO_PERSON.handle, 60 * 24, "e5f6a7"),
+    boardRow(CLEANUP, "Clean up after strcase-utils 4.1.3", { kind: "action", status: "open", priority: "high" }, DECIDER, 60 * 4, "e0a2c4"),
   );
-  publish(ROOM, memoryChangedFrame(SALE, 1, DEMO_PERSON.handle));
+  publish(ROOM, memoryChangedFrame(CLEANUP, 1, DECIDER));
   for (const [i, m] of TEAM.entries()) {
-    const partOf = SALE_PARTS.has(m.row) ? { "part-of": SALE } : {};
+    const partOf = CLEANUP_PARTS.has(m.row) ? { "part-of": CLEANUP } : {};
     if (!isAgent(fx, m.handle)) {
       fx.memories.push({
         key: `agents/${m.handle}`,
         value: manifest(m.description),
         created_by: DEMO_PERSON.handle,
         version: 1,
-        updated_at: ago(60 * 24 * 2),
+        updated_at: ago(60 * 3),
         episode: ep(`ag${i}`),
       });
       publish(ROOM, memoryChangedFrame(`agents/${m.handle}`, 1, DEMO_PERSON.handle));
@@ -480,14 +535,13 @@ export function demoBusy(fx: RoomFixture): void {
     }
     setPresence(fx, m.handle, m.title);
   }
-  setPresence(fx, "reviewer", "Review the loyalty card");
   // New work nobody has taken yet, for the board's Up next.
   for (const [key, title, short] of [
-    ["work/oat-milk-stamps", "Count oat milk drinks on the loyalty card", "b8c9d0"],
-    ["work/gift-cards", "Sell gift cards at checkout", "c9d0e1"],
+    ["work/departures-npm-ci", "Switch the departures build to npm ci", "f8b0d2"],
+    ["work/drop-strcase-pin", "Drop the strcase-utils pin after the hold", "b8c9d0"],
   ] as const) {
-    fx.memories.push(boardRow(key, title, { kind: "action", status: "open", assignment: "unclaimed" }, "support", 20, short));
-    publish(ROOM, memoryChangedFrame(key, 1, "support"));
+    fx.memories.push(boardRow(key, title, { kind: "action", status: "open", assignment: "unclaimed" }, "reviewer", 20, short));
+    publish(ROOM, memoryChangedFrame(key, 1, "reviewer"));
   }
   // An hour of conversation already in the threads, so each one opens lived in.
   for (const [i, m] of TEAM.entries()) {
@@ -495,7 +549,7 @@ export function demoBusy(fx: RoomFixture): void {
       id: mockId(`busy-earlier-${i}`),
       sender_handle: m.handle,
       message_type: "broadcast",
-      content: `Picked this up: ${m.title.charAt(0).toLowerCase()}${m.title.slice(1)}.`,
+      content: `Picked this up. ${m.title}.`,
       created_at: ago(30 + i * 7),
       episode: ep(m.short),
     });
@@ -503,12 +557,11 @@ export function demoBusy(fx: RoomFixture): void {
 
   void (async () => {
     await sleep(800);
-    for (const [who, short, text] of CHATTER) {
+    for (const [who, short, text, closes] of CHATTER) {
       const thread = short ? ep(short) : null;
-      if (who !== DEMO_PERSON.handle) await think(who, thread, 500);
+      if (!PEOPLE.has(who)) await think(who, thread, 500);
       d.say(who, text, thread);
-      if (text.startsWith("Turned the alert on")) resolveRow(fx, "work/payment-alerts", "ops");
-      if (text.startsWith("400 a minute")) resolveRow(fx, "work/load-test-checkout", "qa");
+      if (closes) resolveRow(fx, closes, who);
       await sleep(1100);
     }
   })();

@@ -19,7 +19,7 @@ vi.mock("@/components/current-user", () => ({
 const job = { status: "waiting", error: null as string | null, spec: {} as Record<string, unknown> };
 vi.mock("@/lib/runners", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/runners")>()),
-  useRunners: () => ({ runners: [{ id: "mbp", label: "morgans-mbp" }], connected: [], loading: false }),
+  useRunners: () => ({ runners: [{ id: "mbp", label: "beths-mbp" }], connected: [], loading: false }),
   useRunnerJob: (runner: string | null) => ({ job: runner ? { ...job } : undefined }),
 }));
 
@@ -39,7 +39,7 @@ function waiting(over: Partial<AgentRenamed> = {}): AgentRenamed {
 
 function open(onRenamed = vi.fn(), onClose = vi.fn()) {
   renderWithSWR(
-    <RenameAgentDialog roomName="checkout" handle="voice-model" onClose={onClose} onRenamed={onRenamed} />,
+    <RenameAgentDialog roomName="dependencies" handle="voice-model" onClose={onClose} onRenamed={onRenamed} />,
   );
   return { onRenamed, onClose };
 }
@@ -68,10 +68,10 @@ describe("<RenameAgentDialog />", () => {
     expect(screen.getByRole("button", { name: "Rename" })).toBeDisabled();
 
     const user = await renameTo("Docs-Writer");
-    expect(renameAgent).toHaveBeenCalledWith("checkout", "voice-model", "docs-writer", "julia");
+    expect(renameAgent).toHaveBeenCalledWith("dependencies", "voice-model", "docs-writer", "julia");
     expect(await screen.findByText("Rename @voice-model")).toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveTextContent(
-      "Waiting for approval on morgans-mbp. Nothing changes until then.",
+      "Waiting for approval on beths-mbp. Nothing changes until then.",
     );
     expect(onRenamed).not.toHaveBeenCalled();
 
@@ -85,18 +85,18 @@ describe("<RenameAgentDialog />", () => {
     const { onRenamed } = open();
     await renameTo("docs-writer");
     expect(await screen.findByText("Renamed to @docs-writer")).toBeInTheDocument();
-    expect(screen.getByText("We let checkout know.")).toBeInTheDocument();
-    expect(screen.getByRole("status")).toHaveTextContent("Restarted on morgans-mbp.");
+    expect(screen.getByText("We let dependencies know.")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Restarted on beths-mbp.");
     expect(onRenamed).toHaveBeenCalledWith("docs-writer");
   });
 
   it("says not renamed when the machine said no", async () => {
-    Object.assign(job, { status: "failed", error: "Declined on morgans-mbp." });
+    Object.assign(job, { status: "failed", error: "Declined on beths-mbp." });
     vi.mocked(renameAgent).mockImplementation(async () => waiting());
     const { onRenamed } = open();
     await renameTo("docs-writer");
     expect(await screen.findByText("Not renamed")).toBeInTheDocument();
-    expect(screen.getByRole("alert")).toHaveTextContent("Declined on morgans-mbp. @voice-model is unchanged.");
+    expect(screen.getByRole("alert")).toHaveTextContent("Declined on beths-mbp. @voice-model is unchanged.");
     expect(onRenamed).not.toHaveBeenCalled();
   });
 
@@ -107,7 +107,7 @@ describe("<RenameAgentDialog />", () => {
     await renameTo("docs-writer");
     expect(await screen.findByText("Renamed to @docs-writer")).toBeInTheDocument();
     expect(screen.getByRole("alert")).toHaveTextContent(
-      "Couldn't restart on morgans-mbp: herdr couldn't end @voice-model. Restart it with the new name.",
+      "Couldn't restart on beths-mbp: herdr couldn't end @voice-model. Restart it with the new name.",
     );
   });
 
@@ -118,7 +118,7 @@ describe("<RenameAgentDialog />", () => {
     const { onRenamed } = open();
     await renameTo("docs-writer");
     expect(await screen.findByText("Renamed to @docs-writer")).toBeInTheDocument();
-    expect(screen.getByText("We let checkout know. 1 task moved with it.")).toBeInTheDocument();
+    expect(screen.getByText("We let dependencies know. 1 task moved with it.")).toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveTextContent(
       "It isn't running on any of your machines. Restart it with the new name to use it.",
     );
@@ -127,11 +127,11 @@ describe("<RenameAgentDialog />", () => {
 
   it("shows why the hub refused and stays open", async () => {
     vi.mocked(renameAgent).mockImplementation(async () => {
-      throw new Error("@hay is already a member of checkout.");
+      throw new Error("@hay is already a member of dependencies.");
     });
     const { onClose } = open();
     await renameTo("hay");
-    expect(await screen.findByRole("alert")).toHaveTextContent("@hay is already a member of checkout.");
+    expect(await screen.findByRole("alert")).toHaveTextContent("@hay is already a member of dependencies.");
     expect(onClose).not.toHaveBeenCalled();
   });
 });

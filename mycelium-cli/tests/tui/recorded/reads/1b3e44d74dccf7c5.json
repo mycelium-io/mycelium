@@ -1,0 +1,120 @@
+{
+ "body": {
+  "content_text": "The nightly build runs npm ci behind a switch. The old npm install step stays as the fallback until the dry run passes.\n\n```mycelium-render\ntype: git-tree\nrange: 3f9c2e1..8b41d07\n```\n\n```mycelium-render\ntype: test-run\nrun: npm test -- ci/nightly\n```",
+  "created_at": "2026-12-14T22:34:08.651Z",
+  "created_by": "updater",
+  "id": "3f7ddc50-1924-d6fe-5902-30225b80db45",
+  "key": "reviews/npm-ci-switch",
+  "meta": {
+   "mycelium-render": [
+    {
+     "command": "git diff --name-status -M --numstat 3f9c2e1 8b41d07",
+     "data": {
+      "files": [
+       {
+        "added": 212,
+        "deleted": 0,
+        "path": "ci/nightly.sh",
+        "status": "added",
+        "test_of": null
+       },
+       {
+        "added": 96,
+        "deleted": 0,
+        "path": "ci/nightly.test.mjs",
+        "status": "added",
+        "test_of": "ci/nightly.sh"
+       },
+       {
+        "added": 18,
+        "deleted": 6,
+        "path": "ci/export-feed.sh",
+        "status": "modified",
+        "test_of": null
+       },
+       {
+        "added": 4,
+        "deleted": 2,
+        "path": "ci/install.sh",
+        "status": "modified",
+        "test_of": null
+       },
+       {
+        "added": 3,
+        "deleted": 0,
+        "path": "ci/lib/switches.mjs",
+        "status": "modified",
+        "test_of": null
+       },
+       {
+        "added": 0,
+        "deleted": 41,
+        "path": "ci/legacy-install.sh",
+        "status": "deleted",
+        "test_of": null
+       }
+      ],
+      "folded": [
+       {
+        "added": 312,
+        "deleted": 20,
+        "files": [
+         "package-lock.json"
+        ],
+        "label": "lockfiles"
+       },
+       {
+        "added": 6,
+        "deleted": 1,
+        "files": [
+         "feed/schema.gen.ts",
+         "docs/feed.json"
+        ],
+        "label": "generated"
+       }
+      ],
+      "totals": {
+       "added": 651,
+       "deleted": 70,
+       "files": 9
+      }
+     },
+     "facts": {
+      "at": "2026-08-27T19:30:00.000Z",
+      "branch": "ci/npm-ci",
+      "dirty": false,
+      "exit_code": null,
+      "handle": "updater",
+      "head": "8b41d07e5a9c2f13d6b0e47a19c8f2d35e6b7a40"
+     },
+     "source": "type: git-tree\nrange: 3f9c2e1..8b41d07",
+     "text": "ci/\n  nightly.sh  +212  new\n    nightly.test.mjs  +96  new\n  install.sh  +4 -2\n  legacy-install.sh  -41  deleted\n  export-feed.sh  +18 -6\nci/lib/\n  switches.mjs  +3\nfolded: lockfiles 1 file +312 -20, generated 2 files +6 -1\n9 files changed, +651 -70",
+     "type": "git-tree"
+    },
+    {
+     "command": "npm test -- ci/nightly",
+     "data": {
+      "summary": "48 passed in 6.3s",
+      "tail": []
+     },
+     "facts": {
+      "at": "2026-08-27T19:30:00.000Z",
+      "branch": "ci/npm-ci",
+      "dirty": false,
+      "exit_code": 0,
+      "handle": "updater",
+      "head": "8b41d07e5a9c2f13d6b0e47a19c8f2d35e6b7a40"
+     },
+     "source": "type: test-run\nrun: npm test -- ci/nightly",
+     "text": "$ npm test -- ci/nightly\n48 passed in 6.3s\nexit 0",
+     "type": "test-run"
+    }
+   ]
+  },
+  "room_name": "dependencies",
+  "updated_at": "2026-12-14T22:34:08.651Z",
+  "value": "The nightly build runs npm ci behind a switch. The old npm install step stays as the fallback until the dry run passes.\n\n```mycelium-render\ntype: git-tree\nrange: 3f9c2e1..8b41d07\n```\n\n```mycelium-render\ntype: test-run\nrun: npm test -- ci/nightly\n```",
+  "version": 1
+ },
+ "status": 200
+}

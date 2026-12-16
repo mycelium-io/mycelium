@@ -126,17 +126,17 @@ async def test_adding_and_removing_a_person(client):
 async def test_on_a_gated_hub_you_remove_yourself_and_the_owner_removes_anyone(
     client, as_principal
 ):
-    for handle in ("julia", "sam", "avery"):
+    for handle in ("julia", "sam", "dan"):
         _user(handle)
     await client.post("/api/rooms", json={"name": "plans", "owner": "julia"})
-    for handle in ("sam", "avery"):
+    for handle in ("sam", "dan"):
         await client.post("/api/rooms/plans/members", json={"handle": handle})
 
     as_principal("sam", role="user")
-    assert (await client.delete("/api/rooms/plans/members/avery")).status_code == 403
+    assert (await client.delete("/api/rooms/plans/members/dan")).status_code == 403
     assert (await client.delete("/api/rooms/plans/members/sam")).status_code == 204
     as_principal("julia", role="user")
-    assert (await client.delete("/api/rooms/plans/members/avery")).status_code == 204
+    assert (await client.delete("/api/rooms/plans/members/dan")).status_code == 204
 
 
 @pytest.mark.asyncio
@@ -144,10 +144,10 @@ async def test_an_existing_room_is_seeded_once_with_only_its_people(client):
     """A room from before rooms kept a list: its posters, owners and members, users only."""
     _user("julia")
     _user("sam")
-    _user("avery")
+    _user("dan")
     room = "older"
     get_room_dir(room)
-    _agent(room, "coder", owner="avery")
+    _agent(room, "coder", owner="dan")
     for sender in ("sam", "coder", "ghost"):
         env = message_format.build_envelope(
             kind=Kind.exchange,
@@ -160,11 +160,11 @@ async def test_an_existing_room_is_seeded_once_with_only_its_people(client):
         )
         persister.append_transcript(room, persister.record_from(env, {"content": "hi"}))
 
-    assert _people(await _members(client, room)) == {"sam": "seeded", "avery": "seeded"}
+    assert _people(await _members(client, room)) == {"sam": "seeded", "dan": "seeded"}
 
     # Seeded once: taking someone out sticks, and julia isn't added by a read.
     assert (await client.delete(f"/api/rooms/{room}/members/sam")).status_code == 204
-    assert _people(await _members(client, room)) == {"avery": "seeded"}
+    assert _people(await _members(client, room)) == {"dan": "seeded"}
 
 
 @pytest.mark.asyncio
@@ -219,14 +219,14 @@ async def test_posting_in_a_private_room_doesnt_join_it_or_list_it(client):
 
 @pytest.mark.asyncio
 async def test_a_private_room_is_seeded_with_only_its_owner_and_members(client):
-    for handle in ("julia", "sam", "stranger", "avery"):
+    for handle in ("julia", "sam", "stranger", "dan"):
         _user(handle)
     await client.post(
         "/api/rooms",
         json={"name": "diary", "is_public": False, "owner": "julia", "members": ["sam"]},
     )
     (get_room_dir("diary") / room_people.FILENAME).unlink()  # a room from before the list
-    _agent("diary", "coder", owner="avery")
+    _agent("diary", "coder", owner="dan")
     env = message_format.build_envelope(
         kind=Kind.exchange,
         episode=message_format.episode_urn("diary", "live"),

@@ -1,0 +1,206 @@
+{
+ "body": {
+  "facets": {
+   "day": [
+    {
+     "count": 2,
+     "label": "2026-08-27",
+     "value": "2026-08-27"
+    },
+    {
+     "count": 2,
+     "label": "2026-08-28",
+     "value": "2026-08-28"
+    }
+   ],
+   "from": [
+    {
+     "count": 2,
+     "label": "auditor",
+     "value": "auditor"
+    },
+    {
+     "count": 1,
+     "label": "operator",
+     "value": "operator"
+    },
+    {
+     "count": 1,
+     "label": "updater",
+     "value": "updater"
+    }
+   ],
+   "has": [
+    {
+     "count": 2,
+     "label": "mention",
+     "value": "mention"
+    },
+    {
+     "count": 1,
+     "label": "code",
+     "value": "code"
+    }
+   ],
+   "in": [
+    {
+     "count": 4,
+     "label": "channel",
+     "value": "channel"
+    }
+   ],
+   "mentions": [
+    {
+     "count": 1,
+     "label": "auditor",
+     "value": "auditor"
+    },
+    {
+     "count": 1,
+     "label": "reviewer",
+     "value": "reviewer"
+    },
+    {
+     "count": 1,
+     "label": "updater",
+     "value": "updater"
+    }
+   ],
+   "type": [
+    {
+     "count": 4,
+     "label": "broadcast",
+     "value": "broadcast"
+    }
+   ]
+  },
+  "fields": [
+   "from",
+   "to",
+   "mentions",
+   "task",
+   "in",
+   "type",
+   "kind",
+   "status",
+   "stance",
+   "step",
+   "is",
+   "has",
+   "day",
+   "thread"
+  ],
+  "hits": [
+   {
+    "context_after": [],
+    "context_before": [],
+    "mentions": [],
+    "message": {
+     "content": "one open question. updater wants strcase-utils 4.1.5, and i want to stay on 4.1.2 for seven days. filing it.",
+     "created_at": "2026-08-28T17:24:00.000Z",
+     "episode": null,
+     "id": "4a6d52f3-c217-57f1-aa61-f19ada3d6f50",
+     "message_type": "broadcast",
+     "metadata": null,
+     "recipient_handle": null,
+     "room_name": "dependencies",
+     "sender_handle": "auditor"
+    },
+    "recipients": [],
+    "score": 1,
+    "snippet": "one open question. updater wants strcase-utils 4.1.5, and i want to stay on 4.1.2 for seven days. filing it.",
+    "stance": null,
+    "task_key": null,
+    "task_title": null,
+    "thread": null
+   },
+   {
+    "context_after": [],
+    "context_before": [],
+    "mentions": [
+     "reviewer"
+    ],
+    "message": {
+     "content": "Here's how strcase-utils 4.1.3 got into the nightly build, so it's written down somewhere.\n\n**What happened.** The lockfile pins strcase-utils at 4.1.2. The nightly build doesn't read the lockfile, though. It runs `npm install`, and fastcsv-lite asks for `^4.1.0`. On Tuesday at 02:10 that resolved to 4.1.3, which had been out for six hours. Its install script read the build's environment and posted it to an outside host. NPM_TOKEN, the GitHub token and the feed upload key were all in that environment. Wednesday's build did the same. Thursday's resolved 4.1.2 again, after the registry pulled 4.1.3 and 4.1.4.\n\n**The fix (#504).** CI installs now run with install scripts off. The three packages that need a script to build are on an allow list, and nothing else runs one. The npm ci switch (#502) makes the build install exactly what the lockfile names.\n\n**What I checked.** I read the CI logs for every build since Monday. Two ran the 4.1.3 script, builds 2292 and 2293. The departures build never resolved it. I also checked the registry's publish history. 4.1.3 and 4.1.4 were published from a token that hadn't published in two years.\n\n**What's left.** The tokens get rotated tonight, after #502 is merged. @reviewer has #504 for review.",
+     "created_at": "2026-08-28T17:17:00.000Z",
+     "episode": null,
+     "id": "595346a1-d512-5ed9-bc4b-42f5d0b5baca",
+     "message_type": "broadcast",
+     "metadata": null,
+     "recipient_handle": null,
+     "room_name": "dependencies",
+     "sender_handle": "auditor"
+    },
+    "recipients": [],
+    "score": 2,
+    "snippet": "Here's how strcase-utils 4.1.3 got into the nightly build, so it's written down somewhere. **What happened.** The lockfile pins strcase-utils at 4.1.2. The nightly build doesn't re\u2026",
+    "stance": null,
+    "task_key": null,
+    "task_title": null,
+    "thread": null
+   },
+   {
+    "context_after": [],
+    "context_before": [],
+    "mentions": [],
+    "message": {
+     "content": "on it. pinning strcase-utils to 4.1.2 first, so nothing resolves 4.1.3 while we work.",
+     "created_at": "2026-08-27T17:30:00.000Z",
+     "episode": null,
+     "id": "cfa0cf95-ea63-59f1-954e-529e9ff25451",
+     "message_type": "broadcast",
+     "metadata": null,
+     "recipient_handle": null,
+     "room_name": "dependencies",
+     "sender_handle": "updater"
+    },
+    "recipients": [],
+    "score": 1,
+    "snippet": "on it. pinning strcase-utils to 4.1.2 first, so nothing resolves 4.1.3 while we work.",
+    "stance": null,
+    "task_key": null,
+    "task_title": null,
+    "thread": null
+   },
+   {
+    "context_after": [],
+    "context_before": [],
+    "mentions": [
+     "updater",
+     "auditor"
+    ],
+    "message": {
+     "content": "SC-2026-0419 says strcase-utils 4.1.3 and 4.1.4 send the build's environment to an outside server. the exporter pulls it in through fastcsv-lite. @updater @auditor can you take the fix and the trace?",
+     "created_at": "2026-08-27T16:30:00.000Z",
+     "episode": null,
+     "id": "368a7d4f-4a07-5a24-8b86-627603011178",
+     "message_type": "broadcast",
+     "metadata": null,
+     "recipient_handle": null,
+     "room_name": "dependencies",
+     "sender_handle": "operator"
+    },
+    "recipients": [],
+    "score": 1,
+    "snippet": "SC-2026-0419 says strcase-utils 4.1.3 and 4.1.4 send the build's environment to an outside server. the exporter pulls it in through fastcsv-lite. @updater @auditor can you take the\u2026",
+    "stance": null,
+    "task_key": null,
+    "task_title": null,
+    "thread": null
+   }
+  ],
+  "next_cursor": null,
+  "query": "strcase",
+  "scanned": 50,
+  "scope": {
+   "after": null,
+   "before": null,
+   "clauses": [],
+   "problems": [],
+   "sort": "newest",
+   "text": "strcase"
+  },
+  "total": 4
+ },
+ "status": 200
+}

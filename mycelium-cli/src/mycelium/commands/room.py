@@ -948,7 +948,7 @@ def send(
     ctx: typer.Context,
     content: str = typer.Argument(
         ...,
-        help='Message content. Use @handle mentions to address specific agents, e.g. "@avery-agent ping".',
+        help='Message content. Use @handle mentions to address specific agents, e.g. "@dan-agent ping".',
     ),
     room: str | None = None,
     handle: str | None = None,
@@ -969,9 +969,9 @@ def send(
     instead.
 
     Examples:
-        mycelium room send "@avery-agent please review the cache config"
-        mycelium room send --room design-review --handle arnold "@rowan-agent thoughts on the API proposal?"
-        mycelium room send "@avery-agent @rowan-agent sync at 3pm re: sprint priorities"
+        mycelium room send "@dan-agent please review the cache config"
+        mycelium room send --room design-review --handle arnold "@carol-agent thoughts on the API proposal?"
+        mycelium room send "@dan-agent @carol-agent sync at 3pm re: sprint priorities"
     """
     try:
         verbose = ctx.obj.get("verbose", False) if ctx.obj else False  # noqa: F841
@@ -1102,7 +1102,7 @@ def interrupt(
 
     Examples:
         mycelium room interrupt 7c1e9a04 @builder
-        mycelium room interrupt 7c1e9a04 @builder --room checkout --as lead
+        mycelium room interrupt 7c1e9a04 @builder --room dependencies --as lead
     """
     try:
         json_output = ctx.obj.get("json", False) if ctx.obj else False
@@ -1673,9 +1673,9 @@ def search(  # noqa: PLR0913 — one flag per field an agent narrows by
     --facets to see only those: the cheap first look before reading messages.
 
     Examples:
-        mycelium room search "apple pay"
-        mycelium room search "from:avery after:2d" --sort oldest
-        mycelium room search refund --task checkout --stance reject
+        mycelium room search "npm install"
+        mycelium room search "from:dan after:2d" --sort oldest
+        mycelium room search lockfile --task pin-strcase-utils --stance reject
         mycelium room search "@builder -in:thread has:link"
         mycelium room search --facets --since 1w
         mycelium room search '"ready for review"' --context 2 --json

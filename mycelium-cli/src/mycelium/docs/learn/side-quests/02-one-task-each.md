@@ -4,7 +4,7 @@ Give each side quest its own task. Type it into **Add a task…** on the board o
 into the room's chat:
 
 ```text
-/task Fix the flaky checkout test @fixer
+/task Fix the flaky timetable export test @fixer
 ```
 
 It's a row on the board with a thread of its own, so everything said about it

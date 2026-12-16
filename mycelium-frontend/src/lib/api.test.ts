@@ -74,7 +74,7 @@ describe("fetchMemorySummaries", () => {
   /** A hub from before the light list: `summaries` reads as a memory's key. */
   function olderHub(status = 404) {
     const full = [
-      { key: "work/refunds", value: "# Refund the double charge\n\nIn full.", version: 2, created_by: "builder", updated_at: "" },
+      { key: "work/pin-strcase-utils", value: "# Pin strcase-utils to 4.1.2\n\nIn full.", version: 2, created_by: "builder", updated_at: "" },
       { key: "context/limits", value: { max_items: 40 }, content_text: "max_items: 40", version: 1, created_by: "design", updated_at: "" },
     ];
     return vi.fn(async (url: string) => {
@@ -95,7 +95,7 @@ describe("fetchMemorySummaries", () => {
     vi.stubGlobal("fetch", olderHub());
     const listed = await fetchMemorySummaries("busy");
     expect(listed.map((m) => [m.key, m.title, m.structured])).toEqual([
-      ["work/refunds", "Refund the double charge", false],
+      ["work/pin-strcase-utils", "Pin strcase-utils to 4.1.2", false],
       ["context/limits", "max_items: 40", true],
     ]);
     expect(listed[0]).not.toHaveProperty("value");

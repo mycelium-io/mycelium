@@ -11,13 +11,13 @@ Then keep the decision where the next person will find it. Save it as a memory
 from the room's chat:
 
 ```text
-/memory decisions/cart-storage Carts live in Postgres for 30 days.
+/memory decisions/saved-trips Saved trips live in Postgres for a year.
 ```
 
 Or from a terminal:
 
 ```bash
-mycelium memory set decisions/cart-storage "Carts live in Postgres for 30 days."
+mycelium memory set decisions/saved-trips "Saved trips live in Postgres for a year."
 ```
 
 Both agents can read it, and so can whoever comes to the task later, so nobody

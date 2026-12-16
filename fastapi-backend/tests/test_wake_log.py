@@ -68,9 +68,9 @@ def _lines() -> list[dict]:
 
 RECORDS = [
     _said(1, "builder", "on it", 30),
-    _said(2, "hay", "@builder can you check the receipt totals?", 20),
+    _said(2, "hay", "@builder can you check the lockfile history?", 20),
     _said(3, "scout", "unrelated", 10),
-    _said(4, "hay", "@builder and the refunds too", 5),
+    _said(4, "hay", "@builder and the CI logs too", 5),
 ]
 
 

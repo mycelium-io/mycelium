@@ -94,7 +94,7 @@ def test_build_envelope_content_sets_kind_and_subkind() -> None:
     content = message_format.build_envelope_content(
         kind="commit",
         subkind="resolved",
-        sender="avery",
+        sender="dan",
         recipients=["bob"],
         episode="ep-1",
         parents=["p-1"],
@@ -107,14 +107,14 @@ def test_build_envelope_content_sets_kind_and_subkind() -> None:
 
 
 def test_build_envelope_content_omits_subkind_when_absent() -> None:
-    content = message_format.build_envelope_content(kind="exchange", sender="avery", episode="ep-1")
+    content = message_format.build_envelope_content(kind="exchange", sender="dan", episode="ep-1")
     assert "subkind" not in content["envelope"]["header"]
 
 
 def test_build_envelope_content_rejects_invalid_subkind() -> None:
     with pytest.raises(message_format.MessageValidationError):
         message_format.build_envelope_content(
-            kind="exchange", subkind="not-a-real-subkind", sender="avery", episode="ep-1"
+            kind="exchange", subkind="not-a-real-subkind", sender="dan", episode="ep-1"
         )
 
 

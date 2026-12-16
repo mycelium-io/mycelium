@@ -335,7 +335,7 @@ function SwitchView({
         <Input
           autoFocus
           value={query}
-          placeholder="Your handle, e.g. avery"
+          placeholder="Your handle (e.g. dan)"
           onChange={e => {
             setQuery(e.target.value);
             setError(null);
@@ -471,7 +471,7 @@ function ProfileView({
         <Field label="Name">
           <Input
             autoFocus
-            placeholder="e.g. Avery Quinn"
+            placeholder="e.g. Dan Hollis"
             value={form.displayName}
             onChange={e => setForm(f => ({ ...f, displayName: e.target.value }))}
           />

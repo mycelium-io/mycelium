@@ -18,7 +18,7 @@ import {
   webLinksOf,
 } from "@/lib/room-links";
 
-const THREAD = "urn:mycelium:episode:checkout:t1";
+const THREAD = "urn:mycelium:episode:dependencies:t1";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const CONTRACT = JSON.parse(
@@ -33,7 +33,7 @@ describe("a reference", () => {
 
 function hit(id: string, content: string, at: string, opts: { by?: string; thread?: boolean } = {}): MessageSearchHit {
   return {
-    message: { id, sender_handle: opts.by ?? "ada", created_at: at, content },
+    message: { id, sender_handle: opts.by ?? "carol", created_at: at, content },
     snippet: "",
     score: 0,
     task_key: opts.thread ? "work/fix-retries" : null,
@@ -83,7 +83,7 @@ describe("webLinksOf", () => {
     ]);
     expect(links.map((l) => [l.messageId, l.host, l.by, l.taskTitle])).toEqual([
       ["m2", "b.example", "builder", "Fix retries"],
-      ["m1", "a.example", "ada", null],
+      ["m1", "a.example", "carol", null],
     ]);
   });
 });
@@ -91,12 +91,12 @@ describe("webLinksOf", () => {
 describe("referencesOf", () => {
   const refs = referencesOf([
     hit("m1", "screens are figma:k2Lx@v3 and bug tracker:1187", "2026-12-01T10:00:00Z"),
-    hit("m2", "now figma:k2Lx@v4, figma:k2Lx@v4 again", "2026-12-02T10:00:00Z", { by: "morgan" }),
+    hit("m2", "now figma:k2Lx@v4, figma:k2Lx@v4 again", "2026-12-02T10:00:00Z", { by: "beth" }),
   ]);
 
   it("gives one row per reference, as the room last wrote it, counting each message once", () => {
     const k2 = refs.find((r) => r.base === "figma:k2Lx")!;
-    expect(k2).toMatchObject({ latest: "figma:k2Lx@v4", messages: 2, by: "morgan" });
+    expect(k2).toMatchObject({ latest: "figma:k2Lx@v4", messages: 2, by: "beth" });
     expect(refs.find((r) => r.base === "tracker:1187")).toMatchObject({ latest: "tracker:1187", messages: 1 });
   });
 

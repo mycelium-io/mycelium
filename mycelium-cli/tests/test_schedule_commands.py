@@ -48,7 +48,7 @@ SCHEDULE: dict[str, Any] = {
             "result": "woke",
             "trigger": "schedule",
             "missed": 2,
-            "found": ['work/checkout "Ship it": your lease is stale'],
+            "found": ['work/rotate-ci-tokens "Rotate the CI tokens": your lease is stale'],
             "found_total": 1,
         },
         {"at": "2026-10-08T12:00:00Z", "result": "quiet", "trigger": "manual", "missed": 0},

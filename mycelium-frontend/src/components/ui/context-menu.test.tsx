@@ -10,7 +10,7 @@ function Row({ onRename = () => {} }: { onRename?: () => void }) {
   return (
     <ContextMenu>
       <ContextMenuTrigger>
-        <div data-testid="row">checkout</div>
+        <div data-testid="row">dependencies</div>
       </ContextMenuTrigger>
       <ContextMenuContent>
         <ContextMenuItem onClick={onRename}>Rename</ContextMenuItem>
@@ -95,7 +95,7 @@ describe("<ContextMenuGroups />", () => {
     render(
       <ContextMenu>
         <ContextMenuTrigger>
-          <div data-testid="row">checkout</div>
+          <div data-testid="row">dependencies</div>
         </ContextMenuTrigger>
         <ContextMenuContent>
           {/* Given out of order, and with an empty group. */}
@@ -120,7 +120,7 @@ describe("<ContextMenuGroups />", () => {
     render(
       <ContextMenu>
         <ContextMenuTrigger>
-          <div data-testid="row">checkout</div>
+          <div data-testid="row">dependencies</div>
         </ContextMenuTrigger>
         <ContextMenuContent>
           <ContextMenuItem disabled hint="Not here.">

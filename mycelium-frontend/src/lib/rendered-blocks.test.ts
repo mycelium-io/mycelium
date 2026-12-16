@@ -53,28 +53,28 @@ describe("frozenBlocksOf", () => {
 describe("treeRows", () => {
   it("puts each folder once, its files under it, and each test under the file it tests", () => {
     const rows = treeRows([
-      file("src/pay/refunds.ts"),
-      file("src/pay/charge.ts"),
-      file("src/pay/refunds.test.ts", { test_of: "src/pay/refunds.ts" }),
-      file("docs/refunds.md"),
+      file("src/feed/stops.ts"),
+      file("src/feed/trips.ts"),
+      file("src/feed/stops.test.ts", { test_of: "src/feed/stops.ts" }),
+      file("docs/stops.md"),
       file("README.md"),
     ]);
     expect(rows.map((r) => (r.kind === "dir" ? r.path : `${"  ".repeat(r.depth)}${r.name}`))).toEqual([
-      "src/pay/",
-      "  refunds.ts",
-      "    refunds.test.ts",
-      "  charge.ts",
+      "src/feed/",
+      "  stops.ts",
+      "    stops.test.ts",
+      "  trips.ts",
       "docs/",
-      "  refunds.md",
+      "  stops.md",
       "  README.md",
     ]);
   });
 
   it("keeps a test whose source isn't in the change in its own folder", () => {
-    const rows = treeRows([file("tests/refunds.test.ts", { test_of: "src/refunds.ts" })]);
+    const rows = treeRows([file("tests/stops.test.ts", { test_of: "src/stops.ts" })]);
     expect(rows).toEqual([
       { kind: "dir", path: "tests/", depth: 0 },
-      expect.objectContaining({ kind: "file", name: "refunds.test.ts", depth: 1, test: false }),
+      expect.objectContaining({ kind: "file", name: "stops.test.ts", depth: 1, test: false }),
     ]);
   });
 });

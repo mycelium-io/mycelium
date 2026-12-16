@@ -60,7 +60,7 @@ def test_stop_idle_stops_idle_and_paused_agents_but_never_kept_ones(hub: StandIn
             _row("asking", "blocked"),
             _row("pinned", "idle", keep=True),
             _row("done", "stopped"),
-            _row("elsewhere", "idle", machine="morgan-mini"),
+            _row("elsewhere", "idle", machine="beth-mini"),
         ]
     }
     hub.answer = lambda r: running if r.method == "GET" else _controlled(r)

@@ -69,7 +69,7 @@ describe("<StatusButton />", () => {
 describe("machinesSummary", () => {
   const runner = (over: Partial<Runner> = {}): Runner => ({
     id: "r1",
-    label: "morgans-mbp",
+    label: "beths-mbp",
     owner: null,
     platform: "darwin-arm64",
     version: "0.14.0",
@@ -85,7 +85,7 @@ describe("machinesSummary", () => {
 
   it("names the one machine, and says when there is none", () => {
     expect(machinesSummary([])).toEqual({ text: "no machines", tone: "off", problems: 0 });
-    expect(machinesSummary([runner()])).toEqual({ text: "morgans-mbp", tone: "ok", problems: 0 });
+    expect(machinesSummary([runner()])).toEqual({ text: "beths-mbp", tone: "ok", problems: 0 });
   });
 
   it("counts several, and warns when one is offline", () => {
