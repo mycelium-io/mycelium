@@ -53,7 +53,7 @@ from mycelium.integrations.herdr import (
     named_by_mycelium,
     session_of,
 )
-from mycelium.integrations.herdr.panes import pane_for
+from mycelium.integrations.herdr.panes import claim_refusal, pane_for
 from mycelium.protocol import AgentManifest
 from mycelium.runner.log import failing, ms, recovered, slow
 from mycelium.terminal import Console
@@ -160,6 +160,16 @@ def herdr_map(
         room_name = str(room)
         bridge = _bridge()
 
+        # A command in an agent's pane acts as that agent only, so binding the
+        # pane it runs in follows `claim`'s rule: never to an agent running
+        # elsewhere, and never to a handle nothing has bound yet.
+        if pane == os.environ.get("HERDR_PANE_ID", "").strip():
+            agents = bridge.list_agents() if bridge.available() else []
+            target = bridge.registry.get(room_name, handle.lstrip("@"))
+            if refused := claim_refusal(target, pane, bridge.registry.all(), agents):
+                console.print(f"[red]Can't bind the pane this runs in:[/red] {refused}")
+                raise typer.Exit(1)
+
         resolved_kind = kind
         if bridge.available():
             agent = bridge.get_agent(pane)
@@ -250,8 +260,10 @@ def herdr_claim(
     hand can land in a pane the registry still says is another agent's, and
     its own commands are then refused. Run in that pane: with no handle, the
     binding whose recorded session runs here moves to this pane; with one, that
-    agent in ``--room`` is bound here, after asking. Other bindings that named
-    this pane are left as they are; ``mycelium machine`` shows them.
+    agent in ``--room`` is bound here, after asking. Only a stale binding can
+    be claimed (``panes.claim_refusal``), so a pane can't use this to act as an
+    agent that is running elsewhere. Other bindings that named this pane are
+    left as they are; ``mycelium machine`` shows them.
     """
     try:
         pane = os.environ.get("HERDR_PANE_ID", "").strip()
@@ -261,7 +273,11 @@ def herdr_claim(
             )
             raise typer.Exit(1)
         bridge = _bridge()
-        live = bridge.get_agent(pane) if bridge.available() else None
+        if not bridge.available():
+            console.print("[red]herdr isn't running here[/red], so nothing says who this pane is.")
+            raise typer.Exit(1)
+        agents = bridge.list_agents()
+        live = next((a for a in agents if str(a.get("pane_id")) == pane), None)
         session = session_of(live)
         mappings = bridge.registry.all()
         if handle is None:
@@ -273,9 +289,11 @@ def herdr_claim(
                 )
                 raise typer.Exit(1)
         else:
-            target = bridge.registry.get(str(room), handle) or HerdrPaneMapping(
-                room=str(room), handle=handle.lstrip("@"), pane=pane, kind=(live or {}).get("agent")
-            )
+            target = bridge.registry.get(str(room), handle.lstrip("@"))
+        if refused := claim_refusal(target, pane, mappings, agents):
+            console.print(f"[red]Can't claim this pane:[/red] {refused}")
+            raise typer.Exit(1)
+        assert target is not None  # claim_refusal refuses a missing one
         if target.pane == pane and target.session in (None, session):
             console.print(
                 f"[dim]@{target.handle} in {target.room} is already bound to {pane}.[/dim]"

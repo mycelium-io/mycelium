@@ -21,7 +21,7 @@ from mycelium import caller
 from mycelium.cli import app
 from mycelium.config import MyceliumConfig
 from mycelium.integrations.herdr import HerdrBridge, HerdrPaneMapping, HerdrRegistry
-from mycelium.integrations.herdr.panes import conflicts, owner_of, pane_for
+from mycelium.integrations.herdr.panes import claim_refusal, conflicts, owner_of, pane_for
 from mycelium.machine import _binding_problems
 from tests.test_herdr_bridge import ScriptedRunner, _ok, _proc
 
@@ -211,3 +211,78 @@ def test_claim_binds_the_pane_to_the_agent_named_when_no_session_was_on_record(
     result = CliRunner().invoke(app, ["herdr", "claim", "--room", "checkout", "--yes"])
     assert result.exit_code == 0, result.output
     assert _bound(registry, "checkout", "builder").pane == "w4:p3"
+
+
+# ── claiming is never a way to act as another agent ─────────────────────────
+
+
+def test_a_pane_can_claim_only_a_binding_whose_agent_isnt_running_anywhere():
+    mappings = [REVIEWER, BUILDER]
+    # The builder runs in its own pane; a session nobody recorded runs in w4:p3.
+    agents = [_running("w6:p3", "sess-b"), _running("w4:p3", "sess-new")]
+    assert (
+        claim_refusal(BUILDER, "w4:p3", mappings, agents)
+        == "@builder is running in herdr pane w6:p3."
+    )
+    # The reviewer runs nowhere, so its binding is stale and may be claimed.
+    assert claim_refusal(REVIEWER, "w4:p3", mappings, agents) is None
+
+
+def test_a_pane_running_one_agents_session_cant_be_claimed_for_another():
+    refused = claim_refusal(REVIEWER, "w4:p3", [REVIEWER, BUILDER], RESUMED)
+    assert refused is not None
+    assert "runs @builder's session" in refused
+
+
+def test_a_handle_nothing_has_bound_cant_be_claimed():
+    refused = claim_refusal(None, "w4:p3", [REVIEWER], RESUMED)
+    assert refused is not None
+    assert "nothing on this computer is bound to that agent" in refused
+
+
+def test_with_no_session_on_record_an_agent_running_in_its_pane_might_be_it():
+    unknown = HerdrPaneMapping(room="checkout", handle="builder", pane="w6:p3")
+    agents = [_running("w6:p3", "sess-x"), _running("w4:p3", "sess-y")]
+    assert claim_refusal(unknown, "w4:p3", [unknown], agents) is not None
+    assert claim_refusal(unknown, "w4:p3", [unknown], [_running("w4:p3", "sess-y")]) is None
+
+
+def _herdr_with(
+    monkeypatch: pytest.MonkeyPatch, registry: HerdrRegistry, agents: list[dict]
+) -> None:
+    from mycelium.commands import herdr as herdr_cmd
+
+    bridge = HerdrBridge(
+        runner=ScriptedRunner(
+            {
+                "agent list": _proc(_ok({"agents": agents})),
+                "agent get": _proc(_ok({"agent": agents[0]})),
+            }
+        ),
+        registry=registry,
+    )
+    monkeypatch.setattr("shutil.which", lambda _: "/usr/bin/herdr")
+    monkeypatch.setattr(herdr_cmd, "_bridge", lambda: bridge)
+
+
+def test_claim_and_map_refuse_to_make_this_pane_an_agent_running_elsewhere(
+    isolated_home: Path, monkeypatch
+):
+    registry = HerdrRegistry()
+    registry.set(REVIEWER)
+    registry.set(BUILDER)
+    # The builder's pane runs the builder; the reviewer's runs the reviewer.
+    _herdr_with(monkeypatch, registry, [_running("w4:p3", "sess-r"), _running("w6:p3", "sess-b")])
+    monkeypatch.setenv("HERDR_PANE_ID", "w4:p3")
+    for args in (
+        ["herdr", "claim", "builder", "--room", "checkout", "--yes"],
+        ["herdr", "map", "builder", "w4:p3", "--room", "checkout"],
+        ["herdr", "map", "someone-new", "w4:p3", "--room", "checkout"],
+    ):
+        result = CliRunner().invoke(app, args)
+        assert result.exit_code == 1, (args, result.output)
+    assert _bound(registry, "checkout", "builder").pane == "w6:p3"
+    assert registry.get("checkout", "someone-new") is None
+    # Binding another pane from here is unchanged.
+    result = CliRunner().invoke(app, ["herdr", "map", "someone-new", "w9:p1", "--room", "checkout"])
+    assert result.exit_code == 0, result.output

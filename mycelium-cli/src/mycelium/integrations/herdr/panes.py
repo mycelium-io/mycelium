@@ -116,6 +116,44 @@ def pane_for(
     return mapping.pane
 
 
+def claim_refusal(
+    target: HerdrPaneMapping | None,
+    pane: str,
+    mappings: list[HerdrPaneMapping],
+    agents: list[dict],
+) -> str | None:
+    """Why ``pane`` can't be bound to ``target``, or ``None`` when it can.
+
+    A command in an agent's pane acts as that agent only, so rebinding the pane
+    must not be a way to become another: whoever answers a prompt in the pane
+    is usually the agent itself. A pane may take only a binding that is stale,
+    one whose agent provably isn't running anywhere else, and never a handle
+    nothing has bound yet.
+    """
+    if target is None:
+        return (
+            "nothing on this computer is bound to that agent, so there's nothing to claim. "
+            "From your own terminal, `mycelium herdr map <handle> <pane>` binds one."
+        )
+    session = session_of(live_by_pane(agents).get(pane))
+    mine = next((m for m in mappings if session and m.session == session), None)
+    if mine is not None and mine.key != target.key:
+        return (
+            f"this pane runs @{mine.handle}'s session ({mine.room}), "
+            f"so it can't be bound to @{target.handle}."
+        )
+    elsewhere = session_panes(agents).get(target.session) if target.session else None
+    if elsewhere and elsewhere != pane:
+        return f"@{target.handle} is running in herdr pane {elsewhere}."
+    named = live_by_pane(agents).get(target.pane)
+    if not target.session and target.pane != pane and named is not None:
+        return (
+            f"an agent is running in herdr pane {target.pane}, the pane @{target.handle} is "
+            f"bound to, and nothing says it isn't @{target.handle}."
+        )
+    return None
+
+
 @dataclass(frozen=True)
 class Conflict:
     """A binding that can't be trusted as it stands, and what's wrong with it.
