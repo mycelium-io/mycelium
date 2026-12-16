@@ -175,7 +175,7 @@ def test_it_acts_as_itself_and_never_as_the_agent_the_pane_used_to_be(
     assert "w4:p3" in str(refused.value)
 
 
-def test_claim_binds_the_pane_to_the_agent_named_when_no_session_was_on_record(
+def test_claim_binds_a_freed_pane_to_the_agent_named_when_no_session_was_on_record(
     isolated_home: Path, monkeypatch
 ):
     from mycelium.commands import herdr as herdr_cmd
@@ -196,11 +196,17 @@ def test_claim_binds_the_pane_to_the_agent_named_when_no_session_was_on_record(
     monkeypatch.setattr("shutil.which", lambda _: "/usr/bin/herdr")
     monkeypatch.setattr(herdr_cmd, "_bridge", lambda: bridge)
     monkeypatch.setenv("HERDR_PANE_ID", "w4:p3")
-    result = CliRunner().invoke(app, ["herdr", "claim", "builder", "--room", "checkout", "--yes"])
+    claim = ["herdr", "claim", "builder", "--room", "checkout", "--yes"]
+    # Nothing says this pane isn't the reviewer's, so it can't take the builder.
+    result = CliRunner().invoke(app, claim)
+    assert result.exit_code == 1, result.output
+    assert "herdr unmap reviewer" in result.output
+    # Once the person frees it from their own terminal, it can.
+    registry.remove("pricing", "reviewer")
+    result = CliRunner().invoke(app, claim)
     assert result.exit_code == 0, result.output
     bound = _bound(registry, "checkout", "builder")
     assert (bound.pane, bound.session) == ("w4:p3", "sess-b")
-    assert "@reviewer in pricing still name this pane" in result.output
 
     # From then on, the pane is the builder's by its session.
     monkeypatch.setattr(caller, "_live_agents", lambda: (agent,))
@@ -218,10 +224,10 @@ def test_claim_binds_the_pane_to_the_agent_named_when_no_session_was_on_record(
 
 def test_a_pane_can_claim_only_a_binding_whose_agent_isnt_running_anywhere():
     mappings = [REVIEWER, BUILDER]
-    # The builder runs in its own pane; a session nobody recorded runs in w4:p3.
-    agents = [_running("w6:p3", "sess-b"), _running("w4:p3", "sess-new")]
+    # The builder runs in its own pane; sessions nobody recorded run in the others.
+    agents = [_running("w6:p3", "sess-b"), _running("w4:p3", "sess-new"), _running("w9:p1", "s")]
     assert (
-        claim_refusal(BUILDER, "w4:p3", mappings, agents)
+        claim_refusal(BUILDER, "w9:p1", mappings, agents)
         == "@builder is running in herdr pane w6:p3."
     )
     # The reviewer runs nowhere, so its binding is stale and may be claimed.
@@ -231,7 +237,31 @@ def test_a_pane_can_claim_only_a_binding_whose_agent_isnt_running_anywhere():
 def test_a_pane_running_one_agents_session_cant_be_claimed_for_another():
     refused = claim_refusal(REVIEWER, "w4:p3", [REVIEWER, BUILDER], RESUMED)
     assert refused is not None
-    assert "runs @builder's session" in refused
+    assert "this pane runs @builder" in refused
+
+
+ALICE = HerdrPaneMapping(room="checkout", handle="alice", pane="w1:p1", kind="claude")
+BOB = HerdrPaneMapping(
+    room="checkout", handle="bob", pane="w2:p1", kind="claude", session="sess-bob"
+)
+
+
+@pytest.mark.parametrize(
+    "running",
+    [
+        # herdr reports no session for alice's CLI.
+        {"pane_id": "w1:p1", "agent": "claude", "agent_status": "idle"},
+        # herdr reports one the registry hasn't recorded yet (before the next sync).
+        _running("w1:p1", "sess-alice"),
+    ],
+)
+def test_a_pane_bound_to_an_agent_with_no_session_on_record_cant_claim_a_stopped_one(running):
+    # bob is stopped: its session runs nowhere, so only alice's binding stands in the way.
+    refused = claim_refusal(BOB, "w1:p1", [ALICE, BOB], [running])
+    assert refused is not None
+    assert "this pane is bound to @alice" in refused
+    # alice can still claim her own pane.
+    assert claim_refusal(ALICE, "w1:p1", [ALICE, BOB], [running]) is None
 
 
 def test_a_handle_nothing_has_bound_cant_be_claimed():

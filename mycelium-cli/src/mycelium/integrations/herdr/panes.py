@@ -135,12 +135,18 @@ def claim_refusal(
             "nothing on this computer is bound to that agent, so there's nothing to claim. "
             "From your own terminal, `mycelium herdr map <handle> <pane>` binds one."
         )
-    session = session_of(live_by_pane(agents).get(pane))
-    mine = next((m for m in mappings if session and m.session == session), None)
-    if mine is not None and mine.key != target.key:
+    # Whoever this pane belongs to now, by its session or, with none on
+    # record, by its binding: while that might be another agent, the command
+    # may be that agent, so it can't take a different one.
+    owner = owner_of(pane, mappings, agents)
+    if others := [m for m in owner.candidates if m.key != target.key]:
+        mine = others[0]
+        running_here = session_of(live_by_pane(agents).get(pane))
+        how = "runs" if mine.session and mine.session == running_here else "is bound to"
         return (
-            f"this pane runs @{mine.handle}'s session ({mine.room}), "
-            f"so it can't be bound to @{target.handle}."
+            f"this pane {how} @{mine.handle} ({mine.room}), so it can't be bound to "
+            f"@{target.handle}. From your own terminal, `mycelium herdr unmap {mine.handle} "
+            f'--room "{mine.room}"` frees it if that binding is wrong.'
         )
     elsewhere = session_panes(agents).get(target.session) if target.session else None
     if elsewhere and elsewhere != pane:
