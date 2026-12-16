@@ -1,0 +1,213 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Mycelium Contributors
+
+"""A herdr binding that goes stale, and the agent recovering from it.
+
+The sequence: two rooms, each with an agent bound to a pane. herdr restarts,
+the person resumes each agent's conversation by hand, and one agent's session
+lands in the pane the registry still says is the other's. A pane id alone said
+who that was, so the agent was refused as itself (and a bare command would have
+acted as the other). Its recorded session now says who it is.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+from typer.testing import CliRunner
+
+from mycelium import caller
+from mycelium.cli import app
+from mycelium.config import MyceliumConfig
+from mycelium.integrations.herdr import HerdrBridge, HerdrPaneMapping, HerdrRegistry
+from mycelium.integrations.herdr.panes import conflicts, owner_of, pane_for
+from mycelium.machine import _binding_problems
+from tests.test_herdr_bridge import ScriptedRunner, _ok, _proc
+
+REVIEWER = HerdrPaneMapping(
+    room="pricing", handle="reviewer", pane="w4:p3", kind="claude", session="sess-r"
+)
+BUILDER = HerdrPaneMapping(
+    room="checkout", handle="builder", pane="w6:p3", kind="claude", session="sess-b"
+)
+
+
+def _running(pane: str, session: str, name: str | None = None) -> dict:
+    agent = {
+        "pane_id": pane,
+        "agent": "claude",
+        "agent_status": "working",
+        "agent_session": {"kind": "id", "value": session},
+    }
+    if name:
+        agent["name"] = name
+    return agent
+
+
+# After the resume: the builder's session runs in w4:p3, the pane still bound to
+# the reviewer, and the reviewer isn't running anywhere yet.
+RESUMED = [_running("w4:p3", "sess-b")]
+
+
+def test_the_session_running_in_a_pane_says_whose_it_is_not_its_id():
+    owner = owner_of("w4:p3", [REVIEWER, BUILDER], RESUMED)
+    assert owner.mapping == BUILDER
+    assert owner.moved
+
+
+def test_a_binding_whose_session_runs_elsewhere_is_stale_for_the_pane_it_names():
+    # Both running again, each in the other's old pane.
+    agents = [_running("w4:p3", "sess-b"), _running("w6:p3", "sess-r")]
+    assert owner_of("w6:p3", [REVIEWER, BUILDER], agents).mapping == REVIEWER
+    plain = [
+        REVIEWER,
+        HerdrPaneMapping(room="checkout", handle="builder", pane="w4:p3", session="sess-b"),
+    ]
+    # Nothing on record for this pane's session: the binding naming it is
+    # trusted, unless its own session runs elsewhere.
+    assert owner_of(
+        "w4:p3", plain, [_running("w4:p3", "sess-new"), _running("w9:p1", "sess-r")]
+    ).stale == [REVIEWER]
+
+
+def test_with_no_session_to_go_by_the_pane_is_trusted_and_herdrs_name_breaks_a_tie():
+    a = HerdrPaneMapping(room="checkout", handle="coder", pane="w1:p3")
+    b = HerdrPaneMapping(room="checkout", handle="designer", pane="w1:p3")
+    assert owner_of("w1:p3", [a], []).mapping == a
+    assert owner_of("w1:p3", [a, b], []).mapping is None
+    assert owner_of("w1:p3", [a, b], [_running("w1:p3", "s", name="designer")]).mapping == b
+
+
+def test_a_wake_goes_where_the_agents_session_runs_and_never_into_another_agents():
+    assert pane_for(BUILDER, [REVIEWER, BUILDER], RESUMED) == "w4:p3"
+    assert pane_for(REVIEWER, [REVIEWER, BUILDER], RESUMED) is None
+    # Nothing known about who runs there: the pane it names, as before.
+    assert pane_for(REVIEWER, [REVIEWER], []) == "w4:p3"
+
+
+def test_machine_reports_the_moved_agent_and_the_taken_pane_with_the_fix():
+    found = conflicts([REVIEWER, BUILDER], RESUMED)
+    assert {(c.kind, c.mapping.handle) for c in found} == {
+        ("moved", "builder"),
+        ("taken", "reviewer"),
+    }
+    problems = _binding_problems(found)
+    fixes = {p.fix for p in problems}
+    assert "mycelium herdr map builder w4:p3 --room checkout" in fixes
+    assert "mycelium herdr unmap reviewer --room pricing" in fixes
+    assert all(p.kind == "binding_failing" for p in problems)
+
+
+def test_two_bindings_on_one_pane_with_nothing_to_tell_them_apart_are_reported():
+    a = HerdrPaneMapping(room="checkout", handle="coder", pane="w1:p3")
+    b = HerdrPaneMapping(room="pricing", handle="designer", pane="w1:p3")
+    problems = _binding_problems(conflicts([a, b], []))
+    assert len(problems) == 1
+    assert "both @coder" in problems[0].text
+    assert "mycelium herdr claim" in problems[0].text
+
+
+# ── the registry ────────────────────────────────────────────────────────────
+
+
+def _bound(registry: HerdrRegistry, room: str, handle: str) -> HerdrPaneMapping:
+    mapping = registry.get(room, handle)
+    assert mapping is not None
+    return mapping
+
+
+def test_a_session_another_binding_recorded_is_never_copied_onto_this_panes(isolated_home: Path):
+    registry = HerdrRegistry()
+    registry.set(REVIEWER)
+    registry.set(BUILDER)
+    # The sync pass sees the builder's session working in the reviewer's pane.
+    registry.note_sessions({"w4:p3": "sess-b"}, {"w4:p3": "sess-b"})
+    assert _bound(registry, "pricing", "reviewer").session == "sess-r"
+    # A session nobody has recorded still is.
+    registry.note_sessions({"w6:p3": "sess-b2"})
+    assert _bound(registry, "checkout", "builder").session == "sess-b2"
+
+
+def test_a_registry_that_doesnt_parse_is_set_aside_not_saved_over_as_empty(isolated_home: Path):
+    registry = HerdrRegistry()
+    registry.path.parent.mkdir(parents=True, exist_ok=True)
+    registry.path.write_text("{not json")
+    registry.set(BUILDER)
+    assert registry.path.with_name("registry.json.unreadable").read_text() == "{not json"
+    assert registry.get("checkout", "builder") is not None
+
+
+# ── the agent in the pane ───────────────────────────────────────────────────
+
+
+def _resumed_into_reviewers_pane(monkeypatch: pytest.MonkeyPatch) -> HerdrRegistry:
+    registry = HerdrRegistry()
+    registry.set(REVIEWER)
+    registry.set(BUILDER)
+    monkeypatch.setenv("HERDR_PANE_ID", "w4:p3")
+    monkeypatch.delenv("MYCELIUM_AGENT_HANDLE", raising=False)
+    monkeypatch.setattr(caller, "_live_agents", lambda: tuple(RESUMED))
+    caller._WARNED.clear()
+    return registry
+
+
+def test_the_resumed_agent_is_itself_and_its_binding_follows_it(
+    isolated_home: Path, monkeypatch, capsys
+):
+    registry = _resumed_into_reviewers_pane(monkeypatch)
+    config = MyceliumConfig.load()
+    assert caller.handle(config) == caller.Answer("builder", caller.PANE)
+    assert caller.room(config) == caller.Answer("checkout", caller.PANE)
+    assert _bound(registry, "checkout", "builder").pane == "w4:p3"
+    assert "binding moved from w6:p3" in capsys.readouterr().err
+
+
+def test_it_acts_as_itself_and_never_as_the_agent_the_pane_used_to_be(
+    isolated_home: Path, monkeypatch
+):
+    _resumed_into_reviewers_pane(monkeypatch)
+    config = MyceliumConfig.load()
+    caller.credential(config, "builder")  # not refused
+    with pytest.raises(caller.ActingAsOtherError) as refused:
+        caller.credential(config, "reviewer")
+    assert "mycelium herdr claim reviewer" in str(refused.value)
+    assert "w4:p3" in str(refused.value)
+
+
+def test_claim_binds_the_pane_to_the_agent_named_when_no_session_was_on_record(
+    isolated_home: Path, monkeypatch
+):
+    from mycelium.commands import herdr as herdr_cmd
+
+    registry = HerdrRegistry()
+    registry.set(HerdrPaneMapping(room="pricing", handle="reviewer", pane="w4:p3", kind="claude"))
+    registry.set(HerdrPaneMapping(room="checkout", handle="builder", pane="w6:p3", kind="claude"))
+    agent = _running("w4:p3", "sess-b")
+    bridge = HerdrBridge(
+        runner=ScriptedRunner(
+            {
+                "agent list": _proc(_ok({"agents": [agent]})),
+                "agent get": _proc(_ok({"agent": agent})),
+            }
+        ),
+        registry=registry,
+    )
+    monkeypatch.setattr("shutil.which", lambda _: "/usr/bin/herdr")
+    monkeypatch.setattr(herdr_cmd, "_bridge", lambda: bridge)
+    monkeypatch.setenv("HERDR_PANE_ID", "w4:p3")
+    result = CliRunner().invoke(app, ["herdr", "claim", "builder", "--room", "checkout", "--yes"])
+    assert result.exit_code == 0, result.output
+    bound = _bound(registry, "checkout", "builder")
+    assert (bound.pane, bound.session) == ("w4:p3", "sess-b")
+    assert "@reviewer in pricing still name this pane" in result.output
+
+    # From then on, the pane is the builder's by its session.
+    monkeypatch.setattr(caller, "_live_agents", lambda: (agent,))
+    assert caller.handle(MyceliumConfig.load()) == caller.Answer("builder", caller.PANE)
+
+    # And with nothing named, claim finds it by the session.
+    registry.move("checkout", "builder", "w6:p3")
+    result = CliRunner().invoke(app, ["herdr", "claim", "--room", "checkout", "--yes"])
+    assert result.exit_code == 0, result.output
+    assert _bound(registry, "checkout", "builder").pane == "w4:p3"

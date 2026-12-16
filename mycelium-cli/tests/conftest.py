@@ -149,9 +149,12 @@ def _never_the_real_herdr_socket(monkeypatch: pytest.MonkeyPatch) -> None:
     at the live herdr. So it answers nothing here; a test that wants an answer
     stubs ``api`` on its bridge.
     """
+    from mycelium import caller
     from mycelium.integrations.herdr import HerdrBridge
 
     monkeypatch.setattr(HerdrBridge, "api", lambda _self, _method, _params=None: None)
+    # Who runs in each pane, as the caller asks herdr: nobody, unless a test says.
+    monkeypatch.setattr(caller, "_live_agents", lambda: ())
 
 
 # ── HTTP transport (httpx) ────────────────────────────────────────────────────
