@@ -8,7 +8,7 @@
  *  read it. */
 
 /** The largest file a room takes: the hub's default `UPLOADS_MAX_BYTES`. */
-export const UPLOAD_MAX_BYTES = 25 * 1024 * 1024;
+export const UPLOAD_MAX_BYTES = 100 * 1024 * 1024;
 
 /** Room for the form around a file (its field names, `created_by`). */
 export const BODY_HEADROOM_BYTES = 1024 * 1024;

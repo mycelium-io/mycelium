@@ -45,14 +45,17 @@ async function proxy(req: Request): Promise<Response> {
   const token = await bearer();
   if (token) headers.set("authorization", `Bearer ${token}`);
 
-  const init: RequestInit = {
+  const init: RequestInit & { duplex?: "half" } = {
     method: req.method,
     headers,
     cache: "no-store",
     redirect: "manual",
   };
-  if (req.method !== "GET" && req.method !== "HEAD") {
-    init.body = await req.arrayBuffer();
+  if (req.method !== "GET" && req.method !== "HEAD" && req.body) {
+    // Streamed on, not read whole first: an upload of up to 100 MB would
+    // otherwise sit in this server's memory once more before it was sent.
+    init.body = req.body;
+    init.duplex = "half";
   }
 
   let res: Response;

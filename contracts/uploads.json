@@ -12,6 +12,6 @@
     "the app's lib/upload-limit.contract.test.ts."
   ],
   "version": 1,
-  "max_bytes": 26214400,
+  "max_bytes": 104857600,
   "headroom_bytes": 1048576
 }

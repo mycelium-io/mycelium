@@ -3,7 +3,7 @@
 
 // The largest upload, one number for the hub, the app and the app's own
 // server (contracts/uploads.json). The server's proxy cut a body at Next.js's
-// 10 MB while the hub took 25 MB, so an 18 MB image reached the hub truncated
+// 10 MB while the hub took more, so an 18 MB image reached the hub truncated
 // and came back as a bare 422.
 
 import { readFileSync } from "node:fs";
@@ -37,18 +37,18 @@ describe("the upload limit", () => {
 describe("a file past the limit", () => {
   it("is refused before it's sent, naming its size and the limit", () => {
     expect(tooLarge("lighting_comparison.png", 18 * MB)).toBeNull();
-    expect(tooLarge("big.mov", 30 * MB)).toBe("big.mov is 30 MB, and the most a room takes is 25 MB.");
+    expect(tooLarge("big.mov", 120 * MB)).toBe("big.mov is 120 MB, and the most a room takes is 100 MB.");
     // A hub set lower says so; one set higher is held to what this server passes.
     expect(tooLarge("a.png", 12 * MB, 10 * MB)).toBe("a.png is 12 MB, and the most a room takes is 10 MB.");
-    expect(tooLarge("a.png", 30 * MB, 100 * MB)).not.toBeNull();
+    expect(tooLarge("a.png", 120 * MB, 500 * MB)).not.toBeNull();
   });
 
   it("is refused on its chip in the composer", () => {
-    expect(refusalFor({ name: "big.png", size: 30 * MB }, ["png"], 25 * MB)).toBe(
-      "30 MB: larger than the 25 MB a room takes",
+    expect(refusalFor({ name: "big.png", size: 120 * MB }, ["png"], 100 * MB)).toBe(
+      "120 MB: larger than the 100 MB a room takes",
     );
-    expect(refusalFor({ name: "big.png", size: 30 * MB }, ["png"], 100 * MB)).not.toBeNull();
-    expect(refusalFor({ name: "ok.png", size: 18 * MB }, ["png"], 25 * MB)).toBeNull();
+    expect(refusalFor({ name: "big.png", size: 120 * MB }, ["png"], 500 * MB)).not.toBeNull();
+    expect(refusalFor({ name: "ok.png", size: 18 * MB }, ["png"], 100 * MB)).toBeNull();
   });
 
   it("is refused by the app's server with the reason, not cut short", async () => {
@@ -57,12 +57,12 @@ describe("a file past the limit", () => {
       headers: {
         host: "localhost",
         "content-type": "multipart/form-data; boundary=x",
-        "content-length": String(30 * MB),
+        "content-length": String(120 * MB),
       },
     });
     const res = guardApi(big, null, false);
     expect(res?.status).toBe(413);
-    expect((await res!.json()).detail).toBe("This is 30 MB, and the most a room takes is 25 MB.");
+    expect((await res!.json()).detail).toBe("This is 120 MB, and the most a room takes is 100 MB.");
 
     const fits = new Request("http://localhost/api/rooms/r/uploads", {
       method: "POST",

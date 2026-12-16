@@ -50,7 +50,7 @@ A room takes these files:
 A file is checked against what its name says it is, so a renamed program is
 refused. Images are re-saved on the way in, which removes the
 location and camera details a photo can carry. Text and code are always shown
-as text, never run as a page. Each file can be up to 25 MB.
+as text, never run as a page. Each file can be up to 100 MB.
 
 The hub keeps files the way it keeps memory: as plain files in the room's
 folder. Anyone who runs the hub can read them.

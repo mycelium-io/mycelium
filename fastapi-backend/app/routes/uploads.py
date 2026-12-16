@@ -61,8 +61,6 @@ SANDBOX_HEADERS = {
     "Cross-Origin-Resource-Policy": "same-origin",
 }
 
-_CHUNK = 1024 * 1024
-
 
 def _require_room(room_name: str) -> None:
     if not room_exists(room_name):
@@ -116,18 +114,23 @@ def _find(room_name: str, name: str) -> tuple[str, dict[str, Any]]:
 
 
 async def _read_capped(file: UploadFile, limit: int) -> bytes:
-    """The upload's bytes, refused with a 413 as soon as they pass ``limit``."""
-    parts: list[bytes] = []
-    total = 0
-    while chunk := await file.read(_CHUNK):
-        total += len(chunk)
-        if total > limit:
-            raise HTTPException(
-                status_code=413,
-                detail=f"{file.filename or 'This file'} is larger than {uploads.human_size(limit)}",
-            )
-        parts.append(chunk)
-    return b"".join(parts)
+    """The upload's bytes, refused with a 413 past ``limit``.
+
+    The form has already landed in a temporary file (Starlette spools a part
+    past 1 MB to disk), so its size is known before a byte is read, and a
+    file past the cap is refused without reading it. One that fits is read in
+    one piece: one copy in memory, not a list of chunks and their join.
+    """
+    too_large = HTTPException(
+        status_code=413,
+        detail=f"{file.filename or 'This file'} is larger than {uploads.human_size(limit)}",
+    )
+    if file.size is not None and file.size > limit:
+        raise too_large
+    data = await file.read(limit + 1)
+    if len(data) > limit:
+        raise too_large
+    return data
 
 
 @router.post(
