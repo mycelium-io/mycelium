@@ -51,7 +51,7 @@ export const ROOMS_PANEL = {
   default: "236px",
   min: "180px",
   max: "420px",
-  /** The monogram strip's width. Matches the inspector's collapsed strip. */
+  /** The monogram strip's width. */
   collapsed: "48px",
 } as const;
 
@@ -72,8 +72,9 @@ export const INSPECTOR_PANEL = {
   default: "340px",
   min: "260px",
   max: "620px",
-  /** The icon strip's width. Matches the collapsed `<aside>`'s `w-12`. */
-  collapsed: "48px",
+  /** The icon strip's width: its 24px icons with 8px each side. Matches the
+   *  room page's `w-10` strip, drawn when the inspector isn't in the group. */
+  collapsed: "40px",
 } as const;
 
 /** The hairline a `ResizableHandle` draws between two panels. */
