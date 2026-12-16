@@ -78,6 +78,6 @@ describe("client settings", () => {
 
   it("links to a setting on its page", () => {
     expect(clientSettingHref("general.send")).toBe("/settings/general#general.send");
-    expect(settingHref("room", "worker-turns", "checkout")).toBe("/settings/room?room=checkout#worker-turns");
+    expect(settingHref("room", "worker-turns", "dependencies")).toBe("/settings/room?room=dependencies#worker-turns");
   });
 });

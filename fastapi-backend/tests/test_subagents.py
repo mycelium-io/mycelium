@@ -20,7 +20,7 @@ from httpx import AsyncClient
 from app.services import subagents
 from app.services.filesystem import room_path, write_memory_file
 
-ROOM = "checkout"
+ROOM = "dependencies"
 
 
 @pytest.fixture(autouse=True)
@@ -43,7 +43,11 @@ async def start(client: AsyncClient, name: str = "review", parent: str = "builde
 async def post(client: AsyncClient, sender: str, **kw: Any):
     return await client.post(
         f"/api/rooms/{ROOM}/messages",
-        json={"sender_handle": sender, "message_type": "broadcast", "content": "refund tests pass"},
+        json={
+            "sender_handle": sender,
+            "message_type": "broadcast",
+            "content": "lockfile tests pass",
+        },
         **kw,
     )
 
@@ -191,7 +195,7 @@ async def test_the_runner_s_heartbeat_carries_the_count(room):
             "label": "A Mac",
             "machine": {
                 "machine": "mac",
-                "workspaces": [{"id": "w1", "label": "checkout", "agents": [agent]}],
+                "workspaces": [{"id": "w1", "label": "dependencies", "agents": [agent]}],
             },
         }
 
@@ -275,8 +279,8 @@ def test_a_runner_that_started_again_counts_from_its_new_number(room):
 
 async def claimed_by_subagent(client: AsyncClient) -> str:
     """A row on the board, claimed by ``builder:review``."""
-    key = "work/add-refund-tests"
-    write_memory_file(room_path(ROOM), key, "# Add refund tests", created_by="operator")
+    key = "work/add-lockfile-tests"
+    write_memory_file(room_path(ROOM), key, "# Add lockfile tests", created_by="operator")
     await start(client)
     claimed = await client.post(
         f"/api/rooms/{ROOM}/assignments/claim", json={"key": key, "handle": "builder:review"}

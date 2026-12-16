@@ -47,18 +47,18 @@ def repo(tmp_path: Path) -> Path:
     _git(tmp_path, "config", "user.email", "agent@example.com")
     _git(tmp_path, "config", "user.name", "Mycelium Agent")
     (tmp_path / "src").mkdir()
-    (tmp_path / "src" / "pay.py").write_text("def pay():\n    return 1\n")
+    (tmp_path / "src" / "feed.py").write_text("def trips():\n    return 1\n")
     _git(tmp_path, "add", ".")
     _git(tmp_path, "commit", "-qm", "Start")
     _git(tmp_path, "tag", "start")
-    (tmp_path / "src" / "pay.py").write_text(
-        "def pay():\n    return 2\n\n\ndef refund():\n    return -2\n"
+    (tmp_path / "src" / "feed.py").write_text(
+        "def trips():\n    return 2\n\n\ndef sunday():\n    return -2\n"
     )
     (tmp_path / "tests").mkdir()
-    (tmp_path / "tests" / "test_pay.py").write_text("def test_pay():\n    assert True\n")
+    (tmp_path / "tests" / "test_feed.py").write_text("def test_feed():\n    assert True\n")
     (tmp_path / "uv.lock").write_text("lock\n" * 30)
     _git(tmp_path, "add", ".")
-    _git(tmp_path, "commit", "-qm", "Add refunds\n\nMycelium-Handle: builder")
+    _git(tmp_path, "commit", "-qm", "Add Sunday trips\n\nMycelium-Handle: builder")
     return tmp_path
 
 
@@ -227,8 +227,8 @@ def test_git_tree_freezes_the_files_with_tests_under_their_source(repo: Path) ->
         "git diff --name-status --numstat -M start..HEAD",
     )
     files = {f["path"]: f for f in e["data"]["files"]}
-    assert files["tests/test_pay.py"]["test_of"] == "src/pay.py"
-    assert (files["src/pay.py"]["added"], files["src/pay.py"]["deleted"]) == (5, 1)
+    assert files["tests/test_feed.py"]["test_of"] == "src/feed.py"
+    assert (files["src/feed.py"]["added"], files["src/feed.py"]["deleted"]) == (5, 1)
     assert e["data"]["folded"] == [
         {"label": "lockfiles", "files": ["uv.lock"], "added": 30, "deleted": 0}
     ]
@@ -243,28 +243,28 @@ def test_git_tree_freezes_the_files_with_tests_under_their_source(repo: Path) ->
 
 
 def test_git_diff_freezes_each_files_hunks_with_real_line_numbers(repo: Path) -> None:
-    body = "type: git-diff\nrange: start..HEAD\npaths: src/pay.py"
+    body = "type: git-diff\nrange: start..HEAD\npaths: src/feed.py"
     (r,) = _render(_fence(blocks.RENDER_FENCE, body), repo)
-    (pay,) = r.entry["data"]["files"]
-    lines = pay["hunks"][0]["lines"]
+    (feed,) = r.entry["data"]["files"]
+    lines = feed["hunks"][0]["lines"]
     assert {"kind": "del", "old": 2, "new": None, "text": "    return 1"} in lines
     assert {"kind": "add", "old": None, "new": 2, "text": "    return 2"} in lines
     assert {"kind": "add", "old": None, "new": 6, "text": "    return -2"} in lines
-    assert r.entry["command"] == "git diff -M start..HEAD -- src/pay.py"
-    assert "+def refund():" in r.entry["text"]
+    assert r.entry["command"] == "git diff -M start..HEAD -- src/feed.py"
+    assert "+def sunday():" in r.entry["text"]
 
 
 def test_paths_read_from_the_top_of_the_checkout_wherever_it_saves(repo: Path) -> None:
-    body = "type: git-diff\nrange: start..HEAD\npaths: src/pay.py"
+    body = "type: git-diff\nrange: start..HEAD\npaths: src/feed.py"
     (r,) = _render(_fence(blocks.RENDER_FENCE, body), repo / "tests")
-    assert [f["path"] for f in r.entry["data"]["files"]] == ["src/pay.py"]
+    assert [f["path"] for f in r.entry["data"]["files"]] == ["src/feed.py"]
 
 
 def test_git_show_freezes_the_lines_asked_for_with_their_numbers(repo: Path) -> None:
-    body = "type: git-show\nat: HEAD\npath: src/pay.py\nlines: 5-6"
+    body = "type: git-show\nat: HEAD\npath: src/feed.py\nlines: 5-6"
     (r,) = _render(_fence(blocks.RENDER_FENCE, body), repo)
     data = r.entry["data"]
-    assert data["lines"] == [{"n": 5, "text": "def refund():"}, {"n": 6, "text": "    return -2"}]
+    assert data["lines"] == [{"n": 5, "text": "def sunday():"}, {"n": 6, "text": "    return -2"}]
     assert data["at"] == _git(repo, "rev-parse", "HEAD")
     assert data["file_lines"] == 6
 
@@ -273,7 +273,7 @@ def test_git_log_names_the_handle_from_the_trailer_else_the_author(repo: Path) -
     (r,) = _render(_fence(blocks.RENDER_FENCE, "type: git-log\nrange: HEAD~1..HEAD"), repo)
     (commit,) = r.entry["data"]["commits"]
     assert (commit["subject"], commit["handle"], commit["author"]) == (
-        "Add refunds",
+        "Add Sunday trips",
         "builder",
         "Mycelium Agent",
     )
@@ -295,11 +295,11 @@ def test_test_run_freezes_the_summary_and_exit_code(repo: Path) -> None:
 
 
 def test_a_failing_test_run_freezes_its_exit_code_and_why(repo: Path) -> None:
-    code = "import sys; print('FAILED test_pay - assert 1 == 2'); print('1 failed in 0.1s'); sys.exit(1)"
+    code = "import sys; print('FAILED test_feed - assert 1 == 2'); print('1 failed in 0.1s'); sys.exit(1)"
     (r,) = _render(_fence(blocks.RENDER_FENCE, "type: test-run\n" + _python(code)), repo)
     assert r.entry["facts"]["exit_code"] == 1
     assert r.entry["data"]["summary"] == "1 failed in 0.1s"
-    assert "FAILED test_pay - assert 1 == 2" in r.entry["data"]["tail"]
+    assert "FAILED test_feed - assert 1 == 2" in r.entry["data"]["tail"]
 
 
 def test_a_test_command_runs_with_no_shell(repo: Path) -> None:
@@ -324,7 +324,7 @@ def test_a_git_block_that_fails_freezes_with_gits_exit_code(repo: Path) -> None:
 
 
 def test_the_facts_say_when_the_tree_had_uncommitted_changes(repo: Path) -> None:
-    (repo / "src" / "pay.py").write_text("changed\n")
+    (repo / "src" / "feed.py").write_text("changed\n")
     (r,) = _render(_fence(blocks.RENDER_FENCE, "type: git-log\nrange: HEAD~1..HEAD"), repo)
     assert r.entry["facts"]["dirty"] is True
 
@@ -362,13 +362,13 @@ def test_blocks_over_the_total_stop_the_save_naming_the_largest(
 
 REVIEW = "\n\n".join(
     [
-        "# Refunds review",
-        "Refunds return the amount as a negative.",
+        "# Sunday trips review",
+        "The exporter writes Sunday service into the feed again.",
         _fence(blocks.RENDER_FENCE, "type: git-tree\nrange: start..HEAD"),
         _fence(blocks.RENDER_FENCE, "type: test-run\n" + _python("print('2 passed in 0.1s')")),
         _fence(
             blocks.RENDER_FENCE,
-            "type: check\nfor: julia\ntext: Refunds show as negative on the receipt.",
+            "type: check\nfor: julia\ntext: Trip planners show Sunday trips again.",
         ),
     ]
 )
@@ -390,12 +390,12 @@ def hub(monkeypatch: pytest.MonkeyPatch, repo: Path):
     def answer(request) -> Any:
         if request.method == "POST" and request.url.path.endswith("/memory"):
             item = json.loads(request.content)["items"][0]
-            return 201, [memory_read(item["key"], room="cafe", version=1)]
-        if request.method == "GET" and request.url.path.endswith("/memory/reviews/refunds"):
+            return 201, [memory_read(item["key"], room="timetable", version=1)]
+        if request.method == "GET" and request.url.path.endswith("/memory/reviews/sunday-trips"):
             if not STORED:
                 return 404, {"detail": "no such memory"}
             meta = {blocks.FROZEN_KEY: STORED}
-            return 200, memory_read("reviews/refunds", room="cafe", version=3, meta=meta)
+            return 200, memory_read("reviews/sunday-trips", room="timetable", version=3, meta=meta)
         return 200, {}
 
     hub.answer = answer
@@ -405,7 +405,7 @@ def hub(monkeypatch: pytest.MonkeyPatch, repo: Path):
 def _set(*args: str):
     from mycelium.cli import app
 
-    return CliRunner().invoke(app, ["memory", "set", "reviews/refunds", "--room", "cafe", *args])
+    return CliRunner().invoke(app, ["memory", "set", "reviews/sunday-trips", "--room", "timetable", *args])
 
 
 def _sent(hub) -> list[dict]:

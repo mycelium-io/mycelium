@@ -27,7 +27,7 @@ import { fileURLToPath } from "node:url";
 import { launchChromium } from "./browser.mjs";
 import { runActions } from "./actions.mjs";
 import { policyArgs, policyKey } from "./network.mjs";
-import { APP_DIR, PROJECT_ROOT } from "./project.mjs";
+import { APP_DIR, BROWSER_ARGS, PROJECT_ROOT } from "./project.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const SHOTKIT_ROOT = resolve(HERE, "..");
@@ -104,7 +104,7 @@ export class Engine {
 
     const pending = (async () => {
       const pw = this.playwright ?? (this.playwright = await loadPlaywright());
-      const { browser, channel } = await launchChromium(pw, { args: [...LAUNCH_ARGS, ...policyArgs(policy)] });
+      const { browser, channel } = await launchChromium(pw, { args: [...LAUNCH_ARGS, ...BROWSER_ARGS, ...policyArgs(policy)] });
       this.browsers.set(key, browser);
       this.channel = channel;
       if (key === "open") this.browser = browser;

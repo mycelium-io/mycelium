@@ -22,6 +22,11 @@ describe("latestPreview", () => {
     expect(latestPreview([])).toBeNull();
   });
 
+  it("shows a memory link by its label or key, and leaves a slashed word as written", () => {
+    const text = latestPreview([chat("growth", "See [[decisions/db]] and [[a|the plan]], an orb/bead idea")])?.text;
+    expect(text).toBe("See decisions/db and the plan, an orb/bead idea");
+  });
+
   it("collapses newlines so a multi-line post stays one row", () => {
     expect(latestPreview([chat("growth", "line one\n\n  line two ")])?.text).toBe("line one line two");
   });

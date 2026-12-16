@@ -45,7 +45,7 @@ def traces_db(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     conn.executescript(_TRACES_SCHEMA)
     attrs = {
         "gen_ai.agent.id": "scout",
-        "gen_ai.conversation.id": "agent:scout:mycelium-room:channel:checkout",
+        "gen_ai.conversation.id": "agent:scout:mycelium-room:channel:dependencies",
         "gen_ai.request.model": "anthropic/claude-sonnet-4-6",
         "gen_ai.usage.input_tokens": 10,
         "gen_ai.usage.output_tokens": 4,
@@ -98,9 +98,9 @@ def test_trace_lists_print_json(traces_db: Path, command: list[str]) -> None:
 
 
 def test_trace_list_json_carries_the_spans_whole(traces_db: Path) -> None:
-    rows = _json(["metrics", "traces", "list", "--json", "--room", "checkout", "-n", "1"])
+    rows = _json(["metrics", "traces", "list", "--json", "--room", "dependencies", "-n", "1"])
     assert len(rows) == 1
-    assert rows[0]["room"] == "checkout"
+    assert rows[0]["room"] == "dependencies"
     assert rows[0]["agent"] == "scout"
 
 
@@ -178,7 +178,7 @@ def herdr(monkeypatch: pytest.MonkeyPatch) -> None:
     from mycelium.integrations.herdr import HerdrPaneMapping
 
     mappings = [
-        HerdrPaneMapping(room="checkout", handle="scout", pane="w2:pV", kind="claude"),
+        HerdrPaneMapping(room="dependencies", handle="scout", pane="w2:pV", kind="claude"),
         HerdrPaneMapping(room="lobby", handle="other", pane="w2:pX", kind="pi"),
     ]
     monkeypatch.setattr(herdr_cmd, "_bridge", lambda: _FakeBridge(mappings))
@@ -187,7 +187,10 @@ def herdr(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def test_herdr_ls_prints_json(herdr: None) -> None:
     rows = _json(["herdr", "ls", "--json"])
-    assert [(r["room"], r["handle"]) for r in rows] == [("checkout", "scout"), ("lobby", "other")]
+    assert [(r["room"], r["handle"]) for r in rows] == [
+        ("dependencies", "scout"),
+        ("lobby", "other"),
+    ]
     assert rows[0]["herdr"] == "idle"
     assert rows[0]["verdict"] == "✓ in sync"
 
@@ -196,7 +199,9 @@ def test_herdr_ls_room_is_a_filter(herdr: None, monkeypatch: pytest.MonkeyPatch)
     # The active room in the environment doesn't narrow it; --room does.
     monkeypatch.setenv("MYCELIUM_ROOM_ID", "lobby")
     assert len(_json(["herdr", "ls", "--json"])) == 2
-    assert [r["handle"] for r in _json(["herdr", "ls", "--json", "-r", "checkout"])] == ["scout"]
+    assert [r["handle"] for r in _json(["herdr", "ls", "--json", "-r", "dependencies"])] == [
+        "scout"
+    ]
 
 
 def test_herdr_status_prints_json(herdr: None) -> None:

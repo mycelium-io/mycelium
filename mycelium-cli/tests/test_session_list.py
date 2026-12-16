@@ -5,7 +5,7 @@
 
 Claude Code's are listed from its session files; the runner's scan carries
 where and when each was, and only the app on the machine gets its title. Every
-line here is made up, in the checkout story.
+line here is made up, in the dependencies story.
 """
 
 from __future__ import annotations
@@ -47,22 +47,22 @@ def projects(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 
 @pytest.fixture
-def checkout(tmp_path: Path) -> Path:
-    folder = tmp_path / "code" / "checkout"
+def exporter(tmp_path: Path) -> Path:
+    folder = tmp_path / "code" / "timetable-exporter"
     folder.mkdir(parents=True)
     return folder
 
 
-def _sessions(projects: Path, checkout: Path) -> None:
-    cwd = str(checkout)
-    prompt = {"content": "Fix the double charge on a network timeout."}
+def _sessions(projects: Path, exporter: Path) -> None:
+    cwd = str(exporter)
+    prompt = {"content": "Pin strcase-utils to 4.1.2 in the lockfile."}
     _write(
         projects,
         cwd,
         "older-1",
         [
             _line("user", 1, cwd, message=prompt, gitBranch="main"),
-            _line("assistant", 2, cwd, message={"id": "m1", "content": []}, gitBranch="fix/charge"),
+            _line("assistant", 2, cwd, message={"id": "m1", "content": []}, gitBranch="fix/pin"),
         ],
         mtime=1_000,
     )
@@ -71,9 +71,9 @@ def _sessions(projects: Path, checkout: Path) -> None:
         cwd,
         "newer-2",
         [
-            _line("user", 1, cwd, message={"content": "Write tests for the refund webhook."}),
-            {"type": "ai-title", "aiTitle": "Refund webhook tests", "sessionId": "newer-2"},
-            {"type": "ai-title", "aiTitle": "Test the refund webhook", "sessionId": "newer-2"},
+            _line("user", 1, cwd, message={"content": "Write tests for the lockfile check."}),
+            {"type": "ai-title", "aiTitle": "Lockfile check tests", "sessionId": "newer-2"},
+            {"type": "ai-title", "aiTitle": "Test the lockfile check", "sessionId": "newer-2"},
         ],
         mtime=2_000,
     )
@@ -86,29 +86,29 @@ def _sessions(projects: Path, checkout: Path) -> None:
 
 
 class TestListing:
-    def test_newest_first_with_where_and_when_and_no_words(self, projects: Path, checkout: Path):
-        _sessions(projects, checkout)
+    def test_newest_first_with_where_and_when_and_no_words(self, projects: Path, exporter: Path):
+        _sessions(projects, exporter)
         listed = claude_session.list_sessions()
         assert [s["id"] for s in listed] == ["newer-2", "older-1"]
         older = listed[1]
-        assert older["folder"] == str(checkout)
-        assert older["branch"] == "fix/charge"
+        assert older["folder"] == str(exporter)
+        assert older["branch"] == "fix/pin"
         assert older["last_used"].startswith("1970-01-01T00:16:40")
         assert all("title" not in s for s in listed)
 
     def test_titles_are_the_cli_s_latest_else_the_first_prompt(
-        self, projects: Path, checkout: Path
+        self, projects: Path, exporter: Path
     ):
-        _sessions(projects, checkout)
+        _sessions(projects, exporter)
         titles = {s["id"]: s["title"] for s in claude_session.list_sessions(titles=True)}
         assert titles == {
-            "newer-2": "Test the refund webhook",
-            "older-1": "Fix the double charge on a network timeout.",
+            "newer-2": "Test the lockfile check",
+            "older-1": "Pin strcase-utils to 4.1.2 in the lockfile.",
         }
 
-    def test_a_long_first_prompt_is_cut_to_its_first_line(self, projects: Path, checkout: Path):
-        cwd = str(checkout)
-        long = "Review " + "the tax line on large orders " * 10 + "\nand more"
+    def test_a_long_first_prompt_is_cut_to_its_first_line(self, projects: Path, exporter: Path):
+        cwd = str(exporter)
+        long = "Review " + "the CI logs from every nightly " * 10 + "\nand more"
         _write(projects, cwd, "s1", [_line("user", 1, cwd, message={"content": long})], 1)
         (found,) = claude_session.list_sessions(titles=True)
         assert len(found["title"]) == claude_session.TITLE_CHARS
@@ -125,9 +125,9 @@ def _found(framework: str) -> Found:
 
 class TestTheScan:
     def test_sessions_here_that_could_be_resumed_with_where_and_when_only(
-        self, projects: Path, checkout: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+        self, projects: Path, exporter: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ):
-        _sessions(projects, checkout)
+        _sessions(projects, exporter)
         elsewhere = tmp_path / "elsewhere"
         elsewhere.mkdir()
         _write(projects, str(elsewhere), "outside-4", [_line("user", 1, str(elsewhere))], 5_000)
@@ -143,17 +143,17 @@ class TestTheScan:
             [_found("claude"), _found("gemini")],
             roots=[(tmp_path / "code").resolve()],
             busy={"newer-2"},
-            members={"older-1": {"room": "checkout", "handle": "builder"}},
+            members={"older-1": {"room": "dependencies", "handle": "builder"}},
         )
         assert gemini.sessions is None
         assert claude.sessions is not None
         assert claude.sessions == [
             {
                 "id": "older-1",
-                "folder": str(checkout),
+                "folder": str(exporter),
                 "last_used": claude.sessions[0]["last_used"],
-                "branch": "fix/charge",
-                "member": {"room": "checkout", "handle": "builder"},
+                "branch": "fix/pin",
+                "member": {"room": "dependencies", "handle": "builder"},
             }
         ]
         assert "title" not in json.dumps(claude.wire())
@@ -164,16 +164,16 @@ class TestTheScan:
         assert found.sessions is None
 
 
-def test_the_local_command_lists_titles(projects: Path, checkout: Path):
+def test_the_local_command_lists_titles(projects: Path, exporter: Path):
     from mycelium.cli import app
 
-    _sessions(projects, checkout)
+    _sessions(projects, exporter)
     result = CliRunner().invoke(app, ["machine", "sessions", "--json"])
     assert result.exit_code == 0, result.output
     listed = json.loads(result.output)
     assert [(s["framework"], s["id"], s["title"]) for s in listed] == [
-        ("claude", "newer-2", "Test the refund webhook"),
-        ("claude", "older-1", "Fix the double charge on a network timeout."),
+        ("claude", "newer-2", "Test the lockfile check"),
+        ("claude", "older-1", "Pin strcase-utils to 4.1.2 in the lockfile."),
     ]
 
 
@@ -184,16 +184,16 @@ def test_the_follower_keeps_which_member_each_session_was(tmp_path: Path):
     from mycelium.runner.sessions import MEMBERS_FILE, Follower, read_members
 
     mappings = [
-        HerdrPaneMapping("checkout", "builder", "w1:p1", kind="kiro", session="sess-1"),
-        HerdrPaneMapping("checkout", "design", "w1:p2", kind="kiro"),
+        HerdrPaneMapping("dependencies", "builder", "w1:p1", kind="kiro", session="sess-1"),
+        HerdrPaneMapping("dependencies", "design", "w1:p2", kind="kiro"),
     ]
     registry = SimpleNamespace(all=lambda: list(mappings))
     bridge = SimpleNamespace(registry=registry, list_agents=list)
     base = tmp_path / "runner" / "sessions"
     Follower(bridge, base).tick()  # ty: ignore[invalid-argument-type]
     record = tmp_path / "runner" / MEMBERS_FILE
-    assert read_members(record) == {"sess-1": {"room": "checkout", "handle": "builder"}}
+    assert read_members(record) == {"sess-1": {"room": "dependencies", "handle": "builder"}}
     assert oct(record.stat().st_mode & 0o777) == "0o600"
     mappings.clear()  # the member was removed; the record stays
     Follower(bridge, base).tick()  # ty: ignore[invalid-argument-type]
-    assert read_members(record) == {"sess-1": {"room": "checkout", "handle": "builder"}}
+    assert read_members(record) == {"sess-1": {"room": "dependencies", "handle": "builder"}}

@@ -208,8 +208,13 @@ def _react(state: RoomState, event: ev.Reacted) -> RoomState:
 
 
 def _amend(state: RoomState, event: ev.Amended) -> RoomState:
+    # A message read from history knows only its read id; one that arrived live
+    # knows its wire id too. The amendment names both, so either folds.
     def on(said: Said) -> bool:
-        return said.sender == event.by and event.target in (said.id, said.wire_id)
+        return said.sender == event.by and (
+            event.target in (said.id, said.wire_id)
+            or (event.read_target is not None and said.id == event.read_target)
+        )
 
     return _map_said(state, on, lambda s: replace(s, text=event.text, edited=True))
 

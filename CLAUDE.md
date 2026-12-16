@@ -75,7 +75,7 @@ cd mycelium-frontend && pnpm install && pnpm dev
 pnpm lint && pnpm test   # tsc + eslint, then vitest
 
 # Screenshots (see shotkit/README.md; `shot doctor` checks the machine)
-node shotkit/bin/shot.mjs app /room/checkout --mock --offline
+node shotkit/bin/shot.mjs app /room/dependencies --mock --offline
 node shotkit/bin/shot.mjs term --cols 84 -- mycelium memory --help
 ```
 
@@ -221,6 +221,12 @@ module; read it before changing what a rule protects.
   `![[key]]` embeds only a memory marked `expandable: true`, one level deep.
   The one exception is a `view: html` memory alone on a line in a message: its
   page draws in place without it, sandboxed (`components/message-pages.tsx`).
+- **What message text links to is found in one place**, `lib/message-links.ts`
+  in the app: mentions, memory links, URLs, paths, skills, thread ids and the
+  rest, one pass, one word-boundary rule and a fixed precedence. The chat,
+  previews, notifications and read-aloud all take its spans. Don't add a
+  recognizer of your own; add a kind and its cases to
+  `contracts/message-links.json`, which the TUI reads too.
 - **Skills and uploads are memories, promoted.** No separate store, and no
   skills rail in the app. An upload's type comes from the service's table,
   never the record, and text is always served as `text/plain`

@@ -23,7 +23,7 @@ from app.services.filesystem import get_room_dir, read_memory_file, write_memory
 from app.services.runners import RunnerRegistry
 
 ROOM = "holds"
-KEY = "work/turn-on-apple-pay"
+KEY = "work/take-strcase-utils"
 
 
 @pytest.fixture
@@ -44,7 +44,7 @@ def _row(**meta: Any) -> None:
     write_memory_file(
         get_room_dir(ROOM),
         KEY,
-        "# Turn on Apple Pay",
+        "# Take strcase-utils 4.1.5",
         created_by="lead",
         extra_meta={"assignee": "coder", "episode": "urn:mycelium:episode:holds:t1", **meta},
     )

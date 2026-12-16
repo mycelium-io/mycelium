@@ -147,10 +147,10 @@ mod tests {
     /// A hub's data folder with one memory and one upload in a room.
     fn hub() -> PathBuf {
         let root = tempdir("hub").join("data");
-        fs::create_dir_all(root.join("rooms/checkout/work")).unwrap();
-        fs::write(root.join("rooms/checkout/work/add-search.md"), "x").unwrap();
-        fs::create_dir_all(root.join("rooms/checkout/uploads/.blobs")).unwrap();
-        fs::write(root.join("rooms/checkout/uploads/.blobs").join("a".repeat(64)), "x").unwrap();
+        fs::create_dir_all(root.join("rooms/dependencies/work")).unwrap();
+        fs::write(root.join("rooms/dependencies/work/add-search.md"), "x").unwrap();
+        fs::create_dir_all(root.join("rooms/dependencies/uploads/.blobs")).unwrap();
+        fs::write(root.join("rooms/dependencies/uploads/.blobs").join("a".repeat(64)), "x").unwrap();
         root
     }
 
@@ -163,19 +163,19 @@ mod tests {
         let root = hub();
         let real = root.canonicalize().unwrap();
         assert_eq!(
-            resolve(Some(&root), &memory("checkout", "work/add-search")).unwrap(),
-            real.join("rooms/checkout/work/add-search.md")
+            resolve(Some(&root), &memory("dependencies", "work/add-search")).unwrap(),
+            real.join("rooms/dependencies/work/add-search.md")
         );
-        let upload = HubFile::Upload { room: "checkout".into(), sha256: "a".repeat(64) };
+        let upload = HubFile::Upload { room: "dependencies".into(), sha256: "a".repeat(64) };
         assert_eq!(
             resolve(Some(&root), &upload).unwrap(),
-            real.join("rooms/checkout/uploads/.blobs").join("a".repeat(64))
+            real.join("rooms/dependencies/uploads/.blobs").join("a".repeat(64))
         );
     }
 
     #[test]
     fn a_remote_hub_gives_no_path_and_says_why() {
-        assert_eq!(resolve(None, &memory("checkout", "work/add-search")).unwrap_err(), REMOTE);
+        assert_eq!(resolve(None, &memory("dependencies", "work/add-search")).unwrap_err(), REMOTE);
     }
 
     #[test]
@@ -183,17 +183,17 @@ mod tests {
         let root = hub();
         fs::write(root.parent().unwrap().join("secret.md"), "x").ok();
         for (room, key) in [
-            ("checkout", "../../secret"),
+            ("dependencies", "../../secret"),
             ("..", "secret"),
-            ("checkout", "/etc/passwd"),
-            ("checkout", "work\\..\\..\\secret"),
-            ("checkout", "~/secret"),
-            ("checkout/../..", "secret"),
-            ("checkout", "work/missing"),
+            ("dependencies", "/etc/passwd"),
+            ("dependencies", "work\\..\\..\\secret"),
+            ("dependencies", "~/secret"),
+            ("dependencies/../..", "secret"),
+            ("dependencies", "work/missing"),
         ] {
             assert!(resolve(Some(&root), &memory(room, key)).is_err(), "{room} {key}");
         }
-        let bad = HubFile::Upload { room: "checkout".into(), sha256: "../../secret".into() };
+        let bad = HubFile::Upload { room: "dependencies".into(), sha256: "../../secret".into() };
         assert!(resolve(Some(&root), &bad).is_err());
     }
 
@@ -203,8 +203,8 @@ mod tests {
         let root = hub();
         let outside = tempdir("outside");
         fs::write(outside.join("elsewhere.md"), "x").unwrap();
-        std::os::unix::fs::symlink(outside.join("elsewhere.md"), root.join("rooms/checkout/link.md")).unwrap();
-        assert!(resolve(Some(&root), &memory("checkout", "link")).is_err());
+        std::os::unix::fs::symlink(outside.join("elsewhere.md"), root.join("rooms/dependencies/link.md")).unwrap();
+        assert!(resolve(Some(&root), &memory("dependencies", "link")).is_err());
     }
 
     #[test]

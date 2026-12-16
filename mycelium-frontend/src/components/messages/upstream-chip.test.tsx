@@ -11,14 +11,14 @@ import { MessageBody } from "@/components/message-body";
 import { drawnAs, linkStatusFor, upstreamByMessage } from "@/components/messages/upstream-chip";
 import type { RoomStatus, UpstreamRef } from "@/lib/board/upstream";
 
-const PR = "https://github.com/acme/shop/pull/12";
+const PR = "https://github.com/acme/transit/pull/12";
 
 function answer(over: Partial<UpstreamRef> = {}): UpstreamRef {
   return {
-    ref: "github:pull_request:acme/shop#12",
+    ref: "github:pull_request:acme/transit#12",
     provider: "github",
     kind: "pull_request",
-    id: "acme/shop#12",
+    id: "acme/transit#12",
     url: PR,
     freshness: "fresh",
     state: "failed",
@@ -31,11 +31,11 @@ function answer(over: Partial<UpstreamRef> = {}): UpstreamRef {
 }
 
 const status: RoomStatus = {
-  room: "shop",
+  room: "dependencies",
   field: "upstream",
   providers: ["github"],
   refs: [answer()],
-  rows: { "message:m1": [answer().ref], "memory:work/refunds": [answer().ref] },
+  rows: { "message:m1": [answer().ref], "memory:work/pin-strcase-utils": [answer().ref] },
   refreshing: false,
 };
 
@@ -62,7 +62,7 @@ describe("a pull request linked in a message", () => {
   });
 
   it("draws nothing beside a link the hub has no answer for", () => {
-    const other = "https://github.com/acme/shop/pull/123";
+    const other = "https://github.com/acme/transit/pull/123";
     render(<MessageBody content={`See ${other}`} linkStatus={linkStatusFor([answer()])} />);
     expect(screen.queryByTestId("upstream-chip")).toBeNull();
   });

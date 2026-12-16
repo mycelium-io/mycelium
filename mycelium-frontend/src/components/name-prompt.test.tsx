@@ -25,15 +25,15 @@ import { SenderName } from "@/components/sender-name";
 import { createUser, fetchUsers, type User } from "@/lib/api";
 import { handleFromName, mentionRank } from "@/lib/people";
 
-const morgan: User = { handle: "operator", display_name: "Morgan Reyes", teams: [], notify: null, owns: [] };
+const beth: User = { handle: "operator", display_name: "Beth Mercer", teams: [], notify: null, owns: [] };
 
 beforeEach(() => {
   vi.clearAllMocks();
   window.localStorage.clear();
   principal = "";
   signedIn = false;
-  vi.mocked(fetchUsers).mockResolvedValue([morgan]);
-  vi.mocked(createUser).mockImplementation(async u => ({ ...morgan, ...u, display_name: u.display_name ?? "" }));
+  vi.mocked(fetchUsers).mockResolvedValue([beth]);
+  vi.mocked(createUser).mockImplementation(async u => ({ ...beth, ...u, display_name: u.display_name ?? "" }));
 });
 
 describe("handleFromName", () => {
@@ -63,14 +63,14 @@ describe("mentionRank", () => {
 describe("<SenderName />", () => {
   it("shows the name someone gave themselves, with their handle beside it", async () => {
     renderWithSWR(<SenderName handle="operator" />);
-    expect(await screen.findByText("Morgan Reyes")).toBeInTheDocument();
+    expect(await screen.findByText("Beth Mercer")).toBeInTheDocument();
     expect(screen.getByText("@operator")).toBeInTheDocument();
   });
 
   it("shows a person's past messages, sent under their old handle, under their name", async () => {
-    vi.mocked(fetchUsers).mockResolvedValue([{ ...morgan, was: ["morgan.reyes@example.com"] }]);
-    renderWithSWR(<SenderName handle="morgan.reyes@example.com" />);
-    expect(await screen.findByText("Morgan Reyes")).toBeInTheDocument();
+    vi.mocked(fetchUsers).mockResolvedValue([{ ...beth, was: ["beth@example.com"] }]);
+    renderWithSWR(<SenderName handle="beth@example.com" />);
+    expect(await screen.findByText("Beth Mercer")).toBeInTheDocument();
   });
 
   it("shows the handle alone for anyone without a name", async () => {
@@ -98,16 +98,16 @@ describe("<NamePrompt />", () => {
 
   it("lets someone already on the hub pick themselves", async () => {
     renderWithSWR(<NamePrompt />);
-    fireEvent.click(await screen.findByRole("button", { name: /Morgan Reyes/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /Beth Mercer/ }));
     expect(setPrincipal).toHaveBeenCalledWith("operator");
     expect(createUser).not.toHaveBeenCalled();
   });
 
   it("won't take a handle someone else already has", async () => {
     renderWithSWR(<NamePrompt />);
-    await screen.findByRole("button", { name: /Morgan Reyes/ });
+    await screen.findByRole("button", { name: /Beth Mercer/ });
     fireEvent.click(screen.getByRole("button", { name: "Change it" }));
-    fireEvent.change(screen.getByLabelText("Your name"), { target: { value: "Morgan" } });
+    fireEvent.change(screen.getByLabelText("Your name"), { target: { value: "Beth" } });
     fireEvent.change(screen.getByLabelText("Your handle"), { target: { value: "operator" } });
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("already @operator");

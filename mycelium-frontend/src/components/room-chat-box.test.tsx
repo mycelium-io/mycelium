@@ -108,7 +108,7 @@ const member = (handle: string, kind: "agent" | "person", status: "working" | "i
 });
 const EVERYONE = [
   member("sam", "person"),
-  ...["builder", "reviewer", "pricing", "support", "refunds"].map((h) => member(h, "agent", "idle")),
+  ...["builder", "reviewer", "validator", "support", "restorer"].map((h) => member(h, "agent", "idle")),
 ];
 const TALKING = [member("builder", "agent", "working", "posted"), member("reviewer", "agent", "idle", "posted")];
 const fetchMentionGroups = vi.fn(async (_room: string, episode: string | null) => ({
@@ -1310,7 +1310,7 @@ describe("<RoomChatBox /> @here and @all", () => {
     expect(card).toHaveTextContent("pings 2");
     expect(card).toHaveTextContent("builder");
     expect(card).toHaveTextContent("reviewer");
-    expect(card).not.toHaveTextContent("pricing");
+    expect(card).not.toHaveTextContent("validator");
   });
 
   it("doesn't offer a group for letters it doesn't start with", async () => {
@@ -1465,6 +1465,14 @@ describe("<RoomChatBox /> reply and quote", () => {
     await waitFor(() => expect(box).toHaveValue("> @~sam: ship it\n\n@sam "));
     await waitFor(() => expect(box).toHaveFocus());
     expect(box.selectionStart).toBe(box.value.length);
+  });
+
+  it("opens the member list for an insert that ends in @, as a selection's Ask is", async () => {
+    renderWithSWR(<RoomChatBox roomName="demo" receivesInserts />);
+    const box = (await textarea()) as HTMLTextAreaElement;
+    act(() => insertIntoComposer({ room: "demo", text: `${quoteText("the refund retries", "sam")}@` }));
+    await waitFor(() => expect(box).toHaveValue("> @~sam: the refund retries\n\n@"));
+    expect(await screen.findByRole("button", { name: /@synthesizer/ })).toBeInTheDocument();
   });
 
   it("leaves another room's composer, and one that doesn't take them, alone", async () => {

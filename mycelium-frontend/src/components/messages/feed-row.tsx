@@ -43,6 +43,7 @@ import { drawnAs, linkStatusFor } from "@/components/messages/upstream-chip";
 import type { UpstreamRef } from "@/lib/board/upstream";
 import type { ThreadTarget } from "@/components/markdown-content";
 import { MessageActions } from "@/components/message-actions";
+import { MESSAGE_TEXT_ATTR } from "@/lib/message-selection";
 import { RawMessageDialog } from "@/components/raw-message-dialog";
 import { SenderName } from "@/components/sender-name";
 import { VerifierLines } from "@/components/verifier-line";
@@ -815,17 +816,20 @@ export function MessageRow({
           {ev.ask ? (
             <AskCard roomName={roomName} ask={ev.ask} onOpenMemory={ctx.onOpenMemory} />
           ) : (
-          <MessageBody
-            content={sent.prose}
-            hit={hit}
-            claims={flags ? claimNeedles(ev.content, flags.flatMap((f) => f.quotes)) : undefined}
-            onOpenMemory={ctx.onOpenMemory}
-            roomName={roomName}
-            threads={ctx.threadIds}
-            onOpenThread={ctx.onOpenThread}
-            linkStatus={linkStatus}
-            sender={ev.sender}
-          />
+            // Text selected in here gets the message's selection bar.
+            <div {...{ [MESSAGE_TEXT_ATTR]: "" }}>
+              <MessageBody
+                content={sent.prose}
+                hit={hit}
+                claims={flags ? claimNeedles(ev.content, flags.flatMap((f) => f.quotes)) : undefined}
+                onOpenMemory={ctx.onOpenMemory}
+                roomName={roomName}
+                threads={ctx.threadIds}
+                onOpenThread={ctx.onOpenThread}
+                linkStatus={linkStatus}
+                sender={ev.sender}
+              />
+            </div>
           )}
           {sent.block && sent.context && <MessageContextChip block={sent.block} context={sent.context} />}
           {ev.edited && (

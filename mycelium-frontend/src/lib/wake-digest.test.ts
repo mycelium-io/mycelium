@@ -24,7 +24,7 @@ interface Sample {
 
 /** A wake's first line. It reads like a command but names no subcommand
  *  (exempted in `mycelium-cli/src/mycelium/cli_prose.py`). */
-const HEADER = "mycelium wake for @builder in checkout";
+const HEADER = "mycelium wake for @builder in dependencies";
 
 const CONTRACT = path.resolve(__dirname, "../../../contracts/wake-digests.json");
 const { samples } = JSON.parse(fs.readFileSync(CONTRACT, "utf8")) as { samples: Sample[] };

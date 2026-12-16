@@ -60,7 +60,7 @@ mod tests {
         let closes = |u: &str| is_close_address(&Url::parse(u).unwrap());
         assert!(closes("https://close.mycelium.invalid/"));
         assert!(!closes("https://zoom.mycelium.invalid/in"));
-        assert!(!closes("http://127.0.0.1:3717/room/checkout"));
+        assert!(!closes("http://127.0.0.1:3717/room/dependencies"));
         assert!(!closes("https://close.mycelium.invalid.example.com/"));
     }
 }

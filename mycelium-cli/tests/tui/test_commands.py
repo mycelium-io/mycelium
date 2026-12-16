@@ -80,9 +80,9 @@ def test_a_reader_with_no_handle_runs_nothing() -> None:
 
 
 def test_task_files_what_the_line_says() -> None:
-    assert planned("/task @ana fix the refund ! #payments") == FileTask(
-        {"title": "fix the refund", "handle": "sam", "assignee": "ana"},
-        {"priority": "high", "tags": ["payments"]},
+    assert planned("/task @ana pin the package ! #security") == FileTask(
+        {"title": "pin the package", "handle": "sam", "assignee": "ana"},
+        {"priority": "high", "tags": ["security"]},
     )
 
 
@@ -100,8 +100,8 @@ def test_memory_writes_or_opens_the_editor_where_its_key_says() -> None:
 
 
 def test_thread_starts_a_page_named_for_its_title() -> None:
-    assert planned("/thread Refund policy?") == StartThread(
-        "context/refund-policy", "Refund policy?"
+    assert planned("/thread Release cooldown?") == StartThread(
+        "context/release-cooldown", "Release cooldown?"
     )
     assert planned("/thread ???") == Refused("Say what it's about in words, so it has a name.")
 
@@ -134,8 +134,8 @@ def test_schedule_saves_what_the_form_would() -> None:
 def test_agent_starts_on_the_first_machine_that_can() -> None:
     plan = planned("/agent @Scout codex", [LAPTOP, DESK])
     assert plan == StartAgent(DESK, "scout", CODEX, None)
-    plan = planned("/agent scout claude-code ~/code/shop laptop", [LAPTOP, DESK])
-    assert plan == StartAgent(LAPTOP, "scout", CLAUDE, "/home/sam/code/shop")
+    plan = planned("/agent scout claude-code ~/code/transit laptop", [LAPTOP, DESK])
+    assert plan == StartAgent(LAPTOP, "scout", CLAUDE, "/home/sam/code/transit")
 
 
 @pytest.mark.parametrize(
@@ -399,8 +399,8 @@ def test_task_files_through_the_tasks_route_then_writes_its_fields() -> None:
 
 def test_a_question_is_filed_as_a_decision() -> None:
     hub = Hub()
-    commands(hub).run(ROOM, planned("/task should we refund?"))
-    assert hub.sent[0][2]["key"] == "decisions/should-we-refund"
+    commands(hub).run(ROOM, planned("/task should we pin it?"))
+    assert hub.sent[0][2]["key"] == "decisions/should-we-pin-it"
 
 
 def test_memory_replaces_only_the_version_seen() -> None:
@@ -471,12 +471,12 @@ def test_an_inline_memory_takes_the_version_its_list_showed() -> None:
 
 def test_thread_makes_its_page_only_if_it_isnt_there_and_opens_it() -> None:
     hub = Hub()
-    ran = commands(hub).run(ROOM, StartThread("context/refunds", "Refunds"))
-    assert ran == Ran("Started context/refunds.", opens="context/refunds")
+    ran = commands(hub).run(ROOM, StartThread("context/lockfiles", "Lockfiles"))
+    assert ran == Ran("Started context/lockfiles.", opens="context/lockfiles")
     item = hub.sent[-1][2]["items"][0]
-    assert (item["value"], item["base_version"]) == ("# Refunds", 0)
-    ran = commands(Hub(taken=True)).run(ROOM, StartThread("context/refunds", "Refunds"))
-    assert ran == Ran("Opened context/refunds, which was already there.", opens="context/refunds")
+    assert (item["value"], item["base_version"]) == ("# Lockfiles", 0)
+    ran = commands(Hub(taken=True)).run(ROOM, StartThread("context/lockfiles", "Lockfiles"))
+    assert ran == Ran("Opened context/lockfiles, which was already there.", opens="context/lockfiles")
 
 
 def test_engine_schedule_and_agent_go_through_their_routes() -> None:

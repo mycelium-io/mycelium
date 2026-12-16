@@ -167,9 +167,15 @@ export function useFollowLatest(
   // a list still drawing would record its top.
   const [kept] = useState(() => (remember ? places.get(remember) ?? null : null));
   const pending = useRef<Place | null>(kept);
+  // When going back to it was first tried: past RESTORE_WAIT_MS it's given up.
+  const pendingSince = useRef(0);
   // Gone back to an offset (the reader was above the rows), held there until
-  // the reader moves or the page has had time to finish drawing.
+  // the reader moves or the page has had time to finish drawing. Both ends
+  // are kept with the hold itself (`settleUntil`, and a scroll away from it in
+  // `measure`), never only in a listener: a hold that outlived what was to end
+  // it put the view back on the kept offset at every redraw from then on.
   const settling = useRef<number | null>(null);
+  const settleUntil = useRef(0);
   const opensAtBottom = kept ? kept.atBottom : startsAtEnd;
   const [atBottom, setAtBottom] = useState(opensAtBottom);
   const atBottomRef = useRef(opensAtBottom);
@@ -212,6 +218,13 @@ export function useFollowLatest(
   const goBack = useCallback((node: HTMLElement): boolean => {
     const place = pending.current;
     if (!place) return true;
+    const now = Date.now();
+    if (!pendingSince.current) pendingSince.current = now;
+    if (now - pendingSince.current > RESTORE_WAIT_MS) {
+      // Too long: the list never got there. Open where it is.
+      pending.current = null;
+      return true;
+    }
     if (place.atBottom) {
       toBottom(node);
     } else if (place.anchor && restore(node, place.anchor)) {
@@ -225,9 +238,16 @@ export function useFollowLatest(
       // Held there while the page finishes drawing: a body still growing above
       // the first row would otherwise carry the view down with that row.
       settling.current = place.top;
+      settleUntil.current = now + RESTORE_WAIT_MS;
     }
     pending.current = null;
     return true;
+  }, []);
+
+  /** The offset still being held, or null once the hold has run its time. */
+  const held = useCallback((): number | null => {
+    if (settling.current !== null && Date.now() > settleUntil.current) settling.current = null;
+    return settling.current;
   }, []);
 
   // A kept place that can't be reached (the list came back shorter) is given
@@ -291,6 +311,8 @@ export function useFollowLatest(
     keyRef.current = resetKey;
     landed.current = false;
     pending.current = remember ? places.get(remember) ?? null : null;
+    pendingSince.current = 0;
+    settling.current = null;
     const opens = pending.current ? pending.current.atBottom : startsAtEnd;
     atBottomRef.current = opens;
     setAtBottom(opens);
@@ -328,6 +350,12 @@ export function useFollowLatest(
         if (!pinned) return;
         arriving.current = false;
       }
+      // Away from the offset being held: the reader scrolled (by a scrollbar,
+      // a key, momentum, whatever the way), so it holds no longer. The hold's
+      // own writes land exactly on it.
+      if (settling.current !== null && Math.abs(el.scrollTop - settling.current) > 1) {
+        settling.current = null;
+      }
       // Still on its way back to a kept place: these scroll events are the
       // list drawing, not the reader leaving it.
       if (pending.current) return;
@@ -340,10 +368,11 @@ export function useFollowLatest(
     // Neither scrolls, so without this the newest line slides out of view.
     // A list going back to a kept place tries again each time it grows.
     const stick = () => {
+      const hold = held();
       if (pending.current) {
         if (goBack(el)) save();
-      } else if (settling.current !== null) {
-        el.scrollTop = settling.current;
+      } else if (hold !== null) {
+        el.scrollTop = hold;
       } else if (atBottomRef.current && !holdingRef.current) el.scrollTop = el.scrollHeight;
       else if (anchor.current && !restore(el, anchor.current)) anchor.current = rowAtTop(el);
       fromBottom.current = el.scrollHeight - el.scrollTop;
@@ -364,7 +393,7 @@ export function useFollowLatest(
       observer.disconnect();
       swapped?.disconnect();
     };
-  }, [el, setBottom, save, goBack]);
+  }, [el, setBottom, save, goBack, held]);
 
   // Rows changed: open the list the first time, keep the reader's place when a
   // page landed above, and follow the tail when they're on it. Before paint,
@@ -404,11 +433,12 @@ export function useFollowLatest(
       return;
     }
     // Still going back to a kept place: more rows may be what lets it.
-    if (pending.current || settling.current !== null) {
+    const hold = held();
+    if (pending.current || hold !== null) {
       if (pending.current) {
         if (goBack(node)) save();
-      } else if (settling.current !== null) {
-        node.scrollTop = settling.current;
+      } else if (hold !== null) {
+        node.scrollTop = hold;
       }
       fromBottom.current = node.scrollHeight - node.scrollTop;
       return;
@@ -421,7 +451,7 @@ export function useFollowLatest(
     }
     fromBottom.current = node.scrollHeight - node.scrollTop;
     anchor.current = atBottomRef.current ? null : rowAtTop(node);
-  }, [el, rows, startsAtEnd, detach, goBack, save]);
+  }, [el, rows, startsAtEnd, detach, goBack, save, held]);
 
   // What has loaded doesn't fill the view: there is no scrolling up to ask for
   // more, so ask now. A view with no height isn't laid out (hidden, or not yet

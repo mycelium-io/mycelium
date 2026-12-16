@@ -343,7 +343,7 @@ const COMMAND_HELP = {
   close: ["shot close [options]", { ...SESSION, ...DAEMON }],
 };
 
-/** `/room/checkout` is a route; anything with a scheme is a URL. */
+/** `/room/dependencies` is a route; anything with a scheme is a URL. */
 const isUrl = (s) => /^[a-z][a-z0-9+.-]*:\/\//i.test(s);
 
 async function readStdin() {

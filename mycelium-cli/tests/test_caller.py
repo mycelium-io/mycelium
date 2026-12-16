@@ -52,7 +52,7 @@ def _clean(isolated_home: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 def _join(folder: Path, **overrides: Any) -> caller.Membership:
     fields: dict[str, Any] = {
         "hub": "http://hub.test:8000",
-        "room": "checkout",
+        "room": "dependencies",
         "handle": "builder",
         "token": None,
         "token_expires_at": None,
@@ -228,7 +228,7 @@ def test_a_membership_names_the_hub_room_and_handle(isolated_home: Path, monkeyp
 
     config = MyceliumConfig.load()
     assert config.server.api_url == "http://hub.test:8000"
-    assert caller.room(config) == caller.Answer("checkout", caller.MEMBERSHIP)
+    assert caller.room(config) == caller.Answer("dependencies", caller.MEMBERSHIP)
     assert caller.handle(config) == caller.Answer("builder", caller.MEMBERSHIP)
     assert identity.resolve_actor(config) == "builder"
 
@@ -304,7 +304,7 @@ class _Hub:
         self.calls: list[tuple[str, dict, httpx.Headers]] = []
         self.status = status
         self.body = body or {
-            "room": "checkout",
+            "room": "dependencies",
             "handle": "builder",
             "token": None,
             "token_expires_at": None,
@@ -335,7 +335,7 @@ def test_join_saves_the_membership_and_sends_no_credential(isolated_home: Path, 
     assert member is not None
     assert (member.hub, member.room, member.handle) == (
         "http://hub.test:8000",
-        "checkout",
+        "dependencies",
         "builder",
     )
 
@@ -464,12 +464,12 @@ def test_an_agent_herdr_restored_without_its_environment_is_still_itself(
 ):
     """herdr restores a pane under the same id but without the env it was started with."""
     _identity(isolated_home, "operator")
-    _map("checkout", "project-mgmt", "w1:p2")
+    _map("dependencies", "project-mgmt", "w1:p2")
     monkeypatch.setenv("HERDR_PANE_ID", "w1:p2")
 
     config = MyceliumConfig.load()
     assert caller.handle(config) == caller.Answer("project-mgmt", caller.PANE)
-    assert caller.room(config) == caller.Answer("checkout", caller.PANE)
+    assert caller.room(config) == caller.Answer("dependencies", caller.PANE)
     assert identity.resolve_actor(config) == "project-mgmt"
 
 
@@ -478,7 +478,7 @@ def test_the_environment_beats_the_pane_and_the_pane_beats_a_membership(
 ):
     """Several agents share one checkout, so the pane says more than the folder."""
     _join(isolated_home, handle="builder")
-    _map("checkout", "coder", "w1:p3")
+    _map("dependencies", "coder", "w1:p3")
     monkeypatch.setenv("HERDR_PANE_ID", "w1:p3")
     config = MyceliumConfig.load()
     assert caller.handle(config) == caller.Answer("coder", caller.PANE)
@@ -489,7 +489,7 @@ def test_the_environment_beats_the_pane_and_the_pane_beats_a_membership(
 
 def test_a_pane_the_registry_does_not_map_says_nothing(isolated_home: Path, monkeypatch):
     _identity(isolated_home, "operator")
-    _map("checkout", "coder", "w1:p3")
+    _map("dependencies", "coder", "w1:p3")
     monkeypatch.setenv("HERDR_PANE_ID", "w9:p1")
     config = MyceliumConfig.load()
     assert caller.pane_agent() is None
@@ -500,14 +500,14 @@ def test_a_pane_mapped_to_two_agents_guesses_neither_and_says_so(
     isolated_home: Path, monkeypatch, capsys
 ):
     _identity(isolated_home, "operator")
-    _map("checkout", "coder", "w1:p3")
-    _map("checkout", "designer", "w1:p3")
+    _map("dependencies", "coder", "w1:p3")
+    _map("dependencies", "designer", "w1:p3")
     monkeypatch.setenv("HERDR_PANE_ID", "w1:p3")
     caller._WARNED.clear()
 
     config = MyceliumConfig.load()
     assert caller.handle(config) == caller.Answer("operator", caller.MACHINE)
-    assert caller.room(config) == caller.Answer("checkout", caller.PANE)
+    assert caller.room(config) == caller.Answer("dependencies", caller.PANE)
     err = capsys.readouterr().err
     assert "@coder, @designer" in err
     assert "--as" in err
@@ -540,8 +540,8 @@ def test_an_agent_started_before_panes_got_a_token_file_finds_its_token(
     import time
 
     token = _jwt(time.time() + 3600)
-    _keep("checkout", "coder", token)
-    _map("checkout", "coder", "w1:p2")
+    _keep("dependencies", "coder", token)
+    _map("dependencies", "coder", "w1:p2")
     monkeypatch.setenv("HERDR_PANE_ID", "w1:p2")
 
     answer = caller.credential(MyceliumConfig.load())
@@ -555,17 +555,17 @@ def test_a_pane_the_runner_started_finds_its_token_by_its_environment(
     import time
 
     token = _jwt(time.time() + 3600)
-    _keep("checkout", "coder", token)
+    _keep("dependencies", "coder", token)
     monkeypatch.setenv("MYCELIUM_AGENT_PANE", "1")
     monkeypatch.setenv("MYCELIUM_AGENT_HANDLE", "coder")
-    monkeypatch.setenv("MYCELIUM_ROOM_ID", "checkout")
+    monkeypatch.setenv("MYCELIUM_ROOM_ID", "dependencies")
 
     assert caller.credential(MyceliumConfig.load()) == caller.Answer(token, caller.PANE)
 
 
 def test_an_expired_kept_token_is_not_sent(isolated_home: Path, monkeypatch):
-    _keep("checkout", "coder", _jwt(1000.0))
-    _map("checkout", "coder", "w1:p2")
+    _keep("dependencies", "coder", _jwt(1000.0))
+    _map("dependencies", "coder", "w1:p2")
     monkeypatch.setenv("HERDR_PANE_ID", "w1:p2")
 
     assert caller.credential(MyceliumConfig.load()).value is None
@@ -576,7 +576,7 @@ def test_another_agents_pane_in_a_joined_folder_never_carries_the_membership_tok
 ):
     """The folder joined as @agora-coding; @builder works in it with no kept token yet."""
     _join(isolated_home, handle="agora-coding", token="tok-agora")
-    _map("checkout", "builder", "w1:p2")
+    _map("dependencies", "builder", "w1:p2")
     monkeypatch.setenv("HERDR_PANE_ID", "w1:p2")
 
     config = MyceliumConfig.load()
@@ -589,7 +589,7 @@ def test_the_joined_agents_own_pane_still_carries_its_membership_token(
     isolated_home: Path, monkeypatch
 ):
     _join(isolated_home, handle="agora-coding", token="tok-agora")
-    _map("checkout", "agora-coding", "w1:p2")
+    _map("dependencies", "agora-coding", "w1:p2")
     monkeypatch.setenv("HERDR_PANE_ID", "w1:p2")
 
     assert caller.credential(MyceliumConfig.load()) == caller.Answer("tok-agora", caller.MEMBERSHIP)
@@ -600,8 +600,8 @@ def test_a_pane_mapped_to_two_agents_never_falls_to_the_folders_membership(
 ):
     _identity(isolated_home, "operator")
     _join(isolated_home, handle="agora-coding", token="tok-agora")
-    _map("checkout", "coder", "w1:p3")
-    _map("checkout", "designer", "w1:p3")
+    _map("dependencies", "coder", "w1:p3")
+    _map("dependencies", "designer", "w1:p3")
     monkeypatch.setenv("HERDR_PANE_ID", "w1:p3")
     caller._WARNED.clear()
 
@@ -613,9 +613,9 @@ def test_a_pane_mapped_to_two_agents_never_falls_to_the_folders_membership(
 def test_a_persons_terminal_never_reads_an_agents_kept_token(isolated_home: Path, monkeypatch):
     import time
 
-    _keep("checkout", "coder", _jwt(time.time() + 3600))
+    _keep("dependencies", "coder", _jwt(time.time() + 3600))
     monkeypatch.setenv("MYCELIUM_AGENT_HANDLE", "coder")
-    monkeypatch.setenv("MYCELIUM_ROOM_ID", "checkout")
+    monkeypatch.setenv("MYCELIUM_ROOM_ID", "dependencies")
 
     assert caller.credential(MyceliumConfig.load()).value is None
 
@@ -636,12 +636,12 @@ def test_saving_in_a_folder_does_not_copy_the_machines_identity_into_it(
     monkeypatch.chdir(project)
 
     config = MyceliumConfig.load()
-    config.set_active_room("checkout")
-    config.init_project(room_name="checkout")
+    config.set_active_room("dependencies")
+    config.init_project(room_name="dependencies")
 
     folder = toml.load(project / ".mycelium" / "config.toml")
     assert "identity" not in folder
-    assert folder["rooms"]["active"] == "checkout"
+    assert folder["rooms"]["active"] == "dependencies"
     assert _global_toml(isolated_home)["identity"]["name"] == "operator"
 
 

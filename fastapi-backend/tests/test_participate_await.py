@@ -25,7 +25,7 @@ from app.services.message_models import Kind
 _REQUEST = Request({"type": "http", "method": "GET", "path": "/await", "headers": []})
 
 
-def _addressed_record(message_id: str, *, to: str, sender: str = "avery"):
+def _addressed_record(message_id: str, *, to: str, sender: str = "dan"):
     """A human exchange @-addressed to ``to`` (a message recipient, as the send path
     builds it), recorded as a transcript record."""
     env = message_format.build_envelope(
@@ -170,7 +170,7 @@ def test_a_silent_mention_is_not_a_turn():
     env = message_format.build_envelope(
         kind=Kind.exchange,
         episode=message_format.episode_urn("r", "live"),
-        sender="avery",
+        sender="dan",
         sender_role="human",
         recipients=persister.parse_mentions("@reviewer look, cc @~claude-code-agent"),
         topic=message_format.topic_urn("r"),
@@ -190,7 +190,7 @@ async def test_await_does_not_serve_a_handle_quoted_in_code(wired):
     env = message_format.build_envelope(
         kind=Kind.exchange,
         episode=message_format.episode_urn("r", "live"),
-        sender="avery",
+        sender="dan",
         sender_role="human",
         recipients=persister.parse_mentions(text),
         topic=message_format.topic_urn("r"),
@@ -213,7 +213,7 @@ def test_an_interrupting_mention_addresses_by_text():
     env = message_format.build_envelope(
         kind=Kind.exchange,
         episode=message_format.episode_urn("r", "live"),
-        sender="avery",
+        sender="dan",
         sender_role="human",
         recipients=[],
         topic=message_format.topic_urn("r"),
@@ -431,12 +431,12 @@ async def test_a_turn_in_a_tasks_thread_names_the_task(wired, monkeypatch):
     passes as ``respond --task`` to answer there: a reply never follows the turn
     on its own."""
     thread = message_format.episode_urn("r", "t3")
-    rows = {thread: ("work/fix-receipt", "Fix the receipt")}
+    rows = {thread: ("work/pin-lockfile", "Pin the lockfile")}
     monkeypatch.setattr(participate.tasks, "row_of_episode", lambda _room, ep: rows.get(ep))
     wired(_log(_said("m1", "@agent can you review?", thread="t3")))
     result = await participate.await_message("r", _REQUEST, handle="agent", timeout=0)
     assert result["episode"] == thread
-    assert result["task"] == "work/fix-receipt"
+    assert result["task"] == "work/pin-lockfile"
 
 
 @pytest.mark.asyncio

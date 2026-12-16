@@ -36,7 +36,7 @@ def _register_a2a(handle: str = "researcher", *, room: str = _ROOM) -> None:
     )
 
 
-def _register_resident(handle: str = "avery-agent") -> None:
+def _register_resident(handle: str = "dan-agent") -> None:
     body = yaml.safe_dump({"adapter": "claude_code", "description": "resident"})
     write_memory_file(get_room_dir(_ROOM), f"agents/{handle}", body, created_by="web-ui")
 
@@ -91,7 +91,7 @@ async def test_outbound_call_shows_up_as_an_exchange(client):
         "researcher",
         status="ok",
         endpoint="https://remote.example/a2a",
-        peer="avery",
+        peer="dan",
         prompt="what do you think?",
         reply="I think so",
         duration_ms=42,
@@ -105,7 +105,7 @@ async def test_outbound_call_shows_up_as_an_exchange(client):
     assert exchange["direction"] == "outbound"
     assert exchange["status"] == "ok"
     assert exchange["handle"] == "researcher"
-    assert exchange["peer"] == "avery"
+    assert exchange["peer"] == "dan"
     assert exchange["reply"] == "I think so"
     assert exchange["duration_ms"] == 42
     # The per-agent counters roll up the same call.

@@ -177,13 +177,13 @@ def test_each_event_is_one_line_under_its_day() -> None:
         ]
     )
     shown = drawn.lines(
-        lines, DARK, T0 + timedelta(minutes=5), title_of=lambda e: "Fix the double charge"
+        lines, DARK, T0 + timedelta(minutes=5), title_of=lambda e: "Pin the strcase-utils version"
     )
     words = [plain(line) for line in shown[1:]]
     assert words[0] == "Yesterday"
     assert words[1].endswith("@ana yesterday")
     assert words[2] == "Today"
-    assert words[3].endswith("● Fix the double ch… @bo in a thread")
+    assert words[3].endswith("● Pin the strcase-u… @bo in a thread")
     # The thread's lane ends on its last line, so none runs past the notice.
     assert words[4].endswith("   ◆ Claimed Fix it  by @bo")
     assert words[5].endswith("saved notes/plan  by @ana")

@@ -462,7 +462,9 @@ def board(
 @emits_json()
 def board_show(
     ctx: typer.Context,
-    row_id: str = typer.Argument(..., help="Row id or memory key (e.g. t3, work/apple-pay)"),
+    row_id: str = typer.Argument(
+        ..., help="Row id or memory key (e.g. t3, work/pin-strcase-utils)"
+    ),
     room: str | None = None,
 ) -> None:
     """Show a task with its parts.
@@ -508,7 +510,7 @@ def board_show(
 
 
 def _looks_like_key(value: str) -> bool:
-    """Whether ``value`` reads as a memory key (``work/apple-pay``) rather than
+    """Whether ``value`` reads as a memory key (``work/pin-strcase-utils``) rather than
     a row id the board shortened or a thread id."""
     return "/" in value and not value.startswith(("memory:", "episode:"))
 
@@ -1037,7 +1039,7 @@ def board_messages(
     row_id: str = typer.Argument(
         ..., help="Row id, thread id, or any memory key (e.g. t3, work/auth, context/api)"
     ),
-    limit: int = 20,
+    limit: int = 50,
     sender: str | None = typer.Option(
         None, "--sender", "-s", help="Only messages from this handle"
     ),

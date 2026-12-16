@@ -23,10 +23,10 @@ from tests.conftest import install_stand_in_hub
 if TYPE_CHECKING:
     from mycelium.config import MyceliumConfig
 
-ROOM = "cafe"
+ROOM = "dependencies"
 LIVE = f"urn:mycelium:episode:{ROOM}:live"
-APPLE_PAY = f"urn:mycelium:episode:{ROOM}:t1aa"
-MENU = f"urn:mycelium:episode:{ROOM}:t2bb"
+PIN = f"urn:mycelium:episode:{ROOM}:t1aa"
+COOLDOWN = f"urn:mycelium:episode:{ROOM}:t2bb"
 CONTRACT = Path(__file__).resolve().parents[2] / "contracts" / "chat-events.json"
 
 
@@ -68,13 +68,13 @@ def _setting_written() -> dict:
     }
 
 
-# Two messages in the Apple Pay thread, one in the room, one in the menu's.
+# Two messages in the strcase-utils pin thread, one in the room, one in the cooldown's.
 FRAMES = [
-    _ping(APPLE_PAY, "design", "m1"),
-    _ping(APPLE_PAY, "builder", "m2"),
+    _ping(PIN, "design", "m1"),
+    _ping(PIN, "builder", "m2"),
     _said("standup in five"),
-    _ping(APPLE_PAY, "design", "m3"),
-    _ping(MENU, "design", "m4"),
+    _ping(PIN, "design", "m3"),
+    _ping(COOLDOWN, "design", "m4"),
 ]
 
 
@@ -154,7 +154,7 @@ def test_the_default_is_each(watch) -> None:
 def test_latest_prints_one_line_per_run_from_a_thread(watch) -> None:
     lines = _ping_lines(watch(["latest"]))
     # The first two are one run; the room's message ends it, so the third
-    # Apple Pay message starts another; the menu's is its own.
+    # strcase-utils pin message starts another; the cooldown's is its own.
     assert [("t1aa" in line, "t2bb" in line) for line in lines] == [
         (True, False),
         (True, False),
@@ -169,7 +169,7 @@ def test_off_prints_no_thread_lines_and_keeps_what_the_room_said(watch) -> None:
 
 
 def test_the_watch_follows_a_change_to_the_setting(watch) -> None:
-    frames = [_ping(APPLE_PAY, "design", "m1"), _setting_written(), _ping(MENU, "design", "m2")]
+    frames = [_ping(PIN, "design", "m1"), _setting_written(), _ping(COOLDOWN, "design", "m2")]
     lines = _ping_lines(watch(["each", "off"], frames=frames))
     assert len(lines) == 1
     assert "t1aa" in lines[0]

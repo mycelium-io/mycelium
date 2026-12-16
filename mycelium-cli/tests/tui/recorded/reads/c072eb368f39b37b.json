@@ -1,0 +1,143 @@
+{
+ "body": {
+  "counts": {
+   "memory": 11
+  },
+  "query": "memory: @updater",
+  "results": [
+   {
+    "id": "context/review-ignore-scripts",
+    "kind": "context",
+    "room": "dependencies",
+    "score": 0.2,
+    "snippet": "# Review: install scripts off in CI\n\nEvery CI install now runs with `ignore-scripts`. The three packages that need a script are on an allow list.\n\n```mycelium-r",
+    "subtitle": "dependencies \u00b7 context",
+    "timestamp": "2026-08-28T17:18:00.000Z",
+    "title": "context/review-ignore-scripts",
+    "type": "memory"
+   },
+   {
+    "id": "work/review-ignore-scripts",
+    "kind": "work",
+    "room": "dependencies",
+    "score": 0.2,
+    "snippet": "PR #504 on fix/ignore-scripts. CI is green. It wants a review.",
+    "subtitle": "dependencies \u00b7 work",
+    "timestamp": "2026-08-28T17:18:00.000Z",
+    "title": "work/review-ignore-scripts",
+    "type": "memory"
+   },
+   {
+    "id": "work/npm-ci-nightly",
+    "kind": "work",
+    "room": "dependencies",
+    "score": 0.2,
+    "snippet": "Switching the nightly build from npm install to npm ci on ci/npm-ci. PR #502. CI is green.",
+    "subtitle": "dependencies \u00b7 work",
+    "timestamp": "2026-08-28T17:18:00.000Z",
+    "title": "work/npm-ci-nightly",
+    "type": "memory"
+   },
+   {
+    "id": "uploads/token-rotation-plan.markdown",
+    "kind": "uploads",
+    "room": "dependencies",
+    "score": 0.2,
+    "snippet": "# Token rotation plan\n\n- Revoke NPM_TOKEN and issue a new one with publish rights only.\n- Replace the GitHub token the nightly build uses.\n- Replace the feed up",
+    "subtitle": "dependencies \u00b7 uploads",
+    "timestamp": "2026-08-28T17:08:00.000Z",
+    "title": "uploads/token-rotation-plan.markdown",
+    "type": "memory"
+   },
+   {
+    "id": "failed/departures-npm-install",
+    "kind": "failed",
+    "room": "dependencies",
+    "score": 0.2,
+    "snippet": "riverbus/departures runs npm install on every build, so it could pull a bad release too. The fix is on ci/departures-npm-ci. CI is red.",
+    "subtitle": "dependencies \u00b7 failed",
+    "timestamp": "2026-08-28T16:35:00.000Z",
+    "title": "failed/departures-npm-install",
+    "type": "memory"
+   },
+   {
+    "id": "work/pin-strcase-utils",
+    "kind": "work",
+    "room": "dependencies",
+    "score": 0.2,
+    "snippet": "strcase-utils is pinned to 4.1.2 in the exporter's overrides (PR #499).",
+    "subtitle": "dependencies \u00b7 work",
+    "timestamp": "2026-08-28T16:28:00.000Z",
+    "title": "work/pin-strcase-utils",
+    "type": "memory"
+   },
+   {
+    "id": "status/this-week",
+    "kind": "status",
+    "room": "dependencies",
+    "score": 0.2,
+    "snippet": "strcase-utils is pinned to 4.1.2. The npm ci switch is built and waiting on a dry run. The tokens get rotated tonight at 22:00.",
+    "subtitle": "dependencies \u00b7 status",
+    "timestamp": "2026-08-28T15:30:00.000Z",
+    "title": "status/this-week",
+    "type": "memory"
+   },
+   {
+    "id": "reviews/token-rotation",
+    "kind": "reviews",
+    "room": "dependencies",
+    "score": 0.2,
+    "snippet": "The CI tokens are ready to rotate on Friday night. Two things to confirm first:\n\n```mycelium-render\ntype: check\nfor: julia\ntext: The nightly build ran with no t",
+    "subtitle": "dependencies \u00b7 reviews",
+    "timestamp": "2026-08-27T21:30:00.000Z",
+    "title": "reviews/token-rotation",
+    "type": "memory"
+   },
+   {
+    "id": "reviews/lockfile-pin",
+    "kind": "reviews",
+    "room": "dependencies",
+    "score": 0.2,
+    "snippet": "The exporter now pins strcase-utils to 4.1.2, so no install can resolve 4.1.3 again.\n\n```mycelium-render\ntype: git-log\nrange: main..e41a9c2\n```\n\n```mycelium-ren",
+    "subtitle": "dependencies \u00b7 reviews",
+    "timestamp": "2026-08-27T20:30:00.000Z",
+    "title": "reviews/lockfile-pin",
+    "type": "memory"
+   },
+   {
+    "id": "reviews/npm-ci-switch",
+    "kind": "reviews",
+    "room": "dependencies",
+    "score": 0.2,
+    "snippet": "The nightly build runs npm ci behind a switch. The old npm install step stays as the fallback until the dry run passes.\n\n```mycelium-render\ntype: git-tree\nrange",
+    "subtitle": "dependencies \u00b7 reviews",
+    "timestamp": "2026-08-27T19:30:00.000Z",
+    "title": "reviews/npm-ci-switch",
+    "type": "memory"
+   },
+   {
+    "id": "reviews/ignore-scripts-fix",
+    "kind": "reviews",
+    "room": "dependencies",
+    "score": 0.2,
+    "snippet": "The install-script fix keeps scripts off for every package not on the allow list. Two tests still fail on a package added later.\n\n```mycelium-render\ntype: test-",
+    "subtitle": "dependencies \u00b7 reviews",
+    "timestamp": "2026-08-27T18:30:00.000Z",
+    "title": "reviews/ignore-scripts-fix",
+    "type": "memory"
+   }
+  ],
+  "scope": {
+   "actors": [
+    "updater"
+   ],
+   "kinds": [],
+   "rooms": [],
+   "text": "",
+   "types": [
+    "memory"
+   ]
+  }
+ },
+ "status": 200
+}

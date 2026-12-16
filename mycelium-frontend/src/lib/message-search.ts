@@ -182,7 +182,7 @@ function isScope(token: string): boolean {
 
 /**
  * The words and phrases of a query, scope taken out: what marks a hit inside
- * a loaded message. `from:avery apple "pay sheet"` marks `apple` and `pay sheet`.
+ * a loaded message. `from:dan lockfile "npm ci"` marks `lockfile` and `npm ci`.
  */
 export function freeText(query: string): string[] {
   const out: string[] = [];

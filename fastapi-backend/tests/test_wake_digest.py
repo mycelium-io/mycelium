@@ -54,19 +54,19 @@ def _notice(n: int, minutes_ago: int, **data: str) -> TranscriptRecord:
 
 
 LONG = (
-    "Pulled 40 orders from last week where the total was off. Every one of them has at "
-    "least three line items with a fractional tax, and the drift is always in the customer's "
-    "favor, so we've been under-collecting rather than over-charging.\n\n@builder, can you "
-    "take the fix? I'd round once on the order total like finance wants, and keep per-line "
-    "amounts unrounded for display only. "
+    "Pulled 40 nightly build logs from the last six weeks. Every run since Tuesday resolved "
+    "strcase-utils 4.1.3 through fastcsv-lite, and the lockfile still says 4.1.2, so the "
+    "nightly has been ignoring the pin rather than updating it.\n\n@builder, can you "
+    "take the fix? I'd pin 4.1.2 in the lockfile like the advisory says, and switch the "
+    "nightly to npm ci so the pin holds. "
 ) * 3
 
 
 def _task_thread() -> None:
     write_memory_file(
         get_room_dir(ROOM),
-        "work/fix-the-receipt-tax",
-        "# Fix the receipt tax\n\nTotals are off by a cent.",
+        "work/pin-strcase-utils",
+        "# Pin strcase-utils to 4.1.2\n\nThe nightly build resolved 4.1.3 on Tuesday.",
         created_by="hay",
         extra_meta={
             "episode": THREAD,
@@ -82,14 +82,14 @@ def test_a_mention_digest_says_why_what_changed_and_what_asked():
     _task_thread()
     records = [
         _said(1, "builder", "on it", 41),
-        _said(2, "reviewer", "@builder I went through the receipt code. " + "x " * 300, 40, THREAD),
+        _said(2, "reviewer", "@builder I went through the CI logs. " + "x " * 300, 40, THREAD),
         _said(3, "hay", "unrelated chatter in the room", 30),
         _notice(
             4,
             20,
             subkind="claimed",
-            key="work/fix-the-receipt-tax",
-            title="Fix the receipt tax",
+            key="work/pin-strcase-utils",
+            title="Pin strcase-utils to 4.1.2",
             by="builder",
         ),
         _said(5, "scout", LONG, 2, THREAD),
@@ -100,19 +100,22 @@ def test_a_mention_digest_says_why_what_changed_and_what_asked():
 
     assert digest.startswith("mycelium wake for @builder in digest-room\n")
     assert (
-        'Why:     2 messages mention you in "Fix the receipt tax" (work/fix-the-receipt-tax), latest 2m ago'
+        'Why:     2 messages mention you in "Pin strcase-utils to 4.1.2" (work/pin-strcase-utils), latest 2m ago'
         in digest
     )
     assert (
         "Since:   your last turn, 41m ago: 2 in this thread (@reviewer 1, @scout 1), 1 elsewhere\n"
         in digest
     )
-    assert 'Tasks:   claimed "Fix the receipt tax" (1h ago)' in digest
-    assert 'Board:   @builder claimed "Fix the receipt tax"\n         open now: 1 held' in digest
+    assert 'Tasks:   claimed "Pin strcase-utils to 4.1.2" (1h ago)' in digest
+    assert (
+        'Board:   @builder claimed "Pin strcase-utils to 4.1.2"\n         open now: 1 held'
+        in digest
+    )
     lines = digest.splitlines()
     # The message that woke it comes first, whole, in a box: who, when, where, id.
     scout = lines.index(next(ln for ln in lines if ln.startswith("┌ @scout")))
-    assert lines[scout].startswith('┌ @scout · 2m ago · in "Fix the receipt tax" · ')
+    assert lines[scout].startswith('┌ @scout · 2m ago · in "Pin strcase-utils to 4.1.2" · ')
     body = []
     for line in lines[scout + 1 :]:
         if line.startswith("└"):
@@ -125,13 +128,13 @@ def test_a_mention_digest_says_why_what_changed_and_what_asked():
     assert lines[scout + len(body) + 3] == (
         "Next:    1. mycelium await --room digest-room --handle builder --json --timeout 5"
     )
-    step = lines.index('         2. reply where @scout wrote, in "Fix the receipt tax":')
+    step = lines.index('         2. reply where @scout wrote, in "Pin strcase-utils to 4.1.2":')
     assert lines[step + 1] == (
-        '            mycelium respond --room digest-room --handle builder --task work/fix-the-receipt-tax --body "..."'
+        '            mycelium respond --room digest-room --handle builder --task work/pin-strcase-utils --body "..."'
     )
     # Then the other one asking, also whole.
     assert "Also asking you (1):" in digest
-    assert '┌ @reviewer · 40m ago · in "Fix the receipt tax" · ' in digest
+    assert '┌ @reviewer · 40m ago · in "Pin strcase-utils to 4.1.2" · ' in digest
     assert digest.index("Next:") < digest.index("┌ @reviewer") < digest.index("Tasks:")
     assert "chars]" not in digest
     # The last line says the whole room can be searched, not only paged.
@@ -418,23 +421,23 @@ def _named_block(digest: str) -> list[str]:
 def test_silent_mentions_since_the_last_turn_ride_along_in_the_next_wake():
     _task_thread()
     records = [
-        _said(1, "hay", "@~builder saw the same drift last week", 300),
+        _said(1, "hay", "@~builder saw the same 4.1.3 last week", 300),
         _said(2, "builder", "back", 200),
-        _said(3, "hay", "context first\nas @~builder found, it's the rounding", 90, THREAD),
-        _said(4, "sam", "cc @~builder for the record", 30),
-        _said(5, "sam", "@builder and @~builder, can you look?", 10),
+        _said(3, "hay", "context first\nas @~builder found, it's the npm install", 90, THREAD),
+        _said(4, "tom", "cc @~builder for the record", 30),
+        _said(5, "tom", "@builder and @~builder, can you look?", 10),
         _said(6, "hay", "@builder ready?", 1),
     ]
     digest = wake_digest.build(ROOM, {"handle": "builder", "from": "hay"}, records, NOW)
     assert _named_block(digest) == [
         "Mentioned: you were mentioned silently (@~) 2 times since your last turn:",
-        f"         @sam · 30m ago · in the room: cc @~builder for the record"
+        f"         @tom · 30m ago · in the room: cc @~builder for the record"
         f"   (mycelium room messages {ROOM} --id {wake_digest.short_id(records[3])})",
-        f'         @hay · 1h ago · in "Fix the receipt tax": as @~builder found, it\'s the rounding'
+        f'         @hay · 1h ago · in "Pin strcase-utils to 4.1.2": as @~builder found, it\'s the npm install'
         f"   (mycelium room messages {ROOM} --id {wake_digest.short_id(records[2])})",
     ]
     # Before its last turn, it's no news; one that also asks for it is shown as an ask.
-    assert "saw the same drift" not in "\n".join(_named_block(digest))
+    assert "saw the same 4.1.3" not in "\n".join(_named_block(digest))
     assert "can you look?" not in "\n".join(_named_block(digest))
     # What `await` prints hands these messages over itself.
     awaited = wake_digest.build(ROOM, {"handle": "builder"}, records, NOW, awaited=True)
@@ -546,7 +549,7 @@ def test_the_board_line_lists_what_changed_newest_first_then_whats_open():
             50,
             subkind="filed",
             key="work/a",
-            title="Add Apple Pay",
+            title="Pin strcase-utils",
             by="julia",
             kind="task",
             **{"for": "builder"},
@@ -556,7 +559,7 @@ def test_the_board_line_lists_what_changed_newest_first_then_whats_open():
             40,
             subkind="filed",
             key="decisions/b",
-            title="Refund or support?",
+            title="4.1.2 or 4.1.5?",
             by="reviewer",
             kind="decision",
         ),
@@ -581,8 +584,8 @@ def test_the_board_line_lists_what_changed_newest_first_then_whats_open():
         "@schedule-ux resolved \"Say 'the desktop app' everywhere in the docs…\"",
         '"Nobody held this" expired',
         '"Hands-free voice mode" expired, @voice-model stopped renewing',
-        '@reviewer filed a decision "Refund or support?"',
-        '@julia filed "Add Apple Pay" for @builder',
+        '@reviewer filed a decision "4.1.2 or 4.1.5?"',
+        '@julia filed "Pin strcase-utils" for @builder',
         "open now: nothing open",
     ]
     # The changes are listed, so the count of them is no longer said.
@@ -617,7 +620,7 @@ def test_a_pull_request_changing_shares_the_board_list():
     write_memory_file(
         room_dir, "work/theirs", "# Theirs", created_by="hay", extra_meta={"assignee": "scout"}
     )
-    pr = {"subkind": "upstream", "ref": "acme/shop#12"}
+    pr = {"subkind": "upstream", "ref": "acme/transit#12"}
     records = [
         _said(0, "builder", "back", 60),
         _notice(1, 50, subkind="claimed", key="work/theirs", title="Theirs", by="scout"),
@@ -628,9 +631,9 @@ def test_a_pull_request_changing_shares_the_board_list():
     ]
     lines = _board_lines(wake_digest.build(ROOM, {"handle": "builder"}, records, NOW))
     assert lines[:4] == [
-        'review requested on "Mine" from @ana (acme/shop#12, 10m ago)',
-        '"Theirs" merged (acme/shop#12, 20m ago)',
-        'CI went red on "Mine" (acme/shop#12, 40m ago)',
+        'review requested on "Mine" from @ana (acme/transit#12, 10m ago)',
+        '"Theirs" merged (acme/transit#12, 20m ago)',
+        'CI went red on "Mine" (acme/transit#12, 40m ago)',
         '@scout claimed "Theirs"',
     ]
     assert lines[4].startswith("open now: ")
@@ -639,12 +642,14 @@ def test_a_pull_request_changing_shares_the_board_list():
 
 
 def test_a_pull_request_line_cuts_a_long_title_like_the_board_does():
-    long = "Turn on Apple Pay for every customer in every region before the sale starts"
+    long = (
+        "Take strcase-utils 4.1.5 in every repo that pulls in the timetable exporter before Friday"
+    )
     line = wake_digest.upstream_line(
-        {"change": "merged", "title": long, "ref": "acme/shop#12"}, NOW, NOW
+        {"change": "merged", "title": long, "ref": "acme/transit#12"}, NOW, NOW
     )
     cut_title = wake_digest._short(long, wake_digest.TITLE_CHARS)
-    assert line == f'"{cut_title}" merged (acme/shop#12, now)'
+    assert line == f'"{cut_title}" merged (acme/transit#12, now)'
     assert cut_title.endswith("…")
 
 
@@ -734,7 +739,7 @@ def test_asks_in_two_places_get_a_reply_line_each():
     )
     assert lines[at + 2] == (
         "            mycelium respond --room digest-room --handle builder"
-        ' --task work/fix-the-receipt-tax --body "..."   (@aligner wrote, in "Fix the receipt tax")'
+        ' --task work/pin-strcase-utils --body "..."   (@aligner wrote, in "Pin strcase-utils to 4.1.2")'
     )
 
 
@@ -812,7 +817,7 @@ def test_every_wake_shows_the_rooms_other_agents_as_a_members_pane(
     # What each working agent is on is the last wake it was handed.
     _handed(monkeypatch, 1, "builder", 20, reason="mention", **{"from": "hay"})
     _handed(monkeypatch, 2, "builder", 3, reason="mention", episode=THREAD, **{"from": "scout"})
-    _handed(monkeypatch, 3, "reviewer", 0, reason="assigned", key="work/fix-the-receipt-tax")
+    _handed(monkeypatch, 3, "reviewer", 0, reason="assigned", key="work/pin-strcase-utils")
     digest = wake_digest.build(
         ROOM, {"handle": "desktop"}, [_said(1, "hay", "@desktop look", 1)], NOW
     )
@@ -821,8 +826,8 @@ def test_every_wake_shows_the_rooms_other_agents_as_a_members_pane(
     assert start > next(i for i, line in enumerate(lines) if line.startswith("Board:"))
     # Busy and stuck first; not the agent woken, not a person, not one who's away.
     assert lines[start + 1 : start + 6] == [
-        '  ● working   @builder   answering @scout in "Fix the receipt tax", 3m ago',
-        '              @reviewer  on "Fix the receipt tax", now',
+        '  ● working   @builder   answering @scout in "Pin strcase-utils to 4.1.2", 3m ago',
+        '              @reviewer  on "Pin strcase-utils to 4.1.2", now',
         "  ▲ blocked   @themes    waiting for input on its machine",
         "  ○ idle      @design",
         "  ✓ done      @research",

@@ -26,18 +26,18 @@ from mycelium.tui.ui.screens.query import SETTLE_S
 from tests.tui.conftest import ROOM, T0
 from tests.tui.conftest import said as message
 
-ADA = Handle("ada")
+CAROL = Handle("carol")
 THREAD = Episode(f"urn:mycelium:episode:{ROOM}:t1")
 
 
 def found(ident: str, minutes: int, thread: Episode | None = None) -> Said:
     return Said(
         MessageId(ident),
-        ADA,
+        CAROL,
         T0 + timedelta(minutes=minutes),
-        "the charge failed twice",
+        "the install failed twice",
         thread=thread,
-        snippet="…the charge failed twice",
+        snippet="…the install failed twice",
     )
 
 
@@ -45,8 +45,8 @@ def found(ident: str, minutes: int, thread: Episode | None = None) -> Said:
 
 
 def test_a_thread_scopes_the_query_the_way_the_apps_thread_view_does() -> None:
-    assert scoped(" charge ", None) == "charge"
-    assert scoped("charge", THREAD) == f"thread:{THREAD} charge"
+    assert scoped(" install ", None) == "install"
+    assert scoped("install", THREAD) == f"thread:{THREAD} install"
     assert scoped("", THREAD) == f"thread:{THREAD}"
 
 
@@ -57,28 +57,28 @@ def test_the_answer_reads_as_its_count_its_clauses_and_its_problems() -> None:
             {
                 "message": {
                     "id": "m1",
-                    "sender_handle": "@ada",
+                    "sender_handle": "@carol",
                     "created_at": T0.isoformat(),
-                    "content": "the charge failed twice",
+                    "content": "the install failed twice",
                 },
-                "snippet": "…the charge failed",
+                "snippet": "…the install failed",
             },
             {"message": {"id": "m2"}},  # no time: not a message to list
         ],
         "scope": {
             "clauses": [
-                {"field": "from", "value": "ada", "negate": False},
+                {"field": "from", "value": "carol", "negate": False},
                 {"field": "is", "value": "edited", "negate": True},
             ],
             "problems": ["`colour:` isn't a field"],
         },
     }
-    read = found_read.matches(body, "from:ada -is:edited charge", ROOM)
+    read = found_read.matches(body, "from:carol -is:edited install", ROOM)
     assert read.total == 120
     assert [(s.message, s.by, s.snippet) for s in read.found] == [
-        ("m1", "ada", "…the charge failed")
+        ("m1", "carol", "…the install failed")
     ]
-    assert read.scope == ("from:ada", "-is:edited")
+    assert read.scope == ("from:carol", "-is:edited")
     assert read.problems == ("`colour:` isn't a field",)
 
 
@@ -92,8 +92,8 @@ def test_find_asks_the_rooms_message_search_with_the_threads_clause() -> None:
         return httpx.Response(200, json=answer)
 
     session = camera.session("http://hub", httpx.MockTransport(hub))
-    assert session.find(ROOM, "charge", THREAD) == Matches("charge")
-    assert asked[0]["q"] == f"thread:{THREAD} charge"
+    assert session.find(ROOM, "install", THREAD) == Matches("install")
+    assert asked[0]["q"] == f"thread:{THREAD} install"
     assert asked[0]["limit"] == str(FIND_LIMIT)
 
 
@@ -108,8 +108,8 @@ class Finding:
 
     def __init__(self) -> None:
         self.asked: list[tuple[str, Episode | None]] = []
-        self.chat = message("m-chat", 1, "ada", "the charge failed twice")
-        self.reply = message("m-reply", 2, "ada", "the charge failed twice", episode=THREAD)
+        self.chat = message("m-chat", 1, "carol", "the install failed twice")
+        self.reply = message("m-reply", 2, "carol", "the install failed twice", episode=THREAD)
 
     def load(self, room: Any) -> ev.Loaded:  # noqa: ANN401
         return ev.Loaded(room, (self.chat,), (), (), (), RoomSettings(), ())
@@ -153,8 +153,8 @@ async def test_a_message_found_in_the_chat_gets_the_chats_cursor() -> None:
     app = MyceliumApp(session, ROOM, clock=lambda: T0)  # ty: ignore[invalid-argument-type]
     async with app.run_test() as pilot:
         await pilot.pause()
-        screen = await find(app, pilot, "charge")
-        assert session.asked == [("charge", None)]
+        screen = await find(app, pilot, "install")
+        assert session.asked == [("install", None)]
         assert [s.message for s in screen.rows] == ["m-reply", "m-chat"]
         await pilot.press("down", "enter")
         await app.workers.wait_for_complete()
@@ -173,10 +173,10 @@ async def test_find_in_a_thread_asks_the_thread_and_lands_on_its_reply() -> None
         app.go_to_thread(THREAD)
         await app.workers.wait_for_complete()
         await pilot.pause()
-        screen = await find(app, pilot, "charge")
-        assert session.asked == [("charge", THREAD)]
+        screen = await find(app, pilot, "install")
+        assert session.asked == [("install", THREAD)]
         # The thread's own clause is the screen's, so it isn't shown as the person's.
-        assert screen.scope_of(session.find(ROOM, "charge", THREAD)) == ()
+        assert screen.scope_of(session.find(ROOM, "install", THREAD)) == ()
         await pilot.press("enter")
         await app.workers.wait_for_complete()
         await pilot.pause()
@@ -199,7 +199,7 @@ async def test_esc_from_a_landed_message_after_moving_only_leaves_the_chat() -> 
         app.go_to_thread(THREAD)
         await app.workers.wait_for_complete()
         await pilot.pause()
-        await find(app, pilot, "charge")
+        await find(app, pilot, "install")
         await pilot.press("enter")
         await app.workers.wait_for_complete()
         await pilot.pause()

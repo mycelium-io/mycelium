@@ -98,7 +98,7 @@ def test_ping_payload_matches_contract():
         lambda manager: manager.raise_ping(
             "acme",
             episode=message_format.episode_urn("acme", "t3"),
-            sender="avery",
+            sender="dan",
             message_id="m1",
         )
     )
@@ -126,7 +126,7 @@ def test_notice_payload_matches_contract():
             key="work/ship-auth",
             title="ship auth",
             episode=message_format.episode_urn("acme", "t3"),
-            by="avery",
+            by="dan",
             kind="action",
         )
     )

@@ -24,17 +24,17 @@ from tests.conftest import StandInHub, install_stand_in_hub
 
 runner = CliRunner()
 
-TASK = "work/apple-pay-for-everyone"
+TASK = "work/pin-strcase-utils"
 GRAPH = {
     "tasks": [
-        {"key": TASK, "title": "Apple Pay for everyone"},
-        {"key": "work/payment-alerts", "title": "Payment alerts"},
+        {"key": TASK, "title": "Pin strcase-utils"},
+        {"key": "work/rotate-ci-tokens", "title": "Rotate CI tokens"},
     ],
     "memories": [
         {
-            "key": "payments/stripe-dedupes",
+            "key": "audit/tuesday-ci-log",
             "kind": "fact",
-            "title": "Stripe dedupes a retry with the same key",
+            "title": "The nightly build resolved 4.1.3 on Tuesday",
             "by": "builder",
             "task": TASK,
             "open": False,
@@ -45,39 +45,39 @@ GRAPH = {
             "in_task": True,
         },
         {
-            "key": "payments/new-key",
+            "key": "audit/lockfile-blame",
             "kind": "dead-end",
-            "title": "A new key for every retry",
+            "title": "The lockfile pinned a bad version",
             "by": "builder:retry",
             "task": TASK,
             "open": False,
-            "derived_from": ["payments/stripe-dedupes"],
+            "derived_from": ["audit/tuesday-ci-log"],
             "relates_to": [],
             "tags": [],
             "updated_at": "",
             "in_task": True,
         },
         {
-            "key": "payments/retries-reuse-key",
+            "key": "audit/nightly-ignores-lockfile",
             "kind": "finding",
-            "title": "Retries reuse the key",
+            "title": "The nightly build ignores the lockfile",
             "by": "builder:retry",
             "task": TASK,
             "open": True,
-            "derived_from": ["payments/stripe-dedupes"],
+            "derived_from": ["audit/tuesday-ci-log"],
             "relates_to": [],
             "tags": ["flaky"],
             "updated_at": "",
             "in_task": True,
         },
         {
-            "key": "payments/alert-on-captures",
+            "key": "audit/tokens-in-env",
             "kind": "finding",
-            "title": "Alert on two captures in 10s",
+            "title": "The CI tokens were in the environment",
             "by": "builder",
-            "task": "work/payment-alerts",
+            "task": "work/rotate-ci-tokens",
             "open": False,
-            "derived_from": ["payments/retries-reuse-key"],
+            "derived_from": ["audit/nightly-ignores-lockfile"],
             "relates_to": [],
             "tags": [],
             "updated_at": "",
@@ -90,7 +90,7 @@ GRAPH = {
 @pytest.fixture(autouse=True)
 def _isolate(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("HOME", str(tmp_path))
-    monkeypatch.setenv("MYCELIUM_ROOM_ID", "checkout")
+    monkeypatch.setenv("MYCELIUM_ROOM_ID", "dependencies")
     for name in ("MYCELIUM_API_URL", "MYCELIUM_AGENT_HANDLE", "HERDR_PANE_ID"):
         monkeypatch.delenv(name, raising=False)
 
@@ -105,7 +105,7 @@ def _saved(request: httpx.Request) -> tuple[int, list]:
     return 201, [
         {
             "id": str(uuid.uuid4()),
-            "room_name": "checkout",
+            "room_name": "dependencies",
             "key": item["key"],
             "value": item["value"],
             "created_by": item["created_by"],
@@ -123,12 +123,12 @@ def test_set_carries_what_was_learned_and_says_where_it_landed(hub: StandInHub):
         [
             "memory",
             "set",
-            "payments/retries-reuse-key",
-            "Retries reuse the key",
+            "audit/nightly-ignores-lockfile",
+            "The nightly build ignores the lockfile",
             "--kind",
             "finding",
             "--derived-from",
-            "payments/stripe-dedupes",
+            "audit/tuesday-ci-log",
             "--task",
             TASK,
             "--open",
@@ -137,27 +137,27 @@ def test_set_carries_what_was_learned_and_says_where_it_landed(hub: StandInHub):
         ],
     )
     assert result.exit_code == 0, result.output
-    (sent,) = hub.sent("POST", "/api/rooms/checkout/memory")
+    (sent,) = hub.sent("POST", "/api/rooms/dependencies/memory")
     meta = json.loads(sent.content)["items"][0]["meta"]
     assert meta == {
         "kind": "finding",
         "task": TASK,
-        "derived-from": ["payments/stripe-dedupes"],
+        "derived-from": ["audit/tuesday-ci-log"],
         "open": True,
     }
     out = " ".join(result.output.split())
-    assert "A finding in Apple Pay for everyone. It's open." in out
-    assert "It came from Stripe dedupes a retry with the same key (builder)" in out
+    assert "A finding in Pin strcase-utils. It's open." in out
+    assert "It came from The nightly build resolved 4.1.3 on Tuesday (builder)" in out
 
 
 def test_a_bad_kind_is_the_hubs_refusal(hub: StandInHub):
     said = "A memory's kind is one of fact, finding, dead-end, not 'hunch'."
     hub.answer = lambda _r: (
         422,
-        {"detail": {"error": "memory.learned_kind", "message": said, "key": "payments/x"}},
+        {"detail": {"error": "memory.learned_kind", "message": said, "key": "audit/x"}},
     )
     result = runner.invoke(
-        app, ["memory", "set", "payments/x", "Something", "--kind", "hunch", "--as", "builder"]
+        app, ["memory", "set", "audit/x", "Something", "--kind", "hunch", "--as", "builder"]
     )
     assert result.exit_code == 1
     assert said in " ".join(result.output.split())
@@ -167,16 +167,16 @@ def test_graph_reads_a_task_as_a_tree_of_what_came_from_what(hub: StandInHub):
     hub.answer = lambda _r: GRAPH
     result = runner.invoke(app, ["memory", "graph", "--task", TASK])
     assert result.exit_code == 0, result.output
-    (sent,) = hub.sent("GET", "/api/rooms/checkout/knowledge")
+    (sent,) = hub.sent("GET", "/api/rooms/dependencies/knowledge")
     assert sent.url.params["task"] == TASK
     out = result.output.splitlines()
-    assert out[0].split() == ["Apple", "Pay", "for", "everyone", "3", "memories", "1", "open"]
-    fact = next(i for i, ln in enumerate(out) if "Stripe dedupes" in ln)
-    dead = next(i for i, ln in enumerate(out) if "A new key for every retry" in ln)
+    assert out[0].split() == ["Pin", "strcase-utils", "3", "memories", "1", "open"]
+    fact = next(i for i, ln in enumerate(out) if "resolved 4.1.3" in ln)
+    dead = next(i for i, ln in enumerate(out) if "The lockfile pinned a bad version" in ln)
     # What came from the fact sits under it, indented.
     assert dead > fact
     assert out[dead].startswith("  dead end")
-    assert "in Payment alerts" in next(ln for ln in out if "Alert on two captures" in ln)
+    assert "in Rotate CI tokens" in next(ln for ln in out if "CI tokens were" in ln)
 
 
 def test_a_long_title_is_cut_to_a_line():
@@ -196,9 +196,9 @@ def test_settle(hub: StandInHub):
     settled = {**GRAPH["memories"][2], "open": False}
     hub.answer = lambda _r: settled
     result = runner.invoke(
-        app, ["memory", "settle", "payments/retries-reuse-key", "--as", "builder"]
+        app, ["memory", "settle", "audit/nightly-ignores-lockfile", "--as", "builder"]
     )
     assert result.exit_code == 0, result.output
-    (sent,) = hub.sent("POST", "/api/rooms/checkout/knowledge/settle")
-    assert json.loads(sent.content) == {"key": "payments/retries-reuse-key", "handle": "builder"}
-    assert "Settled payments/retries-reuse-key" in result.output
+    (sent,) = hub.sent("POST", "/api/rooms/dependencies/knowledge/settle")
+    assert json.loads(sent.content) == {"key": "audit/nightly-ignores-lockfile", "handle": "builder"}
+    assert "Settled audit/nightly-ignores-lockfile" in result.output

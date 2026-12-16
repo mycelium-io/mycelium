@@ -129,7 +129,7 @@ async def test_owner_defaults_to_registrar(client, stub_card):
             "handle": "researcher",
             "card": "https://remote.example",
             "created_by": "selina",
-            "allow_from": ["avery"],
+            "allow_from": ["dan"],
             # owner intentionally omitted
         },
     )
@@ -147,11 +147,11 @@ async def test_explicit_owner_wins_over_registrar(client, stub_card):
             "handle": "researcher",
             "card": "https://remote.example",
             "created_by": "selina",
-            "owner": "avery",
+            "owner": "dan",
         },
     )
     assert resp.status_code == 201
-    assert resp.json()["owner"] == "avery"
+    assert resp.json()["owner"] == "dan"
 
 
 @pytest.mark.asyncio
@@ -164,13 +164,13 @@ async def test_session_qualified_owner_stored_as_bare(client, stub_card):
             "handle": "researcher",
             "card": "https://remote.example",
             "created_by": "selina#abc123",
-            "allow_from": ["avery#xyz"],
+            "allow_from": ["dan#xyz"],
         },
     )
     assert resp.status_code == 201
     body = resp.json()
     assert body["owner"] == "selina"
-    assert body["allow_from"] == ["avery"]
+    assert body["allow_from"] == ["dan"]
 
 
 @pytest.mark.asyncio

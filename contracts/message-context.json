@@ -84,13 +84,13 @@
     },
     {
       "name": "the text around the block stays, a block in the middle included",
-      "text": "before\n\n```mycelium-context\nref: sketchpad:checkout-v4/frame/cart\n```\n\nafter",
+      "text": "before\n\n```mycelium-context\nref: sketchpad:timetable-v4/frame/sunday\n```\n\nafter",
       "prose": "before\n\nafter",
       "context": {
-        "ref": "sketchpad:checkout-v4/frame/cart",
+        "ref": "sketchpad:timetable-v4/frame/sunday",
         "scheme": "sketchpad",
-        "id": "checkout-v4/frame/cart",
-        "label": "cart",
+        "id": "timetable-v4/frame/sunday",
+        "label": "sunday",
         "url": null,
         "agents": null,
         "fields": []

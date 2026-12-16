@@ -294,7 +294,7 @@ describe("useFollowLatest scrolled up, as WebKit draws it (no scroll anchoring)"
 describe("useFollowLatest remembering where the reader was", () => {
   // A pane is unmounted when the reader switches rooms, and mounted fresh,
   // with a new scroll region, when they come back.
-  const KEY = "thread\ncheckout\nurn:t1";
+  const KEY = "thread\ndependencies\nurn:t1";
 
   it("opens where the reader left it, not at the newest row", () => {
     const first = region(0);
@@ -357,7 +357,7 @@ describe("useFollowLatest remembering where the reader was", () => {
     unmount();
 
     const other = region(0);
-    follow(other.el, { rows: ids(10), remember: "thread\ncheckout\nurn:t2" });
+    follow(other.el, { rows: ids(10), remember: "thread\ndependencies\nurn:t2" });
     expect(other.el.scrollTop).toBe(600);
 
     const plain = region(0);
@@ -394,6 +394,39 @@ describe("useFollowLatest remembering where the reader was", () => {
     draw(again.el, again.box, ids(5), {}, 600);
     act(() => observers.forEach((cb) => cb()));
     expect(again.el.scrollTop).toBe(300);
+  });
+
+  it("lets go of the offset it went back to once the reader scrolls away, so a later redraw leaves them there", () => {
+    // A memory tab opened again after switching rooms goes back to 300. The
+    // reader then scrolls on with the scrollbar or a key (no wheel event), and
+    // the room's polls redraw the page every few seconds. Each redraw used to
+    // put them back on 300.
+    const observers: (() => void)[] = [];
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(cb: () => void) {
+          observers.push(cb);
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    const first = region(0);
+    draw(first.el, first.box, ids(5), {}, 600);
+    const { unmount } = follow(first.el, { rows: ids(5), remember: KEY, startAt: "start" });
+    scrollTo(first.el, 300);
+    unmount();
+
+    const again = region(0);
+    draw(again.el, again.box, ids(5), {}, 600);
+    follow(again.el, { rows: ids(5), remember: KEY, startAt: "start" });
+    expect(again.el.scrollTop).toBe(300);
+    for (const to of [450, 520, 600]) {
+      scrollTo(again.el, to);
+      act(() => observers.forEach((cb) => cb()));
+      expect(again.el.scrollTop).toBe(to);
+    }
   });
 
   it("comes back to the same row for a reader among the rows, whatever drew above it", () => {

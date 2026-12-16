@@ -28,7 +28,7 @@ if TYPE_CHECKING:
 
     from mycelium.tui.shots.scenes import Scene
 
-#: Who the scenes write as: the person in the mock's coffee-shop rooms.
+#: Who the scenes write as: the person in the mock's Riverbus rooms.
 PERSON = Handle("operator")
 #: The time the scenes run at, so who's working reads the same every run.
 NOW = datetime(2026, 8, 28, 18, 0, tzinfo=UTC)

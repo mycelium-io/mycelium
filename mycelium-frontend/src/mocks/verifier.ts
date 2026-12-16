@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Mycelium Contributors
 
-// The verifier in the mock app: on for the hub, added to checkout, on its
+// The verifier in the mock app: on for the hub, added to dependencies, on its
 // starting model. A room's flags come from its fixture; *It's fine* and Learn
 // are session-local, like the rest of the mock's writes.
 
@@ -14,7 +14,7 @@ const LEARN_STEP = 600;
 
 export const VERIFIER: VerifierSettings = {
   enabled: true,
-  rooms: ["checkout"],
+  rooms: ["dependencies"],
   model: "BAAI/bge-small-en-v1.5",
   using: "starting",
   learned: null,

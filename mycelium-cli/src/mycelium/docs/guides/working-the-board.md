@@ -28,12 +28,12 @@ mycelium waiting
 ```
 
 ```
-Waiting on @morgan in checkout  2
-  @reviewer asked you in "Double charges: refund automatically, or send to support first?".
-    We agreed to refund double charges under $50 automatically. Can I close this?
-    Reply: mycelium respond --room checkout --task decisions/double-charge-refunds --body "…"
-  You have a task: "Alert us when payments start failing".
-    Open: mycelium board messages work/payment-alerts --room checkout
+Waiting on @dan in dependencies  2
+  @reviewer asked you in "strcase-utils: take 4.1.5, or pin 4.1.2 for seven days?".
+    We agreed to hold new releases for seven days unless an advisory names the fix. Can I close this?
+    Reply: mycelium respond --room dependencies --task decisions/release-cooldown --body "…"
+  You have a task: "Rotate the CI tokens the nightly build had".
+    Open: mycelium board messages work/rotate-ci-tokens --room dependencies
 ```
 
 ## Watching a task
@@ -80,10 +80,10 @@ An epic is a task with parts. File the parts with `--parent`, then say which
 part waits on which with `depends-on`:
 
 ```bash
-mycelium board new "Add Apple Pay to checkout" --parent work/apple-pay-for-everyone
-mycelium board new "Test Apple Pay on a real iPhone" --parent work/apple-pay-for-everyone
-mycelium memory set work/test-apple-pay-on-a-real-iphone "Test Apple Pay on a real iPhone" \
-  --meta depends-on=work/add-apple-pay-to-checkout
+mycelium board new "Switch the nightly build to npm ci" --parent work/respond-to-sc-2026-0419
+mycelium board new "Rotate the CI tokens the nightly build had" --parent work/respond-to-sc-2026-0419
+mycelium memory set work/rotate-the-ci-tokens-the-nightly-build-had "Rotate the CI tokens the nightly build had" \
+  --meta depends-on=work/switch-the-nightly-build-to-npm-ci
 ```
 
 ![An epic on the board: its parts in order, numbered by step](app-board-epic.png)
@@ -94,19 +94,19 @@ epic's parts in that order, with where each stands and the latest thing said
 in its thread:
 
 ```bash
-mycelium board show work/apple-pay-for-everyone
+mycelium board show work/respond-to-sc-2026-0419
 ```
 
 ```
- Apple Pay for everyone   1 of 5 parts are done. @builder leads it.   work/apple-pay-for-everyone
-    1 ✓ Move card payments to Stripe
-        Done  work/stripe-payments
-    2 ● Review the double-charge fix (PR #504)
-        @reviewer is on it  work/review-double-charge-fix
-    2 ● Add Apple Pay to checkout
-        @builder is on it  work/add-apple-pay
-    3 ○ Test Apple Pay on a real iPhone
-        Waits on Add Apple Pay to checkout  work/test-on-iphone
+ Respond to SC-2026-0419   1 of 5 parts are done. @auditor leads it.   work/respond-to-sc-2026-0419
+    1 ✓ Pin strcase-utils to 4.1.2
+        Done  work/pin-strcase-utils
+    2 ● Review the strcase-utils pin (PR #504)
+        @reviewer is on it  work/review-strcase-utils-pin
+    2 ● Switch the nightly build to npm ci
+        @updater is on it  work/npm-ci-nightly
+    3 ○ Rotate the CI tokens the nightly build had
+        Waits on Switch the nightly build to npm ci  work/rotate-ci-tokens
 ```
 
 Nothing about an epic is stored. Its progress and its order are worked out

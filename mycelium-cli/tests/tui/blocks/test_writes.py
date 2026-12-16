@@ -21,7 +21,7 @@ from mycelium.tui.state.model import Handle
 from tests.tui.blocks.helpers import ACTIONS, CHECK, FILED, FOLLOW_UP, TICKED
 from tests.tui.conftest import ROOM, T0
 
-KEY = "reviews/apple-pay-sheet"
+KEY = "reviews/detour-notice"
 #: Another block's entry, with a field this TUI doesn't know, kept as it is.
 OTHER = {"source": "type: check\nfor: ana\ntext: Something else", "note": "kept"}
 
@@ -48,7 +48,7 @@ class Hub:
             body = json.loads(request.content)
             self.tasks.append(body)
             return httpx.Response(
-                201, json=self._memory("work/refund-it", 1, {}) | {"created_at": at}
+                201, json=self._memory("work/show-the-detour", 1, {}) | {"created_at": at}
             )
         return httpx.Response(404, json={"detail": path})
 
@@ -118,9 +118,9 @@ def test_a_follow_up_is_filed_for_its_reader_and_recorded_on_its_block() -> None
     follow = interactive(FOLLOW_UP)
     assert isinstance(follow, FollowUp)
     filed = commands(hub).file_follow_up(ROOM, KEY, read=4, follow_up=follow)
-    assert filed == "work/refund-it"
+    assert filed == "work/show-the-detour"
     (task,) = hub.tasks
-    assert task["title"] == "Draw the refund state in the checkout"
+    assert task["title"] == "Show the detour on the departures board"
     assert task["assignee"] == "design"
     (written,) = hub.fields
     assert written["base_version"] == 4
@@ -128,7 +128,7 @@ def test_a_follow_up_is_filed_for_its_reader_and_recorded_on_its_block() -> None
     assert set(mine) == set(FILED)
     assert mine["source"] == FOLLOW_UP
     assert set(mine["filed"]) == set(ACTIONS["state_fields"]["filed"])
-    assert mine["filed"]["key"] == "work/refund-it"
+    assert mine["filed"]["key"] == "work/show-the-detour"
 
 
 def test_a_follow_up_filed_meanwhile_is_not_filed_again() -> None:
@@ -173,6 +173,6 @@ def test_a_filed_task_whose_record_is_refused_is_named_so_it_isnt_filed_twice() 
     )
     said = commands_.file_follow_up(ROOM, KEY, read=4, follow_up=follow)
     assert isinstance(said, ev.Problem)
-    assert said.reason.startswith("Filed as work/refund-it, but the page changed,")
+    assert said.reason.startswith("Filed as work/show-the-detour, but the page changed,")
     assert "isn't marked filed yet" in said.reason
     assert len(hub.tasks) == 1

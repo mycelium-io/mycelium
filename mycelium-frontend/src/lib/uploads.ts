@@ -2,6 +2,7 @@
 // Copyright 2026 Mycelium Contributors
 
 import type { Upload, UploadKind } from "@/lib/api";
+import { findLinks, wikilinkParts } from "@/lib/message-links";
 import { signedMediaUrl } from "@/lib/ui-token";
 
 /** The memory namespace uploads live in; `[[uploads/<name>]]` links one. */
@@ -18,9 +19,12 @@ export function isUploadKey(key: string): boolean {
 export function uploadKeysIn(text: string): string[] {
   const prose = text.replace(/```[\s\S]*?```/g, "").replace(/`[^`\n]*`/g, "");
   const keys: string[] = [];
-  for (const match of prose.matchAll(/!?\[\[(uploads\/[^\]|#\n]+)(?:[|#][^\]\n]*)?\]\]/g)) {
-    const key = match[1].trim();
-    if (!keys.includes(key)) keys.push(key);
+  // The links the chat draws (`lib/message-links.ts`), so a file is listed
+  // under a message exactly when its link is drawn in it.
+  for (const span of findLinks(prose)) {
+    if (span.kind !== "wikilink") continue;
+    const { key } = wikilinkParts(span.text);
+    if (key.startsWith("uploads/") && !keys.includes(key)) keys.push(key);
   }
   return keys;
 }

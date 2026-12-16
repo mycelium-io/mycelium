@@ -124,7 +124,7 @@ class Roster:
 
 def same(a: Handle | None, b: Handle | None) -> bool:
     """Whether two handles name the same member: the hub and the app match
-    them without regard to case, so an owner written ``@Avery`` is ``avery``."""
+    them without regard to case, so an owner written ``@Dan`` is ``dan``."""
     return a is not None and b is not None and a.lower() == b.lower()
 
 

@@ -48,7 +48,11 @@ async def make_row(client: AsyncClient, room: str, key: str, **meta: str) -> Non
     from app.schemas import MemoryBatchCreate, MemoryCreate
 
     item = MemoryCreate(
-        key=key, value="# Ship the checkout", created_by="julia", embed=False, meta=meta or None
+        key=key,
+        value="# Pin strcase-utils to 4.1.2",
+        created_by="julia",
+        embed=False,
+        meta=meta or None,
     )
     await upsert_memories(room, MemoryBatchCreate(items=[item]))
 
@@ -276,7 +280,7 @@ async def test_the_stale_check_finds_a_lease_running_out(client: AsyncClient, no
     await make_row(
         client,
         "ops",
-        "work/checkout",
+        "work/pin-strcase-utils",
         assignment="held",
         owner="builder",
         claimed_at=claimed,
@@ -285,7 +289,7 @@ async def test_the_stale_check_finds_a_lease_running_out(client: AsyncClient, no
     await add(check="stale")
     run = await schedules.fire("ops", "check-in", now=NOW)
     assert run.result == "woke"
-    assert run.found == ['work/checkout "Ship the checkout": your lease is stale']
+    assert run.found == ['work/pin-strcase-utils "Pin strcase-utils to 4.1.2": your lease is stale']
     wake = schedules.take_pending("ops", "builder")
     assert wake is not None
     assert "your lease is stale" in wake["prompt"]
@@ -298,7 +302,7 @@ async def test_the_silent_check_names_an_absent_holder(client: AsyncClient, no_h
     await make_row(
         client,
         "ops",
-        "work/checkout",
+        "work/pin-strcase-utils",
         assignment="held",
         owner="reviewer",
         claimed_at=claimed,

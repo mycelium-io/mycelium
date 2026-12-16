@@ -16,7 +16,7 @@ export const SILENT_MENTION_SIGIL = "@~";
 export const INTERRUPT_MENTION_SIGIL = "@!";
 
 // A handle is word characters, hyphens and dots, never ending on a dot, so
-// `@avery.quinn` is one handle and a sentence's full stop stays out. It may end
+// `@dan.hollis` is one handle and a sentence's full stop stays out. It may end
 // in `:name`, a subagent's, spelled the same way.
 const PART = String.raw`[A-Za-z0-9](?:[\w.-]*[\w-])?`;
 export const HANDLE_PATTERN = `${PART}(?::${PART})?`;

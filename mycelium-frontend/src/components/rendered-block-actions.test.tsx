@@ -38,8 +38,8 @@ const facts = { head: "b2c3d4e5f6", branch: "fix/x", dirty: false, exit_code: nu
 function page(body: string, { entries = [] as unknown[], meta = {} as Record<string, unknown>, onOpen = vi.fn() } = {}) {
   const memory: BlocksMemory = { key: "context/review", value: body, version: 7, meta: { ...meta, [RENDER_KEY]: entries } };
   render(
-    <AgentOpenerProvider roomName="checkout">
-      <FrozenBlocks blocks={frozenBlocksOf(memory.meta)} room="checkout" memory={memory} onOpen={onOpen}>
+    <AgentOpenerProvider roomName="dependencies">
+      <FrozenBlocks blocks={frozenBlocksOf(memory.meta)} room="dependencies" memory={memory} onOpen={onOpen}>
         <MarkdownContent links={null}>{body}</MarkdownContent>
       </FrozenBlocks>
     </AgentOpenerProvider>,
@@ -50,7 +50,7 @@ function page(body: string, { entries = [] as unknown[], meta = {} as Record<str
 beforeEach(() => {
   api.writeFields.mockReset().mockResolvedValue({ key: "context/review", fields: {}, version: 8 });
   refetch.mockReset();
-  api.createTask.mockReset().mockResolvedValue({ key: "work/refund-a-timeout", version: 1 });
+  api.createTask.mockReset().mockResolvedValue({ key: "work/pin-strcase-utils", version: 1 });
 });
 
 describe("git-diff, git-show and git-log", () => {
@@ -65,18 +65,20 @@ describe("git-diff, git-show and git-log", () => {
           facts,
           data: {
             files: [
-              { path: "charge.ts", status: "modified", added: 1, deleted: 1, hunks: [{ header: "@@ -41 +41 @@", lines: [{ kind: "del", old: 41, new: null, text: "const key = uuid();" }, { kind: "add", old: null, new: 41, text: "const key = keyOf(order);" }] }] },
+              { path: "export.ts", status: "modified", added: 1, deleted: 1, hunks: [{ header: "@@ -41 +41 @@", lines: [{ kind: "del", old: 41, new: null, text: "const version = latest();" }, { kind: "add", old: null, new: 41, text: "const version = pinned(lock);" }] }] },
               { path: "logo.png", status: "modified", added: null, deleted: null, hunks: [] },
             ],
           },
         },
       ],
     });
-    expect(screen.queryByText("const key = keyOf(order);")).toBeNull();
+    // A line's text, whole: once colored, it's split into its language's spans.
+    const line = (text: string) => (_: string, el: Element | null) => el?.tagName === "SPAN" && el.textContent === text;
+    expect(screen.queryByText(line("const version = pinned(lock);"))).toBeNull();
     expect(screen.getByText("binary")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: /charge\.ts/ }));
-    expect(screen.getByText("const key = keyOf(order);").parentElement).toHaveClass("text-green");
-    expect(screen.getByText("const key = uuid();").parentElement).toHaveClass("text-red");
+    await userEvent.click(screen.getByRole("button", { name: /export\.ts/ }));
+    expect(screen.getByText(line("const version = pinned(lock);")).parentElement).toHaveClass("text-green");
+    expect(screen.getByText(line("const version = latest();")).parentElement).toHaveClass("text-red");
   });
 
   it("shows an excerpt with its real line numbers", () => {
@@ -111,7 +113,7 @@ describe("git-diff, git-show and git-log", () => {
   it("labels a log with its range, from the fence", () => {
     const source = "type: git-log\nrange: 3f9a2c1..8be41d0";
     page(fence(source), {
-      entries: [{ source, type: "git-log", command: "git log --format=%H 3f9a2c1..8be41d0", facts, data: { commits: [{ sha: "8be41d0c7a2f", subject: "Refund once", author: "M", handle: null }] } }],
+      entries: [{ source, type: "git-log", command: "git log --format=%H 3f9a2c1..8be41d0", facts, data: { commits: [{ sha: "8be41d0c7a2f", subject: "Pin strcase-utils to 4.1.2", author: "M", handle: null }] } }],
     });
     expect(screen.getByText("3f9a2c1..8be41d0")).toBeInTheDocument();
     expect(screen.queryByText(/git log/)).toBeNull();
@@ -128,8 +130,8 @@ describe("git-diff, git-show and git-log", () => {
           facts,
           data: {
             commits: [
-              { sha: "8be41d0c7a2f", subject: "Refund once", author: "Morgan Reyes", handle: "builder" },
-              { sha: "9d04b3f2e8a1", subject: "Drop the banner", author: "Ada Lindqvist", handle: null },
+              { sha: "8be41d0c7a2f", subject: "Pin strcase-utils to 4.1.2", author: "Beth Mercer", handle: "builder" },
+              { sha: "9d04b3f2e8a1", subject: "Drop the banner", author: "Carol Dunn", handle: null },
             ],
           },
         },
@@ -141,7 +143,7 @@ describe("git-diff, git-show and git-log", () => {
     // with no handle is plain text.
     await userEvent.click(screen.getByRole("button", { name: "Open @builder" }));
     expect(screen.getByTestId("window")).toHaveTextContent("builder");
-    expect(screen.getByText("Ada Lindqvist").tagName).not.toBe("BUTTON");
+    expect(screen.getByText("Carol Dunn").tagName).not.toBe("BUTTON");
   });
 });
 
@@ -152,22 +154,22 @@ const written = () => {
 };
 
 describe("check", () => {
-  const source = "type: check\nfor: julia\ntext: Refunds over $50 go to support";
+  const source = "type: check\nfor: julia\ntext: The lockfile pins strcase-utils to 4.1.2";
 
   it("lets its reader tick it, saving only the readers' state at the version they read", async () => {
     page(fence(source));
-    expect(screen.getByText("Refunds over $50 go to support")).toBeInTheDocument();
+    expect(screen.getByText("The lockfile pins strcase-utils to 4.1.2")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("checkbox"));
     const { room, body, states } = written();
-    expect(room).toBe("checkout");
+    expect(room).toBe("dependencies");
     expect(body).toMatchObject({ key: "context/review", handle: "julia", base_version: 7 });
     expect(Object.keys(body.fields)).toEqual([STATE_KEY]);
     expect(states).toEqual([{ source, checked: { by: "julia", at: expect.any(String), version: 7 } }]);
   });
 
   it("takes its text from the lines after for:, too", () => {
-    page(fence("type: check\nfor: julia\nThe receipt reads right on an iPhone."));
-    expect(screen.getByText("The receipt reads right on an iPhone.")).toBeInTheDocument();
+    page(fence("type: check\nfor: julia\nThe detour notice reads right on a phone."));
+    expect(screen.getByText("The detour notice reads right on a phone.")).toBeInTheDocument();
   });
 
   it("can't be ticked by anyone else, and its agent's @ tag opens the agent", async () => {
@@ -202,21 +204,21 @@ describe("check", () => {
 });
 
 describe("follow-up", () => {
-  const source = "type: follow-up\nfor: builder\ntitle: Refund a charge that times out\nThe test at refunds.test.ts:142 shows it.";
+  const source = "type: follow-up\nfor: builder\ntitle: Pin strcase-utils to 4.1.2\nThe test at lockfile.test.ts:142 shows it.";
 
   it("files its task once, with its description, and records the task's key on the block", async () => {
     page(fence(source));
-    expect(screen.getByText("The test at refunds.test.ts:142 shows it.")).toBeInTheDocument();
+    expect(screen.getByText("The test at lockfile.test.ts:142 shows it.")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "File" }));
-    expect(api.createTask).toHaveBeenCalledWith("checkout", {
-      title: "Refund a charge that times out",
+    expect(api.createTask).toHaveBeenCalledWith("dependencies", {
+      title: "Pin strcase-utils to 4.1.2",
       handle: "julia",
-      content: "The test at refunds.test.ts:142 shows it.",
+      content: "The test at lockfile.test.ts:142 shows it.",
       assignee: "builder",
     });
     const { body, states } = written();
     expect(body.base_version).toBe(7);
-    expect(states).toEqual([{ source, filed: { key: "work/refund-a-timeout", by: "julia", at: expect.any(String) } }]);
+    expect(states).toEqual([{ source, filed: { key: "work/pin-strcase-utils", by: "julia", at: expect.any(String) } }]);
   });
 
   it("says where the task is when the block can't be marked, and marks it again without filing twice", async () => {
@@ -224,7 +226,7 @@ describe("follow-up", () => {
     api.writeFields.mockRejectedValueOnce(new ApiError("conflict", 409));
     await userEvent.click(screen.getByRole("button", { name: "File" }));
     expect(await screen.findByText(/It isn.t marked on this block yet\./)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "work/refund-a-timeout" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "work/pin-strcase-utils" })).toBeInTheDocument();
     // The block fetched the new version, and says the way on is right here.
     expect(screen.getByText("This memory changed while you read it. Press Mark as filed to mark it now.")).toBeInTheDocument();
     expect(refetch).toHaveBeenCalled();
@@ -232,16 +234,16 @@ describe("follow-up", () => {
     expect(api.createTask).toHaveBeenCalledTimes(1);
     expect(api.writeFields).toHaveBeenCalledTimes(2);
     expect(api.writeFields.mock.calls[1][1].fields[STATE_KEY]).toEqual([
-      { source, filed: { key: "work/refund-a-timeout", by: "julia", at: expect.any(String) } },
+      { source, filed: { key: "work/pin-strcase-utils", by: "julia", at: expect.any(String) } },
     ]);
   });
 
   it("links to the task once filed, with no File to press again", async () => {
     const onOpen = page(fence(source), {
-      meta: { [STATE_KEY]: [{ source, filed: { key: "work/refund-a-timeout", by: "julia", at: "2026-12-12T09:00:00Z" } }] },
+      meta: { [STATE_KEY]: [{ source, filed: { key: "work/pin-strcase-utils", by: "julia", at: "2026-12-12T09:00:00Z" } }] },
     });
     expect(screen.queryByRole("button", { name: "File" })).toBeNull();
-    await userEvent.click(screen.getByRole("button", { name: "work/refund-a-timeout" }));
-    expect(onOpen).toHaveBeenCalledWith("work/refund-a-timeout");
+    await userEvent.click(screen.getByRole("button", { name: "work/pin-strcase-utils" }));
+    expect(onOpen).toHaveBeenCalledWith("work/pin-strcase-utils");
   });
 });

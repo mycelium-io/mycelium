@@ -59,7 +59,7 @@ LIVE_NAMESPACES = ("decisions", "status", "work", "failed")
 SCAN_LIMIT = 500
 
 #: Fenced blocks and inline code spans in a message. A reference written as
-#: code in a thread is an example or a quotation (``acme/shop#12`` in a review),
+#: code in a thread is an example or a quotation (``acme/transit#12`` in a review),
 #: not the row's pull request.
 _CODE = re.compile(r"```.*?(?:```|\Z)|`[^`\n]*`", re.DOTALL)
 

@@ -3,8 +3,8 @@
 
 """Search everything (``ctrl+f``), as the app's search does it: type, and once the
 typing settles the hub is asked; one ranked list comes back, each row saying
-what it is, under the scope the hub read in the query (``#checkout``,
-``@ada``, ``memory:``). Enter hands back the chosen hit; what it opens is the
+what it is, under the scope the hub read in the query (``#dependencies``,
+``@carol``, ``memory:``). Enter hands back the chosen hit; what it opens is the
 app's to say (:mod:`...pickers`). The asking is :class:`.query.QueryScreen`'s.
 
 A flow run (an episode) has no view in the TUI yet, so choosing one says it

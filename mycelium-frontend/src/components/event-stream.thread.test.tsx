@@ -176,12 +176,12 @@ describe("<EventStream /> and the threads inside the room", () => {
   });
 
   it("moves a message's thread up the rail on a reply, and opens the thread from there", async () => {
-    const parent = { ...said("adding an alert for failing payments", LIVE, "operator"), id: "h6" };
+    const parent = { ...said("adding an alert for new advisories", LIVE, "operator"), id: "h6" };
     vi.mocked(fetchMessages).mockResolvedValue({ messages: [parent] });
     vi.mocked(fetchMemorySummaries).mockResolvedValue([
       {
-        key: "threads/adding-an-alert-for-failing-payments",
-        title: "adding an alert for failing payments",
+        key: "threads/adding-an-alert-for-new-advisories",
+        title: "adding an alert for new advisories",
         version: 1,
         created_by: "reviewer",
         updated_at: CREATED,
@@ -202,7 +202,7 @@ describe("<EventStream /> and the threads inside the room", () => {
     });
 
     // On the rail as a thread, under its name, with who replied.
-    const open = await screen.findByRole("button", { name: "Open thread adding an alert for failing payments" });
+    const open = await screen.findByRole("button", { name: "Open thread adding an alert for new advisories" });
     expect(screen.getByText("Thread")).toBeInTheDocument();
     expect(screen.getByText("@risk replied")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^Open task/ })).toBeNull();
@@ -213,12 +213,12 @@ describe("<EventStream /> and the threads inside the room", () => {
   });
 
   it("draws a reply in a message's thread on that message's line, never as a row of its own", async () => {
-    const parent = { ...said("adding an alert for failing payments", LIVE, "operator"), id: "h6" };
+    const parent = { ...said("adding an alert for new advisories", LIVE, "operator"), id: "h6" };
     vi.mocked(fetchMessages).mockResolvedValue({ messages: [parent] });
     vi.mocked(fetchMemorySummaries).mockResolvedValue([
       {
-        key: "threads/adding-an-alert-for-failing-payments",
-        title: "adding an alert for failing payments",
+        key: "threads/adding-an-alert-for-new-advisories",
+        title: "adding an alert for new advisories",
         version: 1,
         created_by: "reviewer",
         updated_at: CREATED,

@@ -70,14 +70,14 @@ describe("<MarkdownContent /> with what a member wrote", () => {
 
 describe("<MarkdownContent /> links", () => {
   it("opens a link to another site in a new tab", () => {
-    render(<MarkdownContent>{"see [the PR](https://github.com/coffee-shop/web/pull/504)"}</MarkdownContent>);
+    render(<MarkdownContent>{"see [the PR](https://github.com/riverbus/exporter/pull/504)"}</MarkdownContent>);
     const link = screen.getByRole("link", { name: "the PR" });
     expect(link).toHaveAttribute("target", "_blank");
     expect(link).toHaveAttribute("rel", "noopener noreferrer");
   });
 
   it("keeps a link into this app in place", () => {
-    render(<MarkdownContent>{"open [the room](/room/checkout)"}</MarkdownContent>);
+    render(<MarkdownContent>{"open [the room](/room/dependencies)"}</MarkdownContent>);
     expect(screen.getByRole("link", { name: "the room" })).not.toHaveAttribute("target");
   });
 
@@ -85,8 +85,8 @@ describe("<MarkdownContent /> links", () => {
     const here = "https://hub.example.com";
     expect(isExternalHref("https://github.com/x", here)).toBe(true);
     expect(isExternalHref("mailto:team@example.com", here)).toBe(true);
-    expect(isExternalHref("https://hub.example.com/room/checkout", here)).toBe(false);
-    expect(isExternalHref("/room/checkout", here)).toBe(false);
+    expect(isExternalHref("https://hub.example.com/room/dependencies", here)).toBe(false);
+    expect(isExternalHref("/room/dependencies", here)).toBe(false);
     expect(isExternalHref(undefined, here)).toBe(false);
   });
 });
@@ -298,8 +298,8 @@ describe("<MarkdownContent /> headings", () => {
 });
 
 describe("<MarkdownContent /> thread ids", () => {
-  const episode = "urn:mycelium:episode:checkout:251c83d6";
-  const threads = new Map([["251c83d6", { episode, title: "Add Apple Pay to checkout" }]]);
+  const episode = "urn:mycelium:episode:dependencies:251c83d6";
+  const threads = new Map([["251c83d6", { episode, title: "Pin strcase-utils to 4.1.2" }]]);
   const draw = (text: string, onOpenThread = vi.fn()) => {
     render(
       <MarkdownContent threads={threads} onOpenThread={onOpenThread}>
@@ -312,14 +312,14 @@ describe("<MarkdownContent /> thread ids", () => {
   it("follows a thread id that names a task here with an icon that opens it, keeping the id as written", async () => {
     const open = draw("Picked up in thread 251c83d6.");
     expect(screen.getByText("Picked up in thread 251c83d6.")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Open “Add Apple Pay to checkout”" }));
+    await userEvent.click(screen.getByRole("button", { name: "Open “Pin strcase-utils to 4.1.2”" }));
     expect(open).toHaveBeenCalledWith(episode);
   });
 
   it("links a code span that is exactly a thread id, and keeps it code", () => {
     draw("Picked up `251c83d6` from the board.");
     expect(screen.getByText("251c83d6").tagName).toBe("CODE");
-    expect(screen.getByRole("button", { name: /Add Apple Pay/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Pin strcase-utils/ })).toBeInTheDocument();
   });
 
   it("names the thread by its id where no single task does", () => {
@@ -339,15 +339,16 @@ describe("<MarkdownContent /> thread ids", () => {
 
   it("doesn't link an id inside longer code, a code block, a longer hash, a path or a URN", () => {
     draw(
-      "`board resolve 251c83d6` and\n```\n251c83d6\n```\n251c83d6ab12, refs/251c83d6, urn:mycelium:episode:checkout:251c83d6",
+      "`board resolve 251c83d6` and\n```\n251c83d6\n```\n251c83d6ab12, refs/251c83d6, urn:mycelium:episode:dependencies:251c83d6",
     );
-    // The code block's own Wrap and Copy are the only buttons: no id is a link.
-    const links = screen.queryAllByRole("button").filter((b) => !["Wrap long lines", "Copy"].includes(b.getAttribute("aria-label") ?? ""));
+    // The code block's own language, Wrap and Copy are the only buttons: no id is a link.
+    const tools = (label: string) => ["Wrap long lines", "Copy"].includes(label) || label.startsWith("Language: ");
+    const links = screen.queryAllByRole("button").filter((b) => !tools(b.getAttribute("aria-label") ?? ""));
     expect(links).toEqual([]);
   });
 
   it("doesn't link an id inside a link's own text", () => {
-    draw("[251c83d6](https://github.com/coffee-shop/web/commit/251c83d6)");
+    draw("[251c83d6](https://github.com/acme/transit/commit/251c83d6)");
     expect(screen.getByRole("link", { name: "251c83d6" })).toBeInTheDocument();
     expect(screen.queryByRole("button")).toBeNull();
   });
@@ -359,11 +360,11 @@ describe("<MarkdownContent /> thread ids", () => {
 });
 
 describe("<MarkdownContent /> images", () => {
-  const upload = "/api/rooms/checkout/uploads/receipt.png/raw";
+  const upload = "/api/rooms/dependencies/uploads/ci-log.png/raw";
 
   it("loads an image the room uploaded", () => {
-    render(<MarkdownContent>{`![the receipt](${upload})`}</MarkdownContent>);
-    expect(screen.getByRole("img", { name: "the receipt" })).toHaveAttribute("src", upload);
+    render(<MarkdownContent>{`![the CI log](${upload})`}</MarkdownContent>);
+    expect(screen.getByRole("img", { name: "the CI log" })).toHaveAttribute("src", upload);
   });
 
   it("shows an image from another site as a link to it, and loads nothing from there", () => {
@@ -381,9 +382,9 @@ describe("<MarkdownContent /> images", () => {
   });
 
   it("shows even the room's own upload as a link where every image must be one", () => {
-    const { container } = render(<MarkdownContent imagesAsLinks>{`![the receipt](${upload})`}</MarkdownContent>);
+    const { container } = render(<MarkdownContent imagesAsLinks>{`![the CI log](${upload})`}</MarkdownContent>);
     expect(container.querySelector("img")).toBeNull();
-    expect(screen.getByRole("link", { name: "the receipt" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "the CI log" })).toBeInTheDocument();
   });
 });
 
@@ -563,5 +564,110 @@ describe("<MarkdownContent /> file paths", () => {
   it("still makes a lone /skill a skill", () => {
     render(<MarkdownContent onLinkClick={() => {}}>{"Run /deploy now."}</MarkdownContent>);
     expect(screen.getByText("/deploy")).toBeInTheDocument();
+  });
+});
+
+describe("<MarkdownContent /> words with a slash", () => {
+  const here = (path: string) => (/^[/~]/.test(path) ? path : `/home/me/claude/${path}`);
+
+  it("leaves two words joined by a slash as prose, not a link to part of them", () => {
+    for (const text of ["Sure lets do an orb/bead whatever", "and/or", "i/o", "read/write"]) {
+      const { container, unmount } = render(
+        <MarkdownContent onLinkClick={() => {}} localPaths={here} memoryKeys={new Set(["releases/v3.2.2"])}>
+          {text}
+        </MarkdownContent>,
+      );
+      expect(screen.queryByRole("button"), text).toBeNull();
+      expect(container.textContent, text).toBe(text);
+      unmount();
+    }
+  });
+
+  it("still links a path, a home path, a memory key, a skill and a myc:// link", async () => {
+    const onLinkClick = vi.fn();
+    render(
+      <MarkdownContent onLinkClick={onLinkClick} localPaths={here} memoryKeys={new Set(["releases/v3.2.2"])}>
+        {"Built build/gallery/index.html and ~/code/x, notes in releases/v3.2.2, run /task, see myc://decisions/db."}
+      </MarkdownContent>,
+    );
+    expect(screen.getByRole("button", { name: "/home/me/claude/build/gallery/index.html" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "~/code/x" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "releases/v3.2.2" }));
+    expect(onLinkClick).toHaveBeenCalledWith("releases/v3.2.2");
+    await userEvent.click(screen.getByRole("button", { name: "/task" }));
+    expect(onLinkClick).toHaveBeenCalledWith("skills/task");
+    await userEvent.click(screen.getByRole("button", { name: "decisions/db" }));
+    expect(onLinkClick).toHaveBeenCalledWith("decisions/db");
+  });
+});
+
+describe("<MarkdownContent /> links found in one pass", () => {
+  it("links a bare URL once, without its sentence's full stop, and a written link stays a link", () => {
+    render(<MarkdownContent links={null}>{"See https://example.com/a/b. Or [the docs](https://example.com/docs)."}</MarkdownContent>);
+    expect(screen.getByRole("link", { name: "https://example.com/a/b" })).toHaveAttribute("href", "https://example.com/a/b");
+    expect(screen.getByRole("link", { name: "the docs" })).toHaveAttribute("href", "https://example.com/docs");
+    expect(screen.getAllByRole("link")).toHaveLength(2);
+  });
+
+  it("links www. addresses and emails, and draws no mention inside a word", () => {
+    const { container } = render(<MarkdownContent links={null}>{"Try www.example.com, mail julia@example.com, and a@b stays."}</MarkdownContent>);
+    expect(screen.getByRole("link", { name: "www.example.com" })).toHaveAttribute("href", "https://www.example.com");
+    expect(screen.getByRole("link", { name: "julia@example.com" })).toHaveAttribute("href", "mailto:julia@example.com");
+    expect(container.querySelector(".font-semibold")).toBeNull();
+  });
+});
+
+describe("<MarkdownContent /> memory keys that look like paths", () => {
+  const here = (path: string) => (/^[/~]/.test(path) ? path : `/home/me/claude/${path}`);
+
+  it("opens a memory named in a code span, not a folder", async () => {
+    const onLinkClick = vi.fn();
+    const keys = new Set(["releases/v3.2.2"]);
+    render(
+      <MarkdownContent localPaths={here} memoryKeys={keys} onLinkClick={onLinkClick}>
+        {"Notes are in `releases/v3.2.2`."}
+      </MarkdownContent>,
+    );
+    expect(screen.queryByRole("button", { name: /\/home\/me/ })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "releases/v3.2.2" }));
+    expect(onLinkClick).toHaveBeenCalledWith("releases/v3.2.2");
+  });
+
+  it("opens a memory named bare in prose", async () => {
+    const onLinkClick = vi.fn();
+    render(
+      <MarkdownContent localPaths={here} memoryKeys={new Set(["notes/2026.12"])} onLinkClick={onLinkClick}>
+        {"See notes/2026.12 for it."}
+      </MarkdownContent>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "notes/2026.12" }));
+    expect(onLinkClick).toHaveBeenCalledWith("notes/2026.12");
+  });
+
+  it("takes the memory over a path when a key has a real extension", async () => {
+    const onLinkClick = vi.fn();
+    render(
+      <MarkdownContent localPaths={here} memoryKeys={new Set(["views/report.html"])} onLinkClick={onLinkClick}>
+        {"It's in `views/report.html`."}
+      </MarkdownContent>,
+    );
+    expect(screen.queryByRole("button", { name: "/home/me/claude/views/report.html" })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "views/report.html" }));
+    expect(onLinkClick).toHaveBeenCalledWith("views/report.html");
+  });
+
+  it("leaves a version-named key that isn't a memory as text", () => {
+    render(<MarkdownContent localPaths={here} memoryKeys={new Set()}>{"Notes are in `releases/v3.2.2`."}</MarkdownContent>);
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it("still shows a real path that isn't a memory in its folder", () => {
+    render(
+      <MarkdownContent localPaths={here} memoryKeys={new Set(["releases/v3.2.2"])}>
+        {"Built `build/gallery/index.html` and ~/code/x."}
+      </MarkdownContent>,
+    );
+    expect(screen.getByRole("button", { name: "/home/me/claude/build/gallery/index.html" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "~/code/x" })).toBeInTheDocument();
   });
 });

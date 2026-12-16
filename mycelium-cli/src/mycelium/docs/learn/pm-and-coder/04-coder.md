@@ -24,5 +24,5 @@ added to the room, your machine picks it up and you say yes if that's needed.
 Then the agent starts and reads its notes. Each one says hello in the room once
 it's up.
 
-> From the composer, `/agent coder claude ~/code/shop` does the same as the
+> From the composer, `/agent coder claude ~/code/transit` does the same as the
 > dialog.

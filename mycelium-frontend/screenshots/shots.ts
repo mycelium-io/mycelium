@@ -31,7 +31,7 @@ export const VIEWPORTS: Record<string, Viewport> = {
 export interface Shot {
   /** Stable id; also the base filename (`<id>.png`, `<id>@2x.png`). */
   id: string;
-  /** Route under the mock server, e.g. `/room/checkout`. */
+  /** Route under the mock server, e.g. `/room/dependencies`. */
   route: string;
   theme: Theme;
   viewport: keyof typeof VIEWPORTS;
@@ -66,7 +66,7 @@ export interface Shot {
   actions?: string[];
   /**
    * A first visit: nobody has said who they are, so the app asks. Every other
-   * shot is taken as Morgan (@operator), the person in the mock rooms.
+   * shot is taken as Beth (@operator), the person in the mock rooms.
    */
   fresh?: boolean;
   /** Shown in this custom theme instead of `theme`, which is then its mode. */
@@ -86,14 +86,14 @@ const BASE: Shot[] = [
   },
   {
     id: "room-channel",
-    route: "/room/checkout",
+    route: "/room/dependencies",
     theme: "dark",
     viewport: "desktop",
     caption: "The room channel: people and agents in one conversation, with the work narrated as it happens.",
   },
   {
     id: "room-board",
-    route: "/room/checkout",
+    route: "/room/dependencies",
     theme: "dark",
     viewport: "desktop",
     steps: ["Board"],
@@ -103,7 +103,7 @@ const BASE: Shot[] = [
   },
   {
     id: "board-epic",
-    route: "/room/checkout",
+    route: "/room/dependencies",
     theme: "dark",
     viewport: "desktop",
     steps: ["Board"],
@@ -113,22 +113,22 @@ const BASE: Shot[] = [
   },
   {
     id: "room-start",
-    route: "/room/checkout",
+    route: "/room/dependencies",
     theme: "dark",
     viewport: "desktop",
     actions: [
       // The composer's + opens a menu of what a room holds (#1044).
       'click:button[aria-label="Add to the room"]',
       'click:css=button:has-text("Task or flow…")',
-      'click:[role="dialog"] button[aria-pressed]:has-text("Review")',
-      'click:[role="dialog"] input',
-      "typekeys:Add a gift message to orders",
-      'click:[role="dialog"] textarea',
-      "typekeys:A box at checkout, 200 characters max, printed on the packing slip.",
+      'click:css=:is(dialog[open], [role="dialog"]) button[aria-pressed]:has-text("Review")',
+      'click:css=:is(dialog[open], [role="dialog"]) input',
+      "typekeys:Switch the departures build to npm ci",
+      'click:css=:is(dialog[open], [role="dialog"]) textarea',
+      "typekeys:The same change as the exporter's nightly build. Install only what the lockfile names.",
       "click:text=Choose one agent",
-      'click:[role="dialog"] li button:has-text("builder")',
+      'click:css=:is(dialog[open], [role="dialog"]) li button:has-text("updater")',
       "click:text=Choose one agent",
-      'click:[role="dialog"] li button:has-text("reviewer")',
+      'click:css=:is(dialog[open], [role="dialog"]) li button:has-text("reviewer")',
       "sleep:400",
     ],
     caption: "Starting work from the room: a task, and the flow to run on it, picked by what you want.",
@@ -142,7 +142,7 @@ const BASE: Shot[] = [
   },
   {
     id: "room-memory",
-    route: "/room/checkout",
+    route: "/room/dependencies",
     theme: "dark",
     viewport: "desktop",
     // Memory sits under Members in the rail; folding Members gives it the rail.
@@ -167,7 +167,7 @@ const BASE: Shot[] = [
   },
   {
     id: "room-stream",
-    route: "/room/checkout",
+    route: "/room/dependencies",
     theme: "dark",
     viewport: "desktop",
     steps: ["Stream"],
@@ -177,12 +177,12 @@ const BASE: Shot[] = [
   // ── The docs' concept and guide pages ────────────────────────────────────
   {
     id: "thread-flow",
-    route: "/room/checkout",
+    route: "/room/dependencies",
     theme: "dark",
     viewport: "desktop",
     steps: ["Board"],
     actions: [
-      'click:[data-board-row="work/turn-on-apple-pay"]',
+      'click:[data-board-row="work/rotate-ci-tokens"]',
       "sleep:1200",
       'click:css=button[aria-expanded]:has-text("Flow")',
       "sleep:800",
@@ -214,7 +214,7 @@ const BASE: Shot[] = [
     viewport: "desktop",
     fresh: true,
     waitFor: "text=What should we call you?",
-    actions: ['click:[role="dialog"] input', "typekeys:Morgan Reyes", "sleep:300"],
+    actions: ['click:css=:is(dialog[open], [role="dialog"]) input', "typekeys:Beth Mercer", "sleep:300"],
     caption: "The first thing the app asks: your name.",
   },
   {
@@ -225,7 +225,7 @@ const BASE: Shot[] = [
     actions: [
       // The rail stacks Members over Memory, each with an Add; Members' is first.
       'click:role=button[name="Add"] >> nth=0',
-      'click:[role="dialog"] button:has-text("implementer")',
+      'click:css=:is(dialog[open], [role="dialog"]) button:has-text("implementer")',
       "fill:#member-handle=builder",
       "sleep:400",
     ],
@@ -233,37 +233,37 @@ const BASE: Shot[] = [
   },
   {
     id: "walk-task",
-    route: "/room/checkout",
+    route: "/room/dependencies",
     theme: "dark",
     viewport: "desktop",
     actions: [
       'click:role=textbox[name=/Message/]',
-      "typekeys:/task Add a gift message to orders @builder ",
+      "typekeys:/task Switch the departures build to npm ci @updater ",
       "sleep:400",
     ],
     caption: "Handing an agent a task from the message box.",
   },
   {
     id: "walk-thread",
-    route: "/room/checkout",
+    route: "/room/dependencies",
     theme: "dark",
     viewport: "desktop",
     steps: ["Board"],
     // By the row's key: its title also appears in what another part waits on.
     actions: [
-      'click:[data-board-row="work/turn-on-apple-pay"]',
+      'click:[data-board-row="work/rotate-ci-tokens"]',
       "sleep:1200",
     ],
     caption: "A task's own thread: the agents talk it through here, not in the room.",
   },
   {
     id: "mention",
-    route: "/room/checkout",
+    route: "/room/dependencies",
     theme: "dark",
     viewport: "desktop",
     actions: [
       'click:role=textbox[name=/Message/]',
-      "typekeys:Can you take the refund flow? @",
+      "typekeys:Can you take the token rotation? @",
       "sleep:600",
     ],
     caption: "Asking an agent: @ lists the room's members, and the hints name @~ and @!.",
@@ -283,7 +283,7 @@ const BASE: Shot[] = [
     return [
       {
         id: `verifier-line${t}`,
-        route: "/room/checkout",
+        route: "/room/dependencies",
         theme,
         viewport: "desktop",
         waitFor: '[data-verifier-flag="vf1"]',
@@ -293,7 +293,7 @@ const BASE: Shot[] = [
       },
       {
         id: `verifier-line-sure${t}`,
-        route: "/room/checkout",
+        route: "/room/dependencies",
         theme,
         viewport: "desktop",
         waitFor: '[data-verifier-flag="vf3"]',
@@ -303,7 +303,7 @@ const BASE: Shot[] = [
       },
       {
         id: `verifier-show-why${t}`,
-        route: "/room/checkout",
+        route: "/room/dependencies",
         theme,
         viewport: "desktop",
         waitFor: '[data-verifier-flag="vf3"]',
@@ -313,7 +313,7 @@ const BASE: Shot[] = [
       },
       {
         id: `verifier-fine${t}`,
-        route: "/room/checkout",
+        route: "/room/dependencies",
         theme,
         viewport: "desktop",
         waitFor: '[data-verifier-flag="vf1"]',
@@ -342,7 +342,7 @@ const BASE: Shot[] = [
       },
       {
         id: `verifier-channel${t}`,
-        route: "/room/checkout",
+        route: "/room/dependencies",
         theme,
         viewport: "desktop",
         waitFor: '[data-verifier-flag="vf3"]',
@@ -363,12 +363,12 @@ export const SHOTS: Shot[] = [
       // From the role picker down: the role, the handle, its notes, and the
       // machine, agent CLI and folder it starts with.
       ["home-add-agent", "walk-add-agent", { x: 384, y: 205, width: 672, height: 570 }],
-      ["home-room", "room-channel", { x: 237, y: 425, width: 863, height: 445 }],
+      ["home-room", "room-channel", { x: 257, y: 292, width: 843, height: 420 }],
       // Ends before the thread's last message, which carries a verifier line.
       // Starts just inside the pane, past its accent edge and the tab's underline.
       ["home-thread", "walk-thread", { x: 712, y: 101, width: 388, height: 499 }],
       // The @ list and the message under it, short of the channel behind.
-      ["home-mention", "mention", { x: 257, y: 528, width: 450, height: 300 }],
+      ["home-mention", "mention", { x: 257, y: 466, width: 450, height: 362 }],
     ] as const
   ).map(([id, from, crop]) => {
     const base = BASE.find((s) => s.id === from);
@@ -377,10 +377,10 @@ export const SHOTS: Shot[] = [
   }),
   {
     id: "home-memory",
-    route: "/room/checkout",
+    route: "/room/dependencies",
     theme: "dark",
     viewport: "desktop",
-    actions: ["click:text=context >> nth=0", "sleep:500", "click:text=briefing", "sleep:1200"],
+    actions: ["click:text=context >> nth=0", "sleep:500", "click:text=Where dependencies stands", "sleep:1200"],
     // The memory as it reads in its pane, with what it links to: its key, its
     // text and its links.
     crop: { x: 712, y: 68, width: 388, height: 380 },
@@ -391,10 +391,10 @@ export const SHOTS: Shot[] = [
   // row is about.
   {
     id: "readme-memory",
-    route: "/room/checkout",
+    route: "/room/dependencies",
     theme: "dark",
     viewport: "desktop",
-    actions: ["click:text=context >> nth=0", "sleep:500", "click:text=briefing", "sleep:1200"],
+    actions: ["click:text=context >> nth=0", "sleep:500", "click:text=Where dependencies stands", "sleep:1200"],
     // The memory's pane: its key, its text and what it links to.
     crop: { x: 711, y: 36, width: 389, height: 412 },
     caption: "One of the room's memories, rendered, with the memories it links to.",
@@ -419,7 +419,7 @@ export const SHOTS: Shot[] = [
   ...themeFiles().map(
     ({ file, theme }): Shot => ({
       id: `theme-${file}`,
-      route: "/room/checkout",
+      route: "/room/dependencies",
       theme: theme.mode,
       viewport: "desktop",
       custom: theme,

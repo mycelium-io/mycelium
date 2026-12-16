@@ -282,10 +282,10 @@ async def test_the_schedules_it_owns_move_to_the_new_name(client, room):
 
 @pytest.mark.asyncio
 async def test_a_persons_handle_is_refused(client, room):
-    await client.post("/api/users", json={"handle": "avery"})
-    resp = await _rename(client, "avery")
+    await client.post("/api/users", json={"handle": "dan"})
+    resp = await _rename(client, "dan")
     assert resp.status_code == 409
-    assert resp.json()["detail"] == "@avery is a person's name."
+    assert resp.json()["detail"] == "@dan is a person's name."
     assert _memory("agents/voice-model") is not None
 
 

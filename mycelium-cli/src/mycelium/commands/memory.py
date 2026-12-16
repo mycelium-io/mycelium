@@ -234,8 +234,8 @@ def memory_set(
         cat notes.md | mycelium memory set context/notes -f -
         mycelium memory set glossary/thread "A thread is a task's conversation." --expandable
         mycelium memory set decisions/db "Postgres" -m supersedes=decisions/db-v1
-        mycelium memory set payments/retries-reuse-key "Retries reuse the key" \\
-            --kind finding --derived-from payments/stripe-dedupes --task work/apple-pay
+        mycelium memory set audit/nightly-ignores-lockfile "The nightly build ignores the lockfile" \\
+            --kind finding --derived-from audit/tuesday-ci-log --task work/pin-strcase-utils
     """
     try:
         room_memory.check_key(key)
@@ -574,7 +574,7 @@ def memory_ls(
     prefix: str | None = typer.Option(
         None, "--prefix", "-p", help="Key prefix filter (same as positional arg)"
     ),
-    limit: int = 20,
+    limit: int = 100,
     as_json: bool = False,
 ) -> None:
     """List memories in a room (from the hub)."""
@@ -1081,7 +1081,7 @@ def _list_by_category(category: str, room: str | None, limit: int, *, as_json: b
 @in_room("room")
 @paged("limit")
 @emits_json("as_json")
-def memory_status(room: str | None = None, limit: int = 20, as_json: bool = False) -> None:
+def memory_status(room: str | None = None, limit: int = 100, as_json: bool = False) -> None:
     """Show current status of everything (filters to status/* memories)."""
     _list_by_category("status", room, limit, as_json=as_json)
 
@@ -1095,7 +1095,7 @@ def memory_status(room: str | None = None, limit: int = 20, as_json: bool = Fals
 @in_room("room")
 @paged("limit")
 @emits_json("as_json")
-def memory_work(room: str | None = None, limit: int = 20, as_json: bool = False) -> None:
+def memory_work(room: str | None = None, limit: int = 100, as_json: bool = False) -> None:
     """Show the room's tasks (filters to work/* memories, one per task)."""
     _list_by_category("work", room, limit, as_json=as_json)
 
@@ -1109,7 +1109,7 @@ def memory_work(room: str | None = None, limit: int = 20, as_json: bool = False)
 @in_room("room")
 @paged("limit")
 @emits_json("as_json")
-def memory_decisions(room: str | None = None, limit: int = 20, as_json: bool = False) -> None:
+def memory_decisions(room: str | None = None, limit: int = 100, as_json: bool = False) -> None:
     """Show why choices were made (filters to decisions/* memories)."""
     _list_by_category("decisions", room, limit, as_json=as_json)
 
@@ -1123,7 +1123,7 @@ def memory_decisions(room: str | None = None, limit: int = 20, as_json: bool = F
 @in_room("room")
 @paged("limit")
 @emits_json("as_json")
-def memory_context(room: str | None = None, limit: int = 20, as_json: bool = False) -> None:
+def memory_context(room: str | None = None, limit: int = 100, as_json: bool = False) -> None:
     """Show background and preferences (filters to context/* memories)."""
     _list_by_category("context", room, limit, as_json=as_json)
 
@@ -1137,7 +1137,7 @@ def memory_context(room: str | None = None, limit: int = 20, as_json: bool = Fal
 @in_room("room")
 @paged("limit")
 @emits_json("as_json")
-def memory_procedures(room: str | None = None, limit: int = 20, as_json: bool = False) -> None:
+def memory_procedures(room: str | None = None, limit: int = 100, as_json: bool = False) -> None:
     """Show reusable how-to procedures (filters to procedures/* memories)."""
     _list_by_category("procedures", room, limit, as_json=as_json)
 

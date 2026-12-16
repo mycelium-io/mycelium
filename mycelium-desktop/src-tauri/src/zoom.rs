@@ -162,7 +162,7 @@ mod tests {
         assert_eq!(step("https://zoom.mycelium.invalid/out"), Some(Step::Out));
         assert_eq!(step("https://zoom.mycelium.invalid/reset"), Some(Step::Reset));
         assert_eq!(step("https://zoom.mycelium.invalid/elsewhere"), None);
-        assert_eq!(step("http://127.0.0.1:3717/room/checkout"), None);
+        assert_eq!(step("http://127.0.0.1:3717/room/dependencies"), None);
         assert_eq!(step("https://zoom.mycelium.invalid.example.com/in"), None);
     }
 

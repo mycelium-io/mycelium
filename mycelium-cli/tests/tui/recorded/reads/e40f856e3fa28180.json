@@ -1,0 +1,80 @@
+{
+ "body": [
+  {
+   "a2a_card": null,
+   "a2a_endpoint": null,
+   "a2a_skills": [],
+   "adapter": "claude_code",
+   "allow_from": [],
+   "cwd": null,
+   "description": "Proposes dependency fixes and opens the pull requests for them.",
+   "framework": "claude",
+   "handle": "updater",
+   "kind": null,
+   "owner": null,
+   "runner": "beths-mbp",
+   "team": null
+  },
+  {
+   "a2a_card": null,
+   "a2a_endpoint": null,
+   "a2a_skills": [],
+   "adapter": "claude_code",
+   "allow_from": [],
+   "cwd": null,
+   "description": "Checks each diff and the package's publish history.",
+   "framework": "claude",
+   "handle": "reviewer",
+   "kind": null,
+   "owner": null,
+   "runner": "beths-mbp",
+   "team": null
+  },
+  {
+   "a2a_card": null,
+   "a2a_endpoint": null,
+   "a2a_skills": [],
+   "adapter": "claude_code",
+   "allow_from": [],
+   "cwd": null,
+   "description": "Traces where a package came from through the lockfile history and the CI logs.",
+   "framework": null,
+   "handle": "auditor",
+   "kind": null,
+   "owner": null,
+   "runner": null,
+   "team": null
+  },
+  {
+   "a2a_card": null,
+   "a2a_endpoint": null,
+   "a2a_skills": [],
+   "adapter": "claude_code",
+   "allow_from": [],
+   "cwd": null,
+   "description": "Reads what's known about an advisory and what its payload does.",
+   "framework": null,
+   "handle": "researcher",
+   "kind": null,
+   "owner": null,
+   "runner": null,
+   "team": null
+  },
+  {
+   "a2a_card": null,
+   "a2a_endpoint": null,
+   "a2a_skills": [],
+   "adapter": "engine",
+   "allow_from": [],
+   "cwd": null,
+   "description": "Runs a flow in a task's thread, like helping members agree.",
+   "framework": null,
+   "handle": "conductor",
+   "kind": null,
+   "owner": null,
+   "runner": null,
+   "team": null
+  }
+ ],
+ "status": 200
+}

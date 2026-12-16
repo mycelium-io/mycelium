@@ -98,5 +98,5 @@ mycelium schedule renew board-check --days 14
 mycelium schedule rm board-check
 ```
 
-A schedule bound to a task (`--task work/checkout`) wakes its agent in that
+A schedule bound to a task (`--task work/rotate-ci-tokens`) wakes its agent in that
 task's thread, and a reply goes there.

@@ -16,7 +16,7 @@ import {
   threadPanelId,
 } from "@/lib/room-dock";
 
-const EPISODE = "urn:mycelium:episode:checkout:f1a5c7";
+const EPISODE = "urn:mycelium:episode:dependencies:f1a5c7";
 const THREAD = threadPanelId(EPISODE);
 const MEMORY = memoryPanelId("work/x");
 
@@ -62,20 +62,20 @@ describe("the room's view", () => {
   afterEach(() => window.localStorage.clear());
 
   it("is the Channel the first time, and the last one picked after that, per room", () => {
-    expect(loadView("checkout")).toBe("channel");
-    saveView("checkout", "board");
-    expect(loadView("checkout")).toBe("board");
-    expect(loadView("storefront")).toBe("channel");
+    expect(loadView("dependencies")).toBe("channel");
+    saveView("dependencies", "board");
+    expect(loadView("dependencies")).toBe("board");
+    expect(loadView("timetable")).toBe("channel");
   });
 
   it("reads as the Channel when what's stored isn't a view", () => {
-    window.localStorage.setItem("mycelium.room-view.checkout", "terminal");
-    expect(loadView("checkout")).toBe("channel");
+    window.localStorage.setItem("mycelium.room-view.dependencies", "terminal");
+    expect(loadView("dependencies")).toBe("channel");
   });
 });
 
 describe("a saved room layout", () => {
-  afterEach(() => forgetLayout("checkout"));
+  afterEach(() => forgetLayout("dependencies"));
 
   it("restores when every tab is something opened that this version draws", () => {
     expect(restorableLayout(layout({ [THREAD]: "thread", [MEMORY]: "memory" }))).toBe(true);
@@ -94,9 +94,9 @@ describe("a saved room layout", () => {
 
   it("is kept per room in this browser", () => {
     const saved = layout({ [THREAD]: "thread" });
-    saveLayout("checkout", saved);
-    expect(loadLayout("checkout")).toEqual(saved);
-    expect(loadLayout("storefront")).toBeNull();
+    saveLayout("dependencies", saved);
+    expect(loadLayout("dependencies")).toEqual(saved);
+    expect(loadLayout("timetable")).toBeNull();
   });
 
   it("loads a layout saved with the views as tabs without them, keeping what was opened", () => {
@@ -108,8 +108,8 @@ describe("a saved room layout", () => {
         [MEMORY]: { id: MEMORY, contentComponent: "memory", title: "x", params: { key: "work/x" } },
       },
     };
-    saveLayout("checkout", saved);
-    const loaded = loadLayout("checkout") as typeof saved & { panels: Record<string, unknown> };
+    saveLayout("dependencies", saved);
+    const loaded = loadLayout("dependencies") as typeof saved & { panels: Record<string, unknown> };
     expect(restorableLayout(loaded)).toBe(true);
     expect(Object.keys(loaded.panels)).toEqual([MEMORY]);
     // A view was in front, so its group now shows what's left.
@@ -125,8 +125,8 @@ describe("a saved room layout", () => {
           [THREAD]: { id: THREAD, contentComponent: "thread", params: { episode: EPISODE } },
         },
       };
-      saveLayout("checkout", saved);
-      const loaded = loadLayout("checkout") as typeof saved & { panels: Record<string, unknown> };
+      saveLayout("dependencies", saved);
+      const loaded = loadLayout("dependencies") as typeof saved & { panels: Record<string, unknown> };
       expect(Object.keys(loaded.panels)).toEqual([THREAD]);
     });
   }
@@ -148,8 +148,8 @@ describe("a saved room layout", () => {
         [THREAD]: { id: THREAD, contentComponent: "thread", params: { episode: EPISODE } },
       },
     };
-    saveLayout("checkout", saved);
-    expect(loadLayout("checkout")).toBeNull();
+    saveLayout("dependencies", saved);
+    expect(loadLayout("dependencies")).toBeNull();
   });
 
   it("leaves a memory tab for a key named after a view or a retired tab alone", () => {
@@ -159,13 +159,13 @@ describe("a saved room layout", () => {
         grid: { root: { type: "leaf", data: { views: [id], activeView: id } } },
         panels: { [id]: { id, contentComponent: "memory", title: key, params: { key } } },
       };
-      saveLayout("checkout", saved);
-      expect(loadLayout("checkout")).toEqual(saved);
+      saveLayout("dependencies", saved);
+      expect(loadLayout("dependencies")).toEqual(saved);
     }
   });
 
   it("reads as none when what is stored isn't JSON", () => {
-    window.localStorage.setItem("mycelium.dock.checkout", "{not json");
-    expect(loadLayout("checkout")).toBeNull();
+    window.localStorage.setItem("mycelium.dock.dependencies", "{not json");
+    expect(loadLayout("dependencies")).toBeNull();
   });
 });

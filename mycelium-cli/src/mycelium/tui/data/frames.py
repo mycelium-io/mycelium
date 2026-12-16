@@ -163,7 +163,13 @@ def _exchange(  # noqa: PLR0913 - one frame's parts, read once by frame()
             reaction.get("on") is not False,
         )
     if subkind == "amend" and parent is not None:
-        return ev.Amended(parent, sender, message_context.split(_text_of(content)).prose)
+        read_target = raw.get("amends_read_id")
+        return ev.Amended(
+            parent,
+            sender,
+            message_context.split(_text_of(content)).prose,
+            read_target if isinstance(read_target, str) else None,
+        )
     text = _text_of(content)
     if not text.strip():
         return None

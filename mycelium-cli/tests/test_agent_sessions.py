@@ -6,7 +6,7 @@
 The converter turns Claude Code's session lines into the rendered view's entries
 (``mycelium-frontend/src/lib/agent-session.ts``), and the runner's follower
 keeps one file per agent under ``~/.mycelium/runner/sessions`` for the desktop
-app's ``agent_session``. Every line here is made up, in the checkout story.
+app's ``agent_session``. Every line here is made up, in the dependencies story.
 """
 
 from __future__ import annotations
@@ -23,7 +23,7 @@ from mycelium.integrations.agents import claude_session, of_kind
 from mycelium.integrations.herdr.bridge import HerdrError, HerdrPaneMapping
 from mycelium.runner.sessions import Follower
 
-CWD = "/work/checkout"
+CWD = "/work/dependencies"
 T = "2026-11-03T10:00:{:02d}.000Z"
 
 
@@ -63,16 +63,16 @@ def _use(n: int, msg: str, call: str, name: str, args: dict[str, Any]) -> dict[s
 
 
 SESSION = [
-    {"type": "ai-title", "aiTitle": "Refund the double charges", "sessionId": "s1"},
+    {"type": "ai-title", "aiTitle": "Pin strcase-utils to 4.1.2", "sessionId": "s1"},
     _user(
-        1, "Refund the double charges from Friday.", origin={"kind": "human"}, promptSource="typed"
+        1, "Pin strcase-utils to 4.1.2 before Friday.", origin={"kind": "human"}, promptSource="typed"
     ),
     _user(2, "<system-reminder>context</system-reminder>", isMeta=True),
-    _assistant(3, "m1", {"type": "thinking", "thinking": "Find the charges first."}),
-    _assistant(4, "m1", {"type": "text", "text": "Looking at the charges."}),
-    _assistant(5, "m1", {"type": "text", "text": "Two are doubled."}),
+    _assistant(3, "m1", {"type": "thinking", "thinking": "Find the lockfile first."}),
+    _assistant(4, "m1", {"type": "text", "text": "Looking at the lockfile."}),
+    _assistant(5, "m1", {"type": "text", "text": "Two builds ran it."}),
     _use(
-        6, "m2", "c1", "Bash", {"command": "grep -c refund log.txt", "description": "Count refunds"}
+        6, "m2", "c1", "Bash", {"command": "grep -c 4.1.3 log.txt", "description": "Count installs"}
     ),
     _result(
         7,
@@ -85,14 +85,14 @@ SESSION = [
         "m3",
         "c2",
         "Edit",
-        {"file_path": f"{CWD}/refunds.py", "old_string": "a", "new_string": "b"},
+        {"file_path": f"{CWD}/pins.py", "old_string": "a", "new_string": "b"},
     ),
     _result(
         9,
         "c2",
         "ok",
         {
-            "filePath": f"{CWD}/refunds.py",
+            "filePath": f"{CWD}/pins.py",
             "oldString": "a",
             "newString": "b",
             "originalFile": "x" * 10_000,
@@ -104,11 +104,11 @@ SESSION = [
     ),
     _use(12, "m5", "c4", "Read", {"file_path": f"{CWD}/README.md"}),
     _use(
-        13, "m6", "plan", "TodoWrite", {"todos": [{"content": "Refund", "status": "in_progress"}]}
+        13, "m6", "plan", "TodoWrite", {"todos": [{"content": "Pin", "status": "in_progress"}]}
     ),
     {"type": "system", "subtype": "compact_boundary", "uuid": "k1", "timestamp": T.format(14)},
-    _user(15, "Ship it after the iPhone test.", origin={"kind": "human"}, promptSource="queued"),
-    _user(16, "mycelium wake for @builder in checkout\n…", origin={"kind": "human"}),
+    _user(15, "Ship it after the seven days.", origin={"kind": "human"}, promptSource="queued"),
+    _user(16, "mycelium wake for @builder in dependencies\n…", origin={"kind": "human"}),
     _user(17, "a task finished", origin={"kind": "task-notification"}),
     _assistant(18, "m7", {"type": "text", "text": "from a side chain"}, isSidechain=True),
     _use(19, "m8", "c5", "Bash", {"command": "make deploy"}),
@@ -121,7 +121,7 @@ class TestClaudeConverter:
 
     def test_kinds_in_order_with_the_bookkeeping_left_out(self):
         entries, title = self.entries()
-        assert title == "Refund the double charges"
+        assert title == "Pin strcase-utils to 4.1.2"
         assert [e["sessionUpdate"] for e in entries] == [
             "user_message",
             "agent_thought",
@@ -141,8 +141,8 @@ class TestClaudeConverter:
         entries, _ = self.entries()
         reply = entries[2]
         assert [b["text"] for b in reply["content"]] == [
-            "Looking at the charges.",
-            "Two are doubled.",
+            "Looking at the lockfile.",
+            "Two builds ran it.",
         ]
 
     def test_a_tool_call_takes_its_result_status_and_short_title(self):
@@ -150,18 +150,18 @@ class TestClaudeConverter:
         bash, edit, failed, read = entries[3:7]
         assert (bash["kind"], bash["title"], bash["status"]) == (
             "execute",
-            "Count refunds",
+            "Count installs",
             "completed",
         )
         out = bash["content"][0]["content"]["text"]
         assert out.startswith("line 0") and out.endswith("…") and "line 59" not in out
         assert (edit["kind"], edit["title"], edit["locations"]) == (
             "edit",
-            "refunds.py",
-            [{"path": f"{CWD}/refunds.py"}],
+            "pins.py",
+            [{"path": f"{CWD}/pins.py"}],
         )
         assert edit["content"] == [
-            {"type": "diff", "path": f"{CWD}/refunds.py", "oldText": "a", "newText": "b"}
+            {"type": "diff", "path": f"{CWD}/pins.py", "oldText": "a", "newText": "b"}
         ]
         assert "originalFile" not in edit["rawOutput"]
         assert failed["status"] == "failed"
@@ -183,11 +183,11 @@ class TestClaudeConverter:
         entries, _ = self.entries()
         plan = next(e for e in entries if e["sessionUpdate"] == "plan")
         assert plan["entries"] == [
-            {"content": "Refund", "priority": "medium", "status": "in_progress"}
+            {"content": "Pin", "priority": "medium", "status": "in_progress"}
         ]
 
     def test_a_wake_herdr_pasted_is_a_wake_with_the_paste_unwrapped(self):
-        pasted = '<pasted_content id="ab12">\nmycelium wake for @builder in checkout\nWhy: …\n</pasted_content id="ab12">'
+        pasted = '<pasted_content id="ab12">\nmycelium wake for @builder in dependencies\nWhy: …\n</pasted_content id="ab12">'
         entries, _ = claude_session.convert([_user(1, pasted, origin={"kind": "human"})])
         [wake] = entries
         assert wake["_meta"]["from"] == "wake"
@@ -240,19 +240,19 @@ class TestClaudeConverter:
         folder = tmp_path / "subagents"
         folder.mkdir()
         (folder / "agent-x1.meta.json").write_text(
-            json.dumps({"toolUseId": "c9", "description": "Find refunds"})
+            json.dumps({"toolUseId": "c9", "description": "Find installs"})
         )
         sub = [
-            _user(1, "Find the refunds."),
+            _user(1, "Find the installs."),
             _assistant(2, "s1", {"type": "text", "text": "Found two."}),
         ]
         (folder / "agent-x1.jsonl").write_text("\n".join(json.dumps(line) for line in sub))
         entries, _ = claude_session.convert(
-            [_use(1, "m1", "c9", "Agent", {"description": "Find refunds", "prompt": "…"})],
+            [_use(1, "m1", "c9", "Agent", {"description": "Find installs", "prompt": "…"})],
             subagents=folder,
         )
         sub_agent = entries[0]["_meta"]["subagent"]
-        assert sub_agent["description"] == "Find refunds"
+        assert sub_agent["description"] == "Find installs"
         assert [e["sessionUpdate"] for e in sub_agent["entries"]] == [
             "user_message",
             "agent_message",
@@ -267,7 +267,7 @@ class TestFindingAndReading:
         return tmp_path / "projects"
 
     def test_the_file_is_named_by_its_folder_or_found_anywhere(self, projects: Path):
-        named = projects / "-work-checkout" / "abc-123.jsonl"
+        named = projects / "-work-dependencies" / "abc-123.jsonl"
         named.parent.mkdir(parents=True)
         named.write_text("")
         assert claude_session.session_file(CWD, "abc-123") == named
@@ -278,7 +278,7 @@ class TestFindingAndReading:
     def test_a_long_file_is_read_from_its_end(
         self, projects: Path, monkeypatch: pytest.MonkeyPatch
     ):
-        path = projects / "-work-checkout" / "s.jsonl"
+        path = projects / "-work-dependencies" / "s.jsonl"
         path.parent.mkdir(parents=True)
         lines = [
             _assistant(i % 60, f"m{i}", {"type": "text", "text": f"reply {i}"}) for i in range(400)
@@ -292,7 +292,7 @@ class TestFindingAndReading:
 
     @pytest.fixture
     def long_file(self, projects: Path) -> Path:
-        path = projects / "-work-checkout" / "s.jsonl"
+        path = projects / "-work-dependencies" / "s.jsonl"
         path.parent.mkdir(parents=True)
         lines = [
             _assistant(i % 60, f"m{i}", {"type": "text", "text": f"reply {i}"}) for i in range(700)
@@ -345,12 +345,12 @@ class TestFindingAndReading:
         from mycelium.commands import machine
         from mycelium.machine import Agent
 
-        agent = Agent("builder", "checkout", "w1:p1", "idle", "claude", CWD, session="s")
+        agent = Agent("builder", "dependencies", "w1:p1", "idle", "claude", CWD, session="s")
         monkeypatch.setattr(machine, "_find", lambda handle, room: agent)
         live = claude_session.read(long_file)["entries"]
         before = live[0]["_meta"]["id"]
         # As mycelium-desktop/src-tauri/src/session.rs `page_args` builds them.
-        args = ["machine", "session", "--room=checkout", f"--before={before}"]
+        args = ["machine", "session", "--room=dependencies", f"--before={before}"]
         result = CliRunner().invoke(app, [*args, "--limit=5", "--json", "--", "builder"])
         assert result.exit_code == 0, result.output
         assert len(json.loads(result.output)["entries"]) == 5
@@ -380,7 +380,7 @@ class TestFollower:
     @pytest.fixture
     def claude_file(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
         monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path / "claude"))
-        path = tmp_path / "claude" / "projects" / "-work-checkout" / "sess-1.jsonl"
+        path = tmp_path / "claude" / "projects" / "-work-dependencies" / "sess-1.jsonl"
         path.parent.mkdir(parents=True)
         path.write_text("\n".join(json.dumps(line) for line in SESSION[:6]))
         return path
@@ -391,40 +391,40 @@ class TestFollower:
         claude = of_kind("claude").herdr_kind or "claude"
         mappings = [
             HerdrPaneMapping(
-                "checkout", "builder", "w1:p1", kind=claude, cwd=CWD, session="sess-1"
+                "dependencies", "builder", "w1:p1", kind=claude, cwd=CWD, session="sess-1"
             ),
-            HerdrPaneMapping("checkout", "design", "w1:p2", kind="kiro", cwd=CWD),
-            HerdrPaneMapping("checkout", "lead", "w1:p3", kind=claude, cwd=CWD),
+            HerdrPaneMapping("dependencies", "design", "w1:p2", kind="kiro", cwd=CWD),
+            HerdrPaneMapping("dependencies", "lead", "w1:p3", kind=claude, cwd=CWD),
         ]
         live = [{"pane_id": "w1:p1", "agent_status": "blocked"}]
         base = tmp_path / "sessions"
         Follower(_bridge(mappings, live), base).tick()
 
-        builder = base / "checkout" / "builder.json"
+        builder = base / "dependencies" / "builder.json"
         session = json.loads(builder.read_text())
         assert (session["version"], session["state"], session["waitingOn"]) == (1, "waiting", None)
-        assert session["title"] == "Refund the double charges"
+        assert session["title"] == "Pin strcase-utils to 4.1.2"
         assert stat.S_IMODE(builder.stat().st_mode) == 0o600
-        assert json.loads((base / "checkout" / "design.json").read_text()) == {
+        assert json.loads((base / "dependencies" / "design.json").read_text()) == {
             "unavailable": "no_converter"
         }
-        assert json.loads((base / "checkout" / "lead.json").read_text()) == {
+        assert json.loads((base / "dependencies" / "lead.json").read_text()) == {
             "unavailable": "no_session"
         }
-        assert not [p for p in (base / "checkout").iterdir() if p.name.startswith(".")]
+        assert not [p for p in (base / "dependencies").iterdir() if p.name.startswith(".")]
 
     def test_an_unchanged_session_isn_t_written_again_and_a_changed_one_is(
         self, tmp_path: Path, claude_file: Path
     ):
         claude = of_kind("claude").herdr_kind or "claude"
         mapping = HerdrPaneMapping(
-            "checkout", "builder", "w1:p1", kind=claude, cwd=CWD, session="sess-1"
+            "dependencies", "builder", "w1:p1", kind=claude, cwd=CWD, session="sess-1"
         )
         live = [{"pane_id": "w1:p1", "agent_status": "working"}]
         base = tmp_path / "sessions"
         follower = Follower(_bridge([mapping], live), base)
         follower.tick()
-        target = base / "checkout" / "builder.json"
+        target = base / "dependencies" / "builder.json"
         target.write_text("{}")  # so a rewrite would show
         follower.tick()
         assert target.read_text() == "{}"
@@ -438,13 +438,13 @@ class TestFollower:
     ):
         claude = of_kind("claude").herdr_kind or "claude"
         mapping = HerdrPaneMapping(
-            "checkout", "builder", "w1:p1", kind=claude, cwd=CWD, session="sess-1"
+            "dependencies", "builder", "w1:p1", kind=claude, cwd=CWD, session="sess-1"
         )
         base = tmp_path / "sessions"
         bridge = _bridge([mapping], None)
         follower = Follower(bridge, base)
         follower.tick()
-        target = base / "checkout" / "builder.json"
+        target = base / "dependencies" / "builder.json"
         assert json.loads(target.read_text())["state"] == "unknown"
         bridge.registry.mappings = []
         follower.tick()

@@ -73,8 +73,8 @@ in `mycelium board`. There's nothing to register. The hub reads the rows under
 threads, and looks up every pull request they mention.
 
 ```bash
-mycelium memory set work/double-charge-fix \
-  "land the double-charge fix: coffee-shop/web#504"
+mycelium memory set work/pin-strcase-utils \
+  "land the strcase-utils pin: riverbus/exporter#504"
 ```
 
 The row shows GitHub's own wording, such as `CI failing`, `changes requested`,
@@ -120,7 +120,7 @@ changes on rows the agent holds, was given or filed. It also lists every merge
 in the room:
 
 ```
-Board:   CI went red on "Turn on Apple Pay" (coffee-shop/web#612, 4m ago)
+Board:   CI went red on "Switch the nightly build to npm ci" (riverbus/exporter#612, 4m ago)
          open now: 2 claimed, 1 new
 ```
 

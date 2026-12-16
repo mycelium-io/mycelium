@@ -301,7 +301,14 @@ def paged(
 
     def decorate(fn: Callable[..., Any]) -> Callable[..., Any]:
         signature = inspect.signature(fn, eval_str=True)
-        current = getattr(signature.parameters[param].default, "default", None)
+        declared = signature.parameters[param].default
+        # The command's default: a plain `limit: int = 20`, or a typer.Option's.
+        if isinstance(declared, typer.models.OptionInfo):
+            current = declared.default
+        elif declared is inspect.Parameter.empty:
+            current = None
+        else:
+            current = declared
         n = default if default is not None else current
         option = _option(param, int, n, LIMIT_FLAGS, "How many to show.")
         return rewrite(fn, replace={param: option}, before=lambda *_: None)

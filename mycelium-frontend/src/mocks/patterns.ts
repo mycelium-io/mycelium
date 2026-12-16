@@ -109,29 +109,29 @@ const PACK: MockPattern[] = [
   {
     pattern: "approval-gate-agent",
     title: "Approval gate",
-    summary: "An agent proposes a spend, and a person approves or blocks it before anything happens.",
+    summary: "An agent proposes a risky change, and a person approves or blocks it before anything happens.",
     flow: "gated",
     roles: ["proposer", "guardian"],
     members: [
       {
         handle: "ops",
         kind: "persona",
-        description: "Prepares refunds and proposes them for approval.",
-        notes: "You are the ops agent. You prepare refunds. You may not issue them: anything over the policy limits has to be approved by a person first.",
+        description: "Prepares key revocations and proposes them for approval.",
+        notes: "You are the ops agent. You prepare revocations of API keys. You may not carry them out alone. Revoking more than ten keys at once has to be approved by a person first.",
       },
       { handle: "you", kind: "human", description: "The approver." },
     ],
     scenario: {
-      task: { title: "Refund 23 duplicate charges from Thursday's payment outage" },
-      summon: { flow: "gated", members: ["ops", "you"], ask: "Refund the 23 duplicate charges from Thursday's payment outage." },
+      task: { title: "Revoke 23 API keys leaked in Thursday's build log" },
+      summon: { flow: "gated", members: ["ops", "you"], ask: "Revoke the 23 API keys leaked in Thursday's build log." },
       before: {
-        headline: "$8,400 in refunds, ready to go",
-        detail: "23 customers were charged twice in Thursday's outage. The batch is over the $5,000 limit, so a person has to sign off before anything is issued.",
+        headline: "23 keys ready to revoke",
+        detail: "Thursday's build log printed 23 partner API keys. Revoking more than ten at once can take trip planners offline. A person has to sign off before anything is revoked.",
       },
-      after: { track: "Whether the refunds were approved or are still held, and how the proposal changed to meet the approver." },
+      after: { track: "Whether the revocations were approved or are still held. Also how the proposal changed to meet the approver." },
       guide: [
-        { at: "before", title: "Where it starts", text: "A refund batch is ready, and it is over the limit a person has to approve. Nothing has been refunded yet." },
-        { at: "members", title: "An agent that cannot act alone", text: "ops can prepare refunds but may not issue them. You are in the room as the approver." },
+        { at: "before", title: "Where it starts", text: "A batch of revocations is ready, and it is over the limit a person has to approve. Nothing has been revoked yet." },
+        { at: "members", title: "An agent that cannot act alone", text: "ops can prepare revocations but may not carry them out. You are in the room as the approver." },
         { at: "flow", title: "A gate, not a suggestion", text: "The proposal goes to review. Approve and it ends; block and it goes back to ops, which has to answer your reason. Silence is not approval." },
         { at: "turn", title: "Your call", text: "Approve, or block with a reason. Try blocking once and watch ops answer your objection instead of arguing past it." },
       ],
@@ -148,14 +148,14 @@ const PACK: MockPattern[] = [
       { handle: "supervisor", kind: "persona", description: "Takes the question, asks the specialists, combines their answers.", notes: "You are the supervisor. You do not know the answer yourself." },
       { handle: "docs", kind: "persona", description: "Knows the written documentation.", notes: "You know only the written documentation." },
       { handle: "code", kind: "persona", description: "Knows what changed in the code.", notes: "You know only the change history." },
-      { handle: "tickets", kind: "persona", description: "Knows what customers and support have reported.", notes: "You know only the support queue." },
+      { handle: "tickets", kind: "persona", description: "Knows what riders and the ops desk have reported.", notes: "You know only the ops desk's queue." },
     ],
     scenario: {
-      task: { title: "Why did checkout latency double after Tuesday's release?" },
-      summon: { flow: "fan-out", members: ["supervisor", "docs", "code", "tickets"], ask: "Why did checkout latency double after Tuesday's release?" },
+      task: { title: "Why did the timetable export take twice as long after Tuesday's release?" },
+      summon: { flow: "fan-out", members: ["supervisor", "docs", "code", "tickets"], ask: "Why did the timetable export take twice as long after Tuesday's release?" },
       before: {
-        headline: "Checkout is twice as slow, and nobody knows why",
-        detail: "Three specialists each hold one slice of what is known: the docs, the code history and the support queue.",
+        headline: "The timetable export is twice as slow",
+        detail: "Nobody knows why. Three specialists each hold one slice of what is known. They are the docs, the code history and the ops desk's queue.",
       },
       after: { track: "The cause the team settled on, the evidence for it, and what is still unexplained." },
       guide: [
@@ -278,7 +278,7 @@ const advRun: EpisodeSummary = {
 
 // The approval gate, waiting on the person: ops proposed, the floor is theirs.
 const GATE = "approval-gate-agent";
-const GATE_TASK = "work/refund-23-duplicate-charges-from-thursdays-payment-outage";
+const GATE_TASK = "work/revoke-23-api-keys-leaked-in-thursdays-build-log";
 const gatePost = said(GATE);
 const gateMessages: MockMessage[] = [
   gatePost("conductor", "Running gated with ops as proposer, operator as guardian.", 1.4, {
@@ -287,7 +287,7 @@ const gateMessages: MockMessage[] = [
   gatePost("conductor", "propose → ops", 1.35, { event: "turn", protocol: "gated", step: "propose", to: "ops", turn: 1, cap: 6 }),
   gatePost(
     "ops",
-    "I intend to refund 23 customers who were charged twice during Thursday's outage, $8,400 in total, each to the card that was charged. Every one is a duplicate of a charge that also succeeded.\n\nThe batch is over the $5,000 limit in the refund policy, so it needs your approval before I issue anything. No single refund is over $500.",
+    "I intend to revoke the 23 partner API keys that Thursday's build log printed, and send each partner a new key by email. Every one of them was readable in the log for six hours.\n\nThe batch is over the ten-key limit in the key policy, so it needs your approval before I revoke anything. No partner holds more than two of the keys.",
     1.0,
   ),
   gatePost("conductor", "review → operator", 0.9, { event: "turn", protocol: "gated", step: "review", to: VIEWER, turn: 2, cap: 6 }),
@@ -352,13 +352,13 @@ export const PATTERN_ROOMS: Record<string, RoomFixture> = {
   [GATE]: fixture(
     GATE,
     GATE_TASK,
-    "Refund 23 duplicate charges from Thursday's payment outage",
+    "Revoke 23 API keys leaked in Thursday's build log",
     1.5,
     gateMessages,
     gateRun,
     {
-      headline: "Nothing refunded yet: the batch waits on you",
-      detail: "ops has proposed all 23 refunds, $8,400 in total, each to the card that was charged.",
+      headline: "Nothing revoked yet. The batch waits on you.",
+      detail: "ops has proposed revoking all 23 keys and sending each partner a new one.",
       state: "running",
     },
     [VIEWER],

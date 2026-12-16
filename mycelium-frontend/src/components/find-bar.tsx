@@ -58,7 +58,7 @@ interface Props {
  *  floats over the channel covers the newest thing said at the exact moment
  *  the reader is hunting through the older ones.
  *
- *  Over messages it speaks the hub's search grammar (`from:avery task:checkout
+ *  Over messages it speaks the hub's search grammar (`from:dan task:pin-strcase-utils
  *  after:2d`), with the composer's hints under it: a field name completes as it
  *  is typed, and a `field:` offers the values the room's messages carry. */
 export function FindBar({

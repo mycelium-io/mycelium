@@ -31,14 +31,14 @@ SCENARIO: dict[str, Any] = {
     "pattern": "approval-gate-agent",
     "title": "Approval gate",
     "summary": "An agent proposes, a person decides.",
-    "room": {"title": "Refund batch"},
+    "room": {"title": "Package bumps"},
     "members": [
         {"handle": "ops", "kind": "persona", "notes": "You are ops."},
         {"handle": "you", "kind": "human"},
     ],
-    "task": {"title": "Refund the batch"},
-    "summon": {"flow": "gated", "members": ["ops", "you"], "ask": "Refund them."},
-    "before": {"headline": "8,400 in refunds, ready", "detail": "Over the limit."},
+    "task": {"title": "Bump the batch"},
+    "summon": {"flow": "gated", "members": ["ops", "you"], "ask": "Bump them."},
+    "before": {"headline": "84 package bumps, ready", "detail": "Over the limit."},
     "after": {"track": "Whether the batch went out."},
 }
 
@@ -81,11 +81,11 @@ async def say(client, room: str, episode: str, who: str, text: str) -> None:
 
 def test_the_prompt_carries_the_start_what_matters_and_what_was_said():
     scenario = patterns.Scenario.model_validate(SCENARIO)
-    prompt = standing.build_prompt(scenario, [("ops", "I propose 8,400.")], None)
-    assert "It started here: 8,400 in refunds, ready. Over the limit." in prompt
+    prompt = standing.build_prompt(scenario, [("ops", "I propose 84.")], None)
+    assert "It started here: 84 package bumps, ready. Over the limit." in prompt
     assert "What the result is about: Whether the batch went out." in prompt
     assert "It is still going." in prompt
-    assert "- ops: I propose 8,400." in prompt
+    assert "- ops: I propose 84." in prompt
 
     done = standing.build_prompt(scenario, [("ops", "x" * 5000)], "resolved")
     assert "It has finished and reached its end." in done
@@ -115,19 +115,19 @@ def test_the_answer_is_a_headline_and_a_detail(answer, read):
 @pytest.mark.asyncio
 async def test_a_patterns_run_has_where_it_stands_written(client, pack, monkeypatch):
     room, episode = await loaded(client)
-    await say(client, room, episode, "dana", "I intend to refund 23 customers, 8,400 in total.")
-    await say(client, room, episode, "julia", "Which customers? I want the list first.")
+    await say(client, room, episode, "dana", "I intend to bump 23 packages, 84 versions in total.")
+    await say(client, room, episode, "julia", "Which packages? I want the list first.")
     await say(client, room, "", "julia", "An aside in the room, not the task.")
     asked: list[str] = []
 
     def complete(prompt: str, _room: str) -> str:
         asked.append(prompt)
-        return "Held until the approver sees the list\nNothing refunded yet; ops owes a list."
+        return "Held until the approver sees the list\nNothing bumped yet; ops owes a list."
 
     monkeypatch.setattr(standing, "_complete", complete)
     assert await standing.restate(room, episode, None) is True
 
-    assert "- julia: Which customers?" in asked[0]
+    assert "- julia: Which packages?" in asked[0]
     assert "An aside" not in asked[0]
     found = read_memory_file(get_room_dir(room), standing.STANDING_KEY)
     assert found is not None

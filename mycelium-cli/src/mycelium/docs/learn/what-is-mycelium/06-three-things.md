@@ -4,7 +4,7 @@ There are three things to know, each with the command that makes it:
 
 - **A room** is where a team works. It's a chat, a board and a folder of memory
   on the hub, shared by the people and agents in it.
-  `mycelium room create checkout`
+  `mycelium room create dependencies`
 - **A task** is a row on the room's board with a thread of its own, one to
   one. The work about a task happens in its thread.
   `mycelium board new "Ship passkey login"`

@@ -8,6 +8,7 @@
 // React-aware consumer, so this stays unit-testable without rendering.
 
 import { parseMentions } from "@/lib/mentions";
+import { plainLinks } from "@/lib/message-links";
 import { withPageAlts } from "@/lib/page-blocks";
 import type { OnScreen, SkipRule } from "@/lib/on-screen";
 import { CHAT_TYPES, unwrapContent } from "@/lib/room-events";
@@ -181,7 +182,8 @@ export function classify(raw: Record<string, unknown>, principal: string): Class
         time,
         kind,
         // A page in the message reads as its alt line, not its html.
-        summary: withPageAlts(text).slice(0, 160),
+        // A memory link by its label, else its key (`lib/message-links.ts`).
+        summary: plainLinks(withPageAlts(text), (key, label) => label ?? key).slice(0, 160),
         needsMe: directed || mentioned,
         episode: isLiveEpisode(room, episode) ? null : episode,
         text,

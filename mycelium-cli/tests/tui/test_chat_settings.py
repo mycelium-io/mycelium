@@ -36,15 +36,15 @@ CONTRACT = json.loads(
 )
 KINDS = {k["id"]: k for g in CONTRACT["groups"] for k in g["kinds"]}
 
-PAY = f"urn:mycelium:episode:{ROOM}:t1"
+PIN = f"urn:mycelium:episode:{ROOM}:t1"
 MENU = f"urn:mycelium:episode:{ROOM}:t2"
-# Two messages in the Apple Pay thread, then one in the menu's.
+# Two messages in the strcase-utils thread, then one in the menu's.
 THREAD_TALK = (
-    said("m1", 1, "builder", "card form first\nthen the rest", episode=PAY),
-    said("m2", 2, "reviewer", "looks right", episode=PAY),
+    said("m1", 1, "builder", "lockfile first\nthen the rest", episode=PIN),
+    said("m2", 2, "reviewer", "looks right", episode=PIN),
     said("m3", 3, "design", "new menu art", episode=MENU),
-    ping("p1", 1, PAY, "m1"),
-    ping("p2", 2, PAY, "m2"),
+    ping("p1", 1, PIN, "m1"),
+    ping("p2", 2, PIN, "m2"),
     ping("p3", 3, MENU, "m3"),
 )
 
@@ -80,7 +80,7 @@ def test_the_defaults_are_the_contracts() -> None:
 
 def test_each_the_default_gives_every_thread_message_its_own_line() -> None:
     assert pings(rows(*THREAD_TALK)) == [
-        ("p1", "card form first", 1),
+        ("p1", "lockfile first", 1),
         ("p2", "looks right", 1),
         ("p3", "new menu art", 1),
     ]
@@ -139,7 +139,7 @@ class Room:
 
     def load(self, room: Any) -> ev.Loaded:  # noqa: ANN401
         names = (
-            ThreadName(Episode(PAY), ("work/apple-pay",), "Turn on Apple Pay"),
+            ThreadName(Episode(PIN), ("work/pin-strcase-utils",), "Pin strcase-utils to 4.1.2"),
             ThreadName(Episode(MENU), ("work/menu",), "Menu"),
         )
         return ev.Loaded(room, THREAD_TALK, (), names, (), RoomSettings(), ())
@@ -173,7 +173,7 @@ async def test_a_setting_written_while_the_room_is_open_is_followed() -> None:
         await pilot.pause()
         assert drawn_pings(tui) == ["p1", "p2", "p3"]
         # Another memory written reads nothing again.
-        tui.heard(ROOM, ev.MemoryChanged(MemoryKey("work/apple-pay")))
+        tui.heard(ROOM, ev.MemoryChanged(MemoryKey("work/pin-strcase-utils")))
         await tui.workers.wait_for_complete()
         assert room.read == 0
         room.thread_messages = "latest"
@@ -190,7 +190,7 @@ async def test_enter_on_a_thread_messages_line_opens_the_thread() -> None:
         await pilot.pause()
         await pilot.press("up", "up", "enter")
         await pilot.pause()
-        assert tui.trail.here == ThreadRoute(ROOM, Episode(PAY))
+        assert tui.trail.here == ThreadRoute(ROOM, Episode(PIN))
 
 
 def test_a_thread_messages_line_is_one_line_with_room_for_what_was_said() -> None:
@@ -202,7 +202,7 @@ def test_a_thread_messages_line_is_one_line_with_room_for_what_was_said() -> Non
     line = timeline.PingRow(
         id=MessageId("p"),
         at=T0,
-        episode=Episode(PAY),
+        episode=Episode(PIN),
         title="428: shipping to Canada shows the wrong price for everyone",
         sender=Handle("task-428"),
         quote="Found it: the region came from the IP, not the address",

@@ -62,7 +62,7 @@ export function HandlePicker() {
               id="your-handle"
               autoFocus
               value={handle}
-              placeholder={suggested ? `e.g. ${suggested}2` : "e.g. avery"}
+              placeholder={suggested ? `e.g. ${suggested}2` : "e.g. dan"}
               onChange={(e) => {
                 setHandle(e.target.value);
                 setError(null);

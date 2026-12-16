@@ -45,8 +45,9 @@ from tests.tui.blocks.helpers import (
 )
 from tests.tui.test_memory import memory
 
-RECEIPT = "The receipt email reads right on an iPhone."
-REFUND = "Draw the refund state in the checkout"
+NOTICE = "The detour notice reads right on a phone."
+DETOUR = "Show the detour on the departures board"
+CLOSED_STOP = "The board has no state for a closed stop."
 
 
 def test_the_types_the_key_and_the_fields_are_the_contracts() -> None:
@@ -71,15 +72,13 @@ def test_a_fence_says_its_fields_one_to_a_line_then_its_text() -> None:
 
 
 def test_a_check_and_a_follow_up_are_read_from_their_fence() -> None:
-    assert interactive(CHECK) == Check(CHECK, RECEIPT, "julia")
-    assert interactive(FOLLOW_UP) == FollowUp(
-        FOLLOW_UP, REFUND, "design", "The sheet has no state for a refund in progress."
-    )
+    assert interactive(CHECK) == Check(CHECK, NOTICE, "julia")
+    assert interactive(FOLLOW_UP) == FollowUp(FOLLOW_UP, DETOUR, "design", CLOSED_STOP)
 
 
 def test_a_checks_text_can_be_the_lines_after_its_fields() -> None:
-    source = "type: check\nfor: julia\nThe receipt reads right."
-    assert interactive(source) == Check(source, "The receipt reads right.", "julia")
+    source = "type: check\nfor: julia\nThe notice reads right."
+    assert interactive(source) == Check(source, "The notice reads right.", "julia")
 
 
 @pytest.mark.parametrize(
@@ -94,14 +93,14 @@ def test_what_readers_did_is_read_from_the_frontmatter() -> None:
     acted = kept.acted({kept.KEY: [TICKED, FILED, {"source": 3}, "x"]})
     assert acted[CHECK].ticked == Ticked("julia", NOW.replace(hour=10, minute=5), 7)
     assert acted[FOLLOW_UP].filed == Filed(
-        "work/draw-the-refund-state-in-the-checkout", "julia", NOW.replace(hour=10, minute=6)
+        "work/show-the-detour-on-the-departures-board", "julia", NOW.replace(hour=10, minute=6)
     )
     assert len(acted) == 2
 
 
 def test_a_check_is_a_box_with_who_its_for() -> None:
     out = plain(fence(CHECK), [])
-    assert f"☐ {RECEIPT}" in out
+    assert f"☐ {NOTICE}" in out
     assert out.rstrip().endswith("for @julia")
     assert "not rendered yet" not in out
 
@@ -109,19 +108,19 @@ def test_a_check_is_a_box_with_who_its_for() -> None:
 def test_a_ticked_check_says_who_ticked_it_and_when() -> None:
     acted = {CHECK: Acted(ticked=Ticked("julia", NOW.replace(hour=10), 7))}
     out = plain(fence(CHECK), [], acted=acted)
-    assert f"☑ {RECEIPT}" in out
+    assert f"☑ {NOTICE}" in out
     assert "ticked by @julia · 1h" in out
 
 
 def test_a_follow_up_is_its_title_and_who_its_for_and_once_filed_its_task() -> None:
     fresh = plain(fence(FOLLOW_UP), []).splitlines()
-    assert f"→ {REFUND}" in fresh[0]
+    assert f"→ {DETOUR}" in fresh[0]
     assert fresh[0].rstrip().endswith("for @design")
-    assert fresh[1].strip() == "The sheet has no state for a refund in progress."
-    acted = {FOLLOW_UP: Acted(filed=Filed("work/draw-the-refund-state", "julia"))}
+    assert fresh[1].strip() == CLOSED_STOP
+    acted = {FOLLOW_UP: Acted(filed=Filed("work/show-the-detour", "julia"))}
     out = plain(fence(FOLLOW_UP), [], acted=acted)
-    assert f"✓ {REFUND}" in out
-    assert "filed as work/draw-the-refund-state · by @julia" in out
+    assert f"✓ {DETOUR}" in out
+    assert "filed as work/show-the-detour · by @julia" in out
 
 
 def test_a_frozen_entry_for_a_check_is_drawn_as_frozen() -> None:
@@ -130,7 +129,7 @@ def test_a_frozen_entry_for_a_check_is_drawn_as_frozen() -> None:
     lookalike = {**TREE, "source": CHECK}
     out = plain(fence(CHECK), [lookalike])
     assert "5 files changed" in out
-    assert "receipt email" not in out
+    assert "detour notice" not in out
 
 
 def page_of(text: str, meta: dict[str, Any] | None = None) -> Page:

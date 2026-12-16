@@ -85,6 +85,6 @@ describe("AddMachineDialog", () => {
     renderWithSWR(<AddMachineDialog open onClose={() => {}} />);
     fireEvent.click(screen.getByRole("tab", { name: /Add a machine/ }));
     expect(screen.getByDisplayValue("mycelium runner")).toBeInTheDocument();
-    expect(screen.getByPlaceholderText("morgans-mbp-3f2a")).toBeInTheDocument();
+    expect(screen.getByPlaceholderText("beths-mbp-3f2a")).toBeInTheDocument();
   });
 });

@@ -19,39 +19,9 @@ import { fetchRunners } from "@/lib/api";
 import { appCall, useHasAppSettings } from "@/lib/desktop-app";
 import { RUNNERS_KEY } from "@/lib/runners";
 
-/**
- * A path as prose writes one: at least two parts joined by `/`, standing
- * alone (not inside a URL, a word or a mention), and either rooted (`/`,
- * `~/`, `./`, `../`) or ending in a file's extension, so `and/or` and `1/2`
- * stay words. Its last character is a letter or digit, so a sentence's full
- * stop isn't taken with it.
- */
-export const PATH_SOURCE = String.raw`(?<![\w@/:.~\\-])(?:~\/|\.{1,2}\/|\/)?(?:[\w.+-]+\/)+[\w.+-]*[\w]`;
-
-/** A `file://` URL, as a token in prose: up to whitespace or closing
- *  punctuation, and not ending in a sentence's full stop or comma. */
-export const FILE_URL_SOURCE = String.raw`file:\/\/[^\s)\]>"'\x60]*[^\s)\]>"'\x60.,;:!?]`;
-
-const PATH = new RegExp(`^${PATH_SOURCE}$`);
-const ROOTED = /^(?:~\/|\.{1,2}\/|\/)/;
-const EXTENSION = /\.[A-Za-z0-9]{1,10}$/;
-
-/** Whether `text`, whole, is a path a message could mean. */
-export function isPath(text: string): boolean {
-  return PATH.test(text) && (ROOTED.test(text) || EXTENSION.test(text));
-}
-
-/** The path a `file://` URL names on this computer (`file:///a/b` or
- *  `file://localhost/a/b`), decoded; null for another host or a bad URL. */
-export function fileUrlPath(url: string): string | null {
-  const m = /^file:\/\/(localhost)?(\/[^?#]*)$/i.exec(url);
-  if (!m) return null;
-  try {
-    return decodeURIComponent(m[2]);
-  } catch {
-    return null;
-  }
-}
+// What a path looks like in prose is `lib/path-shape.ts`, kept free of the
+// app so the link recognizer can use it anywhere.
+export { FILE_URL_SOURCE, PATH_SOURCE, fileUrlPath, isPath } from "@/lib/path-shape";
 
 /** The path to show: absolute or `~/` as written, a relative one inside
  *  `folder`; null for a relative path with no folder to read it in. */

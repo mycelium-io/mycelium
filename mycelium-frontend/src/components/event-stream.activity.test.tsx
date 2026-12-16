@@ -343,11 +343,11 @@ describe("<EventStream /> and the room's own bookkeeping", () => {
 
   it("says a new memory in the chat by its title, and leaves its new versions to the rail", async () => {
     await stream([
-      saved("reviews/refunds", "# Refunds review\n\nRefunds return a negative.", null, 0),
-      saved("reviews/refunds", "# Refunds review\n\nTypo fixed.", 1, 400),
+      saved("reviews/sunday-trips", "# Sunday trips review\n\nSunday service is back in the feed.", null, 0),
+      saved("reviews/sunday-trips", "# Sunday trips review\n\nTypo fixed.", 1, 400),
     ]);
 
-    expect(await screen.findByRole("button", { name: "Refunds review" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Sunday trips review" })).toBeInTheDocument();
     expect(screen.getByText(/saved a new memory/)).toBeInTheDocument();
     expect(screen.queryByText(/saved version 2/)).not.toBeInTheDocument();
   });

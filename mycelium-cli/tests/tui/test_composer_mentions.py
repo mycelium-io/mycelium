@@ -36,10 +36,10 @@ def test_a_name_thats_no_one_here_or_in_code_stays_plain() -> None:
 
 
 def test_groups_are_marked_and_rows_and_bytes_are_the_text_areas() -> None:
-    assert marks("@here\ncafé (@all) @Zed", PEOPLE) == [
+    assert marks("@here\ndétour (@all) @Zed", PEOPLE) == [
         Mark(0, 0, 5, "plain"),
-        # "café (" is seven bytes: the é is two.
-        Mark(1, 7, 11, "plain"),
+        # "détour (" is nine bytes: the é is two.
+        Mark(1, 9, 13, "plain"),
     ]
 
 

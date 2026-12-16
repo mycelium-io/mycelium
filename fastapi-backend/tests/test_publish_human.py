@@ -71,7 +71,7 @@ async def test_publish_human_maps_mentions_to_recipients_and_records_once(monkey
     manager, _managed, persister = _manager_with_room()
     _registered(monkeypatch, "agent-x", "agent-y")
 
-    result = await manager.publish_human(_ROOM, sender="avery", text="@agent-x @agent-y ship it")
+    result = await manager.publish_human(_ROOM, sender="dan", text="@agent-x @agent-y ship it")
 
     # Mentions map to message recipients.
     assert result.recipients == ["agent-x", "agent-y"]
@@ -79,7 +79,7 @@ async def test_publish_human_maps_mentions_to_recipients_and_records_once(monkey
 
     # Recorded exactly once, as an exchange addressed to who it mentions.
     ((envelope, content),) = persister.recorded
-    assert [a.id for a in envelope.header.participants.actors] == ["avery", "agent-x", "agent-y"]
+    assert [a.id for a in envelope.header.participants.actors] == ["dan", "agent-x", "agent-y"]
     assert envelope.header.kind.value == "exchange"
     assert content["content"] == "@agent-x @agent-y ship it"
     assert result.message_id == envelope.header.message.id
@@ -94,7 +94,7 @@ async def test_publish_human_opens_a_room_it_has_not_seen():
 
     get_room_dir("fresh-room")
     manager = RoomChannelManager()
-    result = await manager.publish_human("fresh-room", sender="avery", text="hello")
+    result = await manager.publish_human("fresh-room", sender="dan", text="hello")
 
     assert [r.message_id for r in persister.load_transcript("fresh-room")] == [result.message_id]
 
@@ -107,7 +107,7 @@ async def test_an_await_lease_holder_is_a_recognized_mention(monkeypatch):
     _registered(monkeypatch)  # no manifest: present by its lease alone
     manager.refresh_lease(_ROOM, "workpc")
 
-    result = await manager.publish_human(_ROOM, sender="avery", text="@workpc ping")
+    result = await manager.publish_human(_ROOM, sender="dan", text="@workpc ping")
 
     assert result.recipients == ["workpc"]
     assert result.unrecognized == []
@@ -120,7 +120,7 @@ async def test_a_mention_of_nobody_the_room_knows_is_unrecognized(monkeypatch):
     manager, _managed, _persister = _manager_with_room()
     _registered(monkeypatch, "mine")
 
-    result = await manager.publish_human(_ROOM, sender="avery", text="@mine @dana @typo look")
+    result = await manager.publish_human(_ROOM, sender="dan", text="@mine @dana @typo look")
 
     assert result.recipients == ["mine", "dana", "typo"]  # still addressed ...
     assert result.unrecognized == ["dana", "typo"]  # ... but only @mine is a member

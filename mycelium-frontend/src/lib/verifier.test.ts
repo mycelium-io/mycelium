@@ -75,12 +75,12 @@ describe("mock verifier", () => {
     return { status: res.status, body: await res.json() };
   };
 
-  it("serves checkout's flag, and It's fine takes it away", async () => {
-    const before = (await call("/rooms/checkout/verifier/flags")).body;
+  it("serves the dependencies room's flag, and It's fine takes it away", async () => {
+    const before = (await call("/rooms/dependencies/verifier/flags")).body;
     expect(before.find((f: { flag_id: string }) => f.flag_id === "vf1")).toMatchObject({ message_id: mockId("h4"), state: "shown" });
-    const fine = await call("/rooms/checkout/verifier/flags/vf1/fine", "POST", { by: "julia" });
+    const fine = await call("/rooms/dependencies/verifier/flags/vf1/fine", "POST", { by: "julia" });
     expect(fine.body).toMatchObject({ state: "fine", fine_by: "julia" });
-    expect((await call("/rooms/checkout/verifier/flags/nope/fine", "POST", {})).status).toBe(404);
+    expect((await call("/rooms/dependencies/verifier/flags/nope/fine", "POST", {})).status).toBe(404);
   });
 
   it("runs Learn to done across reads, and refuses a second run while one goes", async () => {

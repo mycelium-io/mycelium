@@ -25,7 +25,7 @@ describe("<UnregisterAgentDialog />", () => {
     const onUnregistered = vi.fn();
     renderWithSWR(
       <UnregisterAgentDialog
-        roomName="checkout"
+        roomName="dependencies"
         target={{ handle: "builder" }}
         onClose={onClose}
         onUnregistered={onUnregistered}
@@ -35,7 +35,7 @@ describe("<UnregisterAgentDialog />", () => {
     expect(screen.queryByRole("checkbox")).toBeNull();
     await user.click(screen.getByRole("button", { name: "Unregister" }));
 
-    expect(deleteMemory).toHaveBeenCalledWith("checkout", "agents/builder");
+    expect(deleteMemory).toHaveBeenCalledWith("dependencies", "agents/builder");
     expect(stopRunnerAgent).not.toHaveBeenCalled();
     expect(onUnregistered).toHaveBeenCalledOnce();
     expect(onClose).toHaveBeenCalledOnce();
@@ -45,15 +45,15 @@ describe("<UnregisterAgentDialog />", () => {
     const user = userEvent.setup();
     const target = { handle: "builder", runner: { id: "r1", name: "laptop" } };
     const { unmount } = renderWithSWR(
-      <UnregisterAgentDialog roomName="checkout" target={target} onClose={vi.fn()} onUnregistered={vi.fn()} />,
+      <UnregisterAgentDialog roomName="dependencies" target={target} onClose={vi.fn()} onUnregistered={vi.fn()} />,
     );
     await user.click(screen.getByRole("button", { name: "Unregister" }));
-    expect(stopRunnerAgent).toHaveBeenCalledWith("r1", "checkout", "builder");
+    expect(stopRunnerAgent).toHaveBeenCalledWith("r1", "dependencies", "builder");
     unmount();
 
     vi.mocked(stopRunnerAgent).mockClear();
     renderWithSWR(
-      <UnregisterAgentDialog roomName="checkout" target={target} onClose={vi.fn()} onUnregistered={vi.fn()} />,
+      <UnregisterAgentDialog roomName="dependencies" target={target} onClose={vi.fn()} onUnregistered={vi.fn()} />,
     );
     await user.click(screen.getByText("Also stop it on laptop"));
     await user.click(screen.getByRole("button", { name: "Unregister" }));
@@ -67,7 +67,7 @@ describe("<UnregisterAgentDialog />", () => {
     vi.mocked(deleteMemory).mockRejectedValue(new Error("Memory not found"));
     renderWithSWR(
       <UnregisterAgentDialog
-        roomName="checkout"
+        roomName="dependencies"
         target={{ handle: "builder" }}
         onClose={onClose}
         onUnregistered={vi.fn()}

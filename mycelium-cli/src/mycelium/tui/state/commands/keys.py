@@ -28,8 +28,8 @@ _SEGMENT = re.compile(r"[a-z0-9][a-z0-9._-]*")
 
 
 def slugify(title: str) -> str:
-    """A title as a key's last part: ``Refund policy for double charges`` →
-    ``refund-policy-for-double-charges``."""
+    """A title as a key's last part: ``Hold new releases for seven days`` →
+    ``hold-new-releases-for-seven-days``."""
     plain = unicodedata.normalize("NFKD", title.lower())
     plain = re.sub("[̀-ͯ]", "", plain)
     slug = re.sub(r"[^a-z0-9]+", "-", plain).strip("-")

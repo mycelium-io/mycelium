@@ -155,6 +155,9 @@ class Amended:
     target: str
     by: Handle
     text: str
+    #: The same message's read id, which a message read from history is known
+    #: by (``amends_read_id`` on the frame); ``target`` is its wire id.
+    read_target: str | None = None
 
 
 @dataclass(frozen=True)

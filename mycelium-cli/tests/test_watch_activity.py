@@ -105,7 +105,7 @@ def watch(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]):
 
     def thread_tasks(_config, room):
         asked.append(room)
-        return {THREAD: ("work/apple-pay", "Turn on Apple Pay")}
+        return {THREAD: ("work/pin-strcase-utils", "Pin strcase-utils to 4.1.2")}
 
     monkeypatch.setattr("mycelium.chat.thread_tasks", thread_tasks)
 
@@ -134,7 +134,7 @@ def test_without_activity_json_prints_only_what_the_view_shows(watch) -> None:
 
 def test_activity_says_who_is_working_and_in_which_task(watch) -> None:
     out, _ = watch(activity=True)
-    assert "@design is working in Turn on Apple Pay" in out
+    assert "@design is working in Pin strcase-utils to 4.1.2" in out
     assert "@design is done" in out
     assert out.index("is working") < out.index("standup in five") < out.index("is done")
 
@@ -155,7 +155,7 @@ def test_activity_as_json_is_the_hub_s_frame_and_its_task(watch) -> None:
         assert frame["episode"] == THREAD
         assert frame["ttl_s"] == 90
         assert frame["created_at"] == "2026-12-08T10:00:00+00:00"
-        assert frame["task"] == {"key": "work/apple-pay", "title": "Turn on Apple Pay"}
+        assert frame["task"] == {"key": "work/pin-strcase-utils", "title": "Pin strcase-utils to 4.1.2"}
     assert asked == [ROOM], "the board is read once, not once per frame"
 
 

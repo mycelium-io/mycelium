@@ -27,18 +27,18 @@
   "normalize": {
     "_comment": "handle + team slugs are @-stripped, trimmed, lower-cased; blank teams dropped.",
     "input": {
-      "handle": "@Avery",
-      "display_name": "Avery Quinn",
+      "handle": "@Dan",
+      "display_name": "Dan Hollis",
       "teams": ["@Core", "Infra", "  "],
       "notify": null
     },
     "expected": {
-      "handle": "avery",
-      "display_name": "Avery Quinn",
+      "handle": "dan",
+      "display_name": "Dan Hollis",
       "teams": ["core", "infra"],
       "notify": null
     }
   },
 
-  "serialized_body": "display_name: Avery Quinn\nteams:\n- core\n- infra\nnotify: null"
+  "serialized_body": "display_name: Dan Hollis\nteams:\n- core\n- infra\nnotify: null"
 }

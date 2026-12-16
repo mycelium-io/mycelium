@@ -40,6 +40,7 @@ import { reportToApp } from "@/lib/report-to-app";
 import { usePendingMessages, type Landed } from "@/lib/pending-messages";
 import { PendingMessageRows } from "@/components/pending-message-rows";
 import { FindBar } from "@/components/find-bar";
+import { FIND_TEXT_EVENT, type FindText } from "@/components/findable";
 import { ChatSearchResults } from "@/components/chat-search-results";
 import { freeText, hasScope, type MessageSearchHit } from "@/lib/message-search";
 import { ChatMinimap, type MinimapTick } from "@/components/chat-minimap";
@@ -464,13 +465,18 @@ function oldestAt(page: Event[]): string | null {
  *
  *  The backend folds a cold read; the live stream carries the amendment as the
  *  message it is, so the open tab has to fold it too or it reads as the sender
- *  repeating themselves. An amendment that matches nothing here (its target
- *  scrolled out of this window, or came from someone else) stays visible rather
- *  than being dropped — the same rule the read path follows. */
-function foldAmendment(events: Event[], amendment: Event): Event[] {
+ *  repeating themselves. The amendment names its target by wire id, which a
+ *  row knows only if it arrived live, and by its read id, which every row
+ *  knows, so a message read from history (a reload, a catch-up) folds too.
+ *  An amendment that matches nothing here (its target scrolled out of this
+ *  window, or came from someone else) stays visible rather than being
+ *  dropped — the same rule the read path follows. */
+export function foldAmendment(events: Event[], amendment: Event): Event[] {
   const target = events.findIndex(
     (e) =>
-      (e.messageId === amendment.amends || (e.wireId !== null && e.wireId === amendment.amends)) &&
+      (e.messageId === amendment.amends ||
+        (e.wireId !== null && e.wireId === amendment.amends) ||
+        (!!amendment.amendsRead && e.messageId === amendment.amendsRead)) &&
       e.sender === amendment.sender &&
       e.amends === null,
   );
@@ -1022,7 +1028,7 @@ export function EventStream({ roomName, onMemoryChanged, onConnectionChange, onO
   const findInput = useRef<HTMLInputElement>(null);
   const [ticks, setTicks] = useState<MinimapTick[]>(NO_TICKS);
 
-  // The query is the hub's grammar (`from:avery task:checkout apple`). What
+  // The query is the hub's grammar (`from:dan task:pin-strcase-utils lockfile`). What
   // marks a loaded message is its words and phrases; the fields narrow the
   // room-wide search behind the bar, and a query that is all fields steps
   // through the loaded messages that search returned.
@@ -1089,6 +1095,19 @@ export function EventStream({ roomName, onMemoryChanged, onConnectionChange, onO
     input?.focus();
     input?.select();
   }, [findOpen, openFind]);
+
+  // A message's selection bar finds what's selected, as if typed into the bar.
+  useEffect(() => {
+    const onFind = (e: globalThis.Event) => {
+      const { text, from } = (e as CustomEvent<FindText>).detail;
+      if (!scrollRef.current?.contains(from)) return;
+      setQuery(text.replace(/\s+/g, " ").trim());
+      setFindOpen(true);
+      requestAnimationFrame(() => findInput.current?.focus());
+    };
+    window.addEventListener(FIND_TEXT_EVENT, onFind);
+    return () => window.removeEventListener(FIND_TEXT_EVENT, onFind);
+  }, []);
 
   const closeFind = useCallback(() => setFindOpen(false), []);
 

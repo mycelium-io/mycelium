@@ -8,22 +8,22 @@ from __future__ import annotations
 
 from mycelium.tui.data.panes import NOT_HERE, Screen
 
-#: An agent's terminal, made up for the mock's ``checkout`` room.
+#: An agent's terminal, made up for the mock's ``dependencies`` room.
 SCREENS = {
-    ("checkout", "builder"): "\n".join(
+    ("dependencies", "updater"): "\n".join(
         (
-            "> Add a test for a timeout after the charge but before the reply.",
+            "> Add a test for a package added after the allow list.",
             "",
-            "● Reading tests/test_refunds.py",
-            "● Editing tests/test_refunds.py",
-            "  + def test_timeout_after_charge_is_refunded(stripe, clock):",
-            "  +     order = place_order(stripe, total=1450)",
-            "  +     clock.advance(seconds=31)",
-            "  +     assert stripe.refunds_for(order) == [1450]",
-            "● Running pytest tests/test_refunds.py -q",
+            "● Reading tests/test_install_scripts.py",
+            "● Editing tests/test_install_scripts.py",
+            "  + def test_a_late_package_runs_no_script(registry, build):",
+            "  +     build.add_dependency(registry.publish('late-pkg', script=True))",
+            "  +     build.install()",
+            "  +     assert build.scripts_run() == []",
+            "● Running pytest tests/test_install_scripts.py -q",
             "  42 passed in 3.1s",
             "",
-            "● The timeout case is covered: a charge with no reply in 30s is refunded.",
+            "● The late-package case is covered. A package off the allow list runs no script.",
             "",
             "> ",
         )

@@ -16,7 +16,7 @@ import { FRONTEND_DIR } from "./app.mjs";
 import { loadPlaywright } from "./engine.mjs";
 import { ART_RENDERING, CANVAS_SOURCE } from "./canvas.mjs";
 import { GLASS_SOURCE } from "./glass.mjs";
-import { CONFIG_FILE, MOCK_SCRIPT, PROJECT_ROOT } from "./project.mjs";
+import { BROWSER_ARGS, CONFIG_FILE, MOCK_SCRIPT, PROJECT_ROOT } from "./project.mjs";
 import { candidates, launchChromium } from "./browser.mjs";
 import { ptyAvailable } from "./run.mjs";
 import { ping, socketPath } from "./ipc.mjs";
@@ -49,7 +49,7 @@ async function probeWebfonts(pw) {
   }
   let browser;
   try {
-    const launched = await launchChromium(pw, { args: [] });
+    const launched = await launchChromium(pw, { args: BROWSER_ARGS });
     browser = launched.browser;
     const page = await (await browser.newContext()).newPage();
     // fetch() needs a real origin; about:blank is opaque and rejects outright.
@@ -99,8 +99,9 @@ export async function doctor() {
   }
   if (pw) {
     try {
-      const { browser, channel } = await launchChromium(pw, { args: [] });
-      ok(`launches ${channel} (${browser.version()})`);
+      // With the project's own flags, so the doctor checks the browser a capture gets.
+      const { browser, channel } = await launchChromium(pw, { args: BROWSER_ARGS });
+      ok(`launches ${channel} (${browser.version()})${BROWSER_ARGS.length ? ` with ${BROWSER_ARGS.join(" ")}` : ""}`);
       await browser.close();
     } catch (e) {
       bad(e.message.split("\n")[0]);

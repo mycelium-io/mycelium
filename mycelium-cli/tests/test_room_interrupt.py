@@ -33,8 +33,8 @@ def sent(monkeypatch: pytest.MonkeyPatch) -> list[dict]:
     fake_config = SimpleNamespace(server=SimpleNamespace(api_url="http://localhost:8000"))
     fake_config.get_current_identity = lambda: "lead"
     monkeypatch.setattr(room_cmd.MyceliumConfig, "load", classmethod(lambda _cls: fake_config))
-    monkeypatch.setattr(room_cmd, "_resolve_room", lambda _c, _r: "checkout")
-    monkeypatch.setattr(cli_options, "resolve_room", lambda _c, _r=None: "checkout")
+    monkeypatch.setattr(room_cmd, "_resolve_room", lambda _c, _r: "dependencies")
+    monkeypatch.setattr(cli_options, "resolve_room", lambda _c, _r=None: "dependencies")
     monkeypatch.setattr(cli_options, "resolve_handle", lambda _c, flag, **_k: flag or "lead")
     client = MagicMock()
     client.__enter__.return_value = Mock(name="client")
@@ -70,7 +70,7 @@ def test_it_interrupts_and_says_so(sent):
     result = CliRunner().invoke(room_cmd.app, ["interrupt", "7c1e9a04", "@builder"])
     assert result.exit_code == 0, result.output
     (call,) = sent[1:]
-    assert call["room_name"] == "checkout"
+    assert call["room_name"] == "dependencies"
     assert call["message_id"] == "7c1e9a04"
     assert call["body"].handle == "builder"
     assert call["body"].by == "lead"
@@ -97,12 +97,12 @@ def test_a_refusal_says_the_hub_s_reason(sent, status, detail):
 
 
 def test_respond_names_the_command_for_a_working_member():
-    assert working_note("checkout", "lead", "7c1e9a04", ["builder"]) == [
+    assert working_note("dependencies", "lead", "7c1e9a04", ["builder"]) == [
         "     @builder is working. To interrupt it:",
-        "       mycelium room interrupt 7c1e9a04 @builder --room checkout --as lead",
+        "       mycelium room interrupt 7c1e9a04 @builder --room dependencies --as lead",
     ]
-    two = working_note("checkout", "lead", "7c1e9a04", ["builder", "design"])
+    two = working_note("dependencies", "lead", "7c1e9a04", ["builder", "design"])
     assert two[0] == "     @builder and @design are working. To interrupt them:"
     assert len(two) == 3
-    assert working_note("checkout", "lead", "7c1e9a04", []) == []
-    assert working_note("checkout", "lead", None, ["builder"]) == []
+    assert working_note("dependencies", "lead", "7c1e9a04", []) == []
+    assert working_note("dependencies", "lead", None, ["builder"]) == []

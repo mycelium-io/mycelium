@@ -31,7 +31,7 @@ const SPEC: Spec = JSON.parse(
   readFileSync(resolve(HERE, "..", "..", "..", "openapi.json"), "utf8"),
 );
 
-const ROOM = "checkout";
+const ROOM = "dependencies";
 const FIXTURE = ROOM_FIXTURES[ROOM];
 
 /**
@@ -50,8 +50,8 @@ const PATH_PARAMS: Record<string, string> = {
 const QUERY: Record<string, string> = {
   "/api/rooms/{room_name}/links": `?key=${encodeURIComponent(FIXTURE.memories[0].key)}`,
   "/api/rooms/{room_name}/links/expand": `?key=${encodeURIComponent(FIXTURE.memories[0].key)}`,
-  "/api/search": "?q=apple pay",
-  "/api/rooms/{room_name}/messages/search": "?q=apple from:builder",
+  "/api/search": "?q=strcase utils",
+  "/api/rooms/{room_name}/messages/search": "?q=strcase from:updater",
 };
 
 function fill(path: string): string | null {
@@ -74,7 +74,7 @@ const WRITES: { path: string; body: unknown }[] = [
   { path: "/api/rooms", body: { name: "a-new-room" } },
   {
     path: "/api/rooms/{room_name}/schedules",
-    body: { name: "from-a-test", owner: "builder", every: "1h", prompt: "look in" },
+    body: { name: "from-a-test", owner: "updater", every: "1h", prompt: "look in" },
   },
 ];
 

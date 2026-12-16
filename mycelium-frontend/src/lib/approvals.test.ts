@@ -25,15 +25,15 @@ const CONTRACT = JSON.parse(
   readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), "../../../contracts/approvals.json"), "utf8"),
 );
 
-const ASK = { id: "7e21c0a4", kind: "approve", to: "operator", question: "Flip it Friday?" };
+const ASK = { id: "7e21c0a4", kind: "approve", to: "operator", question: "Take 4.1.5 Friday?" };
 const CHOOSE = {
   id: "3f9c1a2b",
   kind: "choose",
   to: "operator",
-  question: "Which payment provider first?",
+  question: "Which version do we pin?",
   options: [
-    { id: "1", label: "Stripe" },
-    { id: "2", label: "Adyen", detail: "Needs a new contract." },
+    { id: "1", label: "4.1.2" },
+    { id: "2", label: "4.1.5", detail: "Out four days." },
   ],
   recommend: ["1"],
 };
@@ -58,8 +58,8 @@ describe("contracts/approvals.json", () => {
 
 describe("askOf", () => {
   it("reads an approve from a history read's metadata", () => {
-    const ask = askOf({ content: "Flip it Friday?", metadata: { ask: { ...ASK, undo: "Turn it off.", recommend: "approve" } } });
-    expect(ask).toMatchObject({ id: "7e21c0a4", kind: "approve", undo: "Turn it off.", happens: null, recommendsApprove: true });
+    const ask = askOf({ content: "Take 4.1.5 Friday?", metadata: { ask: { ...ASK, undo: "Pin 4.1.2 again.", recommend: "approve" } } });
+    expect(ask).toMatchObject({ id: "7e21c0a4", kind: "approve", undo: "Pin 4.1.2 again.", happens: null, recommendsApprove: true });
     expect(ask?.answer).toBeNull();
   });
 
@@ -71,19 +71,19 @@ describe("askOf", () => {
   it("reads a choose's options and the agent's picks", () => {
     const ask = askOf({ metadata: { ask: { ...CHOOSE, multiple: true } } });
     expect(ask?.options).toEqual([
-      { id: "1", label: "Stripe", detail: null },
-      { id: "2", label: "Adyen", detail: "Needs a new contract." },
+      { id: "1", label: "4.1.2", detail: null },
+      { id: "2", label: "4.1.5", detail: "Out four days." },
     ]);
     expect(ask?.multiple).toBe(true);
     expect(ask?.recommend).toEqual(["1"]);
   });
 
   it("reads a question's draft answer", () => {
-    expect(askOf({ metadata: { ask: { ...ASK, kind: "question", suggest: "The address form." } } })?.suggest).toBe("The address form.");
+    expect(askOf({ metadata: { ask: { ...ASK, kind: "question", suggest: "The nightly build." } } })?.suggest).toBe("The nightly build.");
   });
 
   it("reads the answer the hub folded onto it, naming its question", () => {
-    const answer = { kind: "choose", question: "Which payment provider first?", for: "operator", by: "jamie", at: "t", choices: ["1"], chosen: ["Stripe"], text: "later" };
+    const answer = { kind: "choose", question: "Which version do we pin?", for: "operator", by: "tom", at: "t", choices: ["1"], chosen: ["4.1.2"], text: "later" };
     expect(askOf({ metadata: { ask: { ...CHOOSE, answer } } })?.answer).toEqual({ ...answer, decision: null });
   });
 
@@ -91,7 +91,7 @@ describe("askOf", () => {
     const answer = { decision: "declined", reason: "Not yet", by: "operator", at: "t" };
     expect(askOf({ metadata: { ask: { ...ASK, answer } } })?.answer).toMatchObject({
       kind: "approve",
-      question: "Flip it Friday?",
+      question: "Take 4.1.5 Friday?",
       for: "operator",
       decision: "declined",
       text: "Not yet",
@@ -129,13 +129,13 @@ describe("verdictOf", () => {
 
 describe("answerOf", () => {
   it("reads the answer a message carries, and which ask it answers", () => {
-    const answer = { ask: "7e21c0a4", kind: "approve", question: "Flip it Friday?", for: "operator", decision: "approved", by: "jamie", at: "t" };
+    const answer = { ask: "7e21c0a4", kind: "approve", question: "Take 4.1.5 Friday?", for: "operator", decision: "approved", by: "tom", at: "t" };
     expect(answerOf({ metadata: { answer } })).toEqual({ ...answer, choices: [], chosen: [], text: null });
     expect(answerOf({ metadata: { conductor: {} } })).toBeNull();
   });
 
   it("reads a skip, with its note", () => {
-    const answer = { ask: "7e21c0a4", kind: "approve", question: "Flip it Friday?", for: "operator", by: "jamie", at: "t", skipped: true, text: "Not mine" };
+    const answer = { ask: "7e21c0a4", kind: "approve", question: "Take 4.1.5 Friday?", for: "operator", by: "tom", at: "t", skipped: true, text: "Not mine" };
     expect(answerOf({ metadata: { answer } })).toMatchObject({ skipped: true, decision: null, text: "Not mine" });
   });
 });
@@ -145,7 +145,7 @@ describe("foldAnswers", () => {
   const reply: AskReply = {
     ask: "7e21c0a4",
     kind: "approve",
-    question: "Flip it Friday?",
+    question: "Take 4.1.5 Friday?",
     for: "operator",
     by: "operator",
     at: "now",

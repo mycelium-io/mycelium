@@ -1,4 +1,4 @@
 {
- "GET /api/rooms/checkout/links?key=reviews%2Fapple-pay-sheet": "e00334dcdf852001",
- "GET /api/rooms/checkout/memory/reviews/apple-pay-sheet": "fd9d27a18da583da"
+ "GET /api/rooms/dependencies/links?key=reviews%2Fnpm-ci-switch": "d661888233e802f6",
+ "GET /api/rooms/dependencies/memory/reviews/npm-ci-switch": "1b3e44d74dccf7c5"
 }

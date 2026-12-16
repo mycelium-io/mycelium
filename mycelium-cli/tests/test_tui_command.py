@@ -161,7 +161,7 @@ def test_no_rooms_to_pick_says_how_to_get_one(
 
 
 async def test_the_room_switcher_hands_back_the_room_picked_or_none() -> None:
-    listed = [RoomListing(RoomName("checkout"), False), RoomListing(RoomName("scratch"), True)]
+    listed = [RoomListing(RoomName("dependencies"), False), RoomListing(RoomName("scratch"), True)]
     picker = FirstRoom(listed)
     async with picker.run_test() as pilot:
         await pilot.pause()
@@ -181,4 +181,4 @@ def test_ready_with_the_terminals_room_or_the_one_given(monkeypatch: pytest.Monk
     hub(monkeypatch, answers=True)
     room(monkeypatch, "orchard")
     assert ready.check(MyceliumConfig()) == ready.Ready("orchard")
-    assert ready.check(MyceliumConfig(), "checkout") == ready.Ready("checkout")
+    assert ready.check(MyceliumConfig(), "dependencies") == ready.Ready("dependencies")

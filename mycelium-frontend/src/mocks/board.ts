@@ -182,23 +182,23 @@ export function mockBoard(fx: RoomFixture): BoardRead {
   return read;
 }
 
-/** Closed work the checkout room did before the fixture's story, so the
+/** Closed work the dependencies room did before the fixture's story, so the
  *  board's history has weeks to page through. Days ago, title, who closed it,
  *  and its last line. */
-const CHECKOUT_HISTORY: [number, string, string, string][] = [
-  [2, "Send a receipt email after checkout", "builder", "Receipts go out from the queue now, not the request."],
-  [5, "Fix the tax line rounding on orders over $1,000", "reviewer", "Checked against 40 old orders. All match."],
-  [9, "Load the card form after the page, so checkout opens faster", "builder", "Checkout opens 1.2s faster on a phone."],
-  [12, "Write the refund policy for double charges", "operator", "Under $50 refunds itself, the rest goes to support."],
-  [16, "Test checkout on Safari 17", "reviewer", "Two fixes, both in #488."],
-  [23, "Put the address form on one page", "builder", "Merged as #481."],
-  [30, "Show the delivery date before payment", "builder", "Shown under the basket total."],
-  [38, "Remove the old PayPal button", "builder", "Removed. PayPal stays off until after the sale."],
-  [45, "Set up Stripe webhooks for refunds", "builder", "Refunds now update the order within a minute."],
-  [52, "Agree the launch date for Apple Pay", "operator", "Friday at 9:00, after the iPhone test."],
-  [60, "Add a coupon field to checkout", "builder", "One field, under the basket."],
-  [68, "Log failed payments to the room", "reviewer", "Failed payments post to status/payments."],
-  [75, "Pick a payment provider for cards", "operator", "Stripe."],
+const DEPS_HISTORY: [number, string, string, string][] = [
+  [2, "Move the feed upload off the build's own token", "updater", "The upload runs from its own job now, with its own key."],
+  [5, "Bump fastcsv-lite past its quoting bug", "reviewer", "Checked against 40 old feeds. All match."],
+  [9, "Cache npm packages on the build server", "updater", "The nightly build is 1.2 minutes faster."],
+  [12, "Write the policy for new dependency releases", "operator", "A patch release waits a day before a build takes it."],
+  [16, "Test the exporter on Node 22", "reviewer", "Two fixes, both in #488."],
+  [23, "Put every build's install step in one script", "updater", "Merged as #481."],
+  [30, "Show the resolved version of each package in the build log", "updater", "Printed under the install step."],
+  [38, "Remove the old XML feed exporter", "updater", "Removed. Trip planners only read GTFS now."],
+  [45, "Set up registry alerts for our direct dependencies", "updater", "An alert reaches the room within a minute of a release."],
+  [52, "Agree the date for the Node 22 switch", "operator", "Monday at 9:00, after the test builds."],
+  [60, "Add a lockfile check to pull requests", "updater", "One check, run before the tests."],
+  [68, "Log failed builds to the room", "reviewer", "Failed builds post to status/builds."],
+  [75, "Pick a package registry mirror", "operator", "The build server's own cache."],
 ];
 
 /**
@@ -218,8 +218,8 @@ export function mockClosedTasks(
     const part = rows.part(key);
     all.push({ ...part, closed_at: part.updated_at ?? new Date().toISOString(), closed_by: part.holder ?? null });
   }
-  if (room === "checkout") {
-    for (const [ago, title, by, line] of CHECKOUT_HISTORY) {
+  if (room === "dependencies") {
+    for (const [ago, title, by, line] of DEPS_HISTORY) {
       const at = new Date(Date.now() - ago * day - 3 * 60 * 60 * 1000).toISOString();
       all.push({
         key: `work/${title.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 48)}`,
