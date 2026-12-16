@@ -108,7 +108,7 @@ def _viewer(config: MyceliumConfig) -> str | None:
 @emits_json()
 def list_rooms(
     ctx: typer.Context,
-    limit: int = 20,
+    limit: int = 1000,
     name: str | None = typer.Option(None, "--name", help="Only rooms with this name."),
 ) -> None:
     """List available rooms."""
@@ -1219,7 +1219,7 @@ def messages(
     ctx: typer.Context,
     room: str | None = typer.Argument(None, help="Room to read (defaults to active room)"),
     room_opt: str | None = None,
-    limit: int = 20,
+    limit: int = 50,
     sender: str | None = typer.Option(
         None, "--sender", "-s", help="Only messages from this handle"
     ),
@@ -1321,7 +1321,7 @@ def wakes(
     room: str | None = typer.Argument(None, help="Room to read (defaults to active room)"),
     room_opt: str | None = None,
     agent: str | None = typer.Option(None, "--agent", help="Only wakes for this handle"),
-    limit: int = 20,
+    limit: int = 50,
 ) -> None:
     """
     What each wake in a room delivered, newest first.

@@ -523,6 +523,38 @@ def test_memory_search_renders_backend_results(monkeypatch: pytest.MonkeyPatch) 
     assert "we chose postgres" in result.output
 
 
+@pytest.mark.parametrize("args", [[], ["--limit", "8"]])
+def test_memory_search_sends_a_limit_the_hub_takes(
+    monkeypatch: pytest.MonkeyPatch, args: list[str]
+) -> None:
+    """Without --limit the search sends the command's default, never null: the
+    hub's request model (as openapi.json gives it) takes a whole number only."""
+    from pathlib import Path
+
+    from mycelium_backend_client.models import MemorySearchResponse
+
+    spec = json.loads((Path(__file__).resolve().parents[2] / "openapi.json").read_text())
+    limit = spec["components"]["schemas"]["MemorySearchRequest"]["properties"]["limit"]
+    sent: list[dict] = []
+
+    def search(**kw: object):  # noqa: ANN202
+        sent.append(kw["body"].to_dict())  # ty: ignore[unresolved-attribute]
+        return ok(MemorySearchResponse(results=[], total=0))
+
+    monkeypatch.setattr(
+        "mycelium_backend_client.api.memory."
+        "search_memories_api_rooms_room_name_memory_search_post.sync_detailed",
+        search,
+    )
+    result = runner.invoke(memory_cmd.app, ["search", "rooms", "--room", "demo", *args])
+    assert result.exit_code == 0, result.output
+    (body,) = sent
+    assert limit["type"] == "integer"
+    assert isinstance(body["limit"], int)
+    assert limit["minimum"] <= body["limit"] <= limit["maximum"]
+    assert body["limit"] == (int(args[1]) if args else 5)
+
+
 def test_memory_search_no_results(monkeypatch: pytest.MonkeyPatch) -> None:
     from mycelium_backend_client.models import MemorySearchResponse
 
