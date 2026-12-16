@@ -687,7 +687,7 @@ window.MYCELIUM_SEARCH_INDEX = [
     "u": "guides.html#desktop-updates",
     "t": "Updates",
     "s": "Setup › The Desktop App",
-    "x": "The app checks for a new release when it opens and every few hours. It asks before installing one, and it installs only an update the project signed. herdr keeps running through an update, so your agents aren't interrupted. On a Mac, macOS can then refuse the old herdr access to folders like Documents, and commands there fail with \"Operation not permitted\". The app notices and asks whether to restart herdr. Restartin",
+    "x": "The app checks for a new release when it opens and every few hours. It asks before installing one, and it installs only an update the project signed. The update downloads in the downloads list, behind the button at the right of the title bar, beside any files you've saved. When it's ready, choose Restart to update there or in the menu. herdr keeps running through an update, so your agents aren't interrupted. On a Mac",
     "p": "Guides"
   },
   {

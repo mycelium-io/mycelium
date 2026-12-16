@@ -19,6 +19,8 @@ import { updateLink, useAppDownload, useDesktopUpdate, useIsDesktop } from "@/li
 import { HubStatus, MachinesStatusLink, MetricsStatusLink, TerminalStatusLink } from "@/components/status-items";
 import { MyAgentsPause } from "@/components/my-agents-pause";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { DownloadsTray } from "@/components/downloads/downloads-tray";
+import { useDownloads } from "@/lib/downloads";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import {
@@ -89,7 +91,9 @@ function GetAppButton() {
  */
 function UpdateAppButton() {
   const version = useDesktopUpdate();
-  if (!version) return null;
+  // Once it's downloading or downloaded, it's a row in the downloads list.
+  const listed = useDownloads().some((i) => i.kind === "update" && i.state !== "failed");
+  if (!version || listed) return null;
   return (
     <Tooltip content={`Mycelium ${version} is available. It restarts to finish; agents keep running.`}>
       <a href={updateLink()} className={buttonVariants({ variant: "ghost", size: "sm", className: "gap-1.5" })}>
@@ -202,6 +206,7 @@ export function AppShell({
             right={
               <>
                 {headerRight}
+                <DownloadsTray />
                 <UpdateAppButton />
                 <GetAppButton />
                 <InstallCliButton />
