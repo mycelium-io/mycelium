@@ -24,11 +24,13 @@ from __future__ import annotations
 import functools
 import json
 import logging
+import os
 import re
 import time
 from collections.abc import Callable, Iterator
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
+from dataclasses import replace
 from typing import TYPE_CHECKING, Any, NamedTuple
 
 import typer
@@ -36,7 +38,7 @@ from rich.markup import escape
 from rich.table import Table
 
 from mycelium import terminal
-from mycelium.cli_options import emits_json, in_room
+from mycelium.cli_options import confirms, emits_json, in_room
 from mycelium.config import MyceliumConfig
 from mycelium.doc_ref import doc_ref
 from mycelium.error_handler import print_error
@@ -51,6 +53,7 @@ from mycelium.integrations.herdr import (
     named_by_mycelium,
     session_of,
 )
+from mycelium.integrations.herdr.panes import claim_refusal, pane_for
 from mycelium.protocol import AgentManifest
 from mycelium.runner.log import failing, ms, recovered, slow
 from mycelium.terminal import Console
@@ -157,6 +160,16 @@ def herdr_map(
         room_name = str(room)
         bridge = _bridge()
 
+        # A command in an agent's pane acts as that agent only, so binding the
+        # pane it runs in follows `claim`'s rule: never to an agent running
+        # elsewhere, and never to a handle nothing has bound yet.
+        if pane == os.environ.get("HERDR_PANE_ID", "").strip():
+            agents = bridge.list_agents() if bridge.available() else []
+            target = bridge.registry.get(room_name, handle.lstrip("@"))
+            if refused := claim_refusal(target, pane, bridge.registry.all(), agents):
+                console.print(f"[red]Can't bind the pane this runs in:[/red] {refused}")
+                raise typer.Exit(1)
+
         resolved_kind = kind
         if bridge.available():
             agent = bridge.get_agent(pane)
@@ -179,6 +192,15 @@ def herdr_map(
             + (f" ({resolved_kind})" if resolved_kind else "")
             + "[/dim]"
         )
+        # Two agents bound to one pane can't both be in it: say so now.
+        key = f"{room_name}/{handle.lstrip('@')}"
+        if sharing := [m for m in bridge.registry.all() if m.pane == pane and m.key != key]:
+            console.print(
+                f"[yellow]{pane} is also bound to "
+                + ", ".join(f"@{m.handle} in {m.room}" for m in sharing)
+                + ".[/yellow] [dim]Unmap the one that doesn't run there "
+                "(`mycelium herdr unmap <handle> --room <room>`).[/dim]"
+            )
     except typer.Exit:
         raise
     except Exception as e:
@@ -209,6 +231,93 @@ def herdr_unmap(
         else:
             console.print(f"[yellow]No mapping[/yellow] for @{handle.lstrip('@')} in {room_name}")
             raise typer.Exit(1)
+    except typer.Exit:
+        raise
+    except Exception as e:
+        print_error(e, verbose=bool(ctx.obj and ctx.obj.get("verbose")))
+        raise typer.Exit(1) from None
+
+
+@doc_ref(
+    usage="mycelium herdr claim [handle] [--room <room>] [--yes]",
+    desc="Bind the herdr pane you're in to its agent again, after a resume put it in another pane.",
+    group="agent",
+)
+@app.command("claim")
+@in_room("room")
+@confirms()
+def herdr_claim(
+    ctx: typer.Context,
+    handle: str | None = typer.Argument(
+        None, help="The agent this pane runs. Left out: the one whose session runs here."
+    ),
+    room: str | None = None,
+    yes: bool = False,
+) -> None:
+    """Bind this herdr pane to the agent running in it.
+
+    herdr gives pane ids out again after it restarts, so an agent resumed by
+    hand can land in a pane the registry still says is another agent's, and
+    its own commands are then refused. Run in that pane: with no handle, the
+    binding whose recorded session runs here moves to this pane; with one, that
+    agent in ``--room`` is bound here, after asking. Only a stale binding can
+    be claimed (``panes.claim_refusal``), so a pane can't use this to act as an
+    agent that is running elsewhere. Other bindings that named this pane are
+    left as they are; ``mycelium machine`` shows them.
+    """
+    try:
+        pane = os.environ.get("HERDR_PANE_ID", "").strip()
+        if not pane:
+            console.print(
+                "[red]Run this in the agent's herdr pane[/red] (HERDR_PANE_ID isn't set here)."
+            )
+            raise typer.Exit(1)
+        bridge = _bridge()
+        if not bridge.available():
+            console.print("[red]herdr isn't running here[/red], so nothing says who this pane is.")
+            raise typer.Exit(1)
+        agents = bridge.list_agents()
+        live = next((a for a in agents if str(a.get("pane_id")) == pane), None)
+        session = session_of(live)
+        mappings = bridge.registry.all()
+        if handle is None:
+            target = next((m for m in mappings if session and m.session == session), None)
+            if target is None:
+                console.print(
+                    "[yellow]No binding has the session running in this pane on record.[/yellow] "
+                    'Name the agent: [cyan]mycelium herdr claim <handle> --room "<room>"[/cyan]'
+                )
+                raise typer.Exit(1)
+        else:
+            target = bridge.registry.get(str(room), handle.lstrip("@"))
+        if refused := claim_refusal(target, pane, mappings, agents):
+            console.print(f"[red]Can't claim this pane:[/red] {refused}")
+            raise typer.Exit(1)
+        assert target is not None  # claim_refusal refuses a missing one
+        if target.pane == pane and target.session in (None, session):
+            console.print(
+                f"[dim]@{target.handle} in {target.room} is already bound to {pane}.[/dim]"
+            )
+            return
+        others = [m for m in mappings if m.pane == pane and m.key != target.key]
+        if not yes:
+            said = ", ".join(f"@{m.handle} in {m.room}" for m in others)
+            question = f"Bind herdr pane {pane} to @{target.handle} in {target.room}?" + (
+                f" It's bound to {said} now." if said else ""
+            )
+            if not typer.confirm(question, default=False):
+                raise typer.Exit(1)
+        bridge.registry.set(replace(target, pane=pane, session=session or target.session))
+        console.print(
+            f"[green]Bound[/green] [cyan]@{target.handle}[/cyan] → [cyan]{pane}[/cyan]"
+            f"[dim] in {target.room}[/dim]"
+        )
+        if others:
+            console.print(
+                "[dim]"
+                + ", ".join(f"@{m.handle} in {m.room}" for m in others)
+                + " still name this pane; `mycelium machine` shows how to fix them.[/dim]"
+            )
     except typer.Exit:
         raise
     except Exception as e:
@@ -982,10 +1091,14 @@ def _collect_presence(
         {pane: s for pane, (s, _status) in sessions.items()},
     )
     view: dict[str, dict[str, dict[str, str | None]]] = {}
-    for m in bridge.registry.all():
+    mappings = bridge.registry.all()
+    for m in mappings:
         if room_filter and m.room != room_filter:
             continue
-        state = live.get(m.pane)
+        # The pane its own session runs in, never another agent's that took
+        # over the pane it names (`panes.pane_for`).
+        pane = pane_for(m, mappings, agents)
+        state = live.get(pane) if pane else None
         if state is not None:
             view.setdefault(m.room, {})[m.handle] = state
     return view
@@ -1167,6 +1280,7 @@ def _drain_wakes(
     out = log if log is not None else console
     woke = 0
     outcomes: list[WakeOutcome | None] = []
+    agents: list[dict] | None = None
     for w in fetch_wakes(config, room, http=http):
         handle = w.handle
         reason = w.reason or "mention"
@@ -1175,6 +1289,30 @@ def _drain_wakes(
             _sync.warning("wake @%s (%s) in %s: no pane here is bound to it", handle, reason, room)
             outcomes.append(outcome(w, delivered=False, why="no herdr pane here is bound to it"))
             continue
+        # A pane id isn't who's in it: the wake goes where this agent's session
+        # runs now, and never into another agent's (`panes.pane_for`).
+        if agents is None:
+            try:
+                agents = bridge.list_agents()
+            except HerdrError:
+                agents = []
+        pane = pane_for(mapping, bridge.registry.all(), agents)
+        if pane is None:
+            why = (
+                f"its pane {mapping.pane} now runs another agent; `mycelium machine` shows the fix"
+            )
+            _sync.warning("wake @%s (%s) in %s: %s", handle, reason, room, why)
+            outcomes.append(outcome(w, delivered=False, why=why))
+            continue
+        if pane != mapping.pane:
+            _sync.info(
+                "wake @%s: its session runs in %s now; binding moved from %s",
+                handle,
+                pane,
+                mapping.pane,
+            )
+            bridge.registry.move(room, handle, pane)
+            mapping = replace(mapping, pane=pane)
         prompt = wake_prompt_for(room, w)
         line = f"wake @{handle} ({reason}) -> {mapping.pane}"
         started = time.monotonic()
