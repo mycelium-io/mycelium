@@ -74,6 +74,85 @@ beforeEach(() => {
   copyText.mockClear();
 });
 
+describe("<MessageActions /> a selection in the message", () => {
+  function TwoRows() {
+    return (
+      <KeymapProvider>
+        <InRoom />
+        {(["m1", "m2"] as const).map((id) => (
+          <div key={id} data-testid={id}>
+            <div data-message-text="">
+              <p>{id === "m1" ? "@reviewer the refund retries keep the key" : "second message here"}</p>
+            </div>
+            <MessageActions roomName="demo" messageId={id} content="whole message" sender="builder" />
+          </div>
+        ))}
+      </KeymapProvider>
+    );
+  }
+
+  /** Selects `from`..`to` of the text in message `id` (the end in `toId`'s, when given), as a drag ends. */
+  async function select(id: string, from: number, to: number, toId = id) {
+    const textOf = (m: string) => screen.getByTestId(m).querySelector("p")!.firstChild!;
+    const range = document.createRange();
+    range.setStart(textOf(id), from);
+    range.setEnd(textOf(toId), to);
+    const s = document.getSelection()!;
+    s.removeAllRanges();
+    s.addRange(range);
+    document.dispatchEvent(new Event("selectionchange"));
+    await new Promise((r) => requestAnimationFrame(r));
+  }
+
+  beforeEach(() => document.getSelection()?.removeAllRanges());
+
+  it("swaps the hover bar for the selection's bar, in that message only", async () => {
+    render(<TwoRows />);
+    fireEvent.mouseEnter(screen.getByTestId("m1"));
+    expect(screen.getByRole("toolbar", { name: "Message actions" })).toBeInTheDocument();
+    await select("m1", 14, 28);
+    const bar = await screen.findByRole("toolbar", { name: "Selection actions" });
+    expect(screen.getByTestId("m1")).toContainElement(bar);
+    expect(screen.queryByRole("toolbar", { name: "Message actions" })).toBeNull();
+    expect(screen.getAllByRole("toolbar")).toHaveLength(1);
+  });
+
+  it("draws no bar for a selection across two messages", async () => {
+    render(<TwoRows />);
+    await select("m1", 14, 6, "m2");
+    expect(screen.queryByRole("toolbar", { name: "Selection actions" })).toBeNull();
+  });
+
+  it("quotes the selection, its mentions silenced, and asks with the member list's @", async () => {
+    const seen = inserts();
+    render(<TwoRows />);
+    await select("m1", 0, 28);
+    fireEvent.click(await screen.findByRole("button", { name: "Quote" }));
+    expect(seen.at(-1)?.text).toBe("> @~builder: @~reviewer the refund retries\n\n");
+    await select("m1", 14, 28);
+    fireEvent.click(await screen.findByRole("button", { name: "Ask someone about it" }));
+    expect(seen.at(-1)?.text).toBe("> @~builder: refund retries\n\n@");
+  });
+
+  it("copies the selection, makes a task of it, and finds it", async () => {
+    const found: string[] = [];
+    window.addEventListener("mycelium:find-text", (e) => found.push((e as CustomEvent<{ text: string }>).detail.text));
+    render(<TwoRows />);
+    await select("m1", 14, 28);
+    fireEvent.click(await screen.findByRole("button", { name: "Copy" }));
+    expect(copyText).toHaveBeenCalledWith("refund retries");
+    fireEvent.click(screen.getByRole("button", { name: "Find in the room" }));
+    // One phrase, so find looks for the words together.
+    expect(found).toEqual(['"refund retries"']);
+    await select("m1", 14, 28);
+    fireEvent.click(await screen.findByRole("button", { name: "Make a task" }));
+    await waitFor(() => expect(createTask).toHaveBeenCalled());
+    const [, task] = createTask.mock.calls[0] as [string, { title: string; content: string }];
+    expect(task.title).toBe("refund retries");
+    expect(task.content).toContain("> refund retries");
+  });
+});
+
 describe("<MessageActions /> files", () => {
   const file = (name: string) => ({
     name,
