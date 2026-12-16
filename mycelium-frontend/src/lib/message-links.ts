@@ -79,6 +79,12 @@ const OPENS = /[\s([{<"'“‘]/;
  *  whitespace, `(` or `<`, so the chat draws exactly the mentions that ask. */
 const OPENS_MENTION = /[\s(<]/;
 
+/** The same, as a lookbehind each pattern starts with: the engine then tries a
+ *  match only where a span may start, so a long unbroken word (a pasted hash)
+ *  is read once, not once from every letter. */
+const STARTS = String.raw`(?<=^|[\s([{<"'“‘])`;
+const STARTS_MENTION = String.raw`(?<=^|[\s(<])`;
+
 function startsClean(text: string, i: number, opens: RegExp): boolean {
   return i === 0 || opens.test(text[i - 1]);
 }
@@ -141,7 +147,7 @@ function kindsFor(ctx: LinkContext): Kind[] {
 /** Every candidate of one kind: clean at both ends and with its evidence. */
 function candidates(text: string, k: Kind, ctx: LinkContext): LinkSpan[] {
   const out: LinkSpan[] = [];
-  const re = new RegExp(k.source, "g");
+  const re = new RegExp((k.kind === "mention" ? STARTS_MENTION : STARTS) + k.source, "g");
   for (let m = re.exec(text); m; m = re.exec(text)) {
     const found = k.trim ? k.trim(m[0]) : m[0];
     const start = m.index;

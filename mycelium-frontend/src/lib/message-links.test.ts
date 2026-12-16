@@ -91,6 +91,19 @@ describe("generated prose", () => {
   });
 });
 
+describe("a long unbroken word", () => {
+  // A pasted hash or base64 string is read once, not once from every letter:
+  // each pattern only starts where a span may.
+  it("is read in linear time", () => {
+    const ctx: LinkContext = { memoryKeys: new Set(["releases/v3.2.2"]), hasThread: () => true };
+    for (const word of ["x".repeat(100_000), "aB3/+".repeat(20_000), "a/".repeat(50_000) + "b"]) {
+      const started = performance.now();
+      expect(findLinks(`see ${word} here`, ctx)).toEqual([]);
+      expect(performance.now() - started, `${word.slice(0, 10)}…`).toBeLessThan(250);
+    }
+  });
+});
+
 describe("plainLinks", () => {
   it("writes each memory link as asked and leaves the rest of the text as it is", () => {
     const say = (key: string, label: string | null) => label ?? key.split("/").pop()!;
