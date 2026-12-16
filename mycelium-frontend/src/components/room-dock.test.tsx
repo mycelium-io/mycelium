@@ -1,8 +1,41 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Mycelium Contributors
 
+import { act, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { clippedTabs } from "@/components/room-dock";
+import { clippedTabs, UntilShown } from "@/components/room-dock";
+
+/** A panel's api as dockview hands it over: shown or not, and telling when that changes. */
+function panelApi(visible: boolean) {
+  let listener: ((e: { isVisible: boolean }) => void) | null = null;
+  const api = {
+    isVisible: visible,
+    onDidVisibilityChange: (fn: (e: { isVisible: boolean }) => void) => {
+      listener = fn;
+      return { dispose: () => (listener = null) };
+    },
+  };
+  const set = (isVisible: boolean) => act(() => listener?.({ isVisible }));
+  return { api: api as unknown as Parameters<typeof UntilShown>[0]["api"], set };
+}
+
+describe("UntilShown", () => {
+  it("builds a hidden tab's content only once the tab is shown, and keeps it", () => {
+    const { api, set } = panelApi(false);
+    render(<UntilShown api={api}>the memory</UntilShown>);
+    expect(screen.queryByText("the memory")).toBeNull();
+    set(true);
+    expect(screen.getByText("the memory")).toBeInTheDocument();
+    set(false);
+    expect(screen.getByText("the memory")).toBeInTheDocument();
+  });
+
+  it("builds a tab that's shown from the start straight away", () => {
+    const { api } = panelApi(true);
+    render(<UntilShown api={api}>the thread</UntilShown>);
+    expect(screen.getByText("the thread")).toBeInTheDocument();
+  });
+});
 
 /** A strip from `left` to `right`, with tabs at the given [left, right]s. */
 function strip(left: number, right: number, tabs: Record<string, [number, number]>): Element {

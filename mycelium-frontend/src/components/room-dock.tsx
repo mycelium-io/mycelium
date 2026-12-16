@@ -199,9 +199,44 @@ function InFront({ id, children }: { id: string; children: React.ReactNode }) {
   );
 }
 
-function MemoryPanel({ params }: IDockviewPanelProps<{ key: string }>) {
+/**
+ * A tab's content, built the first time its tab is shown and kept after.
+ *
+ * A room remembers its tabs, and someone who works in a room can have a
+ * hundred of them. Restoring the room adds every one, and dockview mounts a
+ * panel's component when it's added, shown or not, so each would load its
+ * memory or thread and draw it on every switch into the room. Until a tab is
+ * looked at it's only its title in the strip.
+ */
+export function UntilShown({
+  api,
+  children,
+}: {
+  api: Pick<IDockviewPanelProps["api"], "isVisible" | "onDidVisibilityChange">;
+  children: React.ReactNode;
+}) {
+  const [seen, setSeen] = useState(api.isVisible);
+  useEffect(() => {
+    if (seen) return;
+    const sub = api.onDidVisibilityChange(e => {
+      if (e.isVisible) setSeen(true);
+    });
+    return () => sub.dispose();
+  }, [api, seen]);
+  return seen ? <>{children}</> : null;
+}
+
+function MemoryPanel({ params, api }: IDockviewPanelProps<{ key: string }>) {
+  return (
+    <UntilShown api={api}>
+      <MemoryPanelBody memoryKey={params.key} />
+    </UntilShown>
+  );
+}
+
+function MemoryPanelBody({ memoryKey }: { memoryKey: string }) {
   const d = useDock();
-  const id = memoryPanelId(params.key);
+  const id = memoryPanelId(memoryKey);
   return (
     <InFront id={id}>
       <Findable
@@ -212,9 +247,9 @@ function MemoryPanel({ params }: IDockviewPanelProps<{ key: string }>) {
         contentClassName="[&>*]:h-full"
       >
         <MemoryView
-          key={params.key}
+          key={memoryKey}
           roomName={d.roomName}
-          memoryKey={params.key}
+          memoryKey={memoryKey}
           onOpenMemory={d.onOpenMemory}
           onGuard={d.onMemoryGuard}
         />
@@ -224,20 +259,28 @@ function MemoryPanel({ params }: IDockviewPanelProps<{ key: string }>) {
 }
 
 function ThreadPanel({ params, api }: IDockviewPanelProps<{ episode: string }>) {
+  return (
+    <UntilShown api={api}>
+      <ThreadPanelBody episode={params.episode} onClose={() => api.close()} />
+    </UntilShown>
+  );
+}
+
+function ThreadPanelBody({ episode, onClose }: { episode: string; onClose: () => void }) {
   const d = useDock();
   const threads = useRoomThreads(d.roomName);
   const target = useMemo(
-    () => ({ episode: params.episode, title: threads.get(params.episode)?.title ?? null }),
-    [params.episode, threads],
+    () => ({ episode, title: threads.get(episode)?.title ?? null }),
+    [episode, threads],
   );
-  const id = threadPanelId(params.episode);
+  const id = threadPanelId(episode);
   return (
     <InFront id={id}>
       <div className="flex h-full min-w-0">
         <ThreadView
           roomName={d.roomName}
           target={target}
-          onClose={() => api.close()}
+          onClose={onClose}
           showClose={false}
           onOpenMemory={d.onOpenMemory}
           findRequest={findFor(d.find, id)}
