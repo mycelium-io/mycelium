@@ -44,6 +44,9 @@ class Look:
     people: frozenset[Handle] = frozenset()
     #: A thread's short id to its episode and title (:class:`.markdown.Context`).
     threads: Mapping[str, tuple[str, str | None]] = field(default_factory=dict)
+    #: The room's memory keys and the person's ``[links]`` (:class:`.markdown.Context`).
+    memory_keys: frozenset[str] = frozenset()
+    addresses: Mapping[str, str] = field(default_factory=dict)
     #: When it's drawn, so a day reads as "Today" or "Yesterday"; None draws
     #: every day by its date.
     now: datetime | None = None
@@ -86,7 +89,8 @@ def message(
     if said.conductor and not open_:
         parts.append(_indent(Text(said.conductor, look.text(p.dim, italic=True))))
     else:
-        body = render(said.text, Context(p, look.threads, open=open_, lit=lit))
+        ctx = Context(p, look.threads, look.memory_keys, look.addresses, open=open_, lit=lit)
+        body = render(said.text, ctx)
         if not open_:
             body = Folded(body, MESSAGE_FOLD, lambda n: _more(n, look))
         parts.append(_indent(body))

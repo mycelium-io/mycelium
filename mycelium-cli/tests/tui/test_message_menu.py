@@ -33,6 +33,8 @@ LINKS = (
     "for tracker:1229, then [[context/rollout|the rollout]] with @builder and @here. "
     "`tracker:99` and @!builder again"
 )
+#: The person's ``[links]``: ``tracker:1229`` is a reference only because it names one.
+TRACKER = {"tracker": "https://tracker.example.com/issue/{id}"}
 LONG = "\n".join(f"line {n}" for n in range(30))
 
 
@@ -84,7 +86,7 @@ class Hub:
 
 
 def app() -> MyceliumApp:
-    return MyceliumApp(Room(), ROOM, clock=lambda: T0)  # ty: ignore[invalid-argument-type]
+    return MyceliumApp(Room(), ROOM, clock=lambda: T0, addresses=lambda: TRACKER)  # ty: ignore[invalid-argument-type]
 
 
 async def menu_on(tui: MyceliumApp, pilot: Any, ups: int) -> MessageScreen:  # noqa: ANN401
@@ -97,7 +99,7 @@ async def menu_on(tui: MyceliumApp, pilot: Any, ups: int) -> MessageScreen:  # n
 
 
 def test_targets_come_in_the_order_the_text_names_them_each_once() -> None:
-    found = targets(LINKS)
+    found = targets(LINKS, addresses=TRACKER)
     assert [(t.points, t.value) for t in found] == [
         (Points.WEB, "https://docs.example.com/plan"),
         (Points.WEB, "https://ci.example.com/run/7"),
@@ -116,6 +118,10 @@ def test_targets_come_in_the_order_the_text_names_them_each_once() -> None:
         "@builder",
     ]
     assert found[0].detail == "docs.example.com"
+
+
+def test_a_scheme_the_person_hasnt_set_is_no_reference() -> None:
+    assert Points.REF not in {t.points for t in targets(LINKS)}
 
 
 def test_nothing_in_code_is_offered_as_the_chat_links_nothing_there() -> None:

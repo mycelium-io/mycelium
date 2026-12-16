@@ -104,6 +104,7 @@ class Session:
             message_threads=reads.message_threads(summaries),
             settings=reads.settings(settings),
             waiting=self._waiting(room),
+            memory_keys=frozenset(MemoryKey(s.key) for s in summaries),
         )
 
     def thread(self, room: RoomName, episode: Episode) -> ev.ThreadLoaded | ev.Problem:

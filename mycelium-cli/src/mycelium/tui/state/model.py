@@ -27,6 +27,13 @@ Handle = NewType("Handle", str)
 MemoryKey = NewType("MemoryKey", str)
 
 
+def short_id(episode: str) -> str | None:
+    """A thread's short id, the last part of its episode (``threadShortId``).
+    It's only for showing and finding: never rebuild an episode from it."""
+    tail = episode.rsplit(":", 1)[-1]
+    return tail if tail and tail != "live" else None
+
+
 class MemberKind(StrEnum):
     PERSON = "person"
     AGENT = "agent"

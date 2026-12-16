@@ -154,6 +154,7 @@ class MyceliumApp(MessageMenus):
             self.clock(),
             following=self.connect is not None,
             screen=self.screen_shown,
+            addresses=self.addresses,
         )
         route = self.trail.here
         self.window.composer.know(
@@ -235,6 +236,10 @@ class MyceliumApp(MessageMenus):
 
     @work(thread=True, group="load")
     def load(self, room: RoomName) -> None:
+        # The person's [links] are read with the room, so a scheme they set
+        # since opens from the chat.
+        local = self.addresses_of()
+        self.call_from_thread(setattr, self, "addresses", local)
         self.call_from_thread(self.dispatch, self.session.load(room))
 
     @work(thread=True, exclusive=True, group="settings")

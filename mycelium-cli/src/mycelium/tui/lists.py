@@ -40,7 +40,7 @@ class Lists(Members):
         #: Where the person's ``[links]`` are read from: this computer's
         #: config, or a stand-in.
         self.addresses_of: Callable[[], Mapping[str, str]] = addresses.local
-        #: ``[links]`` as last read, when the links peek opened.
+        #: ``[links]`` as last read, with the room or when the links peek opened.
         self.addresses: Mapping[str, str] = {}
 
     # ── Opening

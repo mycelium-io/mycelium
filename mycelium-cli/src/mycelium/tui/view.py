@@ -10,6 +10,7 @@ problem. It touches no widget, so a frame can be checked without a terminal.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
 from typing import TYPE_CHECKING
@@ -19,14 +20,13 @@ from mycelium.tui.render import board as board_lines
 from mycelium.tui.render import lists as list_lines
 from mycelium.tui.render import memory as memory_lines
 from mycelium.tui.render import stream as stream_lines
-from mycelium.tui.render import tokens
 from mycelium.tui.render.palette import Palette
 from mycelium.tui.render.peek import Line, quiet
 from mycelium.tui.render.rows import Look
 from mycelium.tui.render.status import Here
 from mycelium.tui.state import timeline
 from mycelium.tui.state.board import sections
-from mycelium.tui.state.model import Handle, MemberKind
+from mycelium.tui.state.model import Handle, MemberKind, short_id
 from mycelium.tui.state.navigation import Peek, ThreadRoute, Trail
 from mycelium.tui.state.room import RoomState, Status
 from mycelium.tui.state.stream import stream
@@ -66,9 +66,12 @@ def frame(  # noqa: PLR0913 - everything a frame is drawn from
     *,
     following: bool = True,
     screen: Screen | None = None,
+    addresses: Mapping[str, str] | None = None,
 ) -> Frame:
     """The frame for ``state`` at ``trail``'s end. ``following`` is whether the
-    live stream is meant to be up, so a stream that's down says so."""
+    live stream is meant to be up, so a stream that's down says so.
+    ``addresses`` is the person's ``[links]``, so a ``scheme:id`` they set
+    opens from the chat."""
     route = trail.here
     in_thread = isinstance(route, ThreadRoute)
     if isinstance(route, ThreadRoute):
@@ -89,8 +92,10 @@ def frame(  # noqa: PLR0913 - everything a frame is drawn from
         threads={
             short: (episode, name.title)
             for episode, name in state.names.items()
-            if (short := tokens.short_id(episode))
+            if (short := short_id(episode))
         },
+        memory_keys=state.memory_keys,
+        addresses=addresses or {},
     )
     here = Here(
         room=state.room,
@@ -151,7 +156,14 @@ def _peek(  # noqa: PLR0913 - everything a peek is drawn from
             return [quiet(f"loading {trail.page}…", palette)]
         deeper = len(trail.pages) > 1
         return memory_lines.lines(
-            page, palette, now, threads=look.threads, deeper=deeper, unfolded=trail.unfolded
+            page,
+            palette,
+            now,
+            threads=look.threads,
+            memory_keys=look.memory_keys,
+            addresses=look.addresses,
+            deeper=deeper,
+            unfolded=trail.unfolded,
         )
     return None
 
