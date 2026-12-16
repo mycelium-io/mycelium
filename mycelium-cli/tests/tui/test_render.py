@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Mycelium Contributors
 
-"""The markdown and the room's tokens in it."""
+"""The markdown and the links in it."""
 
 from __future__ import annotations
 
@@ -12,9 +12,11 @@ import pytest
 from rich.console import Console
 
 from mycelium import mentions
-from mycelium.tui.render import tokens
 from mycelium.tui.render.markdown import CODE_FOLD, Context, render
 from mycelium.tui.render.palette import DARK
+from mycelium.tui.state.message_links.find import links
+from mycelium.tui.state.message_links.shapes import Kind
+from mycelium.tui.state.model import short_id
 
 CONTRACT = json.loads(
     (Path(__file__).resolve().parents[3] / "contracts" / "mentions.json").read_text()
@@ -34,32 +36,26 @@ def plain(text: str, *, open_: bool = False, threads=None) -> str:  # noqa: ANN0
     ids=lambda c: c["text"][:40],
 )
 def test_mention_spans_are_the_contracts_mentions(case: dict) -> None:
-    found = [s for s in tokens.spans(case["text"]) if s.kind is tokens.Kind.MENTION]
+    found = [s.text for s in links(case["text"]) if s.kind is Kind.MENTION]
     named = [
-        {"handle": s.text.lstrip("@!~"), "mode": s.label}
-        for s in found
-        if s.text.lstrip("@!~").lower() not in mentions.GROUPS
+        {"handle": said.lstrip("@!~"), "mode": mentions.MODES[said[1:2] if said[1] in "!~" else ""]}
+        for said in found
+        if said.lstrip("@!~").lower() not in mentions.GROUPS
     ]
     assert named == mentions.mentions(case["text"])
 
 
-def test_links_embeds_skills_and_directives() -> None:
-    spans = list(
-        tokens.spans("see [[decisions/x|the call]] ![[spec]] /deploy [[mycelium: stance=accept]]")
-    )
-    found = [(s.kind, s.target, s.label) for s in spans if s.kind is not tokens.Kind.TEXT]
-    assert found == [
-        (tokens.Kind.LINK, "decisions/x", "the call"),
-        (tokens.Kind.EMBED, "spec", None),
-        (tokens.Kind.SKILL, None, None),
-    ]
+def test_links_embeds_and_skills_are_chips_and_a_directive_is_hidden() -> None:
+    drawn = plain("see [[decisions/x|the call]] ![[spec]] /deploy [[mycelium: stance=accept]]")
+    assert drawn == "see  the call   ↳ spec   /deploy"
 
 
 def test_a_thread_id_says_which_thread() -> None:
     episode = "urn:mycelium:episode:acme:e7a1c3d9"
-    assert tokens.short_id(episode) == "e7a1c3d9"
+    assert short_id(episode) == "e7a1c3d9"
     assert "e7a1c3d9 ↗ Alerts" in plain("see e7a1c3d9", threads={"e7a1c3d9": (episode, "Alerts")})
     assert "↗" not in plain("a deadbeef01 hash")
+    assert "↗" not in plain("not ours e7a1c3d9")
 
 
 def test_blocks() -> None:

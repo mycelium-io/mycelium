@@ -4,8 +4,8 @@
 """A message's markdown, drawn for the terminal the way the app draws it.
 
 The app renders with GFM and single newlines as line breaks
-(`components/markdown-content.tsx`), then turns the room's own tokens into
-chips (:mod:`.tokens`). This does the same with markdown-it, which Rich
+(`components/markdown-content.tsx`), then draws the links its text names
+(:mod:`.message_links`). This does the same with markdown-it, which Rich
 already depends on, and returns Rich renderables.
 
 A mermaid block is drawn as the code it is, and an image as a chip with its
@@ -17,7 +17,7 @@ name: a terminal can't draw either faithfully everywhere. A
 from __future__ import annotations
 
 import re
-from collections.abc import Iterable, Mapping
+from collections.abc import Container, Iterable, Mapping
 from dataclasses import dataclass, field
 from datetime import datetime
 
@@ -30,7 +30,7 @@ from rich.syntax import Syntax
 from rich.table import Table
 from rich.text import Text
 
-from mycelium.tui.render import tokens
+from mycelium.tui.render import message_links
 from mycelium.tui.render.blocks import draw as frozen
 from mycelium.tui.render.blocks import frame
 from mycelium.tui.render.blocks import interactive as acted_on
@@ -39,6 +39,7 @@ from mycelium.tui.render.pieces import Filled, Prefixed, Rule
 from mycelium.tui.state.blocks.interactive import Acted, interactive
 from mycelium.tui.state.blocks.interactive import acted_on as with_acts
 from mycelium.tui.state.blocks.model import FENCE, Block, source_key
+from mycelium.tui.state.message_links.find import Known
 
 #: How many lines a code block shows before it folds, unless the message is open.
 CODE_FOLD = 6
@@ -58,6 +59,10 @@ class Context:
     #: A thread's short id to its episode and title, so a short id in prose
     #: says which of the room's threads it names.
     threads: Mapping[str, tuple[str, str | None]] = field(default_factory=dict)
+    #: The room's memory keys, so one named bare links to its memory.
+    memory_keys: Container[str] = frozenset()
+    #: The person's own ``[links]``, so a ``scheme:id`` they set opens.
+    addresses: Mapping[str, str] = field(default_factory=dict)
     #: Whether the message is open, so its code blocks don't fold.
     open: bool = False
     #: Words to light where the message draws them: what's chosen in its menu.
@@ -70,6 +75,11 @@ class Context:
     unfolded: frozenset[str] = frozenset()
     #: When it's drawn, so a block's byline says how long ago it ran.
     now: datetime | None = None
+
+    @property
+    def known(self) -> Known:
+        """What the room knows, for the links that need evidence."""
+        return Known(self.memory_keys, self.threads, self.addresses)
 
     def style(self, color: str, *, bold: bool = False, italic: bool = False) -> Style:
         return Style(color=color, bold=bold or None, italic=italic or None)
@@ -284,71 +294,40 @@ def _inline_of(node: SyntaxTreeNode, ctx: Context) -> Text:
     return out
 
 
-def _inline(nodes: Iterable[SyntaxTreeNode], ctx: Context, out: Text, style: Style) -> None:
+def _inline(
+    nodes: Iterable[SyntaxTreeNode],
+    ctx: Context,
+    out: Text,
+    style: Style,
+    *,
+    linked: bool = False,
+) -> None:
+    """Inline nodes onto ``out``; ``linked`` inside a markdown link's words."""
     p = ctx.palette
     for node in nodes:
         match node.type:
             case "text":
-                _text(node.content, ctx, out, style)
+                message_links.prose(node.content, ctx, out, style, linked=linked)
             case "softbreak" | "hardbreak":
                 out.append("\n")
             case "strong":
-                _inline(node.children, ctx, out, style + Style(bold=True))
+                _inline(node.children, ctx, out, style + Style(bold=True), linked=linked)
             case "em":
-                _inline(node.children, ctx, out, style + Style(italic=True))
+                _inline(node.children, ctx, out, style + Style(italic=True), linked=linked)
             case "s":
-                _inline(node.children, ctx, out, style + Style(strike=True, color=p.dim))
+                strike = Style(strike=True, color=p.dim)
+                _inline(node.children, ctx, out, style + strike, linked=linked)
+            case "code_inline" if not linked:
+                message_links.code(node.content, ctx, out, style + ctx.style(p.code_fg))
             case "code_inline" | "html_inline":
                 out.append(node.content, style + ctx.style(p.code_fg))
             case "link":
                 href = str(node.attrs.get("href", "")) or None
-                _inline(
-                    node.children,
-                    ctx,
-                    out,
-                    style + Style(color=p.accent, underline=True, link=href),
-                )
+                link = Style(color=p.accent, underline=True, link=href)
+                _inline(node.children, ctx, out, style + link, linked=True)
             case "image":
                 src = str(node.attrs.get("src") or "")
                 name = str(node.attrs.get("alt") or "") or src.rsplit("/", 1)[-1]
-                _chip(out, f"▣ {name}", ctx, link=src or None)
+                message_links.chip(out, f"▣ {name}", p, link=src or None)
             case _:
-                _inline(node.children, ctx, out, style)
-
-
-def _text(text: str, ctx: Context, out: Text, style: Style) -> None:
-    p = ctx.palette
-    for span in tokens.spans(text, ctx.threads):
-        match span.kind:
-            case tokens.Kind.LINK:
-                _chip(out, span.label or span.target or span.text, ctx)
-            case tokens.Kind.EMBED:
-                _chip(out, f"↳ {span.label or span.target}", ctx)
-            case tokens.Kind.SKILL:
-                _chip(out, span.text, ctx)
-            case tokens.Kind.MENTION:
-                out.append(span.text, style + _mention(span.label, ctx))
-            case tokens.Kind.THREAD:
-                out.append(span.text, style)
-                if span.target is not None:
-                    out.append(f" ↗ {span.label or 'thread'}", ctx.style(p.faint))
-            case _:
-                out.append(span.text, style)
-
-
-def _chip(out: Text, label: str, ctx: Context, *, link: str | None = None) -> None:
-    p = ctx.palette
-    out.append(f" {label} ", Style(color=p.accent, bgcolor=p.sel, link=link))
-
-
-def _mention(mode: str | None, ctx: Context) -> Style:
-    return mention_style(mode, ctx.palette)
-
-
-def mention_style(mode: str | None, p: Palette) -> Style:
-    """How a mention is drawn in its form, in the chat and in the draft."""
-    if mode == "silent":
-        return Style(color=p.dim, italic=True)
-    if mode == "urgent":
-        return Style(color=p.red, bold=True)
-    return Style(color=p.accent, bold=True)
+                _inline(node.children, ctx, out, style, linked=linked)

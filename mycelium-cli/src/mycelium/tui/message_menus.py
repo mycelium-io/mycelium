@@ -8,7 +8,7 @@ opens the menu for a message, lights a target's words in the chat while it's
 chosen, and carries out the chosen line. A web link opens in the browser and
 a reference where this computer's ``[links]`` says, as the links panel opens
 them; a memory opens beside the chat, a member's menu opens, and a thread
-opens in place. A reply or a quote goes into the draft as the app adds it;
+opens in place. An email address or a path is copied. A reply or a quote goes into the draft as the app adds it;
 a thread or a task is made on the hub, then opened.
 
 Enter on a status line, a notice or a line the room raised, opens the same
@@ -23,13 +23,13 @@ from typing import TYPE_CHECKING
 from textual import on, work
 
 from mycelium.tui.page_blocks import PageBlocks
-from mycelium.tui.render import labels, tokens
+from mycelium.tui.render import labels
 from mycelium.tui.state import events as ev
 from mycelium.tui.state import message_actions as writes
 from mycelium.tui.state.commands.plans import READ_ONLY
 from mycelium.tui.state.links import href, is_web
 from mycelium.tui.state.message_menu import Act, Points, actions, targets
-from mycelium.tui.state.model import Episode, Handle
+from mycelium.tui.state.model import Episode, Handle, short_id
 from mycelium.tui.state.navigation import ThreadRoute
 from mycelium.tui.state.notice_menu import (
     notice_actions,
@@ -56,9 +56,14 @@ class MessageMenus(PageBlocks):
         threads = {
             short: (episode, name.title)
             for episode, name in self.state.names.items()
-            if (short := tokens.short_id(episode))
+            if (short := short_id(episode))
         }
-        found = targets(said.text, threads)
+        found = targets(
+            said.text,
+            threads,
+            memory_keys=self.state.memory_keys,
+            addresses=self.addresses,
+        )
         offered = actions(
             folded=intent.folded,
             thread=row.thread is not None,
@@ -180,6 +185,9 @@ class MessageMenus(PageBlocks):
                 self.post_message(intents.ChooseMember(Handle(target.value)))
             case Points.THREAD:
                 self.go_to_thread(Episode(target.value))
+            case Points.EMAIL | Points.PATH:
+                self.copy_to_clipboard(target.value)
+                self.dispatch(ev.Told(f"Copied {target.value}."))
 
     @work(thread=True, group="command")
     def message_to_thread(self, room: RoomName, message: str) -> None:

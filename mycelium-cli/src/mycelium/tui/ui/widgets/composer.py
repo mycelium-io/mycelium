@@ -48,7 +48,7 @@ from textual.widgets.text_area import TextAreaTheme
 
 from mycelium.mentions import MODES
 from mycelium.tui import keymap
-from mycelium.tui.render.markdown import mention_style
+from mycelium.tui.render.message_links import mention_style
 from mycelium.tui.render.signature import signature
 from mycelium.tui.state import draft
 from mycelium.tui.state.commands import signatures

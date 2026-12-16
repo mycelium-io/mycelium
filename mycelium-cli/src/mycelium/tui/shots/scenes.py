@@ -320,6 +320,29 @@ def waiting_for_page(key: str) -> Step:
     return step
 
 
+def heard(sender: str, text: str) -> Step:
+    """``sender`` says ``text`` in the chat, now."""
+
+    async def step(app: MyceliumApp, pilot: Pilot) -> None:
+        from mycelium.tui.state import events as ev
+        from mycelium.tui.state.model import Handle, MessageId, Said
+
+        app.dispatch(ev.Arrived(Said(MessageId("heard"), Handle(sender), app.clock(), text)))
+        await settling(app, pilot)
+
+    return step
+
+
+#: One message naming every kind of link the recording's room can show (its
+#: threads' ids are shorter than a hub's, so none is one), and words with
+#: slashes that are none.
+LINKS = (
+    "Notes are in decisions/apple-pay-launch, same as `decisions/keep-old-card-form`. "
+    "@reviewer the fix is in src/checkout/charge.ts (run /deploy after), "
+    "logs at https://ci.example.com/run/7 for tracker:1229. "
+    "Mail ops@example.com if the and/or case on v3.2.2 breaks."
+)
+
 DRAFT_4 = """@builder two things before the sale:
 - keep the old card form one more week
 - page me if refunds fail twice in an hour
@@ -339,6 +362,8 @@ SCENES: tuple[Scene, ...] = (
     Scene("cursor", steps=(keys("up", "up"),)),
     # Enter on a message: its links, the second lit in the message, then its actions.
     Scene("message-menu", steps=(message_menu("double charges look like", "down"),)),
+    Scene("message-links", steps=(heard("builder", LINKS),)),
+    Scene("message-links-menu", steps=(heard("builder", LINKS), message_menu("Notes are in"))),
     Scene("status-menu", steps=(status_menu("Double charges"),)),
     Scene("composer-4-lines", steps=(typing(DRAFT_4),)),
     Scene("composer-capped", steps=(pasting(DRAFT_LONG),)),

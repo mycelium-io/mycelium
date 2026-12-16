@@ -78,6 +78,10 @@ class RoomState:
     #: The room's schedules and links; None until their peeks read them.
     schedules: tuple[Schedule, ...] | None = None
     links: Links | None = None
+    #: Every memory's key: read with the room, and a key added as one is
+    #: written. The hub says nothing when one is deleted, so its key stays
+    #: until the room is read again.
+    memory_keys: frozenset[MemoryKey] = frozenset()
     #: Memories read for the peek, by key; one is read again when it changes.
     pages: Mapping[MemoryKey, Page] = field(default_factory=_frozen)
     #: What waits on the person; None until read, or with no handle to ask for.
@@ -123,6 +127,7 @@ def reduce(state: RoomState, event: ev.Event) -> RoomState:  # noqa: PLR0911
                 message_threads=_frozen({t.episode: t for t in event.message_threads}),
                 settings=event.settings,
                 waiting=event.waiting,
+                memory_keys=event.memory_keys,
             )
         case ev.BoardLoaded():
             if event.room != state.room:
@@ -164,8 +169,8 @@ def reduce(state: RoomState, event: ev.Event) -> RoomState:  # noqa: PLR0911
             return replace(state, working=_without(state.working, event.handle))
         case ev.FeedChanged():
             return replace(state, feed_up=event.up)
-        case ev.MemoryChanged():
-            return state
+        case ev.MemoryChanged(key=key) if key is not None and key not in state.memory_keys:
+            return replace(state, memory_keys=state.memory_keys | {key})
         case ev.PageLoaded():
             if event.room != state.room:
                 return state

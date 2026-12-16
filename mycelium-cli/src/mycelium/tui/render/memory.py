@@ -34,6 +34,8 @@ def lines(  # noqa: PLR0913 - what a page is drawn from
     now: datetime,
     *,
     threads: Mapping[str, tuple[str, str | None]] | None = None,
+    memory_keys: frozenset[str] = frozenset(),
+    addresses: Mapping[str, str] | None = None,
     deeper: bool = False,
     unfolded: frozenset[str] = frozenset(),
 ) -> list[Line]:
@@ -44,7 +46,7 @@ def lines(  # noqa: PLR0913 - what a page is drawn from
     out = [
         peek.head(page.key, facts(page, p, now), p, closes="esc back" if deeper else "esc close")
     ]
-    ctx = _context(page, p, now, threads, unfolded)
+    ctx = _context(page, p, now, threads, unfolded, memory_keys, addresses or {})
     for drawn, block in parts(page.text, ctx):
         if block is None:
             out.append(Line(Group(Text(), drawn), selectable=False))
@@ -65,11 +67,15 @@ def _context(
     now: datetime,
     threads: Mapping[str, tuple[str, str | None]] | None,
     unfolded: frozenset[str],
+    memory_keys: frozenset[str],
+    addresses: Mapping[str, str],
 ) -> Context:
     frozen = {source_key(b.source): b for b in page.blocks}
     return Context(
         palette,
         threads or {},
+        memory_keys,
+        addresses,
         open=True,
         blocks=frozen,
         acted=page.acted,

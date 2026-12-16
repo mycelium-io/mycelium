@@ -45,6 +45,8 @@ class Loaded:
     settings: RoomSettings
     #: What waits on the person; None with no handle, or when the hub wouldn't say.
     waiting: tuple[Waiting, ...] | None = None
+    #: Every memory's key, so one a message names bare links to it.
+    memory_keys: frozenset[MemoryKey] = frozenset()
 
 
 @dataclass(frozen=True)
