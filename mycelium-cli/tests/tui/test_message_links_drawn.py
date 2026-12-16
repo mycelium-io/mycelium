@@ -16,9 +16,10 @@ from mycelium.tui.render.markdown import Context, render
 from mycelium.tui.render.palette import DARK
 from mycelium.tui.shots import camera
 from mycelium.tui.shots.recorded import Replay
+from mycelium.tui.shots.scenes import ROOMS
 from mycelium.tui.state import events as ev
 from mycelium.tui.state.message_menu import Points, targets
-from mycelium.tui.state.model import MemoryKey, RoomName, RoomSettings
+from mycelium.tui.state.model import MemoryKey, RoomSettings
 from mycelium.tui.state.room import RoomState, reduce
 from mycelium.tui.ui.screens.message import MessageScreen
 from tests.tui.conftest import ROOM, said
@@ -53,10 +54,10 @@ def drawn(text: str) -> str:
 
 def test_a_web_address_is_a_link_the_terminal_follows() -> None:
     style = style_of("see https://x.example/a/b, then", "https://x.example/a/b")
-    assert (style.link, style.underline, style.color.name) == (
+    assert (style.link, style.underline, style.color) == (
         "https://x.example/a/b",
         True,
-        DARK.accent,
+        Style(color=DARK.accent).color,
     )
     assert style_of("or www.example.com.", "www.example.com").link == "https://www.example.com"
 
@@ -181,14 +182,14 @@ async def test_a_key_the_room_has_is_offered_from_the_menu() -> None:
 
 
 def test_the_room_is_read_with_every_memorys_key() -> None:
-    replay = Replay.for_scene(RECORDED, RoomName("checkout"))
-    session = camera.session("http://recorded", replay)
-    loaded = session.load(RoomName("checkout"))
-    listed = session.memories(RoomName("checkout"))
+    room = ROOMS[0]
+    session = camera.session("http://recorded", Replay.for_scene(RECORDED, room))
+    loaded = session.load(room)
+    listed = session.memories(room)
     assert isinstance(loaded, ev.Loaded)
-    assert isinstance(listed, list)
+    assert not isinstance(listed, ev.Problem)
     assert loaded.memory_keys
-    assert loaded.memory_keys == {m.key for m in listed}
+    assert loaded.memory_keys == {listing.key for listing in listed}
 
 
 def test_the_room_keeps_its_memory_keys_and_adds_each_one_written() -> None:
