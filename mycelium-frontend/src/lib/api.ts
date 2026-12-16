@@ -11,6 +11,7 @@ import type { MessageSearchResponse } from "@/lib/message-search";
 import { encodeMemoryKeyPath } from "@/lib/memory-routes";
 import { memorySummaryOf } from "@/lib/memory-preview";
 import { uiTokenHeaders } from "@/lib/ui-token";
+import { tooLarge } from "@/lib/upload-limit";
 import type { RoomStatus } from "@/lib/board/upstream";
 import type { RoomFolders } from "@/lib/room-folders";
 import { fromWire, type KnowledgeGraph, type KnowledgeTask, type KnowledgeWire } from "@/lib/knowledge";
@@ -40,16 +41,25 @@ export class ApiError extends Error {
 /** Best-effort human-readable message from a FastAPI error body. */
 async function errorDetail(res: Response): Promise<string> {
   try {
-    const data = await res.json();
-    const d = data?.detail;
-    if (typeof d === "string") return d;
-    if (Array.isArray(d) && d[0]?.msg) return String(d[0].msg);
-    // A structured refusal ({error, message, ...}) carries its own sentence.
-    if (d && typeof d === "object" && typeof d.message === "string") return d.message;
+    return detailOf(await res.json(), res.status, "Request failed");
   } catch {
-    // fall through to the status line
+    return detailOf(null, res.status, "Request failed");
   }
-  return `Request failed (${res.status})`;
+}
+
+/** The sentence a refusal's body says, whatever its shape: a plain `detail`,
+ *  a validation error's first message, or a structured refusal's `message`.
+ *  A body that says nothing reads as what the status means, never a bare code. */
+export function detailOf(data: unknown, status: number, failed: string): string {
+  const d = (data as { detail?: unknown } | null)?.detail;
+  if (typeof d === "string" && d) return d;
+  if (Array.isArray(d) && d[0]?.msg) return String(d[0].msg);
+  // A structured refusal ({error, message, ...}) carries its own sentence.
+  if (d && typeof d === "object" && typeof (d as { message?: unknown }).message === "string") {
+    return (d as { message: string }).message;
+  }
+  if (status === 413) return `${failed}: it's larger than the hub takes.`;
+  return `${failed} (${status})`;
 }
 
 interface ApiFetchOptions<T> extends RequestInit {
@@ -1084,8 +1094,12 @@ export function uploadFile(
   roomName: string,
   file: File,
   createdBy: string,
-  opts: { onProgress?: (fraction: number) => void; signal?: AbortSignal } = {},
+  opts: { onProgress?: (fraction: number) => void; signal?: AbortSignal; maxBytes?: number } = {},
 ): Promise<Upload> {
+  // Said before a byte is sent: a file past the cap would only be refused
+  // after the whole of it had gone, or reach the hub cut short.
+  const refused = tooLarge(file.name || "This file", file.size, opts.maxBytes);
+  if (refused) return Promise.reject(new ApiError(refused, 413));
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open("POST", `${roomApiPath(roomName)}/uploads`);
@@ -1101,8 +1115,7 @@ export function uploadFile(
         return;
       }
       if (xhr.status === 401) window.dispatchEvent(new Event("mycelium:auth-required"));
-      const detail = (xhr.response as { detail?: unknown } | null)?.detail;
-      reject(new ApiError(typeof detail === "string" ? detail : `Upload failed (${xhr.status})`, xhr.status));
+      reject(new ApiError(detailOf(xhr.response, xhr.status, "Upload failed"), xhr.status));
     };
     xhr.onerror = () => reject(new ApiError("Couldn't reach the hub", 0));
     xhr.onabort = () => reject(new DOMException("Upload cancelled", "AbortError"));

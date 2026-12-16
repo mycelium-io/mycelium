@@ -3,7 +3,7 @@
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { guardApi } from "@/lib/ui-guard";
-import { GET } from "./route";
+import { GET, POST } from "./route";
 
 vi.mock("@/lib/session", () => ({ bearer: async () => null }));
 
@@ -68,6 +68,28 @@ describe("the /api proxy in front of a hub elsewhere", () => {
     // What used to arrive, with the page's origin, is refused as another site.
     arrived.headers.set("origin", "http://127.0.0.1:3717");
     expect(guardApi(arrived, null, false)?.status).toBe(403);
+  });
+
+  it("doesn't pass on a client's Expect, which the fetch on to the hub refuses", async () => {
+    // curl asks `100-continue` for any body past 1 MB; forwarded, the upload
+    // failed here as "Backend unreachable" before the hub saw it.
+    vi.stubEnv("MYCELIUM_INTERNAL_API_URL", "https://hub.example.com");
+    const sent: Headers[] = [];
+    vi.stubGlobal("fetch", async (_url: string, init: RequestInit) => {
+      sent.push(new Headers(init.headers));
+      return Response.json({ key: "uploads/a.png" }, { status: 201 });
+    });
+    const upload = new Request("http://127.0.0.1:3717/api/rooms/r/uploads", {
+      method: "POST",
+      headers: { host: "127.0.0.1:3717", "content-type": "multipart/form-data; boundary=x", expect: "100-continue" },
+      body: "--x--",
+    });
+
+    const res = await POST(upload);
+
+    expect(res.status).toBe(201);
+    expect(sent[0].get("expect")).toBeNull();
+    expect(sent[0].get("content-type")).toBe("multipart/form-data; boundary=x");
   });
 
   it("reads health from a backend's root, or from a hub that serves its own pages", async () => {

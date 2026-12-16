@@ -1,0 +1,17 @@
+{
+  "_comment": [
+    "How large a request body can be. `max_bytes` is the largest file a room",
+    "takes: the hub's default UPLOADS_MAX_BYTES (fastapi-backend/app/config.py),",
+    "and what the app checks a file against before sending it. The app's own",
+    "server passes every /api request through its proxy (src/proxy.ts), which",
+    "would otherwise cut a body at Next.js's 10 MB and hand the hub a broken",
+    "upload; its limit (`proxyClientMaxBodySize` in next.config.ts) is",
+    "`max_bytes` plus `headroom_bytes` for the form around the file, and a",
+    "request larger than that is refused there with a 413 that says the size",
+    "and the limit. Asserted by fastapi-backend/tests/test_uploads_limit.py and",
+    "the app's lib/upload-limit.contract.test.ts."
+  ],
+  "version": 1,
+  "max_bytes": 104857600,
+  "headroom_bytes": 1048576
+}

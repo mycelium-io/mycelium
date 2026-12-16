@@ -48,8 +48,11 @@ export function upstreamUrl(backend: string, requestUrl: string): string {
   return `${backend}${path}${url.search}`;
 }
 
-/** Headers that belong to one hop and must not be forwarded across another. */
-const HOP_BY_HOP = ["host", "connection", "keep-alive", "transfer-encoding", "upgrade", "content-length"];
+/** Headers that belong to one hop and must not be forwarded across another.
+ *  `expect` too: a client sending a large body (curl, past 1 MB) asks
+ *  `100-continue` of this server, and the fetch on to the hub refuses to
+ *  carry it, so the request failed as "Backend unreachable". */
+const HOP_BY_HOP = ["host", "connection", "keep-alive", "transfer-encoding", "upgrade", "content-length", "expect"];
 /**
  * What the browser said about the page, which this server has already checked
  * (`lib/ui-guard.ts`). The request on to the hub is this server's own call,

@@ -62,7 +62,7 @@ describe("refusalFor", () => {
   });
 
   it("refuses a file over the cap or an empty one", () => {
-    expect(refusalFor({ name: "a.png", size: 101 }, accepted, 100)).toMatch(/Larger than/);
+    expect(refusalFor({ name: "a.png", size: 101 }, accepted, 100)).toBe("101 B: larger than the 100 B a room takes");
     expect(refusalFor({ name: "a.png", size: 0 }, accepted, 100)).toMatch(/empty/);
   });
 

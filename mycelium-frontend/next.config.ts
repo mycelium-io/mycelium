@@ -3,6 +3,7 @@
 
 import type { NextConfig } from "next";
 import { PAGE_ROUTES, PAGE_SECURITY_HEADERS } from "./src/lib/page-headers";
+import { API_BODY_MAX_BYTES } from "./src/lib/upload-limit";
 
 // `/api/*` is proxied to the backend by a runtime route handler
 // (src/app/api/[...path]/route.ts), which resolves MYCELIUM_INTERNAL_API_URL
@@ -45,7 +46,15 @@ const nextConfig: NextConfig & { agentRules?: boolean } = {
   // The same for rendered pages: from 16.4, Next writes each page it renders
   // to `.next/server/route-cache/` beside the server, inside the signed app.
   // Kept in memory instead, where it serves just as well for one person's UI.
-  experimental: { isrFlushToDisk: false },
+  experimental: {
+    isrFlushToDisk: false,
+    // Every /api request passes through the proxy (src/proxy.ts), which cuts
+    // a body at 10 MB by default: an upload under the hub's cap arrived
+    // truncated and was refused. The limit is the hub's cap plus the form
+    // around a file (`lib/upload-limit.ts`, `contracts/uploads.json`); the
+    // proxy refuses anything larger with a 413 saying so.
+    proxyClientMaxBodySize: API_BODY_MAX_BYTES,
+  },
   allowedDevOrigins,
   async headers() {
     return [{ source: PAGE_ROUTES, headers: PAGE_SECURITY_HEADERS }];

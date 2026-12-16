@@ -88,7 +88,9 @@ class Settings(BaseSettings):
     # client can tell which folder on its machine this hub writes to.
     MYCELIUM_HOST_DATA_DIR: str | None = None
     # The largest file a room takes as an upload (routes/uploads.py), in bytes.
-    UPLOADS_MAX_BYTES: int = 25 * 1024 * 1024
+    # The app's own server passes a body this large and no larger
+    # (contracts/uploads.json): set above it, the app still stops at 100 MB.
+    UPLOADS_MAX_BYTES: int = 100 * 1024 * 1024
 
     # Voice (services/voice.py): speech from the app's mic, transcribed here
     # with Silero VAD through sherpa-onnx. Off unless the operator turns it on

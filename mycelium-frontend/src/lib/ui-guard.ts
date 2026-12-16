@@ -27,6 +27,7 @@
  */
 
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { API_BODY_MAX_BYTES, formatBytes, UPLOAD_MAX_BYTES } from "@/lib/upload-limit";
 
 export const TOKEN_HEADER = "x-mycelium-ui";
 export const TOKEN_PARAM = "mycelium-ui";
@@ -190,6 +191,15 @@ export function guardApi(
     const raw = RAW_BODY_PATHS.some((p) => p.test(url.pathname)) && type === "application/octet-stream";
     const ok = noBody || raw || type === "application/json" || type === "multipart/form-data";
     if (!ok) return refuse(415, "A request body must be JSON.");
+    // Past what the proxy passes on, a body would reach the hub cut short and
+    // be refused for a reason nobody could read. Say the real one here.
+    const size = Number(length ?? 0);
+    if (size > API_BODY_MAX_BYTES) {
+      return refuse(
+        413,
+        `This is ${formatBytes(size)}, and the most a room takes is ${formatBytes(UPLOAD_MAX_BYTES)}.`,
+      );
+    }
   }
 
   if (token && !isNavigation(req, url.pathname) && !carriesToken(req, token)) {
