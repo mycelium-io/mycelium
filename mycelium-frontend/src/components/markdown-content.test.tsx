@@ -601,6 +601,22 @@ describe("<MarkdownContent /> words with a slash", () => {
   });
 });
 
+describe("<MarkdownContent /> links found in one pass", () => {
+  it("links a bare URL once, without its sentence's full stop, and a written link stays a link", () => {
+    render(<MarkdownContent links={null}>{"See https://example.com/a/b. Or [the docs](https://example.com/docs)."}</MarkdownContent>);
+    expect(screen.getByRole("link", { name: "https://example.com/a/b" })).toHaveAttribute("href", "https://example.com/a/b");
+    expect(screen.getByRole("link", { name: "the docs" })).toHaveAttribute("href", "https://example.com/docs");
+    expect(screen.getAllByRole("link")).toHaveLength(2);
+  });
+
+  it("links www. addresses and emails, and draws no mention inside a word", () => {
+    const { container } = render(<MarkdownContent links={null}>{"Try www.example.com, mail julia@example.com, and a@b stays."}</MarkdownContent>);
+    expect(screen.getByRole("link", { name: "www.example.com" })).toHaveAttribute("href", "https://www.example.com");
+    expect(screen.getByRole("link", { name: "julia@example.com" })).toHaveAttribute("href", "mailto:julia@example.com");
+    expect(container.querySelector(".font-semibold")).toBeNull();
+  });
+});
+
 describe("<MarkdownContent /> memory keys that look like paths", () => {
   const here = (path: string) => (/^[/~]/.test(path) ? path : `/home/me/claude/${path}`);
 

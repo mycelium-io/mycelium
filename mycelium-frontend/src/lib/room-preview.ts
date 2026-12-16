@@ -2,6 +2,7 @@
 // Copyright 2026 Mycelium Contributors
 
 import type { RoomMessage } from "@/lib/api";
+import { plainLinks } from "@/lib/message-links";
 import { withPageAlts } from "@/lib/page-blocks";
 
 export interface RoomPreview {
@@ -31,7 +32,8 @@ const SCAN = 12;
 
 function oneLine(value: string, limit = 180): string {
   // A page in the message reads as its alt line, not its html.
-  const flat = withPageAlts(value).replace(/\s+/g, " ").trim();
+  // A memory link by its label, else its key (`lib/message-links.ts`).
+  const flat = plainLinks(withPageAlts(value), (key, label) => label ?? key).replace(/\s+/g, " ").trim();
   return flat.length > limit ? `${flat.slice(0, limit - 1)}…` : flat;
 }
 

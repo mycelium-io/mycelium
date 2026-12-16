@@ -2,6 +2,7 @@
 // Copyright 2026 Mycelium Contributors
 
 import type { Memory, MemorySummary } from "@/lib/api";
+import { plainLinks } from "@/lib/message-links";
 
 /** Plain text for a memory's value: prose as written, anything else as JSON. */
 export function memoryValueText(value: unknown): string {
@@ -66,11 +67,11 @@ export function memorySummaryOf(memory: Memory): MemorySummary {
 // flattened to the text it decorates so a cut-off construct can't leave a
 // dangling marker on screen.
 function flattenLine(line: string): string {
-  return line
+  // A memory link by its label, else its key, found as the chat finds them.
+  return plainLinks(line, (key, label) => label ?? key)
     .replace(/^\s{0,3}#{1,6}\s+/, "")
     .replace(/^\s{0,3}>\s?/, "")
     .replace(/^\s{0,3}([-*+]|\d+\.)\s+/, "• ")
-    .replace(/!?\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_m, key, alias) => alias || key)
     .replace(/!?\[([^\]]*)\]\([^)]*\)/g, (_m, text) => text)
     .replace(/`([^`]*)`/g, "$1")
     .replace(/(\*\*|__)(.+?)\1/g, "$2")

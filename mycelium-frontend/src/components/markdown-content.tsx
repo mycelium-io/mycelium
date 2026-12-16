@@ -18,37 +18,48 @@ import { useHighlighter, type Highlight } from "@/components/ui/highlight-text";
 import { EmbeddedPage, InlinePage, MessagePageContext } from "@/components/message-pages";
 import { PAGE_LANG } from "@/lib/page-blocks";
 import { CodeBlock } from "@/components/ui/code-block";
-import { HANDLE_PATTERN, INTERRUPT_MENTION_SIGIL, SILENT_MENTION_SIGIL } from "@/lib/mentions";
+import { INTERRUPT_MENTION_SIGIL, SILENT_MENTION_SIGIL } from "@/lib/mentions";
+import { codeSpanLink, findLinks, type LinkContext, type LinkSpan } from "@/lib/message-links";
 import { typeset } from "@/lib/typeset";
 import { loadsHere } from "@/lib/room-image";
-import { linkHref, linkTokenSource, useLinks, type Links } from "@/lib/autolinks";
-import { FILE_URL_SOURCE, PATH_SOURCE, fileUrlPath, isPath, type PathResolver } from "@/lib/local-paths";
+import { linkHref, useLinks, type Links } from "@/lib/autolinks";
+import { fileUrlPath, type PathResolver } from "@/lib/local-paths";
 import { LocalPathLink } from "@/components/local-path-link";
 
-// Mentions, memory links, transclusions, and skill references, in one pass so a
-// body is split once. `![[…]]` is listed before `[[…]]` so the transclusion form
-// wins. A silent mention `@~handle` (`lib/mentions.ts`) is its own token, drawn
-// quieter than one that asked for something; an interrupting `@!handle` is one
-// too, with a tooltip saying what it did. A skill reference `/name` (from
-// the composer's `/` trigger) is only a token at a word boundary — `(?<![^\s])`
-// requires it be preceded by whitespace or the start — so a path, URL, or
-// `and/or` never lights up. A thread's short id is eight hex characters
-// standing alone: not inside a longer word or hash, a path, a URL or a
-// `urn:…:id`, which are written to be read whole. A file path is a token too,
-// listed before the skill reference so `/etc/hosts` is read whole, never as a
-// skill `/etc`, and so is a `file://` URL; one the page can't show stays text
-// (`lib/local-paths.ts`).
-// A mention's handle is the hub's (`HANDLE_PATTERN`): dots inside, never at its end.
-const TOKENS = String.raw`!?\[\[[^\]\n]+\]\]|myc:\/\/[^\s)\]>"'\`]*[^\s)\]>"'\`.,;:!?]|@[~!]?${HANDLE_PATTERN}|${FILE_URL_SOURCE}|${PATH_SOURCE}|(?<![^\s])\/[a-z0-9](?:[a-z0-9._-]*[a-z0-9])?|(?<![\w\-/#.:@])[0-9a-f]{8}(?![\w\-/])`;
+// What prose links to (mentions, memory links, URLs, paths, skills, thread
+// ids...) is found in one pass by `lib/message-links.ts`, the same for every
+// place that draws or reads message text. GFM's own bare-URL links are turned
+// back into text first (`literalLinksAsText`), so a URL is found there too,
+// by the same rules, and never twice.
 
-/** Every token, with the person's own `scheme:id` links (`lib/autolinks.ts`)
- *  first, so the `@version` in `scheme:id@v3` is never read as a mention. */
-function tokenPattern(links: Links | null): RegExp {
-  const own = linkTokenSource(links);
-  return new RegExp(`(${own ? `${own}|` : ""}${TOKENS})`, "g");
+/**
+ * A remark plugin: each link GFM made from a bare URL, `www.` address or email
+ * goes back to being the text it was, for `lib/message-links.ts` to find with
+ * everything else. A link written as `[text](url)` or `<url>` stays a link.
+ */
+function literalLinksAsText() {
+  type Node = { type: string; value?: string; children?: Node[]; position?: { start: { offset?: number }; end: { offset?: number } } };
+  return (tree: Node, file: { value: unknown }) => {
+    const source = String(file.value);
+    const walk = (node: Node) => {
+      if (!node.children) return;
+      const out: Node[] = [];
+      for (const child of node.children) {
+        const from = child.position?.start.offset;
+        const to = child.position?.end.offset;
+        const literal = child.type === "link" && from !== undefined && to !== undefined && source[from] !== "[" && source[from] !== "<";
+        const next: Node = literal ? { type: "text", value: source.slice(from, to), position: child.position } : child;
+        if (!literal) walk(child);
+        // Text next to text is one run, so a span is never cut where GFM's link ended.
+        const last = out[out.length - 1];
+        if (next.type === "text" && last?.type === "text") out[out.length - 1] = { ...last, value: (last.value ?? "") + (next.value ?? "") };
+        else out.push(next);
+      }
+      node.children = out;
+    };
+    walk(tree);
+  };
 }
-
-const THREAD_ID = /^[0-9a-f]{8}$/;
 
 /** A task a thread id in prose names: its thread, and what the task is called
  *  (null where several rows share the thread). */
@@ -59,6 +70,25 @@ export interface ThreadTarget {
 
 const SILENT_HINT = "Mentioned silently, not notified";
 const INTERRUPT_HINT = "Interrupts the agent if it's working, so it reads this now";
+
+/** A mention in prose: muted when silent, and a silent or interrupting one
+ *  says what it does on hover. */
+function MentionText({ text, marked }: { text: string; marked: (text: string) => React.ReactNode }) {
+  if (text.startsWith(SILENT_MENTION_SIGIL) || text.startsWith(INTERRUPT_MENTION_SIGIL)) {
+    const hint = text.startsWith(SILENT_MENTION_SIGIL) ? SILENT_HINT : INTERRUPT_HINT;
+    return (
+      <Tooltip content={hint}>
+        <span
+          aria-description={hint}
+          className={`${hint === SILENT_HINT ? "text-muted-foreground" : "text-accent"} font-semibold`}
+        >
+          {marked(text)}
+        </span>
+      </Tooltip>
+    );
+  }
+  return <span className="text-accent font-semibold">{marked(text)}</span>;
+}
 
 // `[[mycelium: confidence=0.85 stance=accept]]` is the agent skill's directive
 // syntax, not a link. A word followed by a colon *and whitespace* is a
@@ -386,7 +416,6 @@ export function MarkdownContent({
   const marked = useHighlighter(highlight);
   const ownLinks = useLinks();
   const linksProp = links === undefined ? ownLinks : links;
-  const tokenRe = React.useMemo(() => tokenPattern(linksProp), [linksProp]);
 
   // Plain prose, drawn with typographic punctuation (`lib/typeset.ts`); the
   // source keeps what was typed.
@@ -398,64 +427,71 @@ export function MarkdownContent({
     [marked, highlight?.query],
   );
 
-  const renderText = React.useCallback(
-    (text: string, linkThreads = true): React.ReactNode => {
-      const parts = text.split(tokenRe);
-      return parts.map((part, i) => {
-        // Odd indices are the captured tokens; even indices are plain text.
-        if (i % 2 === 0) return renderProse(part, i);
+  // What the room knows, for the links that need evidence (`lib/message-links.ts`).
+  const linkContext = React.useMemo<LinkContext>(
+    () => ({
+      links: linksProp,
+      hasThread: (id) => Boolean(onOpenThread && threads?.has(id)),
+      memoryKeys,
+    }),
+    [linksProp, onOpenThread, threads, memoryKeys],
+  );
+
+  // One link the recognizer found, drawn as its kind. `linkThreads` is off
+  // inside a link's own text, where only a mention keeps its look.
+  const renderSpan = React.useCallback(
+    (span: LinkSpan, i: number, linkThreads: boolean): React.ReactNode => {
+      const part = span.text;
+      if (!linkThreads && span.kind !== "mention") return renderProse(part, i);
+      switch (span.kind) {
+        case "mention":
+          return <MentionText key={i} text={part} marked={marked} />;
         // One of the person's own `scheme:id` links, opened beside the app like
-        // any link out of it. Inside a link's own text it stays text.
-        const href = linkHref(linksProp, part);
-        if (href) {
-          if (!linkThreads) return renderProse(part, i);
-          return (
+        // any link out of it.
+        case "ref": {
+          const href = linkHref(linksProp, part);
+          return href ? (
             <a key={i} href={href} target="_blank" rel="noopener noreferrer">
               {marked(part)}
             </a>
+          ) : (
+            renderProse(part, i)
           );
         }
-        // A thread id stays as written. One that names a task in this room gets
-        // the thread icon after it; any other is plain text, undimmed.
-        if (THREAD_ID.test(part)) {
-          const target = linkThreads && onOpenThread ? threads?.get(part) : undefined;
-          if (target && onOpenThread) return <ThreadIdLink key={i} id={part} target={target} onOpen={onOpenThread} />;
-          return renderProse(part, i);
-        }
-        if (part.startsWith(SILENT_MENTION_SIGIL)) {
+        case "url":
+        case "email": {
+          const href = span.kind === "email" ? `mailto:${part}` : part.startsWith("www.") ? `https://${part}` : part;
           return (
-            <Tooltip key={i} content={SILENT_HINT}>
-              <span aria-description={SILENT_HINT} className="text-muted-foreground font-semibold">
+            <React.Fragment key={i}>
+              <a href={href} target="_blank" rel="noopener noreferrer">
                 {marked(part)}
-              </span>
-            </Tooltip>
+              </a>
+              {span.kind === "url" && linkStatus?.(href)}
+            </React.Fragment>
           );
         }
-        if (part.startsWith(INTERRUPT_MENTION_SIGIL)) {
-          return (
-            <Tooltip key={i} content={INTERRUPT_HINT}>
-              <span aria-description={INTERRUPT_HINT} className="text-accent font-semibold">
-                {marked(part)}
-              </span>
-            </Tooltip>
-          );
-        }
-        if (part.startsWith("@")) {
-          return (
-            <span key={i} className="text-accent font-semibold">
-              {marked(part)}
-            </span>
+        // A thread id stays as written, with the thread icon after it.
+        case "thread": {
+          const target = threads?.get(part);
+          return target && onOpenThread ? (
+            <ThreadIdLink key={i} id={part} target={target} onOpen={onOpenThread} />
+          ) : (
+            renderProse(part, i)
           );
         }
         // A `file://` URL: the path it names, shown in its folder like one.
-        if (part.startsWith("file://")) {
-          const path = linkThreads ? fileUrlPath(part) : null;
+        case "file-url": {
+          const path = fileUrlPath(part);
           const target = path ? localPaths?.(path) : null;
-          if (target) return <LocalPathLink key={i} path={target}>{marked(part)}</LocalPathLink>;
-          return renderProse(part, i);
+          return target ? <LocalPathLink key={i} path={target}>{marked(part)}</LocalPathLink> : renderProse(part, i);
+        }
+        // A file path: a link that shows it in its folder, where the page can.
+        case "path": {
+          const target = localPaths?.(part);
+          return target ? <LocalPathLink key={i} path={target}>{marked(part)}</LocalPathLink> : renderProse(part, i);
         }
         // A memory in this room, named the way a path is.
-        if (memoryKeys?.has(part)) {
+        case "memory-key":
           return (
             <MemoryLinkChip
               key={i}
@@ -465,16 +501,9 @@ export function MarkdownContent({
               room={room}
             />
           );
-        }
-        // A file path: a link that shows it in its folder, where the page can.
-        if (part.includes("/") && isPath(part)) {
-          const target = linkThreads ? localPaths?.(part) : null;
-          if (target) return <LocalPathLink key={i} path={target}>{marked(part)}</LocalPathLink>;
-          return renderProse(part, i);
-        }
-        // A `/name` skill reference. A skill is a `skills/name` memory, so render
-        // it as a chip that opens that memory — the label stays `/name`.
-        if (part.startsWith("/")) {
+        // A `/name` skill reference. A skill is a `skills/name` memory, so it's
+        // a chip that opens that memory; the label stays `/name`.
+        case "skill": {
           const target = `skills/${part.slice(1)}`;
           return (
             <MemoryLinkChip
@@ -485,22 +514,32 @@ export function MarkdownContent({
             />
           );
         }
-        // A word with a slash that's neither a path nor a memory (`orb/bead`,
-        // `read/write`) is prose, drawn as the words around it are.
-        const link = parseLink(part);
-        if (!link) return renderProse(part, i);
-        return (
-          <MemoryLinkChip
-            key={i}
-            link={link}
-            broken={brokenLinks?.has(link.target) ?? false}
-            onClick={onLinkClick}
-            room={room}
-          />
-        );
-      });
+        case "wikilink":
+        case "myc": {
+          const link = parseLink(part);
+          if (!link) return renderProse(part, i);
+          return (
+            <MemoryLinkChip key={i} link={link} broken={brokenLinks?.has(link.target) ?? false} onClick={onLinkClick} room={room} />
+          );
+        }
+      }
     },
-    [onLinkClick, brokenLinks, marked, renderProse, threads, onOpenThread, tokenRe, linksProp, room, localPaths, memoryKeys],
+    [renderProse, marked, linksProp, linkStatus, threads, onOpenThread, localPaths, onLinkClick, room, brokenLinks],
+  );
+
+  const renderText = React.useCallback(
+    (text: string, linkThreads = true): React.ReactNode => {
+      const out: React.ReactNode[] = [];
+      let at = 0;
+      for (const span of findLinks(text, linkContext)) {
+        if (span.start > at) out.push(renderProse(text.slice(at, span.start), out.length));
+        out.push(renderSpan(span, out.length, linkThreads));
+        at = span.end;
+      }
+      if (at < text.length) out.push(renderProse(text.slice(at), out.length));
+      return out;
+    },
+    [linkContext, renderProse, renderSpan],
   );
 
   const processNode = React.useCallback(
@@ -513,26 +552,26 @@ export function MarkdownContent({
         // A code span/block is prose *about* syntax, not a link — e.g. a
         // glossary row showing `![[key]]` as an example must stay inert text,
         // not become a chip that navigates to a literal memory named "key".
-        // The exceptions: a code span that is exactly a thread id, a memory in
-        // this room or a file path, the way agents quote one, links like the
-        // bare one. A memory is checked before a path, since a key can look
-        // like one.
+        // The one exception (`codeSpanLink`): a code span that is exactly a
+        // memory key, a path or a thread id, the way agents quote one, links
+        // like the bare one. Nothing inside a longer code span ever does.
         if (node.type === "code" && linkThreads) {
           const text = (node.props as { children?: React.ReactNode }).children;
-          if (typeof text === "string" && memoryKeys?.has(text)) {
+          const span = typeof text === "string" ? codeSpanLink(text, linkContext) : null;
+          if (span?.kind === "memory-key") {
             return (
               <MemoryLinkChip
-                link={{ target: text, anchor: null, label: null, transclusion: false }}
+                link={{ target: span.text, anchor: null, label: null, transclusion: false }}
                 broken={false}
                 onClick={onLinkClick}
                 room={room}
               />
             );
           }
-          const thread = onOpenThread && typeof text === "string" && THREAD_ID.test(text) ? threads?.get(text) : undefined;
-          if (thread && onOpenThread) return <ThreadIdLink id={text as string} target={thread} onOpen={onOpenThread} code />;
-          const path = localPaths && typeof text === "string" && isPath(text) ? localPaths(text) : null;
-          if (path) return <LocalPathLink path={path} code>{text}</LocalPathLink>;
+          const thread = span?.kind === "thread" ? threads?.get(span.text) : undefined;
+          if (span && thread && onOpenThread) return <ThreadIdLink id={span.text} target={thread} onOpen={onOpenThread} code />;
+          const path = span?.kind === "path" ? localPaths?.(span.text) : null;
+          if (span && path) return <LocalPathLink path={path} code>{span.text}</LocalPathLink>;
         }
         if (node.type === "code" || node.type === "pre") return node;
         const props = node.props as { children?: React.ReactNode; href?: string };
@@ -545,7 +584,7 @@ export function MarkdownContent({
       }
       return node;
     },
-    [renderText, threads, onOpenThread, localPaths, memoryKeys, onLinkClick, room],
+    [renderText, threads, onOpenThread, localPaths, linkContext, onLinkClick, room],
   );
 
   // `[label](myc://key)` is an ordinary markdown link whose scheme no browser
@@ -602,7 +641,7 @@ export function MarkdownContent({
         // this CommonMark collapses them into one paragraph and every message walls
         // up. Blank-line paragraph breaks and lists are unaffected. Strikethrough
         // takes `~~`, so two silent `@~` mentions on a line never strike it out.
-        remarkPlugins={[[remarkGfm, { singleTilde: false }], remarkBreaks]}
+        remarkPlugins={[[remarkGfm, { singleTilde: false }], remarkBreaks, literalLinksAsText]}
         // `myc://` is an internal scheme the default sanitizer would strip to
         // an empty href; every other URL keeps the stock protocol filtering.
         urlTransform={url => (url.startsWith("myc://") || url.startsWith("file://") ? url : defaultUrlTransform(url))}

@@ -24,6 +24,11 @@ describe("classify", () => {
     expect(n).toMatchObject({ room: "sprint", kind: "mention", needsMe: true });
   });
 
+  it("sums up a memory link by its label or key, and a slashed word as written", () => {
+    const n = classify(exchangeMessage("@bob notes in [[releases/v3.2.2]], an orb/bead idea"), "bob");
+    expect(n?.summary).toBe("@bob notes in releases/v3.2.2, an orb/bead idea");
+  });
+
   it("classifies a message that doesn't mention you as ambient (badge-only)", () => {
     const n = classify(exchangeMessage("hey @carol can you take a look?"), "bob");
     expect(n).toMatchObject({ kind: "message", needsMe: false });
