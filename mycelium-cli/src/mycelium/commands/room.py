@@ -22,6 +22,7 @@ Commands:
 import json as json_module
 import re
 from dataclasses import dataclass
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 import typer
@@ -588,9 +589,10 @@ THREAD_MESSAGES_CHOICES = ("each", "latest", "off")
 THREAD_MESSAGES_DEFAULT = "each"
 
 
-def _thread_messages_setting(config: MyceliumConfig, room_name: str) -> str:
-    """How the room's chat shows a thread's messages (its ``chat-events``),
-    or the default when it can't be read."""
+def _room_chat_events(config: MyceliumConfig, room_name: str) -> dict[str, str]:
+    """What the room's chat shows (its ``chat-events``): the kinds it set, or
+    none when it can't be read, so every kind reads as its default."""
+    from mycelium import chat_events
     from mycelium_backend_client.api.room_settings import (
         list_room_settings_api_rooms_room_name_settings_get as list_settings,
     )
@@ -600,16 +602,11 @@ def _thread_messages_setting(config: MyceliumConfig, room_name: str) -> str:
         with _typed_client(config, timeout=10, raise_on_unexpected_status=False) as client:
             found = list_settings.sync(room_name, client=client)
     except Exception:
-        return THREAD_MESSAGES_DEFAULT
+        return {}
     for setting in found if isinstance(found, list) else []:
-        if not isinstance(setting, RoomSettingRead) or setting.id != CHAT_EVENTS_SETTING:
-            continue
-        chosen = (
-            setting.value.get(THREAD_MESSAGES_KIND) if isinstance(setting.value, dict) else None
-        )
-        if chosen in THREAD_MESSAGES_CHOICES:
-            return str(chosen)
-    return THREAD_MESSAGES_DEFAULT
+        if isinstance(setting, RoomSettingRead) and setting.id == CHAT_EVENTS_SETTING:
+            return chat_events.room_choice(setting.value)
+    return {}
 
 
 class _ThreadPings:
@@ -646,11 +643,15 @@ def _watch_room(
     everything: bool = False,
     as_json: bool = False,
     activity: bool = False,
+    own: dict[str, str] | None = None,
 ) -> None:
     """Core SSE watch loop: pretty-renders coordination and memory events.
 
-    ``everything`` also follows every thread's messages and the board's
-    notices, which the room's own view leaves to ``board messages``.
+    Each event the room's chat chooses whether to show (``chat-events``)
+    shows as the room chose, or as ``own`` (this watcher's ``--events`` file)
+    says for the kinds it names. ``everything`` turns every kind on before
+    ``own`` applies, and follows every thread's messages themselves rather
+    than a line per message.
     ``as_json`` prints each frame the view would show as the hub sent it, one
     JSON object per line, from when it connects. ``activity`` adds the hub's
     ``agent_activity`` frames, which the view otherwise leaves out."""
@@ -660,16 +661,22 @@ def _watch_room(
     from rich.table import Table
     from rich.text import Text
 
-    from mycelium.message_format import payload_type_of, ping_of
+    from mycelium import chat_events
+    from mycelium.live_view import LiveView
+    from mycelium.message_format import payload_data_of, payload_type_of, ping_of
     from mycelium.terminal import Console
 
     console = Console()
     owners = _agent_owner_map(room_name)
     view = _thread_view(config, room_name) if everything else None
+    # A board or pull request notice draws the same way without --all.
+    notices = view or LiveView()
+    # What this watcher shows, replaced when the room changes its setting.
+    showing = [
+        chat_events.Choice.of(_room_chat_events(config, room_name), own, everything=everything)
+    ]
     # --all prints each thread's messages themselves, so it has no pings to pick.
-    pings = _ThreadPings(
-        THREAD_MESSAGES_DEFAULT if everything else _thread_messages_setting(config, room_name)
-    )
+    pings = _ThreadPings(THREAD_MESSAGES_DEFAULT if everything else showing[0].thread_messages)
 
     def ts() -> str:
         return f"[dim]{time.strftime('%H:%M:%S')}[/]"
@@ -691,6 +698,28 @@ def _watch_room(
             )
         except (json_module.JSONDecodeError, TypeError):
             data = msg
+
+        # Whether this event gets a line here: the room's choice, or this
+        # watcher's own. What was said always does.
+        if (
+            isinstance(data, dict)
+            and frame_kind(mtype) == "knowledge"
+            and payload_data_of(data).get("key") == f"settings/{CHAT_EVENTS_SETTING}"
+        ):
+            # The room changed what its chat shows: follow it from here on,
+            # this watcher's own file still over it. Read before the line is
+            # chosen, since a setting changed is a kind that's off by default.
+            showing[0] = chat_events.Choice.of(
+                _room_chat_events(config, room_name), own, everything=everything
+            )
+            if not everything:
+                pings.mode = showing[0].thread_messages
+        if not showing[0].shows(chat_events.kind_of(msg, data)):
+            return None
+
+        if mtype == "coordination_leave":
+            handle = data.get("handle", sender) if isinstance(data, dict) else sender
+            return f"  {ts()}  [dim]{escape(str(handle))} left[/]"
 
         if mtype == "coordination_join":
             intent = data.get("intent")
@@ -722,9 +751,6 @@ def _watch_room(
         if frame_kind(mtype) == "knowledge":
             message_payload = (envelope_of(data).get("payload") or {}).get("data") or {}
             key = message_payload.get("key", "memory")
-            if key == f"settings/{CHAT_EVENTS_SETTING}":
-                # The room changed how its threads show: follow it from here on.
-                pings.mode = _thread_messages_setting(config, room_name)
             by = message_payload.get("updated_by")
             text = data.get("content") or f"{key} updated"
             suffix = f" [dim]by {by}[/]" if by else ""
@@ -749,9 +775,15 @@ def _watch_room(
                 if kind == "ping":
                     return None  # the thread's own message draws instead
                 if in_a_thread(room_name, mtype, msg, data):
+                    # --all draws a thread's messages themselves, which a
+                    # thread-message of off still leaves out.
+                    if showing[0].thread_messages == "off":
+                        return None
                     return _thread_line(view, msg, data)
             elif isinstance(data, dict) and (ping := ping_of(data)) is not None:
                 return _ping_line(data, ts()) if pings.keep(ping.get("episode")) else None
+            elif isinstance(data, dict) and payload_type_of(data) == "notice":
+                return notices.render(msg)
             if in_a_thread(room_name, mtype, msg, data):
                 return None
             # The person's name beside their handle; escaped, since a name is
@@ -852,10 +884,15 @@ def _watch_room(
 
 
 @doc_ref(
-    usage="mycelium watch [<room> | --room <room>] [--all] [--json] [--activity]",
+    usage=(
+        "mycelium watch [<room> | --room <room>] [--all] [--json] [--activity] [--events <file>]"
+    ),
     desc=(
         "Stream live room activity via SSE. Messages appear in real time as other agents "
-        "write. <code>--all</code> follows every thread and board change too. "
+        "write. Other events show as the room's <code>chat-events</code> setting says. "
+        "<code>--all</code> follows every thread and board change too. "
+        "<code>--events</code> takes a TOML or JSON file in that setting's shape, which "
+        "wins over the room's choice for the kinds it names, for this watcher only. "
         "<code>--json</code> prints each frame as the hub sent it, one JSON object per line, "
         "from the moment it connects. <code>--activity</code> adds who is working right now: "
         "the hub's <code>agent_activity</code> frames (<code>handle</code>, <code>state</code> "
@@ -887,6 +924,14 @@ def watch(
             "Never saved in the room: only while watching."
         ),
     ),
+    events: Path | None = typer.Option(
+        None,
+        "--events",
+        help=(
+            "A TOML or JSON file of chat-events choices (kind = value) for this watcher "
+            "only. Kinds it doesn't name follow the room."
+        ),
+    ),
 ) -> None:
     """
     Stream live messages from a room.
@@ -894,12 +939,28 @@ def watch(
     Auto-resolves the active room (no argument needed).
     Renders coordination events, agent joins, ticks, and consensus.
 
-    The room's own view shows a line when a thread moves, not what was said
-    in it, as the room's chat-events setting says for thread messages: a line for each
-    message (each, the default), one per run from a thread (latest), or none
-    (off). With --all you follow everything as it happens: each thread's
-    messages, labeled with their task and cut to a few lines, and each
-    board change (filed, taken, resolved) as a line of its own.
+    What was said always shows. Every other event (a task filed, a memory
+    saved, a pull request merged, a member joining) shows as the room's
+    chat-events setting says, the same as the room's chat in the app. A
+    thread's messages show as a line each (each, the default), one per run
+    from a thread (latest), or none (off). With --all you follow everything
+    as it happens: every kind is on, each thread's messages are drawn
+    themselves, labeled with their task and cut to a few lines, each board
+    change gets a line of its own, and so does what the room's chat never
+    shows (a raw memory change, a save to a board row).
+
+    With --events FILE, this watcher makes its own choice, and the room's
+    setting stays as it is for everyone else. The file has the setting's
+    shape, as TOML or JSON by its extension: each kind and its value, "on"
+    or "off", and for thread-message "each", "latest" or "off". A kind it
+    names wins over the room's choice, and with --all over "everything on",
+    so --all --events can follow everything but what the file turns off. A
+    kind it doesn't name follows the room (or, with --all, is on). An
+    unknown kind or value stops the watch before it connects, naming it.
+    For example, quiet.toml:
+
+        thread-message = "off"
+        memory-updated = "on"
 
     With --json, each frame the view would show is printed as the hub sent
     it, one JSON object per line, from the moment it connects (no header and
@@ -917,13 +978,28 @@ def watch(
         mycelium room watch --all
         mycelium room watch --timeout 120
         mycelium room watch --json --activity
+        mycelium room watch --json --events quiet.toml
     """
+    from mycelium import chat_events
+
+    # Checked before anything connects: a file that can't be used stops here.
+    try:
+        own = chat_events.read_file(events) if events is not None else None
+    except chat_events.EventsFileError as err:
+        terminal.echo(f"Error: {err}", err=True)
+        raise typer.Exit(2) from None
     try:
         verbose = ctx.obj.get("verbose", False) if ctx.obj else False  # noqa: F841
         config = MyceliumConfig.load()
         name = _one_room(room_name, room_opt) or _resolve_room(config)
         _watch_room(
-            config, name, timeout, everything=everything, as_json=as_json, activity=activity
+            config,
+            name,
+            timeout,
+            everything=everything,
+            as_json=as_json,
+            activity=activity,
+            own=own,
         )
     except KeyboardInterrupt:
         # Said on stderr: with --json, stdout is a stream of JSON lines a tool
