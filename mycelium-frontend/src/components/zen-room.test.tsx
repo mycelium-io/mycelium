@@ -15,7 +15,7 @@ vi.mock("@/components/event-stream", () => ({
     seen.stream = props;
     return (
       <div data-testid="chat">
-        <button onClick={() => props.onOpenMemory("decisions/db")}>open a memory</button>
+        <button onClick={() => props.onOpenMemory("work/npm-ci-nightly")}>open a memory</button>
         <button onClick={() => props.onOpenThread("urn:e:t1")}>open a thread</button>
       </div>
     );
@@ -35,7 +35,7 @@ vi.mock("@/components/memory-view", () => ({ MemoryView: ({ memoryKey }: { memor
 vi.mock("@/components/thread-view", () => ({ ThreadView: () => <div>a thread</div> }));
 vi.mock("@/lib/room-data", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/room-data")>()),
-  useRoomThreads: () => new Map([["urn:e:t1", { title: "Ship the refund fix" }]]),
+  useRoomThreads: () => new Map([["urn:e:t1", { title: "Rotate the CI tokens" }]]),
 }));
 
 import { KeymapProvider } from "@/components/keymap-provider";
@@ -47,7 +47,7 @@ function zen() {
   return render(
     <KeymapProvider>
       <TooltipProvider>
-        <ZenRoom roomName="checkout" />
+        <ZenRoom roomName="dependencies" />
       </TooltipProvider>
     </KeymapProvider>,
   );
@@ -73,11 +73,11 @@ describe("<ZenRoom />", () => {
   it("shows the room's name and the way out as it opens, then lets them fade", () => {
     vi.useFakeTimers();
     zen();
-    const title = screen.getByRole("button", { name: "checkout" });
+    const title = screen.getByRole("button", { name: "dependencies" });
     expect(title).toHaveAttribute("data-arrived");
     act(() => vi.advanceTimersByTime(ZEN_TITLE_MS));
     expect(title).not.toHaveAttribute("data-arrived");
-    expect(screen.getByRole("link", { name: /Leave zen/ })).toHaveAttribute("href", "/room/checkout");
+    expect(screen.getByRole("link", { name: /Leave zen/ })).toHaveAttribute("href", "/room/dependencies");
   });
 
   it("brings a card in from the edge the pointer goes to, and takes it away when the pointer leaves", () => {
@@ -114,8 +114,8 @@ describe("<ZenRoom />", () => {
   it("peeks a memory or thread in beside the chat, full screen on ask, and steps back out on Esc", () => {
     zen();
     fireEvent.click(screen.getByRole("button", { name: "open a memory" }));
-    const peek = screen.getByRole("complementary", { name: "decisions/db" });
-    expect(screen.getByText("memory decisions/db")).toBeInTheDocument();
+    const peek = screen.getByRole("complementary", { name: "work/npm-ci-nightly" });
+    expect(screen.getByText("memory work/npm-ci-nightly")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Full screen" }));
     expect(peek).toHaveAttribute("data-wide");
     press("Escape");
@@ -123,7 +123,7 @@ describe("<ZenRoom />", () => {
     press("Escape");
     expect(screen.queryByRole("complementary")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "open a thread" }));
-    expect(screen.getByRole("complementary", { name: "Ship the refund fix" })).toBeInTheDocument();
+    expect(screen.getByRole("complementary", { name: "Rotate the CI tokens" })).toBeInTheDocument();
   });
 
   it("goes back to the room on its key, the View menu or Leave zen, once the chat has eased out", () => {
@@ -132,14 +132,14 @@ describe("<ZenRoom />", () => {
     press("z", { code: "KeyZ", altKey: true });
     expect(push).not.toHaveBeenCalled();
     act(() => vi.advanceTimersByTime(ZEN_LEAVE_MS));
-    expect(push).toHaveBeenCalledWith("/room/checkout");
+    expect(push).toHaveBeenCalledWith("/room/dependencies");
     push.mockClear();
     act(() => void window.dispatchEvent(new Event(ZEN_EVENT)));
     act(() => vi.advanceTimersByTime(ZEN_LEAVE_MS));
-    expect(push).toHaveBeenCalledWith("/room/checkout");
+    expect(push).toHaveBeenCalledWith("/room/dependencies");
     push.mockClear();
     fireEvent.click(screen.getByRole("link", { name: /Leave zen/ }));
     act(() => vi.advanceTimersByTime(ZEN_LEAVE_MS));
-    expect(push).toHaveBeenCalledWith("/room/checkout");
+    expect(push).toHaveBeenCalledWith("/room/dependencies");
   });
 });
