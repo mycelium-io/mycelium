@@ -7,7 +7,7 @@
 // from a room and left again by the same action: its key (`view.zen`), the
 // palette, or the desktop app's View menu, which fires `ZEN_EVENT` in the page.
 
-import { useEffect } from "react";
+import { useCallback, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useKeyAction } from "@/components/keymap-provider";
 
@@ -17,13 +17,20 @@ export const ZEN_EVENT = "mycelium:zen";
 export const roomHref = (room: string) => `/room/${encodeURIComponent(room)}`;
 export const zenHref = (room: string) => `${roomHref(room)}/zen`;
 
-/** Go to `href` on the zen action, from its key or the View menu. */
-export function useZenToggle(href: string): void {
-  const router = useRouter();
-  useKeyAction("view.zen", () => router.push(href));
+/** Run `go` on the zen action, from its key or the View menu. */
+export function useZenToggle(go: () => void): void {
+  useKeyAction("view.zen", go);
   useEffect(() => {
-    const go = () => router.push(href);
     window.addEventListener(ZEN_EVENT, go);
     return () => window.removeEventListener(ZEN_EVENT, go);
-  }, [router, href]);
+  }, [go]);
+}
+
+/** How long leaving zen takes to play before the room comes back. */
+export const ZEN_LEAVE_MS = 220;
+
+/** Into zen from a room. */
+export function useEnterZen(room: string): () => void {
+  const router = useRouter();
+  return useCallback(() => router.push(zenHref(room)), [router, room]);
 }

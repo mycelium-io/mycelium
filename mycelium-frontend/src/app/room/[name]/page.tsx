@@ -41,9 +41,10 @@ import { useCollapsibleRail } from "@/lib/use-collapsible-rail";
 import { useSheetLayout } from "@/lib/use-viewport";
 import { RailSheet } from "@/components/rail-sheet";
 import { RoomMenu } from "@/components/room-menu";
-import { useZenToggle, zenHref } from "@/lib/zen";
+import { useEnterZen, useZenToggle } from "@/lib/zen";
 import { Tooltip } from "@/components/ui/tooltip";
-import { Bot, Handshake, ListTodo, Lock, MemoryStick } from "lucide-react";
+import { Bot, Focus, Handshake, ListTodo, Lock, MemoryStick } from "lucide-react";
+import { IconButton } from "@/components/ui/icon-button";
 
 function episodeSummaryLabel(episodes: EpisodeSummary[] | null): { text: string; color: string } | null {
   if (!episodes || episodes.length === 0) return null;
@@ -265,7 +266,8 @@ function RoomWorkspace() {
   useKeyAction("rail.toggle", () => setInspectorOpen(open => !open));
   useKeyAction("focus.chat", () => showView("channel"));
   // Its key, the palette or the desktop app's View menu goes into zen mode.
-  useZenToggle(zenHref(roomName));
+  const enterZen = useEnterZen(roomName);
+  useZenToggle(enterZen);
 
   // The palette reaches the invite form wherever you are in the room: open the
   // rail it lives behind, and ask it to show itself. A one-shot request the
@@ -427,6 +429,10 @@ function RoomWorkspace() {
         isPrivate={room?.is_public === false}
         onChanged={refreshRoom}
       />
+      {/* The way into zen mode, beside the room's name; ⌥Z and View › Zen Mode too. */}
+      <IconButton label="Zen mode" action="view.zen" onClick={enterZen}>
+        <Focus />
+      </IconButton>
     </>
   );
 

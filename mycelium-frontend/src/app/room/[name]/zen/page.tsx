@@ -18,7 +18,7 @@
  */
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { Suspense, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { ArrowLeft, Maximize2, Minimize2, X } from "lucide-react";
 import { AgentOpenerProvider } from "@/components/agent-opener";
@@ -35,7 +35,7 @@ import { Kbd, KbdChord } from "@/components/ui/kbd";
 import { parseRoomNameParam } from "@/lib/memory-routes";
 import { useRoomThreads } from "@/lib/room-data";
 import { cn } from "@/lib/utils";
-import { roomHref, useZenToggle, zenHref } from "@/lib/zen";
+import { ZEN_LEAVE_MS, roomHref, useZenToggle, zenHref } from "@/lib/zen";
 
 /** How long a room's name stays up after the room opens. */
 const TITLE_MS = 2500;
@@ -134,8 +134,16 @@ function ZenRoom({ roomName }: { roomName: string }) {
     setReveal((n) => n + 1);
     setPinned("room");
   };
-  // The same action that came in goes back out: its key or the View menu.
-  useZenToggle(roomHref(roomName));
+  // The same action that came in goes back out: its key, the View menu or
+  // Leave zen. The chat eases out first, as it eased in, then the room returns.
+  const router = useRouter();
+  const [leaving, setLeaving] = useState(false);
+  const leave = useCallback(() => {
+    setLeaving(true);
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    setTimeout(() => router.push(roomHref(roomName)), reduced ? 0 : ZEN_LEAVE_MS);
+  }, [router, roomName]);
+  useZenToggle(leave);
   useKeyAction("rooms.toggle", () => pin("rooms"));
   useKeyAction("rail.toggle", () => pin("room"));
   useKeyAction("rail.agents", () => openTab("agents"));
@@ -162,13 +170,26 @@ function ZenRoom({ roomName }: { roomName: string }) {
         >
           {roomName}
         </button>
-        <div className="flex h-full items-center gap-3 px-4 text-label text-muted-foreground opacity-0 transition-opacity duration-200 group-hover/top:opacity-100">
+        {/* The way out and the keys: up with the room's name as zen opens, so
+            they're seen once, then only when the pointer comes to the top. */}
+        <div
+          className={cn(
+            "flex h-full items-center gap-3 px-4 text-label text-muted-foreground transition-opacity duration-700 group-hover/top:opacity-100",
+            arrived ? "opacity-100" : "opacity-0",
+          )}
+        >
           <Link
             href={roomHref(roomName)}
+            onClick={(e) => {
+              if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+              e.preventDefault();
+              leave();
+            }}
             className="flex items-center gap-1.5 rounded-md px-1.5 py-1 transition-colors hover:bg-hairline hover:text-text"
           >
             <ArrowLeft className="size-3.5" />
             Leave zen
+            <KbdChord action="view.zen" />
           </Link>
           <span className="ml-auto flex items-center gap-3 text-micro">
             <span className="flex items-center gap-1">
@@ -195,8 +216,12 @@ function ZenRoom({ roomName }: { roomName: string }) {
       <main
         className={cn(
           "mx-auto flex h-full max-w-2xl flex-col pt-12 transition-opacity duration-200",
+          // Entering: the chat settles into the middle as the room's frame falls
+          // away. Once, and not at all when motion is reduced.
+          "motion-safe:animate-in motion-safe:fade-in-0 motion-safe:zoom-in-95 motion-safe:slide-in-from-bottom-4 motion-safe:duration-500 motion-safe:ease-out",
           peek && !wide && "lg:mr-auto lg:ml-12",
           wide && "opacity-0",
+          leaving && "motion-safe:scale-95 opacity-0",
         )}
       >
         <div className="min-h-0 flex-1">
