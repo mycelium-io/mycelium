@@ -56,6 +56,9 @@ interface Props {
   /** Left/right slots of the bottom status bar (editor-style). */
   statusLeft?: ReactNode;
   statusRight?: ReactNode;
+  /** More of the footer's key buttons, after search, commands and keys (a
+   *  room's zen mode). */
+  statusKeys?: ReactNode;
   /** The open room's views, for the Rooms rail to draw under the room. */
   roomViews?: RoomViewsNav;
   children: ReactNode;
@@ -156,6 +159,7 @@ export function AppShell({
   headerRight,
   statusLeft,
   statusRight,
+  statusKeys,
   roomViews,
   children,
 }: Props) {
@@ -336,6 +340,7 @@ export function AppShell({
                 <GlobalSearchButton />
                 <CommandPaletteButton />
                 <KeymapHelpButton />
+                {statusKeys}
               </div>
             </div>
           </footer>

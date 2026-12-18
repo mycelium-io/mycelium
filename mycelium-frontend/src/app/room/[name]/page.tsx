@@ -43,8 +43,8 @@ import { RailSheet } from "@/components/rail-sheet";
 import { RoomMenu } from "@/components/room-menu";
 import { useEnterZen, useZenToggle } from "@/lib/zen";
 import { Tooltip } from "@/components/ui/tooltip";
-import { Bot, Focus, Handshake, ListTodo, Lock, MemoryStick } from "lucide-react";
-import { IconButton } from "@/components/ui/icon-button";
+import { Bot, Handshake, ListTodo, Lock, MemoryStick } from "lucide-react";
+import { KbdChord } from "@/components/ui/kbd";
 
 function episodeSummaryLabel(episodes: EpisodeSummary[] | null): { text: string; color: string } | null {
   if (!episodes || episodes.length === 0) return null;
@@ -429,11 +429,23 @@ function RoomWorkspace() {
         isPrivate={room?.is_public === false}
         onChanged={refreshRoom}
       />
-      {/* The way into zen mode, beside the room's name; ⌥Z and View › Zen Mode too. */}
-      <IconButton label="Zen mode" action="view.zen" onClick={enterZen}>
-        <Focus />
-      </IconButton>
     </>
+  );
+
+  // The way into zen mode, at the end of the footer's keys, drawn as they are:
+  // its key, and its word on a wide window. ⌥Z and View › Zen Mode too.
+  const zenButton = (
+    <Tooltip content="Zen mode" side="top">
+      <button
+        type="button"
+        onClick={enterZen}
+        aria-label="Zen mode"
+        className="hidden flex-shrink-0 items-center rounded px-0.5 text-micro text-muted-foreground transition-colors hover:text-text sm:flex"
+      >
+        <KbdChord size="xs" tone="muted" action="view.zen" />
+        <span className="ml-1 hidden xl:inline">zen</span>
+      </button>
+    </Tooltip>
   );
 
   return (
@@ -441,6 +453,7 @@ function RoomWorkspace() {
       activeRoom={roomName}
       header={header}
       statusLeft={statusLeft}
+      statusKeys={zenButton}
       roomViews={roomViews}
     >
       <DetailDrawer
