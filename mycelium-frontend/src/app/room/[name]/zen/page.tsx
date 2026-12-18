@@ -36,7 +36,10 @@ import { parseRoomNameParam } from "@/lib/memory-routes";
 import { useRoomThreads } from "@/lib/room-data";
 import { cn } from "@/lib/utils";
 
-type Peek = { kind: "memory"; key: string } | { kind: "thread"; episode: string };
+/** How long a room's name stays up after the room opens. */
+const TITLE_MS = 2500;
+
+type Peek ={ kind: "memory"; key: string } | { kind: "thread"; episode: string };
 type Edge = "rooms" | "room" | null;
 
 /** A card that floats in from one edge, over the chat, never beside it. */
@@ -78,6 +81,15 @@ function ZenRoom({ roomName }: { roomName: string }) {
   const [edge, setEdge] = useState<Edge>(null);
   const [pinned, setPinned] = useState<Edge>(null);
   const shown = pinned ?? edge;
+
+  // The room's name stays up for a moment after the room opens, then fades.
+  const [arrived, setArrived] = useState(true);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- a new room shows its name again
+    setArrived(true);
+    const t = setTimeout(() => setArrived(false), TITLE_MS);
+    return () => clearTimeout(t);
+  }, [roomName]);
 
   const openMemory = useCallback((key: string) => {
     setPeek({ kind: "memory", key });
@@ -135,6 +147,18 @@ function ZenRoom({ roomName }: { roomName: string }) {
     <div className="fixed inset-0 overflow-hidden bg-background text-text">
       {/* The top edge: the room, the way out and the keys, shown on approach. */}
       <div className="group/top absolute inset-x-0 top-0 z-20 h-12">
+        {/* The room's name, centered: there when the room opens, faded once
+            you're reading, and back whenever the pointer comes to the top. */}
+        <button
+          type="button"
+          onClick={() => setPinned((p) => (p === "rooms" ? null : "rooms"))}
+          className={cn(
+            "absolute left-1/2 top-3 -translate-x-1/2 rounded-md px-2 py-0.5 text-body font-medium text-text transition-opacity duration-700 hover:bg-hairline group-hover/top:opacity-100",
+            arrived ? "opacity-100" : "opacity-0",
+          )}
+        >
+          {roomName}
+        </button>
         <div className="flex h-full items-center gap-3 px-4 text-label text-muted-foreground opacity-0 transition-opacity duration-200 group-hover/top:opacity-100">
           <Link
             href={`/room/${encodeURIComponent(roomName)}`}
@@ -143,13 +167,6 @@ function ZenRoom({ roomName }: { roomName: string }) {
             <ArrowLeft className="size-3.5" />
             Leave zen
           </Link>
-          <button
-            type="button"
-            onClick={() => setPinned((p) => (p === "rooms" ? null : "rooms"))}
-            className="rounded-md px-1.5 py-1 font-medium text-text transition-colors hover:bg-hairline"
-          >
-            {roomName}
-          </button>
           <span className="ml-auto flex items-center gap-3 text-micro">
             <span className="flex items-center gap-1">
               <KbdChord action="rooms.toggle" /> Rooms
