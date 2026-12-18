@@ -279,8 +279,16 @@ function RoomWorkspace() {
           setInviteEngine(true);
         },
       },
+      // The room as just its chat, full screen (`room/[name]/zen`).
+      {
+        id: "view.zen",
+        title: "Zen mode",
+        group: "View",
+        keywords: ["focus", "minimal", "full screen", "distraction"],
+        run: () => router.push(`/room/${encodeURIComponent(roomName)}/zen`),
+      },
     ],
-    [openTab],
+    [openTab, router, roomName],
   );
   useCommands(commands);
 
