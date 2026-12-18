@@ -131,8 +131,8 @@ describe("<EventStream /> and the room's own bookkeeping", () => {
     ]);
   });
 
-  async function stream(frames: Record<string, unknown>[]) {
-    renderWithSWR(<EventStream roomName={ROOM} onOpenThread={vi.fn()} />);
+  async function stream(frames: Record<string, unknown>[], activity = true) {
+    renderWithSWR(<EventStream roomName={ROOM} onOpenThread={vi.fn()} activity={activity} />);
     await act(async () => {});
     const es = FakeEventSource.latest();
     await act(async () => {
@@ -153,6 +153,12 @@ describe("<EventStream /> and the room's own bookkeeping", () => {
     expect(await screen.findByRole("button", { name: `Show 5 updates to ${TITLE}` })).toBeInTheDocument();
     // The row names who moved it last, the one to ask; everyone is in its history.
     expect(screen.getByText("@risk")).toBeInTheDocument();
+  });
+
+  it("leaves the recent work out when asked, as zen mode does", async () => {
+    await stream([knowledge(1, "claude-web"), notice("claimed", "growth", 900)], false);
+    expect(screen.queryByRole("button", { name: new RegExp(`updates to ${TITLE}`) })).toBeNull();
+    expect(screen.queryByText("Recently updated")).toBeNull();
   });
 
   it("opens a row to the individual updates, each with its own time", async () => {

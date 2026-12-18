@@ -795,6 +795,7 @@ fn on_menu_event(app: &AppHandle, event: tauri::menu::MenuEvent) {
         }
         "quit" => quit(app),
         DEVTOOLS => open_devtools(app),
+        ZEN => toggle_zen(app),
         #[cfg(target_os = "macos")]
         "close:tab" => close_tab(app),
         "close:window" => {
@@ -820,6 +821,19 @@ fn focused_window(app: &AppHandle) -> Option<tauri::WebviewWindow> {
 
 /// The menus' Developer Console item.
 const DEVTOOLS: &str = "devtools";
+
+/// The View menu's Zen Mode item.
+const ZEN: &str = "view:zen";
+
+/// Zen Mode: the main window's room goes to just its chat, or back. The page
+/// does it (`lib/zen.ts`), on the event this fires there; a page with no room
+/// open takes no notice.
+fn toggle_zen(app: &AppHandle) {
+    if let Some(window) = app.get_webview_window("main") {
+        show_main(app);
+        let _ = window.eval(r#"window.dispatchEvent(new Event("mycelium:zen"));"#);
+    }
+}
 
 /// The web inspector (console, network, the live stream) for the window in
 /// front, or the main one when none is (from the tray). Only a person opens
@@ -877,14 +891,27 @@ fn app_menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
         .into_iter()
         .filter_map(|item| item.as_submenu().cloned())
         .find(|sub| sub.text().is_ok_and(|t| t == "View"));
+    // Zen Mode, after zoom: the room as just its chat, and back. No key here:
+    // the page's own (⌥Z) works where it's meant to, and a menu key would take
+    // ⌥Z from every text field too.
+    let zen = MenuItem::with_id(app, ZEN, "Zen Mode", true, None::<&str>)?;
     match view {
         Some(view) => {
             view.insert(&actual, 0)?;
             view.insert(&zoom_in, 1)?;
             view.insert(&zoom_out, 2)?;
-            view.insert(&PredefinedMenuItem::separator(app)?, 3)?;        }
+            view.insert(&PredefinedMenuItem::separator(app)?, 3)?;
+            view.insert(&zen, 4)?;
+            view.insert(&PredefinedMenuItem::separator(app)?, 5)?;
+        }
         None => {
-            let view = Submenu::with_items(app, "View", true, &[&actual, &zoom_in, &zoom_out])?;
+            let separator = PredefinedMenuItem::separator(app)?;
+            let view = Submenu::with_items(
+                app,
+                "View",
+                true,
+                &[&actual, &zoom_in, &zoom_out, &separator, &zen],
+            )?;
             menu.append(&view)?;
         }
     }

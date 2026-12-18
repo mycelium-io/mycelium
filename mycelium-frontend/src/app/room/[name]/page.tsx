@@ -41,8 +41,10 @@ import { useCollapsibleRail } from "@/lib/use-collapsible-rail";
 import { useSheetLayout } from "@/lib/use-viewport";
 import { RailSheet } from "@/components/rail-sheet";
 import { RoomMenu } from "@/components/room-menu";
+import { useEnterZen, useZenToggle } from "@/lib/zen";
 import { Tooltip } from "@/components/ui/tooltip";
 import { Bot, Handshake, ListTodo, Lock, MemoryStick } from "lucide-react";
+import { KbdChord } from "@/components/ui/kbd";
 
 function episodeSummaryLabel(episodes: EpisodeSummary[] | null): { text: string; color: string } | null {
   if (!episodes || episodes.length === 0) return null;
@@ -263,6 +265,9 @@ function RoomWorkspace() {
   useKeyAction("rail.memory", () => openTab("memory"));
   useKeyAction("rail.toggle", () => setInspectorOpen(open => !open));
   useKeyAction("focus.chat", () => showView("channel"));
+  // Its key, the palette or the desktop app's View menu goes into zen mode.
+  const enterZen = useEnterZen(roomName);
+  useZenToggle(enterZen);
 
   // The palette reaches the invite form wherever you are in the room: open the
   // rail it lives behind, and ask it to show itself. A one-shot request the
@@ -427,11 +432,28 @@ function RoomWorkspace() {
     </>
   );
 
+  // The way into zen mode, at the end of the footer's keys, drawn as they are:
+  // its key, and its word on a wide window. ⌥Z and View › Zen Mode too.
+  const zenButton = (
+    <Tooltip content="Zen mode" side="top">
+      <button
+        type="button"
+        onClick={enterZen}
+        aria-label="Zen mode"
+        className="hidden flex-shrink-0 items-center rounded px-0.5 text-micro text-muted-foreground transition-colors hover:text-text sm:flex"
+      >
+        <KbdChord size="xs" tone="muted" action="view.zen" />
+        <span className="ml-1 hidden xl:inline">zen</span>
+      </button>
+    </Tooltip>
+  );
+
   return (
     <AppShell
       activeRoom={roomName}
       header={header}
       statusLeft={statusLeft}
+      statusKeys={zenButton}
       roomViews={roomViews}
     >
       <DetailDrawer
