@@ -9,8 +9,10 @@
  * Nothing else is on screen until it's reached for. The room's other parts
  * are the same components the room page draws, brought in from the edges:
  *   - the top edge shows the room's name, the way out and the keys;
- *   - the left edge brings in the rooms (`[` pins it);
- *   - the right edge brings in members, memory and agents (`]` pins it);
+ *   - the left edge brings in the rooms (`alt+b` pins it, as it folds the
+ *     rooms rail in a room; `[` and `]` step between rooms, staying in zen);
+ *   - the right edge brings in members, memory and agents (`\` pins it, and
+ *     `alt+a` and `alt+m` open it at Members or Memory, as in a room);
  *   - a memory or thread opened from the chat peeks in beside it, and expands
  *     to the whole screen; Esc steps back out, one layer at a time.
  */
@@ -22,10 +24,10 @@ import { ArrowLeft, Maximize2, Minimize2, X } from "lucide-react";
 import { AgentOpenerProvider } from "@/components/agent-opener";
 import { EventStream } from "@/components/event-stream";
 import { InstallModalProvider } from "@/components/install-modal";
-import { useKeyScope } from "@/components/keymap-provider";
+import { useKeyAction, useKeyScope } from "@/components/keymap-provider";
 import { MemoryView } from "@/components/memory-view";
 import { RoomChatBox } from "@/components/room-chat-box";
-import { RoomInspector } from "@/components/room-inspector";
+import { RoomInspector, type Tab } from "@/components/room-inspector";
 import { RoomsSidebar } from "@/components/rooms-sidebar";
 import { ThreadView } from "@/components/thread-view";
 import { IconButton } from "@/components/ui/icon-button";
@@ -36,12 +38,6 @@ import { cn } from "@/lib/utils";
 
 type Peek = { kind: "memory"; key: string } | { kind: "thread"; episode: string };
 type Edge = "rooms" | "room" | null;
-
-/** Whether a key press was typed into a field, where `[` and `]` are text. */
-const typing = (e: KeyboardEvent) => {
-  const el = e.target as HTMLElement | null;
-  return !!el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
-};
 
 /** A card that floats in from one edge, over the chat, never beside it. */
 function EdgeCard({
@@ -109,16 +105,26 @@ function ZenRoom({ roomName }: { roomName: string }) {
         e.preventDefault();
         return;
       }
-      if (typing(e) || e.metaKey || e.ctrlKey || e.altKey) return;
-      if (e.key === "[" || e.key === "]") {
-        const side: Edge = e.key === "[" ? "rooms" : "room";
-        setPinned((p) => (p === side ? null : side));
-        e.preventDefault();
-      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [wide, peek, shown, closePeek]);
+
+  // The rails' own keys, meaning here what they mean in a room, so zen adds
+  // none: the rooms (`alt+b`), the room's panel (`\`), and its Members or
+  // Memory (`alt+a`, `alt+m`). `[` and `]` still step between rooms.
+  const pin = (side: Edge) => setPinned((p) => (p === side ? null : side));
+  const [tab, setTab] = useState<Tab>("agents");
+  const [reveal, setReveal] = useState(0);
+  const openTab = (next: Tab) => {
+    setTab(next);
+    setReveal((n) => n + 1);
+    setPinned("room");
+  };
+  useKeyAction("rooms.toggle", () => pin("rooms"));
+  useKeyAction("rail.toggle", () => pin("room"));
+  useKeyAction("rail.agents", () => openTab("agents"));
+  useKeyAction("rail.memory", () => openTab("memory"));
 
   const threadTarget = useMemo(
     () => (peek?.kind === "thread" ? { episode: peek.episode, title: threads.get(peek.episode)?.title ?? null } : null),
@@ -146,10 +152,10 @@ function ZenRoom({ roomName }: { roomName: string }) {
           </button>
           <span className="ml-auto flex items-center gap-3 text-micro">
             <span className="flex items-center gap-1">
-              <Kbd>[</Kbd> Rooms
+              <KbdChord action="rooms.toggle" /> Rooms
             </span>
             <span className="flex items-center gap-1">
-              <Kbd>]</Kbd> Room
+              <KbdChord action="rail.toggle" /> Members and memory
             </span>
             <span className="flex items-center gap-1">
               <KbdChord chord="mod+k" /> Go to
@@ -183,12 +189,20 @@ function ZenRoom({ roomName }: { roomName: string }) {
 
       {/* Rooms, from the left. */}
       <EdgeCard side="left" open={shown === "rooms"} onLeave={() => setEdge(null)} className="w-64">
-        <RoomsSidebar activeRoom={roomName} />
+        {/* A room picked here, or `[` and `]`, opens in zen too. */}
+        <RoomsSidebar activeRoom={roomName} roomHref={(room) => `/room/${encodeURIComponent(room)}/zen`} />
       </EdgeCard>
 
       {/* The room: members, memory and what each agent is doing, from the right. */}
       <EdgeCard side="right" open={shown === "room"} onLeave={() => setEdge(null)} className="w-80">
-        <RoomInspector roomName={roomName} open onOpenMemory={openMemory} />
+        <RoomInspector
+          roomName={roomName}
+          open
+          tab={tab}
+          reveal={reveal}
+          onTabChange={setTab}
+          onOpenMemory={openMemory}
+        />
       </EdgeCard>
 
       {/* A memory or thread, peeking in beside the chat, or the whole screen. */}

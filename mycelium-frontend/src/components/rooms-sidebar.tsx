@@ -120,9 +120,14 @@ interface Props {
   /** The open room's views, drawn under its row (its icon under the monogram
    *  when folded). Absent off a room page. */
   roomViews?: RoomViewsNav;
+  /** Where a room opens: its page, unless the view drawing the list has its
+   *  own way to show a room (zen mode keeps you in zen). */
+  roomHref?: (room: string) => string;
 }
 
-export function RoomsSidebar({ activeRoom = null, collapsed = false, onCollapsedChange, roomViews }: Props) {
+const roomPage = (room: string) => `/room/${encodeURIComponent(room)}`;
+
+export function RoomsSidebar({ activeRoom = null, collapsed = false, onCollapsedChange, roomViews, roomHref = roomPage }: Props) {
   const [query, setQuery] = useState("");
   const [scope, setScope] = useState<Scope>("all");
   const [showCreate, setShowCreate] = useState(false);
@@ -213,9 +218,9 @@ export function RoomsSidebar({ activeRoom = null, collapsed = false, onCollapsed
 
   const go = useCallback(
     (room: Room | undefined) => {
-      if (room) router.push(`/room/${encodeURIComponent(room.name)}`);
+      if (room) router.push(roomHref(room.name));
     },
-    [router],
+    [router, roomHref],
   );
 
   const handleDeleted = useCallback(
@@ -346,7 +351,7 @@ export function RoomsSidebar({ activeRoom = null, collapsed = false, onCollapsed
       >
         <div className="group/room relative">
           <Link
-            href={`/room/${encodeURIComponent(room.name)}`}
+            href={roomHref(room.name)}
             // Dragged onto a folder to file it there.
             onDragStart={e => {
               e.dataTransfer.setData(ROOM_DRAG, room.name);
@@ -465,7 +470,7 @@ export function RoomsSidebar({ activeRoom = null, collapsed = false, onCollapsed
                     side="right"
                   >
                     <Link
-                      href={`/room/${encodeURIComponent(room.name)}`}
+                      href={roomHref(room.name)}
                       className="relative flex size-6 flex-shrink-0 items-center justify-center"
                     >
                       {active && (
@@ -596,7 +601,7 @@ export function RoomsSidebar({ activeRoom = null, collapsed = false, onCollapsed
             onCreated={name => {
               setCreatingInline(false);
               refresh();
-              router.push(`/room/${encodeURIComponent(name)}`);
+              router.push(roomHref(name));
             }}
           />
         )}
@@ -649,7 +654,7 @@ export function RoomsSidebar({ activeRoom = null, collapsed = false, onCollapsed
                         setNewRoomIn(null);
                         updateFolders(l => moveRoom(l, name, folder.id));
                         refresh();
-                        router.push(`/room/${encodeURIComponent(name)}`);
+                        router.push(roomHref(name));
                       }}
                     />
                   )}
