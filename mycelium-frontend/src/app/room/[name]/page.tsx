@@ -41,6 +41,7 @@ import { useCollapsibleRail } from "@/lib/use-collapsible-rail";
 import { useSheetLayout } from "@/lib/use-viewport";
 import { RailSheet } from "@/components/rail-sheet";
 import { RoomMenu } from "@/components/room-menu";
+import { useZenToggle, zenHref } from "@/lib/zen";
 import { Tooltip } from "@/components/ui/tooltip";
 import { Bot, Handshake, ListTodo, Lock, MemoryStick } from "lucide-react";
 
@@ -263,6 +264,8 @@ function RoomWorkspace() {
   useKeyAction("rail.memory", () => openTab("memory"));
   useKeyAction("rail.toggle", () => setInspectorOpen(open => !open));
   useKeyAction("focus.chat", () => showView("channel"));
+  // Its key, the palette or the desktop app's View menu goes into zen mode.
+  useZenToggle(zenHref(roomName));
 
   // The palette reaches the invite form wherever you are in the room: open the
   // rail it lives behind, and ask it to show itself. A one-shot request the
@@ -279,16 +282,8 @@ function RoomWorkspace() {
           setInviteEngine(true);
         },
       },
-      // The room as just its chat, full screen (`room/[name]/zen`).
-      {
-        id: "view.zen",
-        title: "Zen mode",
-        group: "View",
-        keywords: ["focus", "minimal", "full screen", "distraction"],
-        run: () => router.push(`/room/${encodeURIComponent(roomName)}/zen`),
-      },
     ],
-    [openTab, router, roomName],
+    [openTab],
   );
   useCommands(commands);
 

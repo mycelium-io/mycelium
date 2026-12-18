@@ -128,6 +128,8 @@ export const KEYMAP: Binding[] = [
   { id: "tab.split", keys: ["alt+s"], label: "Split the tab to the right", group: "Panes", scope: "room" },
   { id: "group.next", keys: ["alt+BracketRight"], label: "Next group of tabs", group: "Panes", scope: "room" },
   { id: "group.prev", keys: ["alt+BracketLeft"], label: "Previous group of tabs", group: "Panes", scope: "room" },
+  // The room as just its chat, and back. The desktop app's View menu has it too.
+  { id: "view.zen", keys: ["alt+z"], label: "Zen mode", group: "Panes", scope: "room" },
 
   { id: "rail.agents", keys: ["alt+a"], label: "Members", group: "Inspector", scope: "room" },
   { id: "rail.memory", keys: ["alt+m"], label: "Memory", group: "Inspector", scope: "room" },

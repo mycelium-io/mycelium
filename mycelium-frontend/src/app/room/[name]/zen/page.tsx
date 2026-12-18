@@ -35,6 +35,7 @@ import { Kbd, KbdChord } from "@/components/ui/kbd";
 import { parseRoomNameParam } from "@/lib/memory-routes";
 import { useRoomThreads } from "@/lib/room-data";
 import { cn } from "@/lib/utils";
+import { roomHref, useZenToggle, zenHref } from "@/lib/zen";
 
 /** How long a room's name stays up after the room opens. */
 const TITLE_MS = 2500;
@@ -133,6 +134,8 @@ function ZenRoom({ roomName }: { roomName: string }) {
     setReveal((n) => n + 1);
     setPinned("room");
   };
+  // The same action that came in goes back out: its key or the View menu.
+  useZenToggle(roomHref(roomName));
   useKeyAction("rooms.toggle", () => pin("rooms"));
   useKeyAction("rail.toggle", () => pin("room"));
   useKeyAction("rail.agents", () => openTab("agents"));
@@ -161,7 +164,7 @@ function ZenRoom({ roomName }: { roomName: string }) {
         </button>
         <div className="flex h-full items-center gap-3 px-4 text-label text-muted-foreground opacity-0 transition-opacity duration-200 group-hover/top:opacity-100">
           <Link
-            href={`/room/${encodeURIComponent(roomName)}`}
+            href={roomHref(roomName)}
             className="flex items-center gap-1.5 rounded-md px-1.5 py-1 transition-colors hover:bg-hairline hover:text-text"
           >
             <ArrowLeft className="size-3.5" />
@@ -207,7 +210,7 @@ function ZenRoom({ roomName }: { roomName: string }) {
       {/* Rooms, from the left. */}
       <EdgeCard side="left" open={shown === "rooms"} onLeave={() => setEdge(null)} className="w-64">
         {/* A room picked here, or `[` and `]`, opens in zen too. */}
-        <RoomsSidebar activeRoom={roomName} roomHref={(room) => `/room/${encodeURIComponent(room)}/zen`} />
+        <RoomsSidebar activeRoom={roomName} roomHref={zenHref} />
       </EdgeCard>
 
       {/* The room: members, memory and what each agent is doing, from the right. */}
