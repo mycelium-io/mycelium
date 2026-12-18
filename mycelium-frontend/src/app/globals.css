@@ -853,6 +853,17 @@ html[data-reduce-motion] .responding-shimmer {
   font-size: var(--text-micro);
   line-height: 1.5;
 }
+/* The status bar's right-hand words (metrics, search, commands, keys, zen)
+ * sit level with their icons and keys. A lowercase word's letters are its
+ * x-height, which sits low in its line, so centering its box leaves the
+ * letters about 1.5px under the key beside them. Trimming each word's box to
+ * its x-height and baseline centers the letters instead. Only these words,
+ * all lowercase: a capital or a digit trimmed this way rises past the bar's
+ * top. Where `text-box` isn't known, nothing changes. */
+.status-keys span:not(:has(*)) {
+  text-box: trim-both ex alphabetic;
+}
+
 /* A code block (`ui/code-block.tsx`) keeps the spacing outside its frame, so
  * its wrap and copy buttons sit in the `<pre>`'s own corner. Wrapping comes
  * from the block, not from here. */

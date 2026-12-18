@@ -332,7 +332,7 @@ export function AppShell({
                 {statusLeft}
               </>
             )}
-            <div className="ml-auto flex flex-shrink-0 items-center gap-3">
+            <div className="status-keys ml-auto flex flex-shrink-0 items-center gap-3">
               {statusRight}
               <MetricsStatusLink />
               <span aria-hidden className="hidden h-3 w-px flex-shrink-0 bg-border sm:block" />
