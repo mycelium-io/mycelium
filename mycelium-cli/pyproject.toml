@@ -40,7 +40,7 @@ dependencies = [
     "rapidfuzz>=3.14.5",
     "questionary>=2.1.1",
     # Verifies the ES256 signatures of a paired device (runner/pairing.py).
-    "cryptography>=50.0.2,<51",
+    "cryptography>=51.0.1,<52",
     "keyring>=25.7.0",
     # `mycelium tui`, and a bare `mycelium` at a terminal (mycelium/tui/).
     # Held to the minor: the composer's mention colors use TextArea's private
