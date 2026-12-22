@@ -44,12 +44,11 @@ describe("<MemoryRecent />", () => {
     expect(screen.getByRole("region", { name: "2025" })).toHaveTextContent("Words we use");
   });
 
-  it("shows a memory's title, with its key one hover or focus away, on one line", async () => {
+  it("shows a memory's title on its row, with its key in the tooltip", async () => {
     const onOpen = recent();
     const row = screen.getByRole("button", { name: /Hold new releases for seven days/ });
-    // The key, which [[ inserts, takes the title's place on hover or focus.
-    expect(within(row).getByText("decisions/release-cooldown")).toBeInTheDocument();
-    expect(row).toHaveAttribute("title", expect.stringContaining("Version 3"));
+    expect(within(row).queryByText("decisions/release-cooldown")).toBeNull();
+    expect(row).toHaveAttribute("title", expect.stringMatching(/^decisions\/release-cooldown\n[^]*Version 3/));
     await userEvent.click(row);
     expect(onOpen).toHaveBeenCalledWith("decisions/release-cooldown");
   });

@@ -7,9 +7,8 @@
  * The Memory rail's Recent view: the room's memories by when they last
  * changed, grouped as `lib/memory-recent` says. A row is one line at the
  * tree's density: what the memory is called, who changed it last, and when.
- * Its key, which is what `[[` inserts, takes the title's place on hover or
- * focus, so it's always one move away without growing the row. The tooltip
- * has the rest: the folder, who made it and when, and its version.
+ * The row stays as it is under the pointer. The tooltip has the rest: its
+ * key, the folder, who made it and when, and its version.
  */
 
 import { useMemo, useState } from "react";
@@ -58,15 +57,12 @@ function Row({
       type="button"
       title={tooltip(m)}
       onClick={() => onOpen(m.key)}
-      className="group flex w-full items-center gap-1.5 rounded pr-2 text-left text-label outline-none transition-colors hover:bg-hairline focus-visible:bg-hairline"
+      className="flex w-full items-center gap-1.5 rounded pr-2 text-left text-label outline-none transition-colors hover:bg-hairline focus-visible:bg-hairline"
       style={{ height: ROW_H, paddingLeft: indent ? 26 : 8 }}
     >
       <FileText className="size-3.5 shrink-0 text-faint" strokeWidth={1.8} aria-hidden />
       {titled ? (
-        <span className="min-w-0 flex-1 truncate">
-          <span className="text-text group-hover:hidden group-focus-visible:hidden">{m.title}</span>
-          <span className="hidden font-mono text-text group-hover:inline group-focus-visible:inline">{m.key}</span>
-        </span>
+        <span className="min-w-0 flex-1 truncate text-text">{m.title}</span>
       ) : (
         <span className="min-w-0 flex-1 truncate font-mono text-text">{m.key}</span>
       )}
