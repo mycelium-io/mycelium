@@ -25,6 +25,7 @@ Design rules (mirrors the package docstring):
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import json
 import logging
@@ -41,7 +42,7 @@ from mycelium.filesystem import get_mycelium_dir
 from mycelium.runner.log import ms, slow
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Iterator
 
 #: herdr agent lifecycle states that mean "safe to wake now" — the agent is idle
 #: and will observe a fresh lifecycle change. ``working``/``blocked`` are held
@@ -314,6 +315,32 @@ def build_mention_prompt(room: str, handle: str) -> str:
     )
 
 
+def _write_atomic(path: Path, data: dict) -> None:
+    """Replace ``path`` with ``data`` as JSON in one step, so a reader never
+    sees it half written."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+    tmp.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n")
+    tmp.replace(path)
+
+
+@contextlib.contextmanager
+def _locked(path: Path) -> Iterator[None]:
+    """Hold ``path``'s lock file while a change is read, made and saved."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.with_name(path.name + ".lock").open("a") as lock:
+        try:
+            import fcntl
+        except ImportError:  # Windows: one runner per machine writes it
+            yield
+            return
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            fcntl.flock(lock, fcntl.LOCK_UN)
+
+
 class HerdrRegistry:
     """JSON-file registry of ``handle -> pane`` mappings under ``~/.mycelium/herdr``.
 
@@ -342,8 +369,35 @@ class HerdrRegistry:
         return raw if isinstance(raw, dict) else {}
 
     def _save(self, data: dict[str, dict]) -> None:
-        self._path.parent.mkdir(parents=True, exist_ok=True)
-        self._path.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n")
+        _write_atomic(self._path, data)
+
+    @contextlib.contextmanager
+    def _updating(self) -> Iterator[dict[str, dict]]:
+        """The registry, to change in place and save, one writer at a time.
+
+        The runner's sync pass and any ``mycelium`` command can write at once,
+        so each change reads, edits and saves under a lock, and the file is
+        replaced whole, never left half written. A file that doesn't parse is
+        set aside beside it (``registry.json.unreadable``) rather than saved
+        over as empty, which would forget every binding.
+        """
+        with _locked(self._path):
+            try:
+                text = self._path.read_text()
+            except FileNotFoundError:
+                text = ""
+            try:
+                raw = json.loads(text) if text.strip() else {}
+            except ValueError:
+                raw = None
+            if not isinstance(raw, dict):
+                self._path.replace(self._path.with_name(self._path.name + ".unreadable"))
+                _log.warning(
+                    "herdr registry %s didn't parse; set aside, starting a new one", self._path
+                )
+                raw = {}
+            yield raw
+            _write_atomic(self._path, raw)
 
     @staticmethod
     def _mapping(room: str, handle: str, entry: dict) -> HerdrPaneMapping:
@@ -382,19 +436,28 @@ class HerdrRegistry:
         are what a restart starts it again with. Another pane or kind is
         another agent.
         """
-        data = self._load()
-        raw = data.get(mapping.key)
-        before: dict = raw if isinstance(raw, dict) else {}
-        same = before.get("pane") == mapping.pane and mapping.kind in (None, before.get("kind"))
-        entry: dict = {"pane": mapping.pane, "kind": mapping.kind, "managed": mapping.managed}
-        cwd = mapping.cwd or (before.get("cwd") if same else None)
-        if cwd:
-            entry["cwd"] = cwd
-        session = mapping.session or (before.get("session") if same else None)
-        if session:
-            entry["session"] = session
-        data[mapping.key] = entry
-        self._save(data)
+        with self._updating() as data:
+            raw = data.get(mapping.key)
+            before: dict = raw if isinstance(raw, dict) else {}
+            same = before.get("pane") == mapping.pane and mapping.kind in (None, before.get("kind"))
+            entry: dict = {"pane": mapping.pane, "kind": mapping.kind, "managed": mapping.managed}
+            cwd = mapping.cwd or (before.get("cwd") if same else None)
+            if cwd:
+                entry["cwd"] = cwd
+            session = mapping.session or (before.get("session") if same else None)
+            if session:
+                entry["session"] = session
+            data[mapping.key] = entry
+
+    def move(self, room: str, handle: str, pane: str) -> bool:
+        """Rebind ``handle`` in ``room`` to ``pane``, keeping its kind, folder and
+        session: its agent was resumed there. Returns whether it was bound."""
+        with self._updating() as data:
+            entry = data.get(f"{room}/{handle.lstrip('@')}")
+            if not isinstance(entry, dict):
+                return False
+            entry["pane"] = pane
+            return True
 
     def note_sessions(self, worked: dict[str, str], seen: dict[str, str] | None = None) -> None:
         """Record, for each mapped pane, the session its agent last worked in.
@@ -405,32 +468,41 @@ class HerdrRegistry:
         pane that comes back from a herdr restart as a fresh session, idle and
         empty, so never replaces the conversation a restart should resume.
 
+        A session another binding has on record is that agent's, wherever it
+        runs now (an agent resumed by hand into a pane herdr gave out again), so
+        it's never copied onto the binding that names this pane: a restart of
+        that one would resume the other's conversation.
+
         Called with what herdr says now, so the session outlives the pane: once
         an agent has stopped, or its pane has closed, herdr no longer reports it.
         """
-        data = self._load()
-        changed = False
-        for entry in data.values():
-            if not isinstance(entry, dict):
-                continue
-            pane = str(entry.get("pane"))
-            session = worked.get(pane) or (
-                (seen or {}).get(pane) if not entry.get("session") else None
-            )
-            if session and entry.get("session") != session:
+        if not self._load():
+            return
+        with self._updating() as data:
+            owners = {
+                str(e["session"]): key
+                for key, e in data.items()
+                if isinstance(e, dict) and e.get("session")
+            }
+            for key, entry in data.items():
+                if not isinstance(entry, dict):
+                    continue
+                pane = str(entry.get("pane"))
+                session = worked.get(pane) or (
+                    (seen or {}).get(pane) if not entry.get("session") else None
+                )
+                if not session or entry.get("session") == session:
+                    continue
+                if owners.get(session, key) != key:
+                    continue
                 entry["session"] = session
-                changed = True
-        if changed:
-            self._save(data)
 
     def remove(self, room: str, handle: str) -> bool:
-        data = self._load()
         key = f"{room}/{handle.lstrip('@')}"
-        if key in data:
-            del data[key]
-            self._save(data)
-            return True
-        return False
+        if key not in self._load():
+            return False
+        with self._updating() as data:
+            return data.pop(key, None) is not None
 
     # ── workspace -> room bindings ────────────────────────────────────────────
     # The durable unit of the sync bridge: "this herdr workspace's live agents are
@@ -449,19 +521,20 @@ class HerdrRegistry:
 
     def bind(self, workspace: str, room: str) -> None:
         """Bind a herdr ``workspace`` to a mycelium ``room`` (idempotent upsert)."""
-        data = self.bindings()
-        data[workspace] = room
-        self._bindings_path.parent.mkdir(parents=True, exist_ok=True)
-        self._bindings_path.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n")
+        with _locked(self._bindings_path):
+            data = self.bindings()
+            data[workspace] = room
+            _write_atomic(self._bindings_path, data)
 
     def unbind(self, workspace: str) -> bool:
         """Forget a workspace binding. Returns whether one was present."""
-        data = self.bindings()
-        if workspace in data:
+        with _locked(self._bindings_path):
+            data = self.bindings()
+            if workspace not in data:
+                return False
             del data[workspace]
-            self._bindings_path.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n")
+            _write_atomic(self._bindings_path, data)
             return True
-        return False
 
 
 class HerdrBridge:

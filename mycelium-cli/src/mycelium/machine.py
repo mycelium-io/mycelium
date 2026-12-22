@@ -39,6 +39,7 @@ from mycelium.integrations.herdr.bridge import (
     too_old,
     version_tuple,
 )
+from mycelium.integrations.herdr.panes import Conflict, conflicts
 
 if TYPE_CHECKING:
     from mycelium.config import MyceliumConfig
@@ -256,8 +257,10 @@ def report(
             )
         return workspaces[wid]
 
-    for mapping in bridge.registry.all():
-        agent = _agent(mapping, live, panes, herdr_up)
+    mappings = bridge.registry.all()
+    recorded = {m.session: m.key for m in mappings if m.session}
+    for mapping in mappings:
+        agent = _agent(mapping, live, panes, herdr_up, recorded)
         if agent.workspace is None and agent.state != "gone":
             # herdr can't say where it is: under its room's workspace, if there's one.
             bound = [w for w, r in bindings.items() if r == agent.room]
@@ -291,7 +294,8 @@ def report(
         workspaces=ordered,
         problems=_problems(
             agents, ordered, herdr_up, server, client, machine, missing, runner, sync
-        ),
+        )
+        + (_binding_problems(conflicts(mappings, list(live.values()))) if herdr_up else []),
         missing_integrations=missing,
         unenrolled=unenrolled,
     )
@@ -316,9 +320,18 @@ def _unenrolled(
 
 
 def _agent(
-    mapping: HerdrPaneMapping, live: dict[str, dict], panes: dict[str, dict], herdr_up: bool
+    mapping: HerdrPaneMapping,
+    live: dict[str, dict],
+    panes: dict[str, dict],
+    herdr_up: bool,
+    recorded: dict[str, str] | None = None,
 ) -> Agent:
     pane, running = panes.get(mapping.pane), live.get(mapping.pane)
+    # A session another binding has on record is that agent's: one resumed by
+    # hand into this pane. A restart of this one never resumes it.
+    there = session_of(running)
+    if there and (recorded or {}).get(there, mapping.key) != mapping.key:
+        there = None
     if not herdr_up:
         state: State = "unknown"
     elif running is not None:
@@ -336,8 +349,55 @@ def _agent(
         kind=mapping.kind or (running or {}).get("agent"),
         folder=mapping.cwd or seen.get("foreground_cwd") or seen.get("cwd"),
         workspace=str(seen.get("workspace_id") or "") or None,
-        session=session_of(running) or mapping.session,
+        session=there or mapping.session,
     )
+
+
+def _binding_problems(found: list[Conflict]) -> list[Problem]:
+    """A binding that names the wrong pane, or shares one, and what fixes it.
+
+    Reported under ``binding_failing``, which every hub already reads, so a
+    machine on a newer CLI never sends a hub a kind it refuses.
+    """
+    problems: list[Problem] = []
+    for c in found:
+        m, room = c.mapping, shlex.quote(c.mapping.room)
+        if c.kind == "moved":
+            problems.append(
+                Problem(
+                    "binding_failing",
+                    f"@{m.handle} in {m.room} runs in herdr pane {c.pane} now, but its binding "
+                    f"still names {m.pane}, so wakes and its status go to the old pane. Rebinding "
+                    "follows it there. It also moves by itself on its next command.",
+                    f"mycelium herdr map {m.handle} {c.pane} --room {room}",
+                    [m.handle],
+                )
+            )
+        elif c.kind == "taken" and c.other is not None:
+            problems.append(
+                Problem(
+                    "binding_failing",
+                    f"@{m.handle} in {m.room} is bound to herdr pane {m.pane}, which runs "
+                    f"@{c.other.handle} ({c.other.room}) now, so nothing there is @{m.handle}'s. "
+                    f"Unmapping forgets that pane. @{m.handle} stays in the room and can be "
+                    "started again.",
+                    f"mycelium herdr unmap {m.handle} --room {room}",
+                    [m.handle],
+                )
+            )
+        elif c.kind == "shared" and c.other is not None and m.key < c.other.key:
+            problems.append(
+                Problem(
+                    "binding_failing",
+                    f"herdr pane {c.pane} is bound to both @{m.handle} ({m.room}) and "
+                    f"@{c.other.handle} ({c.other.room}), and nothing says which runs there, so "
+                    "commands in it act as this computer instead. In that pane, claim it for the "
+                    'agent it runs: `mycelium herdr claim <handle> --room "<room>"`.',
+                    None,
+                    [m.handle, c.other.handle],
+                )
+            )
+    return problems
 
 
 def _restores(bridge: HerdrBridge, agents: list[Agent]) -> list[str]:

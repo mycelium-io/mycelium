@@ -38,6 +38,7 @@ it came from (:func:`explain`).
 from __future__ import annotations
 
 import contextlib
+import functools
 import json
 import os
 import sys
@@ -195,33 +196,71 @@ class PaneAgent:
     """The agent herdr's registry maps this process's pane to.
 
     ``handle`` or ``room`` is ``None`` when the registry maps the pane to more
-    than one, so neither is guessed.
+    than one, so neither is guessed. ``session`` is the agent CLI's session
+    herdr says runs in the pane, when it says.
     """
 
     pane: str
     handle: str | None
     room: str | None
+    session: str | None = None
+
+
+@functools.cache
+def _live_agents() -> tuple[dict, ...]:
+    """What herdr says runs in each pane, asked once per command; empty when
+    herdr can't be asked."""
+    from mycelium.integrations.herdr import HerdrBridge, HerdrError
+
+    try:
+        return tuple(HerdrBridge().list_agents())
+    except (HerdrError, OSError):
+        return ()
 
 
 def pane_agent() -> PaneAgent | None:
-    """Who runs in this herdr pane, by the registry, or ``None`` outside one it maps."""
+    """Who runs in this herdr pane, or ``None`` outside one the registry maps.
+
+    A pane id alone isn't identity: herdr gives ids out again, and an agent
+    resumed by hand lands in whichever pane it was resumed in. So the registry
+    is checked against the session herdr says runs here (``panes.owner_of``):
+    the binding whose session it is wins, wherever its pane points, and is
+    moved here; a binding naming this pane whose session runs elsewhere is
+    stale and says nothing. With herdr unreachable, the registry answers alone.
+    """
     pane = os.environ.get(PANE_ENV, "").strip()
     if not pane:
         return None
-    from mycelium.integrations.herdr.bridge import HerdrRegistry
+    from mycelium.integrations.herdr.bridge import HerdrRegistry, session_of
+    from mycelium.integrations.herdr.panes import live_by_pane, owner_of
 
+    registry = HerdrRegistry()
     try:
-        mapped = [m for m in HerdrRegistry().all() if m.pane == pane]
+        mappings = registry.all()
     except OSError:
         return None
-    if not mapped:
+    if not mappings:
         return None
-    handles = {m.handle.lstrip("@") for m in mapped}
-    rooms = {m.room for m in mapped}
+    agents = list(_live_agents())
+    owner = owner_of(pane, mappings, agents)
+    session = session_of(live_by_pane(agents).get(pane))
+    if owner.mapping is not None and owner.moved:
+        # Its agent was resumed in this pane: its binding follows it.
+        with contextlib.suppress(OSError):
+            registry.move(owner.mapping.room, owner.mapping.handle, pane)
+        _warn_once(
+            f"note: @{owner.mapping.handle} in {owner.mapping.room} now runs in herdr pane {pane} "
+            f"(its session was resumed here), so its binding moved from {owner.mapping.pane}."
+        )
+    if not owner.candidates:
+        return None
+    handles = {m.handle.lstrip("@") for m in owner.candidates}
+    rooms = {m.room for m in owner.candidates}
     return PaneAgent(
         pane=pane,
         handle=handles.pop() if len(handles) == 1 else None,
         room=rooms.pop() if len(rooms) == 1 else None,
+        session=session,
     )
 
 
@@ -445,12 +484,7 @@ def credential(config: MyceliumConfig, acting_as: str | None = None) -> Answer:
 
     pane = in_agent_pane()
     if pane and acting_as and not _own_handle(acting_as, pane):
-        msg = (
-            f"this is @{pane}'s pane, so commands here act as @{pane} only, "
-            f"not as @{acting_as.lstrip('@')}. A subagent of @{pane}'s gets a handle "
-            "of its own with `mycelium subagent start <name>`"
-        )
-        raise ActingAsOtherError(msg)
+        raise ActingAsOtherError(_refusal(pane, acting_as.lstrip("@")))
     agent_token = agent_credentials.access_token(config, acting_as)
     if agent_token:
         return Answer(agent_token, ENVIRONMENT if _env_credential() else MACHINE)
@@ -509,6 +543,28 @@ def _now_s() -> float:
 
 class ActingAsOtherError(Exception):
     """A command in an agent's pane asked to act as someone else."""
+
+
+def _refusal(pane_handle: str, asked: str) -> str:
+    """Why a command in @``pane_handle``'s pane can't act as @``asked``, and the
+    way out: which binding said so, and the command that rebinds this pane
+    when it's wrong (an agent resumed into a pane herdr gave out again)."""
+    agent = pane_agent()
+    where = f" in {agent.room}" if agent and agent.room else ""
+    pane = agent.pane if agent else os.environ.get(PANE_ENV, "").strip()
+    lines = [
+        f"this is @{pane_handle}'s pane, so commands here act as @{pane_handle} only, "
+        f"not as @{asked}. A subagent of @{pane_handle}'s gets a handle of its own with "
+        "`mycelium subagent start <name>`.",
+    ]
+    if pane:
+        lines.append(
+            f"That comes from herdr pane {pane}'s binding (@{pane_handle}{where}). If this "
+            f"session is really @{asked}, rebind the pane to it with "
+            f'`mycelium herdr claim {asked} --room "<its room>"`; '
+            "`mycelium machine` lists every binding on this computer."
+        )
+    return "\n".join(lines)
 
 
 def in_agent_pane() -> str | None:
