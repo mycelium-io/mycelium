@@ -43,7 +43,7 @@ describe("keymap overrides", () => {
   it("names what a new key would collide with, where both are live", () => {
     // ⌥C is the channel, a room binding; the home key is global, so they meet.
     expect(conflictsFor("nav.home", ["alt+c"]).map((b) => b.id)).toEqual(["pane.channel"]);
-    expect(conflictsFor("nav.home", ["alt+z"])).toEqual([]);
+    expect(conflictsFor("nav.home", ["alt+y"])).toEqual([]);
   });
 
   it("won't swap onto a fixed action's key", () => {

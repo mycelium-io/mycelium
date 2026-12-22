@@ -166,6 +166,17 @@ const BASE: Shot[] = [
     caption: "Pages in messages: a status grid, a chart, a table, a timeline, a diagram, an embedded page memory and a checklist, each in its card on the chat's own type.",
   },
   {
+    id: "room-zen",
+    route: "/room/dependencies/zen",
+    theme: "dark",
+    viewport: "desktop",
+    // Zen has no app shell, so it waits for its composer, then for the chat's
+    // way in to settle. The pointer rests on the composer, so no message's bar is up.
+    waitFor: "textarea[placeholder^='Message']",
+    actions: ["sleep:1500", "hover:textarea[placeholder^='Message']", "sleep:300"],
+    caption: "Zen mode: the room as just its chat and composer, full screen.",
+  },
+  {
     id: "room-stream",
     route: "/room/dependencies",
     theme: "dark",

@@ -520,9 +520,11 @@ interface Props {
   openFind?: number;
   /** How many rows the channel draws, for its tab. */
   onCountChange?: (count: number) => void;
+  /** False leaves out the board's recent work above the chat (zen mode). */
+  activity?: boolean;
 }
 
-export function EventStream({ roomName, onMemoryChanged, onConnectionChange, onOpenMemory, onOpenThread, focusMessageId = null, onFocusConsumed, openFind = 0, onCountChange }: Props) {
+export function EventStream({ roomName, onMemoryChanged, onConnectionChange, onOpenMemory, onOpenThread, focusMessageId = null, onFocusConsumed, openFind = 0, onCountChange, activity: showActivity = true }: Props) {
   // A room opened again starts from the page it had, in this first render.
   const seed = useCachedChannelPage<ChannelPage>(roomName);
   const [events, setEvents] = useState<Event[]>(() => (seed ? [...seed.page].sort(byTime) : []));
@@ -1250,7 +1252,7 @@ export function EventStream({ roomName, onMemoryChanged, onConnectionChange, onO
           onOpenHit={openHit}
         />
       )}
-      {historyLoaded && !(findOpen && historyOpen && query.trim()) && (
+      {showActivity && historyLoaded && !(findOpen && historyOpen && query.trim()) && (
         <ActivityRail items={activity} onOpenThread={onOpenThread} onOpenMemory={onOpenMemory} />
       )}
       <div className="relative flex-1 min-h-0">
