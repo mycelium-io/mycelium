@@ -104,13 +104,12 @@ describe("<MemoryPanel /> opening a memory", () => {
     expect(onOpenMemory).toHaveBeenCalledWith("decisions/ship-it");
   });
 
-  it("names a memory by its title, with its key in the same row for hover and focus", async () => {
+  it("names a memory by its title alone, leaving its key to the preview card", async () => {
     renderWithSWR(<MemoryPanel roomName="demo" onOpenMemory={vi.fn()} />);
     await expandDecisions();
     const title = await screen.findByText("Ship it");
     const row = title.closest<HTMLElement>("[style]")!;
-    // The key is what [[ inserts; it takes the title's place on hover or focus.
-    expect(row).toHaveTextContent("decisions/ship-it");
+    expect(row).not.toHaveTextContent("decisions/ship-it");
     expect(row.style.height).toBe("22px");
   });
 
@@ -196,6 +195,7 @@ describe("<MemoryPanel /> preview hovercard", () => {
     await act(async () => { vi.advanceTimersByTime(400); });
 
     const card = screen.getByTestId("memory-preview-card");
+    expect(card).toHaveTextContent("decisions/ship-it");
     expect(card).toHaveTextContent("Ship it");
     expect(card).toHaveTextContent("We agreed to ship on Friday.");
     expect(card).toHaveTextContent("v3");

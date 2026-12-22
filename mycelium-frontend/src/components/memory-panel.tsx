@@ -219,7 +219,7 @@ function TreeRows({
               // hundreds of memories open costs only the rows in view. The
               // placeholder is ROW_H, the row's fixed height, so the scrollbar
               // doesn't move as rows come into view.
-              className={`group/row flex w-full items-center gap-1.5 pr-3 transition-[color,background,opacity]
+              className={`flex w-full items-center gap-1.5 pr-3 transition-[color,background,opacity]
                 [content-visibility:auto] [contain-intrinsic-block-size:auto_22px]
                 ${dimmed ? "opacity-35" : ""}
                 ${isSelected ? "bg-accent/15 text-text" : "hover:bg-muted text-muted-foreground hover:text-text"}`}
@@ -255,15 +255,9 @@ function TreeRows({
                 {isFolder ? (
                   <span className="font-mono text-micro leading-none truncate min-w-0">{node.name}</span>
                 ) : titleOf(node) ? (
-                  // What it's called, and on hover or focus where it is: the
-                  // key `[[` inserts, in the same spot so the row never grows,
-                  // as Recent shows it.
-                  <span className="min-w-0 truncate leading-none">
-                    <span className="text-label group-hover/row:hidden group-focus-within/row:hidden">{titleOf(node)}</span>
-                    <span className="hidden font-mono text-micro group-hover/row:inline group-focus-within/row:inline">
-                      {node.memory!.key}
-                    </span>
-                  </span>
+                  // What it's called, and nothing on the row changes under the
+                  // pointer. Its key heads the preview card.
+                  <span className="min-w-0 truncate text-label leading-none">{titleOf(node)}</span>
                 ) : (
                   <span className="font-mono text-micro leading-none truncate min-w-0">{fileName(node)}</span>
                 )}

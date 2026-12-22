@@ -11,7 +11,9 @@ import { RENDER_KEY, frozenBlocksOf } from "@/lib/rendered-blocks";
 const TREE = "type: git-tree\nrange: a1..b2";
 const RUN = "type: test-run\ncommand: pnpm test";
 // A git command that ran has no exit code, as the contract says; a test run has its own.
-const facts = (exit_code: number | null = null) => ({ head: "b2", branch: "fix/x", dirty: false, exit_code, at: "2026-12-12T09:00:00Z", handle: "builder" });
+// Run two hours ago, so its age reads "ago" whenever the tests run.
+const RAN_AT = new Date(Date.now() - 2 * 60 * 60_000).toISOString();
+const facts = (exit_code: number | null = null) => ({ head: "b2", branch: "fix/x", dirty: false, exit_code, at: RAN_AT, handle: "builder" });
 
 function page(entries: unknown[], body: string) {
   render(
